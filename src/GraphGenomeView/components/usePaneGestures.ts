@@ -554,7 +554,21 @@ export function usePaneGestures(model: GraphPaneModel) {
       const { x, y } = pointerAt(e)
       const node = nodeAt(x, y)
       model.setSelectedNode(node)
-      if (node) {
+      const shown = node ? model.nodeById?.get(node) : undefined
+      const site =
+        model.chosenSites !== 'open' &&
+        shown?.site &&
+        (shown.alleleLengths ||
+          model.openSites.some(
+            open =>
+              open.leaves === shown.site?.leaves &&
+              open.rejoins === shown.site.rejoins,
+          ))
+          ? shown.site
+          : undefined
+      if (site) {
+        model.toggleSite(site)
+      } else if (node) {
         model.showNodeDetails(node)
       }
     }

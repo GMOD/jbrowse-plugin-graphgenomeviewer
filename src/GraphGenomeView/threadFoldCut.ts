@@ -7,7 +7,7 @@ import { foldThreadRuns } from '@jbrowse/bandage-core/threadFoldRuns'
 
 import type { WalkRunsTables } from '@jbrowse/bandage-core/gfa/walkRuns'
 import type { ThreadEvent } from '@jbrowse/bandage-core/threadFold'
-import type { Graph, PathOrigin } from '@jbrowse/bandage-core/types'
+import type { Graph, PathOrigin, Sites } from '@jbrowse/bandage-core/types'
 
 /**
  * The fold under which a graph with walks is drawn whole, as it was before
@@ -54,17 +54,23 @@ export function foldedCut(
   {
     region,
     threads = true,
+    sites = 'collapsed',
+    openSites = [],
   }: {
     region?: { start: number; end: number }
     /** false where the layout draws each walk itself, as a tube map does */
     threads?: boolean
+    /** how the fold draws the alleles of one site */
+    sites?: Sites
+    /** the sites drawn open where `sites` collapses the rest */
+    openSites?: readonly { leaves: number; rejoins: number }[]
   } = {},
 ): FoldedCut {
   const walked = !!graph.paths?.length
   const threaded =
     foldsThreads(foldBelowBp, threads) &&
     graph.paths?.some(path => path.nodeIds.length > 0)
-      ? foldThreads(graph, foldBelowBp)
+      ? foldThreads(graph, foldBelowBp, { sites, openSites })
       : undefined
   const folded = walked
     ? (threaded?.graph ?? graph)
@@ -95,8 +101,14 @@ export function foldedRuns(
   runs: WalkRunsTables,
   foldBelowBp: number,
   name: string,
+  sites: Sites = 'collapsed',
+  openSites: readonly { leaves: number; rejoins: number }[] = [],
 ): FoldedCut | { refusal: string } {
-  const threaded = foldThreadRuns(runs, foldBelowBp, { name })
+  const threaded = foldThreadRuns(runs, foldBelowBp, {
+    name,
+    sites,
+    openSites,
+  })
   return threaded.folded
     ? {
         graph: threaded.graph,

@@ -450,6 +450,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
       ...foldedCut(anchored, withReads ? 0 : foldBelowBp, {
         region,
         threads: self.modeDrawsNodes,
+        sites: self.chosenSites,
+        openSites: self.openSites,
       }),
       loadedReferencePath: loaded,
     }
@@ -1094,7 +1096,13 @@ export const withLoadActions = withEngineSettings.actions(self => {
           const read =
             typeof fetched === 'string' || !('runs' in fetched)
               ? fetched
-              : foldedRuns(fetched.runs, foldBelowBp ?? 0, regionLabel(region))
+              : foldedRuns(
+                  fetched.runs,
+                  foldBelowBp ?? 0,
+                  regionLabel(region),
+                  self.chosenSites,
+                  self.openSites,
+                )
           const source =
             typeof read !== 'string' && 'refusal' in read
               ? ((yield fetchCut(opts)) as string | WalkCut)

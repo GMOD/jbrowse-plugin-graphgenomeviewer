@@ -14,6 +14,7 @@ import {
 } from '../GraphGenomeView/keyPlacement'
 import { lenientSlotEnum } from '../GraphGenomeView/lenientEnum'
 import { DEFAULT_LINKS_DRAWN, LINKS_DRAWN_VALUES } from '../linksDrawn'
+import { DEFAULT_SITES, SITES_VALUES } from '../sitesDrawn'
 
 /**
  * #config LinearGraphDisplay
@@ -150,6 +151,20 @@ export function configSchemaFactory() {
         type: 'stringEnum',
         model: lenientSlotEnum(LINKS_DRAWN_VALUES, DEFAULT_LINKS_DRAWN),
         defaultValue: DEFAULT_LINKS_DRAWN,
+      },
+      /**
+       * #slot
+       * how a fold to threads draws the alleles of one site, where its
+       * haplotypes leave and rejoin the reference: `collapsed`, one band at
+       * the longest, as thick at each point as the haplotypes at least that
+       * long, with a tick at each length; or `open`, a node for each run of
+       * lengths within the fold's threshold of each other. A click on a
+       * collapsed site opens it
+       */
+      sites: {
+        type: 'stringEnum',
+        model: lenientSlotEnum(SITES_VALUES, DEFAULT_SITES),
+        defaultValue: DEFAULT_SITES,
       },
       /**
        * #slot

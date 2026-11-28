@@ -61,10 +61,13 @@ function foldedNodeTip(
   genesLine: ReactNode,
 ) {
   const graph = model.graph
+  const [head, ...lines] = graph
+    ? [foldedNodeTitle(graph, node), ...foldedNodeLines(graph, node)]
+    : []
   return graph ? (
     <>
-      <strong>{foldedNodeTitle(graph, node)}</strong>
-      {foldedNodeLines(graph, node).map(line => (
+      <strong>{head}</strong>
+      {lines.map(line => (
         <span key={line}>
           <br />
           {line}

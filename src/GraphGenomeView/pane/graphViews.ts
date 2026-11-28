@@ -81,6 +81,7 @@ import {
 import { DEFAULT_LINKS_DRAWN } from '../../linksDrawn'
 import { locationIsSet } from '../../locationName.ts'
 import { trackAdapterConfig } from '../../panSNAliases/trackAdapterConfig'
+import { DEFAULT_SITES } from '../../sitesDrawn'
 import { sheetColorOf } from '../../synteny/sheetColors.ts'
 import {
   GENE_ADAPTER_TYPES,
@@ -145,7 +146,7 @@ import type { SmallSites } from '@jbrowse/bandage-core/levelOfDetail'
 import type { NodeWidth } from '@jbrowse/bandage-core/nodeWidths'
 import type { AssemblyNames } from '@jbrowse/bandage-core/reference'
 import type { ThreadEvent } from '@jbrowse/bandage-core/threadFold'
-import type { Graph, GraphNode } from '@jbrowse/bandage-core/types'
+import type { Graph, GraphNode, Sites } from '@jbrowse/bandage-core/types'
 import type { NodeInk } from '@jbrowse/bandage-core/util/hitDetection'
 import type { WalkLayer } from '@jbrowse/bandage-core/walkEncoding'
 import type { WalkLift } from '@jbrowse/bandage-core/walkHighlight'
@@ -249,6 +250,7 @@ export interface GraphGrammar {
   rows?: GraphRows
   hover?: HoverHighlight
   links?: LinksDrawn
+  sites?: Sites
   walks?: WalkLayer[]
 }
 
@@ -344,6 +346,9 @@ export const withGraphViews = paneBase
       },
       get chosenLinks(): LinksDrawn {
         return self.grammar.links ?? DEFAULT_LINKS_DRAWN
+      },
+      get chosenSites(): Sites {
+        return self.grammar.sites ?? DEFAULT_SITES
       },
       // Node thickness by depth, Bandage's own device; see NODE_WIDTHS
       get nodeWidth(): NodeWidth {

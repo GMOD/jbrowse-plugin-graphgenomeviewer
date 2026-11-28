@@ -56,6 +56,7 @@ test('a graph with walks folds to threads, each with its count, at the view’s 
     walks: 4,
     stepless: 0,
     departing: [],
+    sites: 'collapsed',
   })
   expect(cut.unfoldedGraph).toBe(graph)
   expect(
@@ -172,4 +173,42 @@ test('a haplotype in two pieces counts once, and picking it lights each thread a
   expect(
     threadLayers(graph, [{ walk: 'HG4#1#chr1' }]).map(l => l.walk),
   ).toEqual(['HG2#1#chr1', 'HG4#1#chr1 piece 1'])
+})
+
+// HG4, HG5 and HG6 add 600, 700 and 1,600 bp between a and s
+const INSERTIONS = `${SEGMENTS}
+S\tx\t*\tLN:i:600
+S\ty\t*\tLN:i:700
+S\tz\t*\tLN:i:1600
+L\ta\t+\tx\t+\t0M
+L\ta\t+\ty\t+\t0M
+L\ta\t+\tz\t+\t0M
+L\tx\t+\ts\t+\t0M
+L\ty\t+\ts\t+\t0M
+L\tz\t+\ts\t+\t0M
+${WALKS}
+W\tHG4\t1\tchr1\t0\t4601\t>a>x>s>b>c
+W\tHG5\t1\tchr1\t0\t4701\t>a>y>s>b>c
+W\tHG6\t1\tchr1\t0\t5601\t>a>z>s>b>c`
+
+test('a site is one band by default, at its longest length and holding each, a node per run of similar lengths open, and a site handed back as open is open', () => {
+  const graph = loadGraph(INSERTIONS, 'sites', {
+    referencePath: 'GRCh38#0#chr1',
+  })
+  const offReference = (cut: ReturnType<typeof foldedCut>) =>
+    cut.graph.nodes
+      .filter(node => node.stable?.refName !== 'chr1')
+      .map(node => [node.length, node.alleleLengths?.map(l => l.length)])
+  const band = foldedCut(graph, 500)
+  expect(band.graph.threadFold?.sites).toBe('collapsed')
+  expect(offReference(band)).toEqual([[1600, [600, 700, 1600]]])
+  expect(offReference(foldedCut(graph, 500, { sites: 'open' }))).toEqual([
+    [600, undefined],
+    [1600, undefined],
+  ])
+  const site = band.graph.nodes.find(node => node.alleleLengths)!.site!
+  expect(offReference(foldedCut(graph, 500, { openSites: [site] }))).toEqual([
+    [600, undefined],
+    [1600, undefined],
+  ])
 })

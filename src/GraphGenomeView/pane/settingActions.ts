@@ -43,7 +43,7 @@ import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { NodeWidth } from '@jbrowse/bandage-core/nodeWidths'
 import type { RenderBatch } from '@jbrowse/bandage-core/renderer/types'
-import type { LayoutResult } from '@jbrowse/bandage-core/types'
+import type { LayoutResult, Sites } from '@jbrowse/bandage-core/types'
 import type {
   WalkEncoding,
   WalkLayer,
@@ -162,6 +162,17 @@ export const withSettingActions = withTubeMapViews
     setLinks(links: LinksDrawn) {
       self.writeGrammar({ links })
     },
+    setSites(sites: Sites) {
+      self.writeGrammar({ sites })
+    },
+    // a collapsed site opened, or an opened one collapsed again
+    toggleSite(site: { leaves: number; rejoins: number }) {
+      const same = (open: { leaves: number; rejoins: number }) =>
+        open.leaves === site.leaves && open.rejoins === site.rejoins
+      self.openSites = self.openSites.some(same)
+        ? self.openSites.filter(open => !same(open))
+        : [...self.openSites, { leaves: site.leaves, rejoins: site.rejoins }]
+    },
     setHover(hover: HoverHighlight) {
       self.writeGrammar({ hover })
       if (!self.hoverLightsEverything) {
@@ -192,7 +203,12 @@ export const withSettingActions = withTubeMapViews
         const cut = foldedCut(
           anchored,
           anchored.reads ? 0 : self.cutFoldBelowBp,
-          { region: self.graphRegion, threads: self.modeDrawsNodes },
+          {
+            region: self.graphRegion,
+            threads: self.modeDrawsNodes,
+            sites: self.chosenSites,
+            openSites: self.openSites,
+          },
         )
         if (cut.graph === anchored) {
           forceLayouts.inherit(graph, anchored)

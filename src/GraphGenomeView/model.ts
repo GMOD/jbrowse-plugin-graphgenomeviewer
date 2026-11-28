@@ -269,6 +269,14 @@ export const GraphPane = withLaunchActions
         haplotypes: self.cutHaplotypes,
         ...(self.chosenLayoutMode === 'walkrows' ? { walkRows: true } : {}),
         ...(self.modeDrawsNodes ? { links: self.chosenLinks } : {}),
+        ...(self.modeDrawsNodes
+          ? {
+              sites: self.chosenSites,
+              ...(self.openSites.length > 0
+                ? { openSites: self.openSites }
+                : {}),
+            }
+          : {}),
         ...(self.cutsWholeWalks ? { snarls: 'overlapping' as const } : {}),
         ...(self.expandedWalks.length > 0
           ? { expand: self.expandedWalks }
