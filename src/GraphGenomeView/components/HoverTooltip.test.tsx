@@ -393,7 +393,6 @@ test("a folded node's hover states its length and span, how many haplotypes walk
       nodeIds: ['a~c+'],
       count: 4,
       members: ['HG002#1#c', 'HG002#2#c', 'HG005#1#c', 'HG005#2#c'],
-      foldedAwayBp: { min: 1, max: 1 },
     },
     {
       name: 'HG00097#1#CM098671.1',
@@ -411,8 +410,7 @@ test("a folded node's hover states its length and span, how many haplotypes walk
   expect(tipLines(container)).toEqual([
     '2,000 bp, GRCh38 chr1:101-2,100',
     '6 haplotypes',
-    '4 haplotypes: 1 bp of smaller differences not drawn, in each',
-    'GRCh38, HG00097#1',
+    'GRCh38, HG00097#1, HG002#1, HG002#2, HG005#1, HG005#2',
   ])
   expect(container.textContent).not.toMatch(/a~c|rank|folded into it|depth/)
 })
@@ -447,7 +445,7 @@ test('a folded node at the edge of the read states only its other end', () => {
     />,
   )
   expect(tipLines(container)).toEqual([
-    'GRCh38 chr1, ends at 2,000; continues past the left edge',
+    'GRCh38 chr1, up to 2,000; starts left of the view',
     '1 haplotype',
     'GRCh38',
   ])
@@ -490,12 +488,12 @@ test("a fold's own sequence is hovered by its length, the range of its alleles w
     depth: 2,
     lengthSpan: { least: 74532, most: 75207 },
     walkedBy: ['HG01960#1', 'HG00133#2'],
+    replaces: { start: 196892389, end: 196911638 },
   }
   const { container } = render(
     <HoverTooltip
       model={foldedModel(node, [node, ...flanks], [], {
         graphRegion: region,
-        hoveredSpan: { start: 196892389, end: 196911638 },
       })}
       chip={undefined}
     />,

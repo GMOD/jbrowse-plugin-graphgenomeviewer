@@ -1,3 +1,4 @@
+import { isBackbone } from '@jbrowse/bandage-core/anchoredNodes'
 import { bubbleHalos } from '@jbrowse/bandage-core/bubbles/bubbleHalos'
 import { bubbleSegmentIds } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { bubbleKey, sameBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
@@ -57,7 +58,7 @@ import {
   LIFT_BACKDROP_CSS,
   computeReferenceRamp,
 } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
-import { openBranchSpan, threadLayers } from '@jbrowse/bandage-core/threadFold'
+import { threadLayers } from '@jbrowse/bandage-core/threadFold'
 import { tubeMapNodeColors } from '@jbrowse/bandage-core/tubeMap/nodeColors'
 import { axisScaleOf } from '@jbrowse/bandage-core/viewport'
 import { facetLifts, walkLift } from '@jbrowse/bandage-core/walkHighlight'
@@ -218,20 +219,22 @@ function nodeMapOf(graph: Graph) {
 }
 
 // A node's reference interval as the data gives it: its own, an allele's
-// between its two flanks, or a fold's branch that continues past the window's
-// out to its far breakpoint. A node with one flank in reach has none.
+// between its two flanks, or, on a fold (whose events are given), what every
+// carrier of a node off the reference leaves out between leaving and
+// rejoining it, out to the far breakpoint of a branch past the window. A node
+// with one flank in reach, or a fold's whose carriers differ, has none.
 export function spanIn(
   nodeId: string,
   nodeById: Map<string, GraphNode> | undefined,
   neighbors: ReturnType<typeof buildNeighbors> | undefined,
   events: readonly ThreadEvent[] | undefined,
 ) {
-  return (
-    openBranchSpan(events ?? [], nodeId) ??
-    (nodeById && neighbors
+  const node = nodeById?.get(nodeId)
+  return events !== undefined && node && !isBackbone(node)
+    ? node.replaces
+    : nodeById && neighbors
       ? statedReferenceSpan({ nodeId, nodeById, neighbors })
-      : undefined)
-  )
+      : undefined
 }
 
 // The layout, node color and hover as a host stores them: a view of its own

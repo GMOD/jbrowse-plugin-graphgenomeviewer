@@ -61,20 +61,9 @@ function foldedNodeTip(
   genesLine: ReactNode,
 ) {
   const graph = model.graph
-  const region = model.graphRegion
-  const span = model.hoveredSpan
-  const stated =
-    graph && region && span
-      ? {
-          reference:
-            referenceLabel(graph, region) ??
-            `${region.assemblyName} ${region.refName}`,
-          ...span,
-        }
-      : undefined
   return graph ? (
     <>
-      <strong>{foldedNodeTitle(graph, node, stated)}</strong>
+      <strong>{foldedNodeTitle(graph, node)}</strong>
       {foldedNodeLines(graph, node).map(line => (
         <span key={line}>
           <br />

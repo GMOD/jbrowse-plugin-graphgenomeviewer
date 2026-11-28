@@ -149,6 +149,7 @@ export const GraphPane = withLaunchActions
               edgeWidth: self.linkWidth,
               connectorThickness: self.connectorThickness,
               drawsNodes: self.drawsNodes,
+              lengthLabels: self.layerSet.has('lengths'),
               haplotypes: askedPrefixes(
                 self.sourceAdapter,
                 self.graphHaplotypes,
