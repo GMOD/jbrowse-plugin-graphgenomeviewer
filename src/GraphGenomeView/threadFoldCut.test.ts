@@ -24,7 +24,7 @@ L\tt\t+\tc\t+\t0M`
 
 const WALKS = `W\tGRCh38\t0\tchr1\t0\t4001\t>a>s>b>c
 W\tHG1\t1\tchr1\t0\t4001\t>a>t>b>c
-W\tHG2\t1\tchr1\t0\t2001\t>a>s>c
+W\tHG2\t1\tchr1\t0\t2001\t>a>t>c
 W\tHG3\t2\tchr1\t0\t2001\t>a>t>c`
 
 const walked = (walks = WALKS) =>
@@ -147,7 +147,7 @@ test('picking a haplotype lights the thread that holds it, once however many of 
   ])
   expect(lift.walks[0]!.members).toEqual(['HG2#1#chr1', 'HG3#2#chr1'])
   expect(lift.walks[0]!.variation).toBe(
-    '2 haplotypes, 1 bp folded away in each',
+    '2 haplotypes: 1 bp of smaller differences not drawn, in each',
   )
 })
 
@@ -161,16 +161,14 @@ test('a pick on a graph that was not folded is lifted as it was', () => {
 test('a haplotype in two pieces counts once, and picking it lights each thread a piece took', () => {
   const { graph, threadEvents } = foldedCut(
     walked(
-      `${WALKS}\nW\tHG4\t1\tchr1\t0\t1000\t>a\nW\tHG4\t1\tchr1\t5000\t7001\t>a>s>c`,
+      `${WALKS}\nW\tHG4\t1\tchr1\t0\t1000\t>a\nW\tHG4\t1\tchr1\t5000\t7001\t>a>t>c`,
     ),
     500,
   )
   expect(graph.threadFold).toMatchObject({ haplotypes: 5, walks: 6 })
   const skipping = graph.paths!.find(p => p.name === 'HG2#1#chr1')!
   expect(skipping.count).toBe(3)
-  expect(threadEvents!.find(e => e.kind === 'deletion')!.text).toMatch(
-    /, 3 of 5$/,
-  )
+  expect(threadEvents!.find(e => e.kind === 'deletion')!.haplotypes).toBe(3)
   expect(
     threadLayers(graph, [{ walk: 'HG4#1#chr1' }]).map(l => l.walk),
   ).toEqual(['HG2#1#chr1', 'HG4#1#chr1 piece 1'])

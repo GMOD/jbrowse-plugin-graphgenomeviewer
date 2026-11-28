@@ -22,7 +22,6 @@ const nodeById = new Map(graph.nodes.map(node => [node.id, node]))
 const neighbors = buildNeighbors(graph)
 
 const openEvent: ThreadEvent = {
-  text: 'replacement 4 bp for 40 bp, 1 of 2, continues past the window',
   kind: 'other',
   refStart: 10,
   refEnd: 10,

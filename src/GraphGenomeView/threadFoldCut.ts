@@ -21,7 +21,7 @@ export interface FoldedCut {
   foldedBelowBp: number | undefined
   /** why a graph with walks was not folded at a zoom that folds one */
   foldRefusal: string | undefined
-  /** what a thread fold kept, in graph-fold's words, for the hover */
+  /** what a thread fold kept, as data: where its branches lie and who carries them */
   threadEvents: ThreadEvent[] | undefined
   /**
    * the graph a thread fold was made of, whose walks the pickers list and
