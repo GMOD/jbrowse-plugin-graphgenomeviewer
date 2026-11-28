@@ -1,0 +1,304 @@
+import type { WalkFragment, WalkNode } from '@gmod/gfa-tabix'
+
+export type PairOp = '=' | 'X' | 'I' | 'D'
+export type PairEdit = [PairOp, number]
+
+/**
+ * One record of a query walk against a target walk, its `edits` read along
+ * the target, an `I` being query bases the target lacks; on `-` the query
+ * runs backwards. `sharedBases` is its `=` bases.
+ */
+export interface PairChain {
+  queryStart: number
+  queryEnd: number
+  targetStart: number
+  targetEnd: number
+  strand: '+' | '-'
+  edits: PairEdit[]
+  sharedBases: number
+}
+
+/** The fewest shared bases a record holds */
+export const MIN_SHARED_BP = 100
+
+export function appendEdit(edits: PairEdit[], op: PairOp, len: number) {
+  const last = edits.at(-1)
+  if (len > 0) {
+    if (last?.[0] === op) {
+      last[1] += len
+    } else {
+      edits.push([op, len])
+    }
+  }
+}
+
+export function pairCigar(edits: PairEdit[]) {
+  return edits.map(([op, len]) => `${len}${op}`).join('')
+}
+
+interface Walk {
+  ids: Int32Array
+  rev: Uint8Array
+  at: Float64Array
+}
+
+function nodeLength(nodes: Map<number, WalkNode>, id: number) {
+  const node = nodes.get(id)
+  return node === undefined ? 0 : node.end - node.start
+}
+
+function walkOf(nodes: Map<number, WalkNode>, { ids, rev }: WalkFragment) {
+  const at = new Float64Array(ids.length + 1)
+  for (let i = 0; i < ids.length; i++) {
+    at[i + 1] = at[i]! + nodeLength(nodes, ids[i]!)
+  }
+  return { ids, rev, at }
+}
+
+// Every pair of a query step and a target step on one node, in query order
+// and target order within a query step: `turned` where they pass it in
+// opposite directions
+interface Anchors {
+  query: Int32Array
+  target: Int32Array
+  weight: Float64Array
+  turned: Uint8Array
+}
+
+function anchorsOf(query: Walk, target: Walk) {
+  const stepsOn = new Map<number, number[]>()
+  target.ids.forEach((id, j) => {
+    const steps = stepsOn.get(id)
+    if (steps === undefined) {
+      stepsOn.set(id, [j])
+    } else {
+      steps.push(j)
+    }
+  })
+  const q: number[] = []
+  const t: number[] = []
+  query.ids.forEach((id, i) => {
+    const weight = query.at[i + 1]! - query.at[i]!
+    if (weight > 0) {
+      for (const j of stepsOn.get(id) ?? []) {
+        q.push(i)
+        t.push(j)
+      }
+    }
+  })
+  const weight = new Float64Array(q.length)
+  const turned = new Uint8Array(q.length)
+  for (let k = 0; k < q.length; k++) {
+    weight[k] = query.at[q[k]! + 1]! - query.at[q[k]!]!
+    turned[k] = query.rev[q[k]!] === target.rev[t[k]!] ? 0 : 1
+  }
+  return {
+    query: Int32Array.from(q),
+    target: Int32Array.from(t),
+    weight,
+    turned,
+  }
+}
+
+function keepAnchors(anchors: Anchors, keep: (k: number) => boolean) {
+  const kept: number[] = []
+  for (let k = 0; k < anchors.query.length; k++) {
+    if (keep(k)) {
+      kept.push(k)
+    }
+  }
+  return {
+    query: Int32Array.from(kept, k => anchors.query[k]!),
+    target: Int32Array.from(kept, k => anchors.target[k]!),
+    weight: Float64Array.from(kept, k => anchors.weight[k]!),
+    turned: Uint8Array.from(kept, k => anchors.turned[k]!),
+  }
+}
+
+/**
+ * The heaviest chain of anchors of one direction strictly ascending in query
+ * steps, and in target steps (descending where `turned`): a prefix maximum
+ * over target columns, each query step's anchors taken so none chains to
+ * another of its own step. The chain comes in query order.
+ */
+function heaviestChain(anchors: Anchors, strand: '+' | '-', columns: number) {
+  const { query, target, weight } = anchors
+  const turned = strand === '-' ? 1 : 0
+  const count = query.length
+  const score = new Float64Array(count)
+  const previous = new Int32Array(count).fill(-1)
+  const tree = new Int32Array(columns + 1).fill(-1)
+  let end = -1
+  let first = 0
+  while (first < count) {
+    let last = first
+    while (last + 1 < count && query[last + 1] === query[first]) {
+      last++
+    }
+    for (let n = 0; n <= last - first; n++) {
+      const k = turned ? first + n : last - n
+      if (anchors.turned[k] === turned) {
+        const column = turned ? columns - 1 - target[k]! : target[k]!
+        let before = -1
+        for (let p = column; p > 0; p -= p & -p) {
+          const held = tree[p]!
+          if (held !== -1 && (before === -1 || score[held]! > score[before]!)) {
+            before = held
+          }
+        }
+        score[k] = weight[k]! + (before === -1 ? 0 : score[before]!)
+        previous[k] = before
+        for (let p = column + 1; p <= columns; p += p & -p) {
+          const held = tree[p]!
+          if (held === -1 || score[k] > score[held]!) {
+            tree[p] = k
+          }
+        }
+        if (end === -1 || score[k] > score[end]!) {
+          end = k
+        }
+      }
+    }
+    first = last + 1
+  }
+  const chain: number[] = []
+  for (let k = end; k !== -1; k = previous[k]!) {
+    chain.push(k)
+  }
+  return {
+    chain: chain.reverse(),
+    weight: end === -1 ? 0 : score[end]!,
+    strand,
+  }
+}
+
+function heavierChain(anchors: Anchors, columns: number) {
+  const same = heaviestChain(anchors, '+', columns)
+  const turned = heaviestChain(anchors, '-', columns)
+  return turned.weight > same.weight ? turned : same
+}
+
+function recordOf(
+  query: Walk,
+  target: Walk,
+  anchors: Anchors,
+  chain: number[],
+  strand: '+' | '-',
+) {
+  const steps = strand === '-' ? chain.toReversed() : chain
+  const edits: PairEdit[] = []
+  let sharedBases = 0
+  steps.forEach((k, n) => {
+    const i = anchors.query[k]!
+    const j = anchors.target[k]!
+    if (n > 0) {
+      const before = steps[n - 1]!
+      const iBefore = anchors.query[before]!
+      appendEdit(
+        edits,
+        'I',
+        strand === '-'
+          ? query.at[iBefore]! - query.at[i + 1]!
+          : query.at[i]! - query.at[iBefore + 1]!,
+      )
+      appendEdit(
+        edits,
+        'D',
+        target.at[j]! - target.at[anchors.target[before]! + 1]!,
+      )
+    }
+    appendEdit(edits, '=', anchors.weight[k]!)
+    sharedBases += anchors.weight[k]!
+  })
+  const lowest = anchors.query[chain[0]!]!
+  const highest = anchors.query[chain.at(-1)!]!
+  return {
+    queryStart: query.at[lowest]!,
+    queryEnd: query.at[highest + 1]!,
+    targetStart: target.at[anchors.target[steps[0]!]!]!,
+    targetEnd: target.at[anchors.target[steps.at(-1)!]! + 1]!,
+    strand,
+    edits,
+    sharedBases,
+  }
+}
+
+function unpairedBases(
+  nodes: Map<number, WalkNode>,
+  query: Walk,
+  target: Walk,
+  usedQuery: Uint8Array,
+  usedTarget: Uint8Array,
+) {
+  const left = (walk: Walk, used: Uint8Array) => {
+    const passes = new Map<number, number>()
+    walk.ids.forEach((id, i) => {
+      if (!used[i]) {
+        passes.set(id, (passes.get(id) ?? 0) + 1)
+      }
+    })
+    return passes
+  }
+  const targetLeft = left(target, usedTarget)
+  let bases = 0
+  for (const [id, passes] of left(query, usedQuery)) {
+    bases += Math.min(passes, targetLeft.get(id) ?? 0) * nodeLength(nodes, id)
+  }
+  return bases
+}
+
+/**
+ * Pairs each pass of a node by one walk with at most one pass of it by the
+ * other, as records of co-linear runs read from node lengths alone: first the
+ * heaviest chain of shared passes, in whichever direction shares more, then
+ * the heaviest chain of the passes still unpaired, either way, until none
+ * holds `minSharedBp`. A node either walk passes more than once is paired like
+ * any other, so a repeat's copies pair off while both walks have one left.
+ *
+ * Invariant: every `=` base of a record sits on one node at one offset in both
+ * walks, passed the same way on `+` and opposite ways on `-`; and the records'
+ * `=` bases and `droppedBases` add up to the bases both walks pass, each node
+ * counted as many times as the walk passing it fewer times passes it.
+ * `droppedBases` are the bases left once no chain of them holds `minSharedBp`.
+ */
+export function sharedNodeAligner(
+  nodes: Map<number, WalkNode>,
+  minSharedBp = MIN_SHARED_BP,
+) {
+  const walks = new Map<WalkFragment, Walk>()
+  const walkFor = (fragment: WalkFragment) => {
+    let walk = walks.get(fragment)
+    if (walk === undefined) {
+      walk = walkOf(nodes, fragment)
+      walks.set(fragment, walk)
+    }
+    return walk
+  }
+  return (queryFragment: WalkFragment, targetFragment: WalkFragment) => {
+    const query = walkFor(queryFragment)
+    const target = walkFor(targetFragment)
+    const columns = target.ids.length
+    const usedQuery = new Uint8Array(query.ids.length)
+    const usedTarget = new Uint8Array(columns)
+    const records: PairChain[] = []
+    let anchors = anchorsOf(query, target)
+    let best = heavierChain(anchors, columns)
+    while (best.weight > 0 && best.weight >= minSharedBp) {
+      records.push(recordOf(query, target, anchors, best.chain, best.strand))
+      for (const k of best.chain) {
+        usedQuery[anchors.query[k]!] = 1
+        usedTarget[anchors.target[k]!] = 1
+      }
+      const live = anchors
+      anchors = keepAnchors(
+        live,
+        k => !usedQuery[live.query[k]!] && !usedTarget[live.target[k]!],
+      )
+      best = heavierChain(anchors, columns)
+    }
+    return {
+      records,
+      droppedBases: unpairedBases(nodes, query, target, usedQuery, usedTarget),
+    }
+  }
+}

@@ -15,11 +15,10 @@ import GfaWalksSyntenyAdapterF from './index.ts'
 import {
   anchorAligner,
   bubblesAsMismatches,
-  referenceAligner,
-  walkAligner,
+  lanePairAligner,
 } from './walkLanes.ts'
 
-import type { PairChain } from '@gmod/gbz-base/pairAlignment'
+import type { PairChain } from './sharedNodePairs.ts'
 import type { SyntenyMate } from '@jbrowse/synteny-core'
 
 // Four walks over a 3.6 kb reference of six 600 bp nodes, in 1 kb tiles
@@ -564,8 +563,8 @@ const reference = fragment('ref', [
   [3, 0],
 ])
 
-test('a haplotype with further copies of a collapsed node aligns one pass, the others an insertion', () => {
-  const align = referenceAligner(repeatNodes)
+test('a haplotype with further copies of a collapsed node aligns one pass against the reference, the others an insertion', () => {
+  const align = anchorAligner(repeatNodes)
   const [chain, ...rest] = align(
     fragment('hap', [
       [1, 0],
@@ -593,7 +592,7 @@ test('a haplotype with further copies of a collapsed node aligns one pass, the o
 })
 
 test('a haplotype running against the reference is a reverse-strand record', () => {
-  const align = referenceAligner(repeatNodes)
+  const align = anchorAligner(repeatNodes)
   const [chain] = align(
     fragment('hap', [
       [3, 1],
@@ -652,26 +651,22 @@ const drawn = (chains: PairChain[]) =>
     }),
   )
 
-test('an inversion between two lanes is a reverse-strand record of its own when chained, and an insertion beside a deletion in the subsequence', () => {
-  expect(drawn(walkAligner(inversionNodes)(invertedLane, upperLane))).toEqual([
-    {
-      query: '0-5500',
-      target: '0-5500',
-      strand: '+',
-      cigar: '2000=1500I1500D2000=',
-    },
+test('an inversion between two lanes is a reverse-strand record of its own beside the co-linear chain, and against the reference an insertion beside a deletion', () => {
+  const chain = {
+    query: '0-5500',
+    target: '0-5500',
+    strand: '+',
+    cigar: '2000=1500I1500D2000=',
+  }
+  expect(
+    drawn(lanePairAligner(inversionNodes)(invertedLane, upperLane)),
+  ).toEqual([
+    chain,
     { query: '2000-3500', target: '2000-3500', strand: '-', cigar: '1500=' },
   ])
-  expect(
-    drawn(referenceAligner(inversionNodes)(invertedLane, upperLane)),
-  ).toEqual([
-    {
-      query: '0-5500',
-      target: '0-5500',
-      strand: '+',
-      cigar: '2000=1500I1500D2000=',
-    },
-  ])
+  expect(drawn(anchorAligner(inversionNodes)(invertedLane, upperLane))).toEqual(
+    [chain],
+  )
 })
 
 // The same shape at a size the multi-way display names: 20 kb flanks around
@@ -735,9 +730,9 @@ test('the anchor window answers a haplotype turned against the reference with a 
 })
 
 test('a walk turned for under 10 kb, or reversed whole, keeps its one record', () => {
-  expect(drawn(anchorAligner(inversionNodes)(invertedLane, upperLane))).toEqual(
-    drawn(referenceAligner(inversionNodes)(invertedLane, upperLane)),
-  )
+  expect(
+    drawn(anchorAligner(inversionNodes)(invertedLane, upperLane)),
+  ).toHaveLength(1)
   const reversed = fragment('HG002#3#chr1', [
     [5, 1],
     [4, 1],
@@ -747,7 +742,14 @@ test('a walk turned for under 10 kb, or reversed whole, keeps its one record', (
   ])
   expect(
     drawn(anchorAligner(largeInversionNodes)(reversed, upperLane)),
-  ).toEqual(drawn(referenceAligner(largeInversionNodes)(reversed, upperLane)))
+  ).toEqual([
+    {
+      query: '0-55000',
+      target: '0-55000',
+      strand: '-',
+      cigar: '55000=',
+    },
+  ])
 })
 
 test.each([

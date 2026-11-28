@@ -20,6 +20,7 @@ export function matchFeature({
   cigar,
   matches,
   columns,
+  pairing,
 }: {
   target: MatchSide
   query: MatchSide
@@ -27,6 +28,7 @@ export function matchFeature({
   cigar: string
   matches: number
   columns: number
+  pairing?: 'primary' | 'secondary'
 }) {
   const id = `${target.name}:${target.start}-${target.end}|${query.name}:${query.start}-${query.end}`
   return new SyntenyFeature({
@@ -42,6 +44,7 @@ export function matchFeature({
     identity: matches / Math.max(columns, 1),
     numMatches: matches,
     blockLen: columns,
+    ...(pairing === undefined ? {} : { pairing }),
     mate: {
       refName: query.refName,
       start: query.start,
