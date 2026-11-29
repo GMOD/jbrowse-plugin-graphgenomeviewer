@@ -21,25 +21,24 @@ import {
 } from '@jbrowse/bandage-core/layout/walkRowLayout'
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
 import {
-  cutScale,
   drawingBounds,
   fitTransform,
   followTransform,
   layoutExtent,
   referenceProfile,
   referenceReach,
-  referenceScale,
   shownBounds,
 } from '@jbrowse/bandage-core/pipeline'
 import { REFERENCE_STRIP_ZONE_PX } from '@jbrowse/bandage-core/referenceStrip'
 import { buildGeometry } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { layoutGeometryInputs } from '@jbrowse/bandage-core/renderer/geometryInputs'
 import {
+  clipsToReference,
   drawnSegments,
   edgeOverruns,
   reachOver,
   referenceSegments,
-  scalesByWindow,
+  trackScale,
   windowTranslateY,
 } from '@jbrowse/bandage-core/trackFit'
 import {
@@ -510,9 +509,9 @@ export const withFitViews = withHostViews
     get trackFit(): TrackFit {
       return 'fit'
     },
-    // The height a drawing at the window's scale keeps the window's reference
-    // inside: the pane's own, or the most a track grows to
-    get referenceRoom(): number {
+    // The height trackScale scales the drawing into: the pane's own, or the
+    // most a track grows to, never the height it grew to
+    get scaleRoom(): number {
       return this.canvasHeight
     },
     get heldLayout() {
@@ -554,24 +553,16 @@ export const withFitViews = withHostViews
       const bounds = this.heldBounds
       const span = this.viewSpan
       return pieces && region && bounds && span
-        ? scalesByWindow(this.trackFit)
-          ? referenceScale(
-              pieces,
-              region,
-              span,
-              this.drawingWidth,
-              this.referenceRoom,
-              this.followPads,
-            )
-          : cutScale(
-              pieces,
-              region,
-              span,
-              bounds,
-              this.drawingWidth,
-              this.canvasHeight,
-              this.followPads,
-            )
+        ? trackScale(
+            this.trackFit,
+            pieces,
+            region,
+            span,
+            bounds,
+            this.drawingWidth,
+            this.scaleRoom,
+            this.followPads,
+          )
         : undefined
     },
     // a window on another sequence puts the held cut past the pane's edge,
@@ -613,7 +604,7 @@ export const withFitViews = withHostViews
             })
           : 0
       const reach =
-        followed && held && band > 0 && scalesByWindow(this.trackFit)
+        followed && held && band > 0 && clipsToReference(this.trackFit)
           ? reachOver(
               held.segments,
               -followed.translateX / followed.scale,
@@ -634,7 +625,7 @@ export const withFitViews = withHostViews
       const held = this.heldLayout
       const followed = this.followedTransform
       const placed =
-        seen && followed && held && bounds && scalesByWindow(this.trackFit)
+        seen && followed && held && bounds && clipsToReference(this.trackFit)
           ? {
               ...followed,
               translateY: windowTranslateY({

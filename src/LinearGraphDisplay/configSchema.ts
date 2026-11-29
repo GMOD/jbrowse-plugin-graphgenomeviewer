@@ -200,7 +200,7 @@ export function configSchemaFactory() {
       }),
       ...heightModeConfigSchemaFields({
         heightMode:
-          "how a force drawing the view's window places meets the track's height: `fit` shrinks the whole cut to the track's height; `fixed` draws it at the window's scale, so a zoom magnifies it, lowered only as far as keeps the reference the window shows inside the track, which it holds whole, and marks where what hangs off that reference runs past the top or bottom; `grow` does the same in a track grown to hold the cut, up to `growMaxHeight`",
+          "how a force drawing the view's window places meets the track's height: `grow` shrinks the whole cut to `growMaxHeight` where it is taller and grows the track to hold it; `fit` shrinks the whole cut to the track's height; `fixed` shrinks only the reference the window shows to the track's height, holds it whole and marks where what hangs off it runs past the top or bottom",
         growMaxHeight: 'the tallest `grow` makes the track, in px',
         defaultHeightMode: DEFAULT_TRACK_FIT,
       }),

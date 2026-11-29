@@ -1352,7 +1352,10 @@ test('a pan at any one width inside the level is a pure translation, and zoom th
 // width, to set the scale
 async function heldSteps(height: number | undefined) {
   const windowBp = 60_000
-  const { view, pane, layouts } = await forceGraph({ paths: 'unfoldable' })
+  const { view, pane, layouts } = await forceGraph({
+    paths: 'unfoldable',
+    display: { heightMode: 'fixed' },
+  })
   if (height) {
     pane.setHeight(height)
   }
@@ -1585,7 +1588,9 @@ test('the key takes a column by default, and over the drawing it leaves the wind
 })
 
 test('a key over the drawing sits in a band above what the pane shows where the track holds both, and over it where it does not', async () => {
-  const { pane } = await forceGraph({ display: { key: 'overlay' } })
+  const { pane } = await forceGraph({
+    display: { key: 'overlay', heightMode: 'fixed' },
+  })
   pane.setLegendSize({ width: 120, height: 40 })
   await wait(0)
   const band = 40 + 2 * LEGEND_INSET_PX + pane.referenceStripZonePx
@@ -1877,7 +1882,7 @@ test('a force track lays out for the pane it fits the drawing to: the width to t
   view.showTrack(
     'graph',
     {},
-    { type: 'LinearGraphDisplay', layoutMode: 'force' },
+    { type: 'LinearGraphDisplay', layoutMode: 'force', heightMode: 'fixed' },
   )
   const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
   display.startRenderingBackend(fakeRenderer())
@@ -3615,31 +3620,54 @@ function windowReferenceInk(pane: LinearGraphDisplayModel) {
   }
 }
 
-test("the track's sizing is its heightMode slot, fixed unless set, and the track menu switches it", async () => {
+test("the track's sizing is its heightMode slot, grow unless set, and the track menu switches it", async () => {
   const { pane } = await forceGraph()
-  expect(pane.heightMode).toBe('fixed')
-  expect(pane.trackFit).toBe('fixed')
+  expect(pane.heightMode).toBe('grow')
+  expect(pane.trackFit).toBe('grow')
   const sizing = pane
     .trackMenuItems()
     .find(item => 'label' in item && item.label === 'Track sizing') as
     | { subMenu: (MenuItem & { label: string; onClick: () => void })[] }
     | undefined
   expect(sizing?.subMenu.map(item => item.label)).toEqual([
-    TRACK_FIT_LABELS.fixed,
     TRACK_FIT_LABELS.grow,
     TRACK_FIT_LABELS.fit,
+    TRACK_FIT_LABELS.fixed,
   ])
   sizing!.subMenu[2]!.onClick()
-  expect(pane.heightMode).toBe('fit')
-  expect(pane.trackFit).toBe('fit')
+  expect(pane.heightMode).toBe('fixed')
+  expect(pane.trackFit).toBe('fixed')
+})
+
+test('by default a cut taller than the track is drawn whole in a track grown to hold it, up to growMaxHeight, with no edge marked', async () => {
+  const { pane } = await forceGraph({ loopInside: true, paths: 'unfoldable' })
+  const bounds = pane.heldBounds!
+  expect(
+    grownHeight(
+      bounds,
+      referenceScale(
+        pane.heldReference!,
+        pane.graphRegion!,
+        pane.viewSpan!,
+        pane.drawingWidth,
+        pane.growMaxHeight,
+        pane.followPads,
+      )!,
+      pane.followPads,
+    ),
+  ).toBeGreaterThan(pane.growMaxHeight)
+  expect(pane.height).toBe(grownHeight(bounds, pane.scale, pane.followPads))
+  expect(pane.height).toBeLessThanOrEqual(pane.growMaxHeight)
+  expect(pane.edgeMarks).toEqual({ top: [], bottom: [] })
+  expect(pane.runsPastEdge).toBe(false)
 })
 
 test("at fixed a zoom magnifies a drawing whose cut is taller than the track, which fit holds still at the track's height", async () => {
   const { view, pane } = await forceGraph({
     loopInside: true,
     paths: 'unfoldable',
+    display: { heightMode: 'fit' },
   })
-  pane.setHeightMode('fit')
   const { top, bottom } = pane.fitPads
   const usable = pane.canvasHeight - top - bottom
   expect(pane.heldBounds!.h * pane.scale).toBeCloseTo(usable, 6)
@@ -3654,8 +3682,11 @@ test("at fixed a zoom magnifies a drawing whose cut is taller than the track, wh
 })
 
 test("a drawing taller than a fixed track keeps the window's reference between the pads and marks the edges it runs past, which the key names", async () => {
-  const { pane } = await forceGraph({ loopInside: true, paths: 'unfoldable' })
-  pane.setHeightMode('fixed')
+  const { pane } = await forceGraph({
+    loopInside: true,
+    paths: 'unfoldable',
+    display: { heightMode: 'fixed' },
+  })
   const { top, bottom } = pane.fitPads
   const ink = windowReferenceInk(pane)
   expect(ink.y0).toBeGreaterThanOrEqual(top - 1e-6)
@@ -3676,8 +3707,8 @@ test("a fixed track whose reference zigzags taller than the track draws it at th
     zigzag: 4,
     loopInside: true,
     paths: 'unfoldable',
+    display: { heightMode: 'fixed' },
   })
-  pane.setHeightMode('fixed')
   const { top, bottom } = pane.fitPads
   const profile = pane.heldReference!
   const cut = pane.graphRegion!
@@ -3711,24 +3742,50 @@ test("a fixed track whose reference zigzags taller than the track draws it at th
     await wait(0)
   }
   pane.setHeightMode('grow')
-  expect(pane.height).toBe(pane.growMaxHeight)
   expect(pane.scale).toBeCloseTo(
-    referenceScale(profile, cut, span, width, pane.growMaxHeight, pads)!,
+    cutScale(
+      profile,
+      cut,
+      span,
+      pane.heldBounds!,
+      width,
+      pane.growMaxHeight,
+      pads,
+    )!,
     9,
   )
+  expect(pane.height).toBeLessThanOrEqual(pane.growMaxHeight)
+  expect(pane.edgeMarks).toEqual({ top: [], bottom: [] })
   const grown = windowReferenceInk(pane)
   expect(grown.y0).toBeGreaterThanOrEqual(top - 1e-6)
   expect(grown.y1).toBeLessThanOrEqual(pane.canvasHeight - bottom + 1e-6)
 })
 
-test("at grow the track is as tall as the whole cut drawn at the window's scale, up to growMaxHeight, and at fixed the slot's height", async () => {
-  const { pane } = await forceGraph({ loopInside: true, paths: 'unfoldable' })
+test("at grow the whole cut is scaled into growMaxHeight and the track is as tall as it, and at fixed the slot's height", async () => {
+  const { pane } = await forceGraph({
+    loopInside: true,
+    paths: 'unfoldable',
+    display: { heightMode: 'fixed' },
+  })
   expect(pane.height).toBe(300)
   pane.setHeightMode('grow')
+  expect(pane.scale).toBeCloseTo(
+    cutScale(
+      pane.heldReference!,
+      pane.graphRegion!,
+      pane.viewSpan!,
+      pane.heldBounds!,
+      pane.drawingWidth,
+      pane.growMaxHeight,
+      pane.followPads,
+    )!,
+    9,
+  )
   const wanted = grownHeight(pane.heldBounds!, pane.scale, pane.followPads)
-  expect(wanted).toBeGreaterThan(pane.growMaxHeight)
-  expect(pane.height).toBe(pane.growMaxHeight)
-  expect(pane.canvasHeight).toBe(pane.growMaxHeight)
+  expect(wanted).toBeLessThanOrEqual(pane.growMaxHeight)
+  expect(pane.height).toBe(Math.max(pane.canvasFloor, wanted))
+  expect(pane.canvasHeight).toBe(pane.height)
+  expect(pane.edgeMarks).toEqual({ top: [], bottom: [] })
   const flat = await forceGraph()
   flat.pane.setHeightMode('grow')
   expect(flat.pane.height).toBe(

@@ -189,7 +189,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       get trackFit() {
         return self.heightMode
       },
-      get referenceRoom() {
+      get scaleRoom() {
         return self.heightMode === 'grow' ? self.growMaxHeight : self.height
       },
       get canRetryLoad() {
@@ -208,11 +208,11 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       get coarseAboveBpPerPx() {
         return coarseHandover(self.sourceAdapter?.coarse)
       },
-      // In grow, the height that holds the whole cut at the window's scale,
-      // and never less than the key needs
+      // In grow, the height that holds the whole cut at the scale drawn, and
+      // never less than the key needs
       get growTargetHeight() {
         const scale = self.followsWindow ? self.heldScale : undefined
-        const bounds = self.heldBounds
+        const bounds = scale === undefined ? undefined : self.heldBounds
         return scale !== undefined && bounds
           ? Math.max(
               self.canvasFloor,
