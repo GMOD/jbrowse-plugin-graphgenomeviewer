@@ -581,8 +581,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
             denseCovers(self.dense, seen) ||
             (!self.loadCanceled &&
               self.tierAt(seen.bpPerPx) === self.cutTier &&
-              self.cutHoldsAt(seen) &&
-              !self.cutStale)
+              self.cutHoldsAt(seen))
           ) {
             return false
           }

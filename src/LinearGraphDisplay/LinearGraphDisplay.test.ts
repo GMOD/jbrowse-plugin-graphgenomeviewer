@@ -2028,7 +2028,7 @@ test('a zoom ladder of square-root-of-two steps, in and back out, folds anew at 
   ])
 }, 30_000)
 
-test('a site opened, sites shown open and links drawn between, inside a cut a pan and a zoom hold, each cut the held region again at the held fold, one fetch apiece, and release nothing', async () => {
+test('a site opened, sites shown open and links drawn between, inside a cut a pan and a zoom hold, each cut the held region again at the held fold, one fetch apiece, and release nothing, nor does the next pan inside the cut', async () => {
   const { view, pane, cuts, panTo } = await forceGraph({ paths: true })
   await panTo(1_010_000)
   view.zoomTo(view.bpPerPx * Math.SQRT1_2, WIDTH_PX / 2)
@@ -2063,6 +2063,11 @@ test('a site opened, sites shown open and links drawn between, inside a cut a pa
     expect(pane.cutFoldBelowBp).toBe(held.fold)
     expect(pane.recuts).toBe(held.recuts)
   }
+  expect(pane.cutStale).toBe(false)
+  const fetched = cuts.length
+  await panTo(1_015_000)
+  expect(pane.recuts).toBe(held.recuts)
+  expect(cuts).toHaveLength(fetched)
 })
 
 test('a layout switched to force right after a zoom, before the window settles, folds its one cut as a fresh force view of the new window does', async () => {
