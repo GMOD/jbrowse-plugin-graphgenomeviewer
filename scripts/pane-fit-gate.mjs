@@ -25,37 +25,38 @@ import {
 import { candidateServer } from './serveCandidate.mjs'
 
 // `floor` is nine tenths of the scale the first green run drew, at 520 px
-// with oneEnded nodes left out of the scale
+// with oneEnded nodes left out of the scale, over the wide cut a force track
+// holds
 const LOCI = [
   {
     name: 'chr7-102451348',
     loc: 'chr7:102,451,348-102,551,348',
     width: 3000,
-    floor: 1.145,
+    floor: 0.5,
   },
   {
     name: 'chr15-23213108',
     loc: 'chr15:23,213,108-23,313,108',
     width: 3000,
-    floor: 2.377,
+    floor: 0.933,
   },
   {
     name: 'LPA',
     loc: 'chr6:160,525,001-160,665,000',
     width: 1400,
-    floor: 1.665,
+    floor: 2.321,
   },
   {
     name: 'KIR',
     loc: 'chr19:54,720,000-54,860,000',
     width: 1400,
-    floor: 0.904,
+    floor: 0.984,
   },
   {
     name: 'chr18-20851485',
     loc: 'chr18:20,851,485-20,921,479',
     width: 1400,
-    floor: 1.44,
+    floor: 0.846,
   },
 ]
 
