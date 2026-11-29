@@ -116,8 +116,12 @@ const OVER_LIMIT_KEPT = 64
 const FOLD_RELEASE = 2
 const FOLD_SLACK = 0.01
 
-const CutRungs = types.enumeration('CutRung', ['wide', 'window'])
+const CutRungs = types.enumeration('CutRung', ['wide', 'snapped', 'window'])
 type CutRung = Instance<typeof CutRungs>
+
+function snaps(rung: CutRung | undefined) {
+  return rung === 'wide' || rung === 'snapped'
+}
 
 const GraphSettingsDialog = lazy(
   () => import('../GraphGenomeView/components/GraphSettingsDialog'),
@@ -141,8 +145,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         coarseCut: types.optional(types.boolean, false),
         // the fold that cut was asked for, which settings that cut it again
         // keep, and which cut of the ladder cutFor took: the wide snapped
-        // cut a force track holds, or the window. Saved, so a restored
-        // session cuts, folds and draws the same.
+        // cut a force track holds, the snapped cut, or the window. Saved, so
+        // a restored session cuts, folds and draws the same.
         cutFoldBp: types.maybe(types.number),
         cutRung: types.maybe(CutRungs),
       }),
@@ -279,7 +283,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         const bpPerPx = seen?.bpPerPx ?? self.host?.bpPerPx ?? 0
         return (
           FOLD_PX *
-          (seen && self.snapsHostCut && rung === 'wide'
+          (seen && self.snapsHostCut && snaps(rung)
             ? (bpPerPx * snapLevel(seen.span)) / seen.span
             : bpPerPx)
         )
@@ -316,34 +320,41 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
     }))
     .views(self => ({
+      // The wide snapped cut, else the snapped cut, else the window: a cut
+      // past the bp cap or found over the node limit is passed over
       cutFor(seen: HostWindow) {
         const cap = self.capFor(self.tierAt(seen.bpPerPx))
+        const takes = (region: SubgraphRegion) =>
+          self.snapsHostCut &&
+          region.end - region.start <= cap &&
+          !self.overLimit.has(self.overLimitKey(region, seen))
         const wide = snappedCut(seen, HOLD_TIMES)
-        return self.snapsHostCut &&
-          wide.end - wide.start <= cap &&
-          !self.overLimit.has(self.overLimitKey(wide, seen))
+        const snapped = snappedCut(seen)
+        return takes(wide)
           ? { region: wide, rung: 'wide' as const }
-          : {
-              region: hostCut(
-                seen,
-                cap,
-                layoutModeByValue(self.chosenLayoutMode).cutMargins,
-              ),
-              rung: 'window' as const,
-            }
+          : takes(snapped)
+            ? { region: snapped, rung: 'snapped' as const }
+            : {
+                region: hostCut(
+                  seen,
+                  cap,
+                  layoutModeByValue(self.chosenLayoutMode).cutMargins,
+                ),
+                rung: 'window' as const,
+              }
       },
     }))
     .views(self => ({
       get cutSnapped() {
-        return self.snapsHostCut && self.cutRung === 'wide'
+        return self.snapsHostCut && snaps(self.cutRung)
       },
-      // A wide snapped cut holds while the view is inside it and its fold
-      // still serves the view; the window alone holds while the
+      // A snapped cut, wide or not, holds while the view is inside it and
+      // its fold still serves the view; the window alone holds while the
       // ladder still gives it, and a cut of no known rung holds nothing
       cutHoldsAt(seen: HostWindow) {
         const want = self.wantedFoldBp(self.cutRung, seen)
         return self.snapsHostCut
-          ? self.cutRung === 'wide'
+          ? snaps(self.cutRung)
             ? cutHolds(self.cutRegion, seen) &&
               (self.walksStayWhole(want) || self.foldHolds(want))
             : self.cutRung === 'window' &&
@@ -582,8 +593,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         release(seen: HostWindow) {
           this.followCut(self.recutAt(seen), seen)
         },
-        // A snapped cut over a node limit holds nothing, so the window is
-        // cut alone wherever that snapped cut is the window's
+        // A snapped cut over a node limit holds nothing, so the next cut
+        // down the ladder is taken wherever that one is the window's
         refuseSnappedCut(region: SubgraphRegion, seen: HostWindow) {
           const { overLimit } = self
           overLimit.add(self.overLimitKey(region, seen))

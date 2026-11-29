@@ -1488,7 +1488,44 @@ test('a snapped cut over the node limit falls back to the window alone, which a 
   expect(pane.cutRegion).toMatchObject({ start: 950_272, end: 1_146_880 })
 })
 
-test('a snapped cut the adapter refuses over its node limit falls back to the window alone, with no zoom-in notice', async () => {
+test('a wide cut over the node limit falls back to the snapped cut and that to the window alone, each refused for itself, the snapped cut held while the view is inside it and the window while the ladder gives it', async () => {
+  const { pane, view, panTo } = await forceGraph({ paths: 'unfoldable' })
+  const rungs: string[] = []
+  const stop = reaction(
+    () => pane.cutRegion && `${pane.cutRung} ${pane.cutRegion.start}`,
+    rung => {
+      if (rung) {
+        rungs.push(rung)
+      }
+    },
+    { fireImmediately: true },
+  )
+  // the wide cut here holds 30 nodes, the snapped cut 17 and the window 9
+  pane.setMaxGraphNodes(24)
+  await wait(SETTLE_MS)
+  expect(rungs).toEqual(['wide 950272', 'snapped 966656'])
+  const recuts = pane.recuts
+  await panTo(1_002_000)
+  expect(pane.recuts).toBe(recuts)
+
+  pane.setMaxGraphNodes(12)
+  await wait(SETTLE_MS)
+  expect(rungs.slice(2)).toEqual([
+    'wide 950272',
+    'snapped 966656',
+    'window 1002000',
+  ])
+  expect(pane.graph!.nodes.length).toBeLessThanOrEqual(12)
+  expect(pane.settleOn(hostWindow(pane.host!)!)).toBe(false)
+  view.horizontalScroll(10)
+  await wait(SETTLE_MS)
+  expect(pane.cutRung).toBe('window')
+  expect(pane.cutRegion).toMatchObject({ start: 1_002_600, end: 1_062_600 })
+  expect(pane.error).toBeUndefined()
+  stop()
+})
+
+test('a wide and a snapped cut the adapter refuses over its node limit fall back to the window alone, with no zoom-in notice', async () => {
   const env = createEnvironment({ paths: true })
   env.setDenseAbove(80_000)
   const { view, cuts } = env
@@ -1502,7 +1539,7 @@ test('a snapped cut the adapter refuses over its node limit falls back to the wi
   const pane = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
   pane.startRenderingBackend(fakeRenderer())
   await wait(SETTLE_MS)
-  expect(cuts.map(c => c.region.start)).toEqual([950_272, 1_000_000])
+  expect(cuts.map(c => c.region.start)).toEqual([950_272, 966_656, 1_000_000])
   expect(pane.cutRegion).toMatchObject({ start: 1_000_000, end: 1_060_000 })
   expect(pane.dense).toBeUndefined()
   expect(pane.displayPhase).not.toBe('tooLarge')
