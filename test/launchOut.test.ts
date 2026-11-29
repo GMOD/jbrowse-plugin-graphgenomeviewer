@@ -48,6 +48,12 @@ describe.skipIf(!runE2E)('launching out of the graph', () => {
     browser = await launchBrowser()
     page = await createJBrowsePage(browser)
     await waitForReactMount(page)
+    // A saved session's second view starts below a 520 px graph track, and the
+    // host draws a view only once it is on screen, so scroll to it as a user would
+    await page.waitForSelector(`[data-testid="view-container-${GRAPH_ID}"]`)
+    await page.$eval(`[data-testid="view-container-${GRAPH_ID}"]`, el => {
+      el.scrollIntoView()
+    })
     // The declaratively-opened graph fetches its subgraph on attach, so waiting
     // for nodes proves that whole path, not just that the pane mounted. The
     // graph lands ahead of its layout, which the node tests read.
