@@ -18,6 +18,7 @@ import {
   stripOverhang,
   stripPixels,
 } from '@jbrowse/bandage-core/referenceStrip'
+import { PLAIN_SITE, STEPPED_SITE } from '@jbrowse/bandage-core/siteEncoding'
 import { TRACK_FIT_LABELS, grownHeight } from '@jbrowse/bandage-core/trackFit'
 import { rangeText } from '@jbrowse/bandage-core/walkKey'
 import PluginManager from '@jbrowse/core/PluginManager'
@@ -2431,21 +2432,30 @@ test.each([
   },
 )
 
-test('a track carries its band in the cut key, so a change of band folds the cut again, and not its length ticks, which fold nothing; the menu names a collapsed site one band', () => {
+test('a track states its band in encoding.site and carries it in the cut key, so a change of band folds the cut again, and not its length ticks, which fold nothing; the menu names a collapsed site one band', () => {
   const { display } = walkIndexedDisplay()
   display.setLayoutMode('ordered')
-  expect(display.cutOptions.band).toBe('stepped')
+  expect(display.cutOptions.site).toEqual(STEPPED_SITE)
   display.setBand('plain')
-  expect(display.cutOptions.band).toBe('plain')
+  expect(display.cutOptions.site).toEqual(PLAIN_SITE)
   expect(display.chosenBand).toBe('plain')
+  expect(display.grammar.encoding?.site).toEqual(PLAIN_SITE)
   expect(SITES.find(option => option.value === 'collapsed')?.label).toBe(
     'collapsed: one band per site',
   )
   const cut = display.cutOptions
-  expect(display.layerSet.has('lengthTicks')).toBe(false)
-  display.setLayer('lengthTicks', true)
-  expect(display.layerSet.has('lengthTicks')).toBe(true)
+  expect(display.chosenSite.ticks).toBeUndefined()
+  display.setLengthTicks(true)
+  expect(display.grammar.encoding?.site).toEqual({
+    ...PLAIN_SITE,
+    ticks: { field: 'lengths' },
+  })
   expect(display.cutOptions).toEqual(cut)
+  display.setBand('stepped')
+  expect(display.chosenSite).toEqual({
+    ...STEPPED_SITE,
+    ticks: { field: 'lengths' },
+  })
 })
 
 test('a track with no walk file offers no Links drawn', async () => {

@@ -62,8 +62,9 @@ import type { KeyPlacement } from '../GraphGenomeView/keyPlacement'
 import type { GraphGrammar } from '../GraphGenomeView/pane/graphViews'
 import type { LaunchGraphGenomeViewArgs } from '../LaunchGraphGenomeView'
 import type { LinksDrawn } from '../linksDrawn'
+import type { Band } from '../sitesDrawn'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
-import type { Band, Sites } from '@jbrowse/bandage-core/types'
+import type { Sites } from '@jbrowse/bandage-core/types'
 import type { MenuItem } from '@jbrowse/core/ui'
 import type { ExportSvgDisplayOptions } from '@jbrowse/display-kit/types'
 import type { Instance, SnapshotOut } from '@jbrowse/mobx-state-tree'
@@ -160,7 +161,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           hover: getConf(self, 'hover'),
           links: getConf(self, 'links'),
           sites: getConf(self, 'sites'),
-          band: getConf(self, 'band'),
           walks: getConf(self, 'walks'),
         }
         /* eslint-enable @typescript-eslint/no-unsafe-assignment */
@@ -405,6 +405,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         setLinks,
         setSites,
         setBand,
+        setLengthTicks,
       } = self
       return {
         // a refused cut may fit under other options
@@ -423,6 +424,9 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         setBand(band: Band) {
           setBand(band)
           self.dense = undefined
+        },
+        setLengthTicks(on: boolean) {
+          setLengthTicks(on)
         },
         setSubgraphHaplotypes(haplotypes: string[] | undefined) {
           setSubgraphHaplotypes(haplotypes)

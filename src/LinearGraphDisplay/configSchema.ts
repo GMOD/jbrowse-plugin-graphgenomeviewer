@@ -14,12 +14,7 @@ import {
 } from '../GraphGenomeView/keyPlacement'
 import { lenientSlotEnum } from '../GraphGenomeView/lenientEnum'
 import { DEFAULT_LINKS_DRAWN, LINKS_DRAWN_VALUES } from '../linksDrawn'
-import {
-  BAND_VALUES,
-  DEFAULT_BAND,
-  DEFAULT_SITES,
-  SITES_VALUES,
-} from '../sitesDrawn'
+import { DEFAULT_SITES, SITES_VALUES } from '../sitesDrawn'
 
 /**
  * #config LinearGraphDisplay
@@ -60,9 +55,13 @@ export function configSchemaFactory() {
        * `field` nodes are colored by, `depth`, `length`, `rank`, `position` or
        * `id` (`scale: { type: 'ordinal' }` or `scale: { scheme: 'rainbow' }`).
        * `scale.domainMin` and `scale.domainMax` span the position ramp. `{}`
-       * colors an anchored graph by position.
+       * colors an anchored graph by position. `site` is how a collapsed
+       * site's band is drawn, bandage-core's site encoding: `thickness` by
+       * `reaching` (the default) or `haplotypes`, `lightness` by `reaching`,
+       * and `ticks` by `lengths`.
        * ```js
        * { encoding: { color: { field: 'depth' } } }
+       * { encoding: { site: { thickness: { field: 'haplotypes' }, lightness: { field: 'reaching' } } } }
        * ```
        */
       encoding: {
@@ -169,18 +168,6 @@ export function configSchemaFactory() {
         type: 'stringEnum',
         model: lenientSlotEnum(SITES_VALUES, DEFAULT_SITES),
         defaultValue: DEFAULT_SITES,
-      },
-      /**
-       * #slot
-       * how a collapsed site's band draws: `stepped`, at its longest length,
-       * as thick at each point as the haplotypes at least that long, where
-       * node width counts haplotypes; or `plain`, at full thickness, pale past
-       * the shortest group of lengths, where not every haplotype reaches
-       */
-      band: {
-        type: 'stringEnum',
-        model: lenientSlotEnum(BAND_VALUES, DEFAULT_BAND),
-        defaultValue: DEFAULT_BAND,
       },
       /**
        * #slot

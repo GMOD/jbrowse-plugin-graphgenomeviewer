@@ -1,4 +1,7 @@
-import type { Band, Sites } from '@jbrowse/bandage-core/types'
+import { PLAIN_SITE, STEPPED_SITE } from '@jbrowse/bandage-core/siteEncoding'
+
+import type { SiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
+import type { Sites } from '@jbrowse/bandage-core/types'
 
 export const DEFAULT_SITES: Sites = 'collapsed'
 
@@ -11,16 +14,26 @@ export const SITES: { value: Sites; label: string }[] = [
 
 export const SITES_VALUES = SITES.map(option => option.value)
 
-export const DEFAULT_BAND: Band = 'stepped'
+export type Band = 'stepped' | 'plain'
 
 export const BAND_LABEL = 'Collapsed site band'
 
-export const BANDS: { value: Band; label: string }[] = [
+// the band menu's presets: each writes a site encoding's thickness and
+// lightness, keeping its ticks
+export const BANDS: { value: Band; label: string; site: SiteEncoding }[] = [
   {
     value: 'stepped',
     label: 'stepped: as thick as the haplotypes at least so long',
+    site: STEPPED_SITE,
   },
-  { value: 'plain', label: 'plain: pale where not every haplotype reaches' },
+  {
+    value: 'plain',
+    label: 'plain: pale where not every haplotype reaches',
+    site: PLAIN_SITE,
+  },
 ]
 
-export const BAND_VALUES = BANDS.map(option => option.value)
+export const bandOf = (site: SiteEncoding): Band =>
+  site.thickness.field === 'haplotypes' ? 'plain' : 'stepped'
+
+export const TICKS_LABEL = 'Length ticks'

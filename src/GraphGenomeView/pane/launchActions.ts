@@ -33,7 +33,13 @@ import {
 import { pushLaunchItem } from '../../launchFromGraph/pushLaunchItem'
 import { launchableSyntenyTracks } from '../../launchFromGraph/syntenyTracks'
 import { LINKS_DRAWN, LINKS_DRAWN_LABEL } from '../../linksDrawn'
-import { BANDS, BAND_LABEL, SITES, SITES_LABEL } from '../../sitesDrawn'
+import {
+  BANDS,
+  BAND_LABEL,
+  SITES,
+  SITES_LABEL,
+  TICKS_LABEL,
+} from '../../sitesDrawn'
 import { downloadText } from '../download'
 import { GENE_ADAPTER_TYPES } from '../genes/geneFeatures'
 import { HOVER_HIGHLIGHT_VALUES } from '../hoverHighlight'
@@ -607,13 +613,13 @@ export const withLaunchActions = withRenderingActions
             },
             {
               type: 'checkbox' as const,
-              label: 'Length ticks',
-              checked: self.layerSet.has('lengthTicks'),
+              label: TICKS_LABEL,
+              checked: !!self.chosenSite.ticks,
               disabled: !self.modeDrawsNodes || self.chosenSites === 'open',
               helpText:
                 'A tick across a collapsed site at each length its haplotypes have',
               onClick: () => {
-                self.setLayer('lengthTicks', !self.layerSet.has('lengthTicks'))
+                self.setLengthTicks(!self.chosenSite.ticks)
               },
             },
           ]

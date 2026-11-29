@@ -20,9 +20,6 @@ import { isRecord } from '../isRecord'
 //   to see at the current zoom is left out, counted in the key, and drawn
 //   again as a zoom reaches it. A skip too short on screen to arch is counted
 //   in the key either way
-// - `lengthTicks`: a tick across a collapsed site's band, and a lit lane
-//   through it, at each length. Off by default; a drawing setting only, so
-//   turning it on or off folds nothing again
 export type GraphLayer =
   | 'paths'
   | 'bubbles'
@@ -34,7 +31,6 @@ export type GraphLayer =
   | 'walkRibbons'
   | 'walkBlocks'
   | 'smallSites'
-  | 'lengthTicks'
 
 const DEFAULTS: Record<GraphLayer, boolean> = {
   paths: false,
@@ -47,7 +43,6 @@ const DEFAULTS: Record<GraphLayer, boolean> = {
   walkRibbons: false,
   walkBlocks: false,
   smallSites: false,
-  lengthTicks: false,
 }
 
 // A config or session states only what differs from the defaults, as

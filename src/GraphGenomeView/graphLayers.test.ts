@@ -28,11 +28,3 @@ test("node lengths follow core's label default unless stated", () => {
     lengths: !byDefault,
   })
 })
-
-test('length ticks are off unless stated', () => {
-  expect(layersOf(undefined).has('lengthTicks')).toBe(false)
-  expect(layersOf({ lengthTicks: true }).has('lengthTicks')).toBe(true)
-  expect(withLayer(undefined, 'lengthTicks', true)).toEqual({
-    lengthTicks: true,
-  })
-})

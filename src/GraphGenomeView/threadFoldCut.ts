@@ -6,13 +6,9 @@ import { foldThreads } from '@jbrowse/bandage-core/threadFold'
 import { foldThreadRuns } from '@jbrowse/bandage-core/threadFoldRuns'
 
 import type { WalkRunsTables } from '@jbrowse/bandage-core/gfa/walkRuns'
+import type { GraphEncoding } from '@jbrowse/bandage-core/siteEncoding'
 import type { ThreadEvent } from '@jbrowse/bandage-core/threadFold'
-import type {
-  Band,
-  Graph,
-  PathOrigin,
-  Sites,
-} from '@jbrowse/bandage-core/types'
+import type { Graph, PathOrigin, Sites } from '@jbrowse/bandage-core/types'
 
 /**
  * The fold under which a graph with walks is drawn whole, as it was before
@@ -61,7 +57,7 @@ export function foldedCut(
     threads = true,
     sites = 'collapsed',
     openSites = [],
-    band = 'stepped',
+    encoding,
   }: {
     region?: { start: number; end: number }
     /** false where the layout draws each walk itself, as a tube map does */
@@ -70,15 +66,15 @@ export function foldedCut(
     sites?: Sites
     /** the sites drawn open where `sites` collapses the rest */
     openSites?: readonly { leaves: number; rejoins: number }[]
-    /** how a collapsed site's band draws */
-    band?: Band
+    /** how a collapsed site's band is drawn */
+    encoding?: GraphEncoding
   } = {},
 ): FoldedCut {
   const walked = !!graph.paths?.length
   const threaded =
     foldsThreads(foldBelowBp, threads) &&
     graph.paths?.some(path => path.nodeIds.length > 0)
-      ? foldThreads(graph, foldBelowBp, { sites, openSites, band })
+      ? foldThreads(graph, foldBelowBp, { sites, openSites, encoding })
       : undefined
   const folded = walked
     ? (threaded?.graph ?? graph)
@@ -111,13 +107,13 @@ export function foldedRuns(
   name: string,
   sites: Sites = 'collapsed',
   openSites: readonly { leaves: number; rejoins: number }[] = [],
-  band: Band = 'stepped',
+  encoding?: GraphEncoding,
 ): FoldedCut | { refusal: string } {
   const threaded = foldThreadRuns(runs, foldBelowBp, {
     name,
     sites,
     openSites,
-    band,
+    encoding,
   })
   return threaded.folded
     ? {

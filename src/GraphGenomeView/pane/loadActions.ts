@@ -11,6 +11,7 @@ import {
 } from '@jbrowse/bandage-core/pathAnchoring'
 import { engineSettingsOf, loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { assemblyWalk } from '@jbrowse/bandage-core/reference'
+import { foldedSiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
 import { bundleRoutes } from '@jbrowse/bandage-core/tubeMap/bundle'
 import { coarsenTubeMap } from '@jbrowse/bandage-core/tubeMap/coarsen'
 import {
@@ -452,7 +453,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         threads: self.modeDrawsNodes,
         sites: self.chosenSites,
         openSites: self.openSites,
-        band: self.chosenBand,
+        encoding: { site: foldedSiteEncoding(self.chosenSite) },
       }),
       loadedReferencePath: loaded,
     }
@@ -1103,7 +1104,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   regionLabel(region),
                   self.chosenSites,
                   self.openSites,
-                  self.chosenBand,
+                  { site: foldedSiteEncoding(self.chosenSite) },
                 )
           const source =
             typeof read !== 'string' && 'refusal' in read

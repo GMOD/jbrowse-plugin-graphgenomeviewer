@@ -5,6 +5,7 @@ import { FIT_PADDING } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import { resolvePanSNPrefix } from '@jbrowse/bandage-core/pansn'
 import { passLabelCandidates } from '@jbrowse/bandage-core/passLabels'
 import { geometryFold } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
+import { foldedSiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
 import { keyedView } from '@jbrowse/bandage-core/viewport'
 import { getRpcSessionId, getSession } from '@jbrowse/core/util'
 import { addDisposer, isAlive } from '@jbrowse/mobx-state-tree'
@@ -145,6 +146,7 @@ export const GraphPane = withLaunchActions
               panels: self.facetPanels,
               walkLabel: name => self.walkLabel(name),
               nodeWidth: self.nodeWidth,
+              encoding: { site: self.chosenSite },
               contigThickness: self.contigThickness,
               edgeWidth: self.linkWidth,
               connectorThickness: self.connectorThickness,
@@ -272,7 +274,7 @@ export const GraphPane = withLaunchActions
         ...(self.modeDrawsNodes
           ? {
               sites: self.chosenSites,
-              band: self.chosenBand,
+              site: foldedSiteEncoding(self.chosenSite),
               ...(self.openSites.length > 0
                 ? { openSites: self.openSites }
                 : {}),
