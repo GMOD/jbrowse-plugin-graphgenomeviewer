@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { firstValueFrom } from 'rxjs'
 import { toArray } from 'rxjs/operators'
 
-import Adapter from './WalkTabixSyntenyAdapter.ts'
+import Adapter from './GfaWalksSyntenyAdapter.ts'
 import configSchema from './configSchema.ts'
 
 import type { LaneFeatureOptions } from '../synteny/lanePairs.ts'
@@ -35,7 +35,7 @@ const OPTIONS: LaneFeatureOptions[] = [{}, { targetAssemblyName: 'HG002#1' }]
 
 function makeAdapter(name: string, slots: Record<string, unknown> = {}) {
   const walks = require.resolve(
-    `../RgfaTabixAdapter/test_data/walks8/${name}.GRCh38.walks.gz`,
+    `../GfaTabixAdapter/test_data/walks8/${name}.GRCh38.walks.gz`,
   )
   return new Adapter(
     configSchema.create({

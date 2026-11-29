@@ -3,20 +3,20 @@ import PluginManager from '@jbrowse/core/PluginManager'
 import { firstValueFrom } from 'rxjs'
 import { toArray } from 'rxjs/operators'
 
-import Adapter from './WalkFormsAdapter.ts'
+import Adapter from './GfaWalksFormsAdapter.ts'
 import configSchema from './configSchema.ts'
-import WalkFormsAdapterF from './index.ts'
+import GfaWalksFormsAdapterF from './index.ts'
 
 const formsCut = vi.spyOn(WalkFile.prototype, 'getFormsForRange')
 
 // Four walks over a 3.6 kb reference of six 600 bp nodes, in 1 kb tiles
-// (RgfaTabixAdapter/walkFiles.test.ts builds on the same file):
+// (GfaTabixAdapter/walkFiles.test.ts builds on the same file):
 //   W GRCh38  0 chr1 >1>2>3>4>5>6
 //   W HG002   1 chr1 >1>2>7>4>5>6   7 (550 bp) replaces 3
 //   W HG002   2 chr1 >1>2>3>4>8>6   8 (20 bp) replaces 5
 //   W HG00097 1 chr1 >1>2>3>4>5>6
 const walks =
-  require.resolve('../RgfaTabixAdapter/test_data/walks8/header.GRCh38.walks.gz')
+  require.resolve('../GfaTabixAdapter/test_data/walks8/header.GRCh38.walks.gz')
 
 const local = (path: string) => ({
   localPath: path,
@@ -48,9 +48,11 @@ const featuresOf = (adapter: Adapter, query = region(0, 3600)) =>
 
 test('registers the adapter type', () => {
   const pm = new PluginManager()
-  WalkFormsAdapterF(pm)
+  GfaWalksFormsAdapterF(pm)
   pm.createPluggableElements()
-  expect(pm.getAdapterType('WalkFormsAdapter').name).toBe('WalkFormsAdapter')
+  expect(pm.getAdapterType('GfaWalksFormsAdapter').name).toBe(
+    'GfaWalksFormsAdapter',
+  )
 })
 
 test('names the reference sample contigs as the assembly does', async () => {

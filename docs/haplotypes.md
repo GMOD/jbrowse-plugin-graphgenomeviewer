@@ -114,7 +114,7 @@ position only.
 A walk whose layer states no field, scheme or `value` takes its haplotype's
 `color` from the track's `samplesTsvLocation`: the row named `HG002#1`, else
 `HG002`, else the row whose `assembly` column names the haplotype's assembly. A
-`WalkTabixSyntenyAdapter` lane takes the same colour, so a thread and its lane
+`GfaWalksSyntenyAdapter` lane takes the same colour, so a thread and its lane
 match. Only `#rgb` and `#rrggbb` count. A field, scheme or
 `"color": { "value": "#2a9fd0" }` in the layer wins.
 
@@ -205,7 +205,7 @@ and right-click a VCF 4.5 `<CNV:TR>` record.
 
 ## Haplotype lanes
 
-A `WalkTabixSyntenyAdapter` track's lanes display stacks a lane per haplotype
+A `GfaWalksSyntenyAdapter` track's lanes display stacks a lane per haplotype
 under the reference, each in the haplotype's own coordinates.
 
 - A haplotype with no step on the reference across the whole window gets a row

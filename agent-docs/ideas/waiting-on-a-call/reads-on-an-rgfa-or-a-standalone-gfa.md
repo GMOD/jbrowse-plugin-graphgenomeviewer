@@ -11,7 +11,7 @@ description:
 Only gbz-base tracks take reads. A tabix GAF index keys each read by its lowest
 and highest numeric node id, and Minigraph's rGFA names its segments `s1`, `s2`,
 …, so no index can key them. An unindexed GAF, read whole up to 50 MB, would
-work on `RgfaTabixAdapter` and on a GFA opened with **Add → Graph genome view**,
+work on `GfaTabixAdapter` and on a GFA opened with **Add → Graph genome view**,
 neither of which has a reads input today.
 
 The GBZ route is deprecated, so the reads follow-ups below wait on this call:

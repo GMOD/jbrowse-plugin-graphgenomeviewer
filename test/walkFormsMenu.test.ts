@@ -49,7 +49,7 @@ function config() {
         name: 'Structural forms at LPA',
         assemblyNames: ['hg38'],
         adapter: {
-          type: 'WalkFormsAdapter',
+          type: 'GfaWalksFormsAdapter',
           walksUri: HPRC_WALKS,
           pinned: LPA,
           exclude: ['CHM13'],

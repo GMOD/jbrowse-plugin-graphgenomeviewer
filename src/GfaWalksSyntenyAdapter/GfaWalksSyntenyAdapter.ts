@@ -22,7 +22,7 @@ import {
   lanePairAligner,
   stepsInWindow,
 } from './walkLanes.ts'
-import { WalkIndex } from '../RgfaTabixAdapter/walkReader.ts'
+import { WalkIndex } from '../GfaTabixAdapter/walkReader.ts'
 import { locationIsSet } from '../locationName.ts'
 import { PanSNRefNames, openWalkReader } from '../panSNTabix.ts'
 import { ComparativeAdapterBase } from '../synteny/ComparativeAdapterBase.ts'
@@ -34,7 +34,7 @@ import {
 import { laneZoomNotice } from '../synteny/laneZoomNotice.ts'
 import { sheetColorOf } from '../synteny/sheetColors.ts'
 
-import type { WalkTabixSyntenyAdapterConfig } from './configSchema.ts'
+import type { GfaWalksSyntenyAdapterConfig } from './configSchema.ts'
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
 import type { LaneFeatureOptions, LanePair } from '../synteny/lanePairs.ts'
 import type { WalkFragment, WalkNode } from '@gmod/gfa-tabix'
@@ -141,7 +141,7 @@ function placedLanes({
   }))
 }
 
-export default class WalkTabixSyntenyAdapter extends ComparativeAdapterBase<WalkTabixSyntenyAdapterConfig> {
+export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWalksSyntenyAdapterConfig> {
   private readonly walks: WalkIndex = new WalkIndex(openWalkReader(this), this)
   private readonly refNames: PanSNRefNames = new PanSNRefNames(
     this.walks.source,
@@ -152,7 +152,7 @@ export default class WalkTabixSyntenyAdapter extends ComparativeAdapterBase<Walk
     const anchor = this.getConf('assemblyNames')[0]
     if (anchor === undefined) {
       throw new Error(
-        'WalkTabixSyntenyAdapter needs assemblyNames: its first entry is the assembly the reference sample is loaded as',
+        'GfaWalksSyntenyAdapter needs assemblyNames: its first entry is the assembly the reference sample is loaded as',
       )
     }
     return anchor
@@ -233,7 +233,7 @@ export default class WalkTabixSyntenyAdapter extends ComparativeAdapterBase<Walk
   }
 
   /**
-   * The graph display's cut of the window, as RgfaTabixAdapter cuts a
+   * The graph display's cut of the window, as GfaTabixAdapter cuts a
    * walk-indexed graph: the reference walk first, then the walks `haplotypes`
    * asks for, and the nodes and links they visit
    */
@@ -244,7 +244,7 @@ export default class WalkTabixSyntenyAdapter extends ComparativeAdapterBase<Walk
     return this.walks.subgraph(refName, region, opts)
   }
 
-  // The same walks as runs, for a fold to threads, as RgfaTabixAdapter reads
+  // The same walks as runs, for a fold to threads, as GfaTabixAdapter reads
   // them
   async getSubgraphRuns(region: Region, opts: SubgraphAdapterOptions = {}) {
     const refName = await this.refNames.resolveForCut(region, {

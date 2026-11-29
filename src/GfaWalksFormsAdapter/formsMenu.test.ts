@@ -119,7 +119,7 @@ function makeSession(adapter: Record<string, unknown>, refName = 'chr6') {
 const makeView = (adapter: Record<string, unknown>) => makeSession(adapter).view
 
 const formsAdapter = {
-  type: 'WalkFormsAdapter',
+  type: 'GfaWalksFormsAdapter',
   walksLocation: { uri: 'x.walks.gz', locationType: 'UriLocation' },
   pinned: LPA,
 }
@@ -149,7 +149,7 @@ test('another adapter gets no forms items, and its config unchanged', () => {
   expect(display.adapterConfig).toEqual({ type: 'VcfTabixAdapter' })
 })
 
-test('a WalkFormsAdapter track gets the pin, re-pin and floor items', () => {
+test('a GfaWalksFormsAdapter track gets the pin, re-pin and floor items', () => {
   const { display } = makeView(formsAdapter)
   expect(labels(display.trackMenuItems())).toEqual([
     'Core item',

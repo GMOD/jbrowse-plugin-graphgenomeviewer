@@ -58,7 +58,7 @@ const FORMS_TRACK = {
   name: 'Structural forms at GSTM1',
   assemblyNames: ['hg38'],
   adapter: {
-    type: 'WalkFormsAdapter',
+    type: 'GfaWalksFormsAdapter',
     walksUri: HPRC_WALKS,
     pinned: { refName: 'chr1', start: 109_680_000, end: 109_715_000 },
     exclude: ['CHM13'],

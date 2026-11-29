@@ -25,7 +25,7 @@ export const BUDGET_SLOTS = {
 
 /**
  * A walk file and the answers both walk-indexed adapters give from it,
- * RgfaTabixAdapter and WalkTabixSyntenyAdapter, whose schemas declare the
+ * GfaTabixAdapter and GfaWalksSyntenyAdapter, whose schemas declare the
  * budget slots. @gmod/gfa-tabix reads and cuts the file.
  */
 export class WalkIndex {

@@ -21,16 +21,19 @@ Build the graph with [minigraph](https://github.com/lh3/minigraph) (rGFA),
 (GFA and GBZ), then index it. [vg](https://github.com/vgteam/vg) 1.69.0 or later
 covers the GBZ steps. [syng.md](syng.md) builds a syng graph with impg.
 
-| Data                         | Commands                                                                                                 | Adapter                                                          |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Walk file                    | `vg convert -f graph.gbz > graph.gfa`, then `gfa-to-tabix graph.gfa --walks --refs GRCh38 -o out` (5.0+) | `RgfaTabixAdapter` with `walksUri`, or `WalkTabixSyntenyAdapter` |
-| rGFA                         | `gfa-to-tabix build graph.rgfa.gz -o out` (0.11.0+)                                                      | `RgfaTabixAdapter`                                               |
-| Plain GFA (pggb, odgi, vg)   | the same, plus `--reference`, `--assembly`, `--snarls`                                                   | `RgfaTabixAdapter`                                               |
-| Alleles with a CIGAR each    | `build` writes `.alleles.bed.gz`; `gfa-to-tabix alleles <prefix>` from a `--layout contig` index         | alignments track                                                 |
-| gbz-base database            | `vg chains`, `gbz-base construct`, `gbz-haplotype-index`                                                 | `GbzBaseSyntenyAdapter`                                          |
-| Structural forms             | a walk file                                                                                              | `WalkFormsAdapter`, see [Structural forms](#structural-forms)    |
-| Reads                        | see [Reads](#reads)                                                                                      | `reads` on a gbz-base adapter                                    |
-| Minigraph paths per assembly | `minigraph -cxasm --call`, then `gfa-to-tabix paths` (0.9.0+)                                            | one row per bubble and sample                                    |
+| Data                         | Commands                                                                                                 | Adapter                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Walk file                    | `vg convert -f graph.gbz > graph.gfa`, then `gfa-to-tabix graph.gfa --walks --refs GRCh38 -o out` (5.0+) | `GfaTabixAdapter` with `walksUri`, or `GfaWalksSyntenyAdapter`    |
+| rGFA                         | `gfa-to-tabix build graph.rgfa.gz -o out` (0.11.0+)                                                      | `GfaTabixAdapter`                                                 |
+| Plain GFA (pggb, odgi, vg)   | the same, plus `--reference`, `--assembly`, `--snarls`                                                   | `GfaTabixAdapter`                                                 |
+| Alleles with a CIGAR each    | `build` writes `.alleles.bed.gz`; `gfa-to-tabix alleles <prefix>` from a `--layout contig` index         | alignments track                                                  |
+| gbz-base database            | `vg chains`, `gbz-base construct`, `gbz-haplotype-index`                                                 | `GbzBaseSyntenyAdapter`                                           |
+| Structural forms             | a walk file                                                                                              | `GfaWalksFormsAdapter`, see [Structural forms](#structural-forms) |
+| Reads                        | see [Reads](#reads)                                                                                      | `reads` on a gbz-base adapter                                     |
+| Minigraph paths per assembly | `minigraph -cxasm --call`, then `gfa-to-tabix paths` (0.9.0+)                                            | one row per bubble and sample                                     |
+
+These adapters were named `RgfaTabixAdapter`, `WalkTabixSyntenyAdapter` and
+`WalkFormsAdapter`, and a config naming them so still loads.
 
 `gfa-to-tabix build` calls [gfatools](https://github.com/lh3/gfatools) for
 bubbles and writes `.graph.bed.gz`, `.bubbles.bed.gz`, `.alleles.bed.gz`, a
@@ -44,9 +47,8 @@ VCF from `vg deconstruct -a` or `pggb -V`.
   `GraphTrack`, and `gfa-to-tabix build`'s `.bubbles.bed.gz` as a bubbles track.
   It finds the links and indexes beside the url, which a presigned url's
   signature does not cover, so spell out each location in a config for those
-- A walk file opens as `WalkTabixSyntenyAdapter`: the graph, and from the track
-  menu a lane per haplotype. Pick **Indexed rGFA adapter** to open it without
-  lanes
+- A walk file opens as `GfaWalksSyntenyAdapter`: the graph, and from the track
+  menu a lane per haplotype. Pick **GFA tabix adapter** to open it without lanes
 - **Add pangenome graph track** also reads `<prefix>.graph.json` for the coarse
   tier and the reference's PanSN sample. Without it the track has no coarse tier
 - A walk file's name gives its reference sample: `chr22.GRCh38.walks.gz` opened
@@ -69,7 +71,7 @@ VCF from `vg deconstruct -a` or `pggb -V`.
   "name": "HPRC release 2 walks",
   "assemblyNames": ["hg38"],
   "adapter": {
-    "type": "RgfaTabixAdapter",
+    "type": "GfaTabixAdapter",
     "walksUri": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38",
     "assemblyNameToPanSN": { "hg38": "GRCh38" },
     "defaultHaplotypes": ["HG002", "HG00733"]
@@ -80,9 +82,8 @@ VCF from `vg deconstruct -a` or `pggb -V`.
 - **Walk files:** the adapter reads `<walksUri>.walks.gz` and its directory
   `<walksUri>.walks.gz.idx`. `defaultHaplotypes` lists the haplotypes the track
   cuts for until you pick others, and `samplesTsvLocation` a samples TSV whose
-  columns walk rows group by. `WalkTabixSyntenyAdapter` takes the same
-  `walksUri` and also opens in synteny, dotplot and circular views, a lane per
-  haplotype
+  columns walk rows group by. `GfaWalksSyntenyAdapter` takes the same `walksUri`
+  and also opens in synteny, dotplot and circular views, a lane per haplotype
 - **Links drawn:** a walk file's graph draws the links the haplotypes shown
   walk. **Links drawn** in the track menu has two options:
   - **walked by the haplotypes shown** (`walked`, the default)
@@ -95,7 +96,7 @@ VCF from `vg deconstruct -a` or `pggb -V`.
   - Walk rows, tube maps and haplotype lanes draw each haplotype as its own
     path, so the setting changes nothing in them
 - **Graph index:**
-  `{ "type": "RgfaTabixAdapter", "uri": "https://example.com/hprc", "format": 2, "coarse": { "uri": "https://example.com/hprc.fold10000", "format": 2, "foldBelowBp": 10000 } }`
+  `{ "type": "GfaTabixAdapter", "uri": "https://example.com/hprc", "format": 2, "coarse": { "uri": "https://example.com/hprc.fold10000", "format": 2, "foldBelowBp": 10000 } }`
   reads `<uri>.graph.bed.gz` and its `.tbi`. Past `aboveBpPerPx` (default
   `foldBelowBp / 10`) the track uses the `coarse` tier (`gfa-to-tabix fold`)
 - **Plain GFA (pggb, base-level Minigraph-Cactus):** `gfa-to-tabix build` 2.4.0
@@ -119,11 +120,11 @@ VCF from `vg deconstruct -a` or `pggb -V`.
   you to zoom in. For a wide window, add the graph's VCF as a variant track
 - The track menu picks layout, colour and highlighted haplotypes, and switches
   to the segments lane or, for `GbzBaseSyntenyAdapter` and
-  `WalkTabixSyntenyAdapter`, the haplotype lanes
+  `GfaWalksSyntenyAdapter`, the haplotype lanes
 
 ## Structural forms
 
-`WalkFormsAdapter` groups a walk file's haplotypes by the structural changes
+`GfaWalksFormsAdapter` groups a walk file's haplotypes by the structural changes
 their walks make over one pinned window. Core's `LinearVariantDisplay` draws a
 row per group, or form, labelled with its share of the haplotypes and its
 largest change ("66% · del 18.4kb"):
@@ -135,7 +136,7 @@ largest change ("66% · del 18.4kb"):
   "name": "Structural forms at GSTM1",
   "assemblyNames": ["hg38"],
   "adapter": {
-    "type": "WalkFormsAdapter",
+    "type": "GfaWalksFormsAdapter",
     "walksUri": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38",
     "pinned": { "refName": "chr1", "start": 109680000, "end": 109715000 },
     "exclude": ["CHM13"]

@@ -13,7 +13,7 @@ import { formSources, formVariants, formWarnings } from './formRows.ts'
 import { floorOf, pinnedLocus, pinnedOf, warningPrefix } from './pinned.ts'
 import { openWalkReader } from '../panSNTabix.ts'
 
-import type { WalkFormsAdapterConfig } from './configSchema.ts'
+import type { GfaWalksFormsAdapterConfig } from './configSchema.ts'
 import type { FormVariant } from './formRows.ts'
 import type { Pinned } from './pinned.ts'
 import type {
@@ -72,7 +72,7 @@ function cachedCut(key: string, cut: () => Promise<HaplotypeDepartures[]>) {
   return read
 }
 
-export default class WalkFormsAdapter extends BaseFeatureDataAdapter<WalkFormsAdapterConfig> {
+export default class GfaWalksFormsAdapter extends BaseFeatureDataAdapter<GfaWalksFormsAdapterConfig> {
   public static capabilities = ['getFeatures', 'getRefNames']
 
   private readonly reader: WalkFile = openWalkReader(this)
@@ -100,7 +100,7 @@ export default class WalkFormsAdapter extends BaseFeatureDataAdapter<WalkFormsAd
     const pinned = pinnedOf(this.getConf('pinned'))
     if (!pinned) {
       throw new Error(
-        'WalkFormsAdapter needs `pinned`, the window its forms come from: { refName, start, end }',
+        'GfaWalksFormsAdapter needs `pinned`, the window its forms come from: { refName, start, end }',
       )
     }
     return pinned

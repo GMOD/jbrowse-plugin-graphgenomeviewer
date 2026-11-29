@@ -19,7 +19,7 @@ import {
 import { getLines } from '../tabixRange.ts'
 import { WalkIndex } from './walkReader.ts'
 
-import type { RgfaTabixAdapterConfig } from './configSchema.ts'
+import type { GfaTabixAdapterConfig } from './configSchema.ts'
 import type { SubgraphAdapterOptions, SubgraphTier } from '../GetSubgraph.ts'
 import type { WalkCut } from './walkCut.ts'
 import type { RgfaSegment } from '@gmod/gfa-tabix'
@@ -37,7 +37,7 @@ type GraphIndex = (
   refNames: PanSNRefNames
 }
 
-export default class RgfaTabixAdapter extends BaseFeatureDataAdapter<RgfaTabixAdapterConfig> {
+export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdapterConfig> {
   public static capabilities = ['getFeatures', 'getRefNames']
 
   private readonly fine = this.openIndex([])

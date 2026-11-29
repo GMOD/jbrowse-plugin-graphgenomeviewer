@@ -8,9 +8,9 @@ import { readConfObject } from '@jbrowse/core/configuration'
 import { firstValueFrom } from 'rxjs'
 import { toArray } from 'rxjs/operators'
 
-import Adapter from './WalkTabixSyntenyAdapter.ts'
+import Adapter from './GfaWalksSyntenyAdapter.ts'
 import configSchema from './configSchema.ts'
-import WalkTabixSyntenyAdapterF from './index.ts'
+import GfaWalksSyntenyAdapterF from './index.ts'
 import {
   anchorAligner,
   bubblesAsMismatches,
@@ -23,15 +23,13 @@ import type { PairChain } from '@gmod/gbz-base/pairAlignment'
 import type { SyntenyMate } from '@jbrowse/synteny-core'
 
 // Four walks over a 3.6 kb reference of six 600 bp nodes, in 1 kb tiles
-// (RgfaTabixAdapter/walkFiles.test.ts builds on the same files):
+// (GfaTabixAdapter/walkFiles.test.ts builds on the same files):
 //   W GRCh38  0 chr1 >1>2>3>4>5>6
 //   W HG002   1 chr1 >1>2>7>4>5>6   7 (550 bp) replaces 3
 //   W HG002   2 chr1 >1>2>3>4>8>6   8 (20 bp) replaces 5
 //   W HG00097 1 chr1 >1>2>3>4>5>6
 const fixture = (name: string) =>
-  require.resolve(
-    `../RgfaTabixAdapter/test_data/walks8/${name}.GRCh38.walks.gz`,
-  )
+  require.resolve(`../GfaTabixAdapter/test_data/walks8/${name}.GRCh38.walks.gz`)
 
 function makeAdapter(slots: Record<string, unknown> = {}, name = 'header') {
   const local = (path: string) => ({
@@ -331,7 +329,7 @@ test('a departing haplotype outside the lanes asked for opens no lane', async ()
   expect(found.map(f => mateOf(f).assemblyName)).toEqual(['HG003#1'])
 })
 
-// RgfaTabixAdapter/walkFiles.test.ts's skip: HG002#1 >1>2>9>10 over ten
+// GfaTabixAdapter/walkFiles.test.ts's skip: HG002#1 >1>2>9>10 over ten
 // 10 bp reference nodes in 10 bp tiles, with its steps either side of the
 // window in the cut
 test('a named haplotype skipping the window is one record of the skipped stretch', async () => {
@@ -477,10 +475,10 @@ test('walksUri names the walk file and its directory', () => {
 
 test("the adapter type expands walksUri with the schema's preprocessor", () => {
   const pluginManager = new PluginManager()
-  WalkTabixSyntenyAdapterF(pluginManager)
+  GfaWalksSyntenyAdapterF(pluginManager)
   pluginManager.createPluggableElements()
   const { normalizeSnapshot } = pluginManager.getAdapterType(
-    'WalkTabixSyntenyAdapter',
+    'GfaWalksSyntenyAdapter',
   )
   expect(normalizeSnapshot?.({ walksUri: 'hprc.GRCh38' })).toMatchObject({
     walksLocation: { uri: 'hprc.GRCh38.walks.gz' },
@@ -489,10 +487,10 @@ test("the adapter type expands walksUri with the schema's preprocessor", () => {
 
 test('the adapter type declares lanes, lane pairs and the graph cut', () => {
   const pluginManager = new PluginManager()
-  WalkTabixSyntenyAdapterF(pluginManager)
+  GfaWalksSyntenyAdapterF(pluginManager)
   pluginManager.createPluggableElements()
   expect(
-    pluginManager.getAdapterType('WalkTabixSyntenyAdapter').adapterCapabilities,
+    pluginManager.getAdapterType('GfaWalksSyntenyAdapter').adapterCapabilities,
   ).toEqual([
     'getSubgraph',
     'headerLanes',

@@ -16,7 +16,7 @@
       "name": "HPRC release 2 graph (Minigraph-Cactus sv.gfa, rGFA segments)",
       "assemblyNames": ["hg38"],
       "adapter": {
-        "type": "RgfaTabixAdapter",
+        "type": "GfaTabixAdapter",
         "uri": "hprc_minigraph_chr6",
         "assemblyNameToPanSN": {
           "hg38": "GRCh38"

@@ -3,6 +3,7 @@ import { getContainingView, getSession } from '@jbrowse/core/util'
 import { getConfAssemblyNamesOrNone } from '@jbrowse/core/util/tracks'
 import { types } from '@jbrowse/mobx-state-tree'
 
+import { adapterTypeName } from '../adapterNames.ts'
 import { floorOf, pinnedLocus, pinnedOf, warningPrefix } from './pinned.ts'
 import { hostWindow, isLinearHost } from '../GraphGenomeView/host.ts'
 import { trackAdapterSnapshot } from '../graphTrackConfig.ts'
@@ -18,7 +19,7 @@ import type {
 } from '@jbrowse/mobx-state-tree'
 
 // By track type, not display name, which has changed across releases; the
-// mixin is inert off a WalkFormsAdapter track
+// mixin is inert off a GfaWalksFormsAdapter track
 export function takesFormsMenu(display: DisplayType) {
   return (
     display.viewType === 'LinearGenomeView' &&
@@ -65,7 +66,7 @@ function clearWarnings(
 }
 
 /**
- * Gives a WalkFormsAdapter track's display a pinned window and floor of its
+ * Gives a GfaWalksFormsAdapter track's display a pinned window and floor of its
  * own, which the display stores in the session and sends in the adapter config
  * with each request. A config edit would change the track's RPC session id
  * and move the requests to a worker without the cut; display state leaves it.
@@ -84,7 +85,10 @@ export function withFormsMenu<
         return trackAdapterSnapshot(self.parentTrack.configuration)
       },
       get walkForms() {
-        return this.configuredAdapter.type === 'WalkFormsAdapter'
+        return (
+          adapterTypeName(this.configuredAdapter.type) ===
+          'GfaWalksFormsAdapter'
+        )
       },
     }))
     .views(self => ({
@@ -220,7 +224,7 @@ export function withFormsMenu<
     })
 }
 
-export default function WalkFormsMenuF(pluginManager: PluginManager) {
+export default function GfaWalksFormsMenuF(pluginManager: PluginManager) {
   pluginManager.addToExtensionPoint('Core-extendPluggableElement', element => {
     if (element instanceof DisplayType && takesFormsMenu(element)) {
       element.extendStateModel(withFormsMenu)
@@ -233,7 +237,7 @@ export function warnIfNoFormsDisplay(pluginManager: PluginManager) {
   const displays = pluginManager.getElementTypesInGroup('display')
   if (!displays.some(d => d instanceof DisplayType && takesFormsMenu(d))) {
     console.warn(
-      'jbrowse-plugin-graphgenomeviewer: no linear VariantTrack display is registered, so WalkFormsAdapter tracks get no pin or floor menu',
+      'jbrowse-plugin-graphgenomeviewer: no linear VariantTrack display is registered, so GfaWalksFormsAdapter tracks get no pin or floor menu',
     )
   }
 }

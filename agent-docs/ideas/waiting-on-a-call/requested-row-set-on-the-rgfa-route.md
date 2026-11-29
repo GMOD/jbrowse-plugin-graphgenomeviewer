@@ -9,7 +9,7 @@ description:
 
 A walk-indexed rGFA cut already takes the requested haplotypes:
 `subgraphHaplotypes` (`LinearGraphDisplay/model.ts`) reaches `walkSubgraph` as
-`prefixes` (`RgfaTabixAdapter.ts`), and `defaultHaplotypes` seeds it. Two gaps
+`prefixes` (`GfaTabixAdapter.ts`), and `defaultHaplotypes` seeds it. Two gaps
 keep the graph from lining up row for row with a genotype matrix of chosen
 donors:
 

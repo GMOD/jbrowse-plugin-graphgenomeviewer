@@ -35,7 +35,7 @@ The synteny adapters' shared dispatch waits on a call, in
 ## Adapters
 
 - `walkCutFor` runs in `GbzBaseSyntenyAdapter.ts` 424 and
-  `RgfaTabixAdapter/walkReader.ts` 72; `GetSubgraph.ts` has the region and
+  `GfaTabixAdapter/walkReader.ts` 72; `GetSubgraph.ts` has the region and
   `walkRows` to apply it once, which also gives the GBZ text cut its runs
 - `getHaplotypes` (`GbzBaseSyntenyAdapter.ts` 288-305) builds `contigs` and
   `isReference` that only a test reads, scanning `db.paths()` per haplotype, and

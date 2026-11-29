@@ -19,7 +19,7 @@
       "name": "minigraph graph segments (rGFA)",
       "assemblyNames": ["K12"],
       "adapter": {
-        "type": "RgfaTabixAdapter",
+        "type": "GfaTabixAdapter",
         "uri": "rgfa_ecoli"
       }
     }

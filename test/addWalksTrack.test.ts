@@ -24,7 +24,7 @@ import type { Browser, Page } from 'puppeteer'
 // PanSN sample its file name gives
 const runE2E = process.env.RUN_E2E === '1'
 const VIEW = 'walks_lgv'
-const WALKS = 'src/RgfaTabixAdapter/test_data/walks8/follow.GRCh38.walks.gz'
+const WALKS = 'src/GfaTabixAdapter/test_data/walks8/follow.GRCh38.walks.gz'
 
 function config() {
   return {
@@ -92,7 +92,7 @@ describe.skipIf(!runE2E)('a walk file added through Open track', () => {
     )
     expect(await openTrackState(page, VIEW)).toMatchObject({
       type: 'GraphTrack',
-      adapter: 'WalkTabixSyntenyAdapter',
+      adapter: 'GfaWalksSyntenyAdapter',
       assemblies: ['hg38'],
       display: 'LinearGraphDisplay',
     })

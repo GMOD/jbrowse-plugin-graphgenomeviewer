@@ -59,7 +59,7 @@ describe.skipIf(!runE2E)('an rGFA added through Add track', () => {
     )
     expect(await openTrackState(page, LGV_ID)).toMatchObject({
       type: 'GraphTrack',
-      adapter: 'RgfaTabixAdapter',
+      adapter: 'GfaTabixAdapter',
       assemblies: [ASSEMBLY],
       display: 'LinearGraphDisplay',
       nodeCount: expect.any(Number),

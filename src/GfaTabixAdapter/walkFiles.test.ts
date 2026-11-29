@@ -14,7 +14,7 @@ import { getSnapshot } from '@jbrowse/mobx-state-tree'
 import { firstValueFrom } from 'rxjs'
 import { toArray } from 'rxjs/operators'
 
-import Adapter from './RgfaTabixAdapter.ts'
+import Adapter from './GfaTabixAdapter.ts'
 import configSchema from './configSchema.ts'
 import { foldedCut, foldedRuns } from '../GraphGenomeView/threadFoldCut.ts'
 import { isUnzoomableNodeLimitError } from '../nodeLimitError.ts'

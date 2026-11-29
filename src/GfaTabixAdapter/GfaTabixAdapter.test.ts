@@ -18,9 +18,9 @@ import { readConfObject } from '@jbrowse/core/configuration'
 import { firstValueFrom } from 'rxjs'
 import { toArray } from 'rxjs/operators'
 
-import Adapter from './RgfaTabixAdapter.ts'
+import Adapter from './GfaTabixAdapter.ts'
 import configSchema from './configSchema.ts'
-import RgfaTabixAdapterF from './index.ts'
+import GfaTabixAdapterF from './index.ts'
 
 import type { WalkCut } from './walkCut.ts'
 
@@ -473,9 +473,9 @@ test("getSubgraph with tier: 'coarse' cuts the coarse pair", async () => {
 
 test("the adapter type expands the uri shorthand with the schema's preprocessor", () => {
   const pluginManager = new PluginManager()
-  RgfaTabixAdapterF(pluginManager)
+  GfaTabixAdapterF(pluginManager)
   pluginManager.createPluggableElements()
-  const { normalizeSnapshot } = pluginManager.getAdapterType('RgfaTabixAdapter')
+  const { normalizeSnapshot } = pluginManager.getAdapterType('GfaTabixAdapter')
   expect(normalizeSnapshot?.({ uri: 'hprc', walksUri: 'w' })).toMatchObject({
     segmentsLocation: { uri: 'hprc.segs.bed.gz' },
     walksLocation: { uri: 'w.walks.gz' },

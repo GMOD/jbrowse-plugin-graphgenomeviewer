@@ -1,7 +1,7 @@
 // Dump the GFA that GraphGenomeView draws for a region of a segment and link
 // index, so the same subgraph can be handed to Bandage itself:
 //
-//   node scripts/dump-subgraph.ts src/RgfaTabixAdapter/test_data/rgfa_ecoli \
+//   node scripts/dump-subgraph.ts src/GfaTabixAdapter/test_data/rgfa_ecoli \
 //     K12 chr 1000000 1100000 ecoli.gfa
 //   QT_QPA_PLATFORM=offscreen Bandage image ecoli.gfa ecoli.png --height 900
 //

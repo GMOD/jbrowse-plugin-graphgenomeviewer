@@ -2,7 +2,7 @@ import { readConfObject } from '@jbrowse/core/configuration'
 import { firstValueFrom } from 'rxjs'
 import { toArray } from 'rxjs/operators'
 
-import Adapter from './RgfaTabixAdapter.ts'
+import Adapter from './GfaTabixAdapter.ts'
 import configSchema from './configSchema.ts'
 import { buildAdapterConfig } from '../GraphAddTrackWorkflow/buildTrackConfig.ts'
 import { bubblePrefix } from '../GraphGenomeView/pane/paneBase.ts'
@@ -109,14 +109,14 @@ test('Open track takes a format 2 graph file', () => {
     locationType: 'UriLocation' as const,
   }
   const adapter = buildAdapterConfig({
-    choice: 'RgfaTabixAdapter',
+    choice: 'GfaTabixAdapter',
     loc,
     indexLoc: undefined,
     assembly: 'hg38',
     sample: 'GRCh38',
   })
   expect(adapter).toMatchObject({
-    type: 'RgfaTabixAdapter',
+    type: 'GfaTabixAdapter',
     graphLocation: loc,
     graphIndex: {
       location: { uri: 'https://example.com/hprc.graph.bed.gz.tbi' },

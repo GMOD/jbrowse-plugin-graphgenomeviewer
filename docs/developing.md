@@ -176,7 +176,7 @@ subgraph".
 ### launchAndHover
 
 `launchAndHover.test.ts` serves the `test_data/rgfa_ecoli` tabix fixture behind
-a `RgfaTabixAdapter` track on a `K12` assembly, opened as its graph display
+a `GfaTabixAdapter` track on a `K12` assembly, opened as its graph display
 (`LinearGraphDisplay`), plus a plain BED track derived from the same index. Each
 screenshot it writes to `test-screenshots/` is a real browser frame:
 

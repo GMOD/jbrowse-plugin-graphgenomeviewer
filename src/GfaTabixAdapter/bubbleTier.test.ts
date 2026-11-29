@@ -1,6 +1,6 @@
 import { parseGFA } from '@jbrowse/bandage-core/gfa-core/index'
 
-import Adapter from './RgfaTabixAdapter.ts'
+import Adapter from './GfaTabixAdapter.ts'
 import configSchema from './configSchema.ts'
 
 import type { WalkCut } from './walkCut.ts'

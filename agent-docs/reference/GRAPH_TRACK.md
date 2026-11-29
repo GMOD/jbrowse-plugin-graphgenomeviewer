@@ -136,7 +136,7 @@ At bovine DEFB (chr27:6.0-7.25 Mb) the fold keeps the large loops of the
 
 ## The tier
 
-`RgfaTabixAdapter`'s `coarse` slot names a second segments/links pair, and
+`GfaTabixAdapter`'s `coarse` slot names a second segments/links pair, and
 `aboveBpPerPx`, the zoom past which a settle cuts it, or `foldBelowBp`, the size
 the pair was folded at, from which `coarseHandover` derives that zoom as
 `foldBelowBp / FOLD_PX`. `aboveBpPerPx` wins when both are set. The pair is the
@@ -255,7 +255,7 @@ gbz-base's `haplotypeOverview` are untouched; a 5.x session's
 
 ## Walk-indexed cuts
 
-A walk-indexed `RgfaTabixAdapter` names a walk file, `walksLocation`, and its
+A walk-indexed `GfaTabixAdapter` names a walk file, `walksLocation`, and its
 directory, `walksIndex`, which `gfa-to-tabix --walks` (4.0 or later) writes one
 per reference sample as `<prefix>.<sample>.walks.gz` and
 `<prefix>.<sample>.walks.gz.idx`. An unset `walksIndex` reads the `.idx` beside
@@ -269,7 +269,7 @@ and the track names the file for its assembly's reference:
   name: 'HPRC v2.1 chr22 graph',
   assemblyNames: ['hg38'],
   adapter: {
-    type: 'RgfaTabixAdapter',
+    type: 'GfaTabixAdapter',
     walksUri: 'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38',
     assemblyNameToPanSN: { hg38: 'GRCh38' },
     defaultHaplotypes: ['HG002', 'HG00733', 'HG02257', 'NA19240'],
@@ -506,10 +506,10 @@ chr22:11.80–11.864 Mb, 8 haplotypes used to stay under the step budget and rea
 
 ## Lanes from walks
 
-`WalkTabixSyntenyAdapter` reads the same walk file as haplotype lanes for
+`GfaWalksSyntenyAdapter` reads the same walk file as haplotype lanes for
 `MultiWaySyntenyDisplay`, and cuts the graph display's subgraph as a
-walk-indexed `RgfaTabixAdapter` does (both go through `WalkReader`), so one
-track carries both displays with no gbz-base database:
+walk-indexed `GfaTabixAdapter` does (both go through `WalkReader`), so one track
+carries both displays with no gbz-base database:
 
 ```js
 {
@@ -518,7 +518,7 @@ track carries both displays with no gbz-base database:
   name: 'HPRC v2.1 haplotypes vs GRCh38',
   assemblyNames: ['hg38', 'HG00097.1', 'HG00099.1'],
   adapter: {
-    type: 'WalkTabixSyntenyAdapter',
+    type: 'GfaWalksSyntenyAdapter',
     walksUri: 'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38',
     assemblyNames: ['hg38'],
     assemblyNameToPanSN: {

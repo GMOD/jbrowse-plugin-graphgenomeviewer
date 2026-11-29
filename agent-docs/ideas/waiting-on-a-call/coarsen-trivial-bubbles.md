@@ -20,7 +20,7 @@ each walk's runs over the reference rather than from bubbles, since derived
 bubbles are chain level and a one-node inversion forms none. The force layout
 case below is still open; the same pass could feed it.
 
-Tiering does not reach this case (`RgfaTabixAdapter`'s `coarse` slot): a tier is
+Tiering does not reach this case (`GfaTabixAdapter`'s `coarse` slot): a tier is
 a hosted segs/links pair, and a figure like `pangenome/pggb_haplotype_paths`
 loads a GFA through `gfaLocation` because the tabix cut has no P lines and
 `drawPaths` would have nothing to draw. A file has no tier to switch to, so its

@@ -8,7 +8,7 @@ description:
 
 # The synteny adapters' getFeatures dispatch
 
-- `GbzBaseSyntenyAdapter` and `WalkTabixSyntenyAdapter` each choose between
+- `GbzBaseSyntenyAdapter` and `GfaWalksSyntenyAdapter` each choose between
   anchor features and pair features in `getFeatures`. They already share
   `matchFeature` and the "Reading X against Y" status.
 - A review left the dispatch out of `ComparativeAdapterBase` because the

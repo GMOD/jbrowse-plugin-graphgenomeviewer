@@ -22,7 +22,7 @@ import type { Browser, Page } from 'puppeteer'
 // panels before the pane was fitted, and the fit never rebuilt them. Only a
 // browser sizes the key and fits the pane in that order.
 const runE2E = process.env.RUN_E2E === '1'
-const WALKS = 'src/RgfaTabixAdapter/test_data/walks8/chain.GRCh38.walks.gz'
+const WALKS = 'src/GfaTabixAdapter/test_data/walks8/chain.GRCh38.walks.gz'
 const TRACK = 'chain_walks'
 
 function config() {
@@ -51,7 +51,7 @@ function config() {
         name: 'Walks',
         assemblyNames: ['hg38'],
         adapter: {
-          type: 'WalkTabixSyntenyAdapter',
+          type: 'GfaWalksSyntenyAdapter',
           walksLocation: {
             uri: `${BASE_URL}/walks/chr1.GRCh38.walks.gz`,
             locationType: 'UriLocation',

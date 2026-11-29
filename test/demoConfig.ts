@@ -5,7 +5,7 @@ import zlib from 'node:zlib'
 import { BASE_URL, PLUGIN_ESM_URL, writeServedFile } from './setup'
 
 // The four-strain E. coli minigraph graph, indexed as rGFA tabix — the same
-// fixture RgfaTabixAdapter.test.ts asserts a golden subgraph against, so these
+// fixture GfaTabixAdapter.test.ts asserts a golden subgraph against, so these
 // demos and the unit tests read the same bytes.
 const RGFA_FIXTURE = 'test_data/rgfa_ecoli'
 
@@ -185,7 +185,7 @@ export function createDemoConfig() {
         name: 'minigraph graph segments (rGFA)',
         assemblyNames: [ASSEMBLY],
         adapter: {
-          type: 'RgfaTabixAdapter',
+          type: 'GfaTabixAdapter',
           uri: `${BASE_URL}/rgfa/rgfa_ecoli`,
         },
       },
