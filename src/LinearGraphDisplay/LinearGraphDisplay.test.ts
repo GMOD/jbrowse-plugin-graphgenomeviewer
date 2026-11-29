@@ -3201,7 +3201,7 @@ test('a graph with walks folds to threads at a zoom that folds one, and core say
       .find(section => section.id === 'too-small')
       ?.entries.find(entry => entry.key === 'thread-fold')?.text,
   ).toMatch(
-    /^not drawn: sequence shorter than [\d,]+ bp that a haplotype adds to .+, or skips or inverts of it, before rejoining it$/,
+    /^not drawn: sequence under [\d,]+ bp that a haplotype adds, skips or inverts before rejoining .+$/,
   )
   expect(pane.foldRefusalNote).toBeUndefined()
 })
