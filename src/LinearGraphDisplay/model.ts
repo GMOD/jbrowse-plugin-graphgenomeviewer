@@ -420,6 +420,19 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         },
       }
     })
+    .actions(self => {
+      const { resizeHeight } = self
+      return {
+        // a drag leaves grow for fit rather than for display-kit's fixed, so
+        // the drawing stays fitted in the height dragged to
+        resizeHeight(distance: number) {
+          if (self.heightMode === 'grow') {
+            self.setHeightMode('fit')
+          }
+          return resizeHeight(distance)
+        },
+      }
+    })
     .actions(self => ({
       // Into the config, so a share link, Edit plot and Reset track
       // settings all see it

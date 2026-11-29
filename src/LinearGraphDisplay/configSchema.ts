@@ -195,12 +195,12 @@ export function configSchemaFactory() {
         defaultValue: DEFAULT_EXTENT,
       },
       ...trackHeightConfigSchemaFields({
-        defaultHeight: 300,
+        defaultHeight: 520,
         height: 'the height of the track the graph is drawn in',
       }),
       ...heightModeConfigSchemaFields({
         heightMode:
-          "how a force drawing the view's window places meets the track's height: `grow` shrinks the whole cut to `growMaxHeight` where it is taller and grows the track to hold it; `fit` shrinks the whole cut to the track's height; `fixed` shrinks only the reference the window shows to the track's height, holds it whole and marks where what hangs off it runs past the top or bottom",
+          "how a force drawing the view's window places meets the track's height: `fit` shrinks the cut to the track's height, less what hangs off the reference by one end, which may run past the top or bottom with a mark where it does; `grow` does the same into `growMaxHeight` and grows the track to hold it; `fixed` shrinks only the reference the window shows to the track's height, holds it whole and marks where what hangs off it runs past the top or bottom",
         growMaxHeight: 'the tallest `grow` makes the track, in px',
         defaultHeightMode: DEFAULT_TRACK_FIT,
       }),

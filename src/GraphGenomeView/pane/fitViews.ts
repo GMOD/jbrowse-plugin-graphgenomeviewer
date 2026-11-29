@@ -21,6 +21,7 @@ import {
 } from '@jbrowse/bandage-core/layout/walkRowLayout'
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
 import {
+  countedNodes,
   drawingBounds,
   fitTransform,
   followTransform,
@@ -85,10 +86,13 @@ function heldLayoutOf(
   region: SubgraphRegion | undefined,
 ) {
   const profile = referenceProfile(graph, layout.nodePositions)
+  const counted = region ? countedNodes(graph, region) : new Set<string>()
   return {
     profile,
     bounds: region && shownBounds(graph, layout, region),
     segments: drawnSegments(graph, layout),
+    counted,
+    countedSegments: drawnSegments(graph, layout, counted),
     reference: referenceSegments(profile),
   }
 }
@@ -345,7 +349,7 @@ export const withFitViews = withHostViews
       return {
         width: this.drawingWidth,
         height:
-          this.fitRoom -
+          (self.host ? this.scaleRoom : this.paneCeiling) -
           (self.host?.initialized && self.showReferenceStrip
             ? REFERENCE_STRIP_ZONE_PX
             : 0),
@@ -664,6 +668,23 @@ export const withFitViews = withHostViews
       return held
         ? edgeOverruns(
             held.segments,
+            {
+              scale: self.scale,
+              translateX: self.translateX,
+              translateY: self.translateY,
+            },
+            this.drawingWidth,
+            { top: self.referenceStripZonePx, bottom: this.canvasHeight },
+          )
+        : undefined
+    },
+    // Where the nodes the scale counts (core's countedNodes) run past the
+    // pane's top or bottom, which a fitted drawing never does
+    get countedEdgeMarks() {
+      const held = this.followsWindow ? this.heldLayout : undefined
+      return held
+        ? edgeOverruns(
+            held.countedSegments,
             {
               scale: self.scale,
               translateX: self.translateX,
