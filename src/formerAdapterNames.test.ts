@@ -83,10 +83,12 @@ test.each(formerConfigs)(
     expect(current).not.toBe(former.type)
     expect(formerType.adapterMetadata?.hiddenFromGUI).toBe(true)
     expect(currentType.adapterMetadata?.hiddenFromGUI).toBeUndefined()
-    expect({ ...formerType.adapterMetadata, hiddenFromGUI: undefined }).toEqual({
-      ...currentType.adapterMetadata,
-      hiddenFromGUI: undefined,
-    })
+    expect({ ...formerType.adapterMetadata, hiddenFromGUI: undefined }).toEqual(
+      {
+        ...currentType.adapterMetadata,
+        hiddenFromGUI: undefined,
+      },
+    )
     expect(formerType.adapterCapabilities).toEqual(
       currentType.adapterCapabilities,
     )
