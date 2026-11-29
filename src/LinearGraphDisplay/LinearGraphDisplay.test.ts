@@ -40,7 +40,13 @@ import {
 } from '@jbrowse/core/pluggableElementTypes/models'
 import { LAUNCH_LABEL } from '@jbrowse/core/ui'
 import SimpleFeature from '@jbrowse/core/util/simpleFeature'
-import { applyPatch, getType, onAction, types } from '@jbrowse/mobx-state-tree'
+import {
+  applyPatch,
+  getSnapshot,
+  getType,
+  onAction,
+  types,
+} from '@jbrowse/mobx-state-tree'
 import { linearGenomeViewStateModelFactory } from '@jbrowse/plugin-linear-genome-view'
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -3536,6 +3542,43 @@ test('a restored force track fetches its snapped cut once, folded for the window
   expect(signals.some(s => s.aborted)).toBe(false)
   const fresh = await forceGraph()
   expect(pane.cutFoldBp).toBe(fresh.pane.cutFoldBp)
+})
+
+test('a force track saved after a pan inside its held cut reopens on the same cut and fold, asks the adapter the same, and draws the same', async () => {
+  const subgraphCalls = (env: ReturnType<typeof createEnvironment>) =>
+    env.rpcCall.mock.calls
+      .filter(([, method]) => method === 'GetSubgraph')
+      .map(([, , args]) => JSON.stringify([args.region, args.opts]))
+  const panned = await forceGraph({ paths: true })
+  await panned.panTo(1_060_000)
+  const { pane } = panned
+  const saved = getSnapshot(pane)
+  expect(snappedCut(hostWindow(pane.host!)!, HOLD_TIMES).start).not.toBe(
+    950_272,
+  )
+
+  const env = createEnvironment({ paths: true })
+  env.view.zoomTo(60_000 / WIDTH_PX)
+  env.view.scrollTo(1_060_000 / env.view.bpPerPx)
+  // the layout is the track's display config, which a session saves with
+  // the track rather than the display
+  env.view.showTrack('graph', {}, { ...saved, layoutMode: 'force' })
+  const reopened = env.view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  reopened.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  expect(reopened.cutRegion).toEqual(pane.cutRegion)
+  expect(reopened.cutFoldBp).toBe(pane.cutFoldBp)
+  expect(reopened.cutFoldBelowBp).toBe(pane.cutFoldBelowBp)
+  expect(subgraphCalls(env)).toEqual(subgraphCalls(panned))
+  expect(reopened.nodePositions).toEqual(pane.nodePositions)
+  expect(reopened.scale).toBeCloseTo(pane.scale, 9)
+  expect(reopened.translateX).toBeCloseTo(pane.translateX, 6)
+  expect(reopened.translateY).toBeCloseTo(pane.translateY, 6)
+  expect(saved).toMatchObject({
+    cutRegion: { start: 950_272, end: 1_146_880 },
+    cutFoldBp: pane.cutFoldBp,
+    cutRung: 'wide',
+  })
 })
 
 test('a force track restored before its view shows a window waits for one, and fetches its cut once', async () => {

@@ -116,7 +116,8 @@ const OVER_LIMIT_KEPT = 64
 const FOLD_RELEASE = 2
 const FOLD_SLACK = 0.01
 
-type CutRung = 'wide' | 'window'
+const CutRungs = types.enumeration('CutRung', ['wide', 'window'])
+type CutRung = Instance<typeof CutRungs>
 
 const GraphSettingsDialog = lazy(
   () => import('../GraphGenomeView/components/GraphSettingsDialog'),
@@ -138,6 +139,12 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         // whether that cut came from the track's coarse pair
         // (RgfaTabixAdapter), on which no bp cap applies
         coarseCut: types.optional(types.boolean, false),
+        // the fold that cut was asked for, which settings that cut it again
+        // keep, and which cut of the ladder cutFor took: the wide snapped
+        // cut a force track holds, or the window. Saved, so a restored
+        // session cuts, folds and draws the same.
+        cutFoldBp: types.maybe(types.number),
+        cutRung: types.maybe(CutRungs),
       }),
     )
     .volatile(() => ({
@@ -146,12 +153,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       settledWindow: undefined as HostWindow | undefined,
       // where a cut came back over its node limit (denseCovers)
       dense: undefined as SubgraphRegion | undefined,
-      // the fold the cut on screen was asked for, which settings that cut
-      // it again keep
-      cutFoldBp: undefined as number | undefined,
-      // which cut of the ladder cutFor took: the wide snapped cut a force
-      // track holds, or the window
-      cutRung: undefined as CutRung | undefined,
       overLimit: new Set<string>(),
     }))
     .views(self => ({
