@@ -4043,6 +4043,61 @@ test("at grow the whole cut is scaled into growMaxHeight and the track is as tal
   expect(flat.pane.height).toBeLessThan(520)
 })
 
+test('a pan past a held cut morphs into the fresh layout of the new cut: its first frame draws every node the two share where the old drawing showed it, and its last is a cold layout of that cut', async () => {
+  // drawn whole, so the two cuts share node ids
+  const { pane, holdCuts, panTo } = await forceGraph({ paths: 'unfoldable' })
+  const frames: FrameRequestCallback[] = []
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
+    frames.push(frame)
+    return frames.length
+  })
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+  const answers = holdCuts()
+  await panTo(1_090_000)
+  expect(answers).toHaveLength(1)
+  const old = structuredClone(pane.nodePositions!)
+  const shown = Object.fromEntries(
+    Object.entries(old).map(([id, line]) => [
+      id,
+      line.map(p => pane.toScreen(p)),
+    ]),
+  )
+  answers[0]!()
+  await waitFor(() => {
+    expect(pane.morphing).toBe(true)
+  })
+  expect(pane.cutRegion).toMatchObject({ start: 1_015_808, end: 1_212_416 })
+  const shared = Object.keys(pane.nodePositions!).filter(id => old[id])
+  expect(shared.length).toBeGreaterThan(5)
+  // a node's two ends; the points between are spaced along its old line
+  for (const id of shared) {
+    const line = pane.nodePositions![id]!
+    for (const [at, was] of [
+      [line[0]!, shown[id]![0]!],
+      [line.at(-1)!, shown[id]!.at(-1)!],
+    ] as const) {
+      expect(Math.abs(pane.toScreen(at).x - was.x)).toBeLessThan(0.5)
+      expect(Math.abs(pane.toScreen(at).y - was.y)).toBeLessThan(0.5)
+    }
+  }
+  for (let i = 0; i < 100 && pane.morphing; i++) {
+    await wait(20)
+    for (const frame of frames.splice(0)) {
+      frame(performance.now())
+    }
+  }
+  expect(pane.morphing).toBe(false)
+  const landed = structuredClone(pane.nodePositions)
+  vi.unstubAllGlobals()
+  const cold = await forceGraph({
+    paths: 'unfoldable',
+    windowStart: 1_090_000,
+  })
+  expect(cold.pane.cutRegion).toEqual(pane.cutRegion)
+  expect(landed).toEqual(cold.pane.nodePositions)
+}, 30_000)
+
 test('while a morph slides a re-cut in, the labels wait and the key holds the frame before it', async () => {
   const { pane } = await forceGraph()
   expect(pane.labelFrameSettled).toBe(true)
