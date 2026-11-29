@@ -1325,6 +1325,30 @@ test('the band marks the view only on the sequence the drawing is of: a view of 
   expect(pane.viewHalo).toEqual([])
 })
 
+test('the key says what the band is only while the band is drawn: not while a morph moves the nodes, nor while the view is on another sequence', async () => {
+  const { view, pane } = await forceGraph({ paths: 'unfoldable' })
+  const keyed = () =>
+    pane.graphKey
+      .flatMap(s => s.entries.map(e => e.text))
+      .includes('shaded: in view')
+  expect(keyed()).toBe(true)
+  pane.setMorphing(true)
+  expect(pane.viewHalo).toEqual([])
+  expect(keyed()).toBe(false)
+  pane.setMorphing(false)
+  expect(keyed()).toBe(true)
+  runInAction(() => {
+    view.setDisplayedRegions([
+      { refName: REF, start: 0, end: CONTIG, assemblyName: ASM },
+      { refName: 'chr2', start: 0, end: CONTIG, assemblyName: ASM },
+    ])
+    view.scrollTo((CONTIG + 1_000_000) / view.bpPerPx)
+  })
+  expect(pane.graphRegion).toMatchObject({ refName: REF })
+  expect(pane.viewHalo).toEqual([])
+  expect(keyed()).toBe(false)
+})
+
 test("the reference at the window's centre is drawn at the track's centre at every step of a pan inside the cut, the window's stretch its share of the widest stretch as wide as the view", async () => {
   const { view, pane, cuts } = await forceGraph()
   const { left, right } = pane.fitPads

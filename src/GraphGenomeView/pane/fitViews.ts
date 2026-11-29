@@ -565,6 +565,9 @@ export const withFitViews = withHostViews
           : undefined
       return pieces && view ? inViewReference(pieces, view) : []
     },
+    get viewHaloDrawn() {
+      return this.viewHalo.length > 0
+    },
     get viewSpan() {
       return this.heldWindow?.span
     },

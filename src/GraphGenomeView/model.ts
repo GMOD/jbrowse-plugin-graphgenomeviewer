@@ -171,10 +171,7 @@ export const GraphPane = withLaunchActions
               unlabelled: self.labelsNodeSizes ? 'reserved' : undefined,
             })
           : []
-        return self.followsWindow &&
-          (self.heldReference?.pieces.length ?? 0) > 0
-          ? withViewHalo(keyed)
-          : keyed
+        return self.viewHaloDrawn ? withViewHalo(keyed) : keyed
       },
       { equals: sameKey },
     )
