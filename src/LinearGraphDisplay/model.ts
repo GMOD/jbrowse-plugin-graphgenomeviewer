@@ -146,8 +146,9 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       settledWindow: undefined as HostWindow | undefined,
       // where a cut came back over its node limit (denseCovers)
       dense: undefined as SubgraphRegion | undefined,
-      // the fold the latest cut asked for
-      cutFoldBp: 0,
+      // the fold the cut on screen was asked for, which settings that cut
+      // it again keep
+      cutFoldBp: undefined as number | undefined,
       // which cut of the ladder cutFor took: the wide snapped cut a force
       // track holds, or the window
       cutRung: undefined as CutRung | undefined,
@@ -262,8 +263,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         const had = self.cutFoldBp
         return (
           !this.walksStayWhole(want) &&
-          (want >= 2 * Math.max(had, 1) ||
-            (self.foldedBelowBp !== undefined && want <= had / 2))
+          (want >= 2 * Math.max(had ?? 0, 1) ||
+            (self.foldedBelowBp !== undefined && want <= (had ?? 0) / 2))
         )
       },
       get cutTier(): SubgraphTier {
@@ -288,6 +289,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       foldHolds(wantBp: number) {
         const had = self.cutFoldBp
         return (
+          had !== undefined &&
           wantBp < FOLD_RELEASE * Math.max(had, 1) * (1 - FOLD_SLACK) &&
           wantBp > (had / FOLD_RELEASE) * (1 + FOLD_SLACK)
         )
@@ -509,9 +511,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           return
         }
         const coarse = self.cutTier === 'coarse'
-        const seen =
-          self.settledWindow ?? (self.host ? hostWindow(self.host) : undefined)
-        self.cutFoldBp = self.foldFor(self.cutRung, seen)
         self.markCut()
         return self.cutSubgraph(
           adapterConfig,
@@ -530,6 +529,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         const { region, rung } = self.cutFor(seen)
         self.cutRegion = region
         self.cutRung = rung
+        self.cutFoldBp = self.foldFor(rung, seen)
         self.recuts++
         return self.cut()
       },
@@ -636,6 +636,23 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
             this.followCut(cut, seen)
           }
         },
+        // A restored cut is cut again as saved. A snapped one of no known
+        // fold or rung is cut anew for the window, and any other of no known
+        // fold folds for the window it is restored into.
+        restore(seen: HostWindow | undefined) {
+          if (
+            seen &&
+            self.snapsHostCut &&
+            (self.cutFoldBp === undefined || self.cutRung === undefined)
+          ) {
+            this.release(seen)
+          } else {
+            if (seen && self.cutFoldBp === undefined) {
+              self.cutFoldBp = self.foldFor(self.cutRung, seen)
+            }
+            this.reload()
+          }
+        },
         cancelFetchByUser() {
           self.stopLoad()
         },
@@ -681,21 +698,15 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // debounced blocks.
       afterAttach() {
         // a restored cut waits for the view's window, which its fold and
-        // snap are read against, unless the settle clock cuts first; a
-        // snapped cut of no known rung is cut anew for that window
+        // snap are read against, unless the settle clock cuts first
         if (self.cutRegion && !self.graph) {
           addDisposer(
             self,
             when(
               () => !self.host || hostWindow(self.host) !== undefined,
               () => {
-                const seen = self.host ? hostWindow(self.host) : undefined
                 if (self.recuts === 0) {
-                  if (seen && self.snapsHostCut && self.cutRung === undefined) {
-                    self.release(seen)
-                  } else {
-                    self.reload()
-                  }
+                  self.restore(self.host ? hostWindow(self.host) : undefined)
                 }
               },
             ),

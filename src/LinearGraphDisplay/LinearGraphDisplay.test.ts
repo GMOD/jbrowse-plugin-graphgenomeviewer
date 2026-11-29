@@ -1846,8 +1846,8 @@ test('a zoom ladder of square-root-of-two steps, in and back out, folds anew at 
     await wait(SETTLE_MS)
     recuts.push(pane.recuts > before)
     const want = (FOLD_PX * snapLevel(view.bpPerPx * WIDTH_PX)) / WIDTH_PX
-    expect(pane.cutFoldBp / want).toBeGreaterThan(0.5)
-    expect(pane.cutFoldBp / want).toBeLessThan(2)
+    expect(pane.cutFoldBp! / want).toBeGreaterThan(0.5)
+    expect(pane.cutFoldBp! / want).toBeLessThan(2)
   }
   expect(recuts).toEqual([
     false,
@@ -1864,6 +1864,43 @@ test('a zoom ladder of square-root-of-two steps, in and back out, folds anew at 
     true,
   ])
 }, 30_000)
+
+test('a site opened, sites shown open and links drawn between, inside a cut a pan and a zoom hold, each cut the held region again at the held fold, one fetch apiece, and release nothing', async () => {
+  const { view, pane, cuts, panTo } = await forceGraph({ paths: true })
+  await panTo(1_010_000)
+  view.zoomTo(view.bpPerPx * Math.SQRT1_2, WIDTH_PX / 2)
+  await wait(SETTLE_MS)
+  const held = {
+    region: pane.cutRegion,
+    fold: pane.cutFoldBp,
+    recuts: pane.recuts,
+  }
+  expect(cuts).toHaveLength(1)
+  expect(
+    Math.round((FOLD_PX * snapLevel(view.bpPerPx * WIDTH_PX)) / WIDTH_PX),
+  ).not.toBe(held.fold)
+  for (const change of [
+    () => {
+      pane.toggleSite({ leaves: 1_020_000, rejoins: 1_030_000 })
+    },
+    () => {
+      pane.setSites('open')
+    },
+    () => {
+      pane.setLinks('between')
+    },
+  ]) {
+    const before = cuts.length
+    change()
+    await wait(SETTLE_MS)
+    expect(cuts.length - before).toBe(1)
+    expect(cuts.at(-1)!.region).toEqual(held.region)
+    expect(pane.cutRegion).toEqual(held.region)
+    expect(pane.cutFoldBp).toBe(held.fold)
+    expect(pane.cutFoldBelowBp).toBe(held.fold)
+    expect(pane.recuts).toBe(held.recuts)
+  }
+})
 
 test('a layout switched to force right after a zoom, before the window settles, folds its one cut as a fresh force view of the new window does', async () => {
   const { view, pane, cuts } = await shownGraph()
@@ -3317,13 +3354,13 @@ test('a reference that passes no node twice folds a graph whose first reference 
   const { pane } = await shownGraph({ paths: 'repathable' })
   expect(pane.graph!.threadFold).toBeUndefined()
   expect(pane.foldRefusalNote).toMatch(/^walks not folded to this zoom: /)
-  expect(pane.walksStayWhole(pane.cutFoldBp)).toBe(true)
+  expect(pane.walksStayWhole(pane.cutFoldBp!)).toBe(true)
   pane.setReferencePath('HG1')
   await wait(SETTLE_MS)
   expect(pane.graph!.threadFold).toBeDefined()
   expect(pane.foldRefusal).toBeUndefined()
   expect(pane.foldRefusalNote).toBeUndefined()
-  expect(pane.walksStayWhole(pane.cutFoldBp)).toBe(false)
+  expect(pane.walksStayWhole(pane.cutFoldBp!)).toBe(false)
 })
 
 test('a walk with no steps here is left out of the picker of a folded graph, and the fold note counts it', async () => {
