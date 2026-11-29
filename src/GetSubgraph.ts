@@ -6,7 +6,7 @@ import { adapterImplementing } from './adapterImplementing'
 
 import type { RunsCut, WalkCut } from './RgfaTabixAdapter/walkCut.ts'
 import type { LinksDrawn } from './linksDrawn.ts'
-import type { Sites } from '@jbrowse/bandage-core/types'
+import type { Band, Sites } from '@jbrowse/bandage-core/types'
 import type { RpcExecuteArgs } from '@jbrowse/core/rpc/RpcRegistry'
 import type { Region } from '@jbrowse/core/util'
 
@@ -37,6 +37,7 @@ export interface SubgraphCutOptions {
   // how a fold to threads draws the alleles of one site; the cut is the
   // same for each, and the fold of it differs
   sites?: Sites
+  band?: Band
   openSites?: { leaves: number; rejoins: number }[]
   // walks, `sample#haplotype#contig`, a walk-file cut fetches every node of
   expand?: string[]

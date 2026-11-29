@@ -65,6 +65,7 @@ import graphGenomeViewModel from '../GraphGenomeView/viewModel'
 import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
 import GraphTrackF from '../GraphTrack/index'
 import RgfaTabixAdapterF from '../RgfaTabixAdapter/index'
+import { SITES } from '../sitesDrawn'
 
 import type { LinearGraphDisplayModel } from './model'
 import type { SubgraphRegion, SubgraphTier } from '../GetSubgraph'
@@ -2429,6 +2430,18 @@ test.each([
     expect(linksMenu(display)?.disabled).toBe(links === undefined)
   },
 )
+
+test('a track carries its band in the cut key, so a change of band folds the cut again, and the menu names a collapsed site one band', () => {
+  const { display } = walkIndexedDisplay()
+  display.setLayoutMode('ordered')
+  expect(display.cutOptions.band).toBe('stepped')
+  display.setBand('plain')
+  expect(display.cutOptions.band).toBe('plain')
+  expect(display.chosenBand).toBe('plain')
+  expect(SITES.find(option => option.value === 'collapsed')?.label).toBe(
+    'collapsed: one band per site',
+  )
+})
 
 test('a track with no walk file offers no Links drawn', async () => {
   const { display } = await shownGraph()

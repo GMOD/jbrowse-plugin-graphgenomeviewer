@@ -14,7 +14,12 @@ import {
 } from '../GraphGenomeView/keyPlacement'
 import { lenientSlotEnum } from '../GraphGenomeView/lenientEnum'
 import { DEFAULT_LINKS_DRAWN, LINKS_DRAWN_VALUES } from '../linksDrawn'
-import { DEFAULT_SITES, SITES_VALUES } from '../sitesDrawn'
+import {
+  BAND_VALUES,
+  DEFAULT_BAND,
+  DEFAULT_SITES,
+  SITES_VALUES,
+} from '../sitesDrawn'
 
 /**
  * #config LinearGraphDisplay
@@ -158,13 +163,24 @@ export function configSchemaFactory() {
        * haplotypes leave and rejoin the reference: `collapsed`, one band at
        * the longest, as thick at each point as the haplotypes at least that
        * long, with a tick at each length; or `open`, a node for each run of
-       * lengths within the fold's threshold of each other. A click on a
-       * collapsed site opens it
+       * lengths within the fold's threshold of each other
        */
       sites: {
         type: 'stringEnum',
         model: lenientSlotEnum(SITES_VALUES, DEFAULT_SITES),
         defaultValue: DEFAULT_SITES,
+      },
+      /**
+       * #slot
+       * how a collapsed site's band draws: `stepped`, at its longest length,
+       * as thick at each point as the haplotypes at least that long, where
+       * node width counts haplotypes; or `plain`, at full thickness, pale past
+       * the shortest group of lengths, where not every haplotype reaches
+       */
+      band: {
+        type: 'stringEnum',
+        model: lenientSlotEnum(BAND_VALUES, DEFAULT_BAND),
+        defaultValue: DEFAULT_BAND,
       },
       /**
        * #slot

@@ -43,7 +43,7 @@ import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { NodeWidth } from '@jbrowse/bandage-core/nodeWidths'
 import type { RenderBatch } from '@jbrowse/bandage-core/renderer/types'
-import type { LayoutResult, Sites } from '@jbrowse/bandage-core/types'
+import type { Band, LayoutResult, Sites } from '@jbrowse/bandage-core/types'
 import type {
   WalkEncoding,
   WalkLayer,
@@ -164,6 +164,9 @@ export const withSettingActions = withTubeMapViews
     },
     setSites(sites: Sites) {
       self.writeGrammar({ sites })
+    },
+    setBand(band: Band) {
+      self.writeGrammar({ band })
     },
     // a collapsed site opened, or an opened one collapsed again
     toggleSite(site: { leaves: number; rejoins: number }) {

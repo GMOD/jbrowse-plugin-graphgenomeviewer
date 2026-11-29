@@ -33,7 +33,7 @@ import {
 import { pushLaunchItem } from '../../launchFromGraph/pushLaunchItem'
 import { launchableSyntenyTracks } from '../../launchFromGraph/syntenyTracks'
 import { LINKS_DRAWN, LINKS_DRAWN_LABEL } from '../../linksDrawn'
-import { SITES, SITES_LABEL } from '../../sitesDrawn'
+import { BANDS, BAND_LABEL, SITES, SITES_LABEL } from '../../sitesDrawn'
 import { downloadText } from '../download'
 import { GENE_ADAPTER_TYPES } from '../genes/geneFeatures'
 import { HOVER_HIGHLIGHT_VALUES } from '../hoverHighlight'
@@ -596,6 +596,14 @@ export const withLaunchActions = withRenderingActions
               disabledHelpText:
                 'This layout draws each haplotype as its own path',
               subMenu: radioItems(SITES, self.chosenSites, self.setSites),
+            },
+            {
+              label: BAND_LABEL,
+              icon: LinkIcon,
+              disabled: !self.modeDrawsNodes || self.chosenSites === 'open',
+              disabledHelpText:
+                'Only a collapsed site draws as a band, in a layout that draws nodes',
+              subMenu: radioItems(BANDS, self.chosenBand, self.setBand),
             },
           ]
         : []

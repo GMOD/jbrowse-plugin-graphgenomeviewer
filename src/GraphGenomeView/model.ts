@@ -272,6 +272,7 @@ export const GraphPane = withLaunchActions
         ...(self.modeDrawsNodes
           ? {
               sites: self.chosenSites,
+              band: self.chosenBand,
               ...(self.openSites.length > 0
                 ? { openSites: self.openSites }
                 : {}),

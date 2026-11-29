@@ -63,7 +63,7 @@ import type { GraphGrammar } from '../GraphGenomeView/pane/graphViews'
 import type { LaunchGraphGenomeViewArgs } from '../LaunchGraphGenomeView'
 import type { LinksDrawn } from '../linksDrawn'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
-import type { Sites } from '@jbrowse/bandage-core/types'
+import type { Band, Sites } from '@jbrowse/bandage-core/types'
 import type { MenuItem } from '@jbrowse/core/ui'
 import type { ExportSvgDisplayOptions } from '@jbrowse/display-kit/types'
 import type { Instance, SnapshotOut } from '@jbrowse/mobx-state-tree'
@@ -160,6 +160,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           hover: getConf(self, 'hover'),
           links: getConf(self, 'links'),
           sites: getConf(self, 'sites'),
+          band: getConf(self, 'band'),
           walks: getConf(self, 'walks'),
         }
         /* eslint-enable @typescript-eslint/no-unsafe-assignment */
@@ -398,8 +399,13 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
     }))
     .actions(self => {
-      const { setSubgraphContext, setSubgraphHaplotypes, setLinks, setSites } =
-        self
+      const {
+        setSubgraphContext,
+        setSubgraphHaplotypes,
+        setLinks,
+        setSites,
+        setBand,
+      } = self
       return {
         // a refused cut may fit under other options
         setSubgraphContext(hops: number) {
@@ -412,6 +418,10 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         },
         setSites(sites: Sites) {
           setSites(sites)
+          self.dense = undefined
+        },
+        setBand(band: Band) {
+          setBand(band)
           self.dense = undefined
         },
         setSubgraphHaplotypes(haplotypes: string[] | undefined) {

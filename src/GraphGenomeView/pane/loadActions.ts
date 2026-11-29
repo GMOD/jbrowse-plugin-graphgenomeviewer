@@ -452,6 +452,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         threads: self.modeDrawsNodes,
         sites: self.chosenSites,
         openSites: self.openSites,
+        band: self.chosenBand,
       }),
       loadedReferencePath: loaded,
     }
@@ -1102,6 +1103,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   regionLabel(region),
                   self.chosenSites,
                   self.openSites,
+                  self.chosenBand,
                 )
           const source =
             typeof read !== 'string' && 'refusal' in read
