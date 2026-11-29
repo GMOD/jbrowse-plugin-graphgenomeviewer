@@ -36,7 +36,7 @@ import {
   modeUsesLayoutEngine,
 } from '@jbrowse/bandage-core/layoutModes'
 import { NO_FOLD, nodesNotDrawn } from '@jbrowse/bandage-core/levelOfDetail'
-import { nodeInk } from '@jbrowse/bandage-core/nodeWidths'
+import { drawnNodeWidth, nodeInk } from '@jbrowse/bandage-core/nodeWidths'
 import { assemblyByPanSNPrefix } from '@jbrowse/bandage-core/pansn'
 import { pathOrigin } from '@jbrowse/bandage-core/pathAnchoring'
 import {
@@ -356,8 +356,13 @@ export const withGraphViews = paneBase
       get chosenSite() {
         return siteEncodingOf(self.grammar.encoding?.site)
       },
+      // the band drawn: plain where node width, as drawn, does not count
+      // haplotypes, whichever is stated
       get chosenBand(): Band {
-        return bandOf(this.chosenSite)
+        const width = self.graph
+          ? drawnNodeWidth(self.graph, this.nodeWidth)
+          : this.nodeWidth
+        return width === 'walks' ? bandOf(this.chosenSite) : 'plain'
       },
       // Node thickness by depth, Bandage's own device; see NODE_WIDTHS
       get nodeWidth(): NodeWidth {

@@ -2464,6 +2464,18 @@ test('a track stating no band draws the plain one, first in the menu; it states 
   })
 })
 
+test('the band menu shows the band drawn: plain where node width does not count haplotypes, though stepped is stated', () => {
+  const { display } = walkIndexedDisplay()
+  display.setLayoutMode('ordered')
+  display.setBand('stepped')
+  expect(display.chosenBand).toBe('stepped')
+  display.setNodeWidth('uniform')
+  expect(display.cutOptions.site).toEqual(STEPPED_SITE)
+  expect(display.chosenBand).toBe('plain')
+  display.setNodeWidth('walks')
+  expect(display.chosenBand).toBe('stepped')
+})
+
 test('a track with no walk file offers no Links drawn', async () => {
   const { display } = await shownGraph()
   expect(linksMenu(display)).toBeUndefined()
