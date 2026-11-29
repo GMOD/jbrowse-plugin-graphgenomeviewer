@@ -19,17 +19,17 @@ export type Band = 'stepped' | 'plain'
 export const BAND_LABEL = 'Collapsed site band'
 
 // the band menu's presets: each writes a site encoding's thickness and
-// lightness, keeping its ticks
+// lightness, keeping its ticks; plain is what a track gets stating none
 export const BANDS: { value: Band; label: string; site: SiteEncoding }[] = [
-  {
-    value: 'stepped',
-    label: 'stepped: as thick as the haplotypes at least so long',
-    site: STEPPED_SITE,
-  },
   {
     value: 'plain',
     label: 'plain: pale where not every haplotype reaches',
     site: PLAIN_SITE,
+  },
+  {
+    value: 'stepped',
+    label: 'stepped: as thick as the haplotypes at least so long',
+    site: STEPPED_SITE,
   },
 ]
 

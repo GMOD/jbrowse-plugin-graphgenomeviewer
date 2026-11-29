@@ -58,7 +58,7 @@ test('a graph with walks folds to threads, each with its count, at the view’s 
     stepless: 0,
     departing: [],
     sites: 'collapsed',
-    encoding: { site: STEPPED_SITE },
+    encoding: { site: PLAIN_SITE },
   })
   expect(cut.unfoldedGraph).toBe(graph)
   expect(
@@ -209,9 +209,9 @@ test('a site is one band by default, at its longest length and holding each, a n
     [1600, undefined],
   ])
   expect(
-    foldedCut(graph, 500, { encoding: { site: PLAIN_SITE } }).graph.threadFold
+    foldedCut(graph, 500, { encoding: { site: STEPPED_SITE } }).graph.threadFold
       ?.encoding,
-  ).toEqual({ site: PLAIN_SITE })
+  ).toEqual({ site: STEPPED_SITE })
   const site = band.graph.nodes.find(node => node.alleleLengths)!.site!
   expect(offReference(foldedCut(graph, 500, { openSites: [site] }))).toEqual([
     [600, undefined],

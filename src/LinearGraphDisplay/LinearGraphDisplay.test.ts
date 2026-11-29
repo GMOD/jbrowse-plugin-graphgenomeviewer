@@ -66,7 +66,7 @@ import graphGenomeViewModel from '../GraphGenomeView/viewModel'
 import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
 import GraphTrackF from '../GraphTrack/index'
 import RgfaTabixAdapterF from '../RgfaTabixAdapter/index'
-import { SITES } from '../sitesDrawn'
+import { BANDS, SITES } from '../sitesDrawn'
 
 import type { LinearGraphDisplayModel } from './model'
 import type { SubgraphRegion, SubgraphTier } from '../GetSubgraph'
@@ -2432,10 +2432,16 @@ test.each([
   },
 )
 
-test('a track states its band in encoding.site and carries it in the cut key, so a change of band folds the cut again, and not its length ticks, which fold nothing; the menu names a collapsed site one band', () => {
+test('a track stating no band draws the plain one, first in the menu; it states its band in encoding.site and carries it in the cut key, so a change of band folds the cut again, and not its length ticks, which fold nothing; the menu names a collapsed site one band', () => {
   const { display } = walkIndexedDisplay()
   display.setLayoutMode('ordered')
+  expect(display.grammar.encoding?.site).toBeUndefined()
+  expect(display.cutOptions.site).toEqual(PLAIN_SITE)
+  expect(display.chosenBand).toBe('plain')
+  expect(BANDS[0]?.value).toBe('plain')
+  display.setBand('stepped')
   expect(display.cutOptions.site).toEqual(STEPPED_SITE)
+  expect(display.chosenBand).toBe('stepped')
   display.setBand('plain')
   expect(display.cutOptions.site).toEqual(PLAIN_SITE)
   expect(display.chosenBand).toBe('plain')
