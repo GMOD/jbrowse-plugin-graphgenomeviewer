@@ -1301,6 +1301,30 @@ test('a soft band behind the drawn reference covers the stretch the view shows, 
   )
 }, 30_000)
 
+test('the band marks the view only on the sequence the drawing is of: a view of the same name on another assembly gets none', async () => {
+  const { session, view, pane } = await forceGraph({ paths: 'unfoldable' })
+  expect(pane.viewHalo.length).toBeGreaterThan(0)
+  const assemblies = session.assemblyManager
+  const { get, has } = assemblies
+  const hg38 = get(ASM)
+  assemblies.get = name =>
+    name === 'HG1.1' && hg38 ? { ...hg38, name, aliases: [] } : get(name)
+  assemblies.has = name => name === 'HG1.1' || has(name)
+  runInAction(() => {
+    view.setDisplayedRegions([
+      { refName: REF, start: 0, end: CONTIG, assemblyName: ASM },
+      { refName: REF, start: 0, end: CONTIG, assemblyName: 'HG1.1' },
+    ])
+    view.scrollTo((CONTIG + 1_000_000) / view.bpPerPx)
+  })
+  expect(hostWindow(pane.host!)).toMatchObject({
+    refName: REF,
+    assemblyName: 'HG1.1',
+  })
+  expect(pane.graphRegion).toMatchObject({ refName: REF, assemblyName: ASM })
+  expect(pane.viewHalo).toEqual([])
+})
+
 test("the reference at the window's centre is drawn at the track's centre at every step of a pan inside the cut, the window's stretch its share of the widest stretch as wide as the view", async () => {
   const { view, pane, cuts } = await forceGraph()
   const { left, right } = pane.fitPads

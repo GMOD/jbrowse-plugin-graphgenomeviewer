@@ -556,7 +556,11 @@ export const withFitViews = withHostViews
       const seen = this.heldWindow
       const pieces = this.heldReference?.pieces
       const view =
-        seen && host && seen.refName === graphRegion?.refName && !self.morphing
+        seen &&
+        host &&
+        seen.refName === graphRegion?.refName &&
+        seen.assemblyName === graphRegion.assemblyName &&
+        !self.morphing
           ? paneWindow(host)
           : undefined
       return pieces && view ? inViewReference(pieces, view) : []
