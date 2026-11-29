@@ -2431,7 +2431,7 @@ test.each([
   },
 )
 
-test('a track carries its band in the cut key, so a change of band folds the cut again, and the menu names a collapsed site one band', () => {
+test('a track carries its band in the cut key, so a change of band folds the cut again, and not its length ticks, which fold nothing; the menu names a collapsed site one band', () => {
   const { display } = walkIndexedDisplay()
   display.setLayoutMode('ordered')
   expect(display.cutOptions.band).toBe('stepped')
@@ -2441,6 +2441,11 @@ test('a track carries its band in the cut key, so a change of band folds the cut
   expect(SITES.find(option => option.value === 'collapsed')?.label).toBe(
     'collapsed: one band per site',
   )
+  const cut = display.cutOptions
+  expect(display.layerSet.has('lengthTicks')).toBe(false)
+  display.setLayer('lengthTicks', true)
+  expect(display.layerSet.has('lengthTicks')).toBe(true)
+  expect(display.cutOptions).toEqual(cut)
 })
 
 test('a track with no walk file offers no Links drawn', async () => {

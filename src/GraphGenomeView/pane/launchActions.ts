@@ -605,6 +605,17 @@ export const withLaunchActions = withRenderingActions
                 'Only a collapsed site draws as a band, in a layout that draws nodes',
               subMenu: radioItems(BANDS, self.chosenBand, self.setBand),
             },
+            {
+              type: 'checkbox' as const,
+              label: 'Length ticks',
+              checked: self.layerSet.has('lengthTicks'),
+              disabled: !self.modeDrawsNodes || self.chosenSites === 'open',
+              helpText:
+                'A tick across a collapsed site at each length its haplotypes have',
+              onClick: () => {
+                self.setLayer('lengthTicks', !self.layerSet.has('lengthTicks'))
+              },
+            },
           ]
         : []
     },

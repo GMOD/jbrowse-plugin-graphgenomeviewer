@@ -883,6 +883,7 @@ export const withFitViews = withHostViews
             connectorThickness: self.connectorThickness,
             drawPaths,
             nodeWidth: self.nodeWidth,
+            ticks: self.layerSet.has('lengthTicks'),
             edgeWidth: self.linkWidth,
             highlight,
             axis: view.axis,
