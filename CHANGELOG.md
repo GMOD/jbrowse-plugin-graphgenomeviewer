@@ -1,3 +1,11 @@
+## [10.19.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.18.0...v10.19.0) (2026-11-29)
+
+### Other Changes
+
+- The graph adapters are named GfaTabixAdapter, GfaWalksSyntenyAdapter and GfaWalksFormsAdapter, and the former names still load as hidden aliases ([599f3e1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/599f3e109e393cfd5d348d789564cd860bb5d928))
+- The former adapter names carry their adapter's metadata, category and index suffixes included, so a saved session's walks track stays a synteny track; the host probe keeps the former forms name, which both bundles load ([ef7b92b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ef7b92b113840ced831194d678e8f870109cfba8))
+- Format the former-names test ([abdeeb1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/abdeeb1bd29d51bffb3c0d431fac5530dbef76b8))
+
 ## [10.18.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.17.0...v10.18.0) (2026-11-29)
 
 ### Highlights
