@@ -245,11 +245,23 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       capFor(tier: SubgraphTier) {
         return tier === 'coarse' ? Infinity : self.maxRegionBp
       },
+      // Whether the graph on screen is the one the cut asked for, not the
+      // last cut's while this one is in flight
+      get graphIsCut() {
+        const cut = self.cutRegion
+        return (
+          cut === undefined ||
+          (sameCut(self.graphRegion, cut) &&
+            self.cutFoldBelowBp === (self.cutFoldBp ?? 0))
+        )
+      },
       // Whether a graph with walks drawn whole stays whole at a fold of
       // `wantBp`: under the size walks fold to threads from, where graph-fold
-      // refused the cut, or on a layout that draws each walk itself
+      // refused the cut, or on a layout that draws each walk itself. Nothing
+      // is known of a cut in flight, so its own fold decides
       walksStayWhole(wantBp: number) {
         return (
+          this.graphIsCut &&
           !!self.graph?.paths?.length &&
           self.foldedBelowBp === undefined &&
           (wantBp < THREAD_FOLD_MIN_BP ||

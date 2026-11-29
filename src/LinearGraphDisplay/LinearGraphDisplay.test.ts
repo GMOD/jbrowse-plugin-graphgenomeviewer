@@ -1383,6 +1383,25 @@ test('a held cut asked for a fold of 19.6 bp, which it holds as 20, serves a zoo
   await wait(SETTLE_MS)
 })
 
+test("a zoom while a cut is in flight is judged by that cut's fold, not by the last cut's graph drawn whole, so a zoom in by four cuts again at once", async () => {
+  const { view, pane, cuts, holdCuts } = await forceGraph({
+    paths: 'unfoldable',
+  })
+  expect(pane.foldRefusal).toBeDefined()
+  const answers = holdCuts()
+  view.scrollTo(3_000_000 / view.bpPerPx)
+  await wait(SETTLE_MS)
+  const inFlight = cuts.length
+  expect(answers.length).toBeGreaterThan(0)
+  view.zoomTo(view.bpPerPx / 4, view.width / 2)
+  await wait(SETTLE_MS)
+  expect(cuts.length).toBeGreaterThan(inFlight)
+  for (const answer of answers) {
+    answer()
+  }
+  await wait(SETTLE_MS)
+}, 30_000)
+
 test("the band is a soft-edged region in a grey of no hue, unlike a bubble's crisp slate halo, and keys with a swatch of its own", async () => {
   const { pane } = await forceGraph({ paths: 'unfoldable' })
   const rows = drawnLegendSections(pane).flatMap(section => section.rows)
