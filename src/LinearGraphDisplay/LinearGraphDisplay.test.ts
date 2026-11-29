@@ -54,7 +54,7 @@ import GbzBaseSyntenyAdapterF from '../GbzBaseSyntenyAdapter/index'
 import GraphCanvas from '../GraphGenomeView/components/GraphCanvas'
 import LayoutSwitch from '../GraphGenomeView/components/LayoutSwitch'
 import { PaneSvgLayer } from '../GraphGenomeView/components/PaneLayer'
-import { hostWindow, snappedCut } from '../GraphGenomeView/host'
+import { HOLD_TIMES, hostWindow, snappedCut } from '../GraphGenomeView/host'
 import { HOVER_HIGHLIGHT_VALUES } from '../GraphGenomeView/hoverHighlight'
 import {
   MIN_CANVAS_HEIGHT,
@@ -1065,11 +1065,11 @@ test('a layout whose x is not reference bp draws its own viewport of the window 
   expect(pane.hostPlacesX).toBe(false)
   expect(pane.viewportOwner).not.toBe('host')
   expect(cuts).toHaveLength(2)
-  expect(cuts[1]!.region).toMatchObject({ start: 966_656, end: 1_064_960 })
+  expect(cuts[1]!.region).toMatchObject({ start: 950_272, end: 1_146_880 })
   view.scrollTo(2_000_000 / view.bpPerPx)
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(3)
-  expect(cuts[2]!.region).toMatchObject({ start: 1_982_464, end: 2_080_768 })
+  expect(cuts[2]!.region).toMatchObject({ start: 1_933_312, end: 2_129_920 })
   await pane.switchLayout('auto')
   await wait(SETTLE_MS)
   expect(pane.hostPlacesX).toBe(true)
@@ -1123,7 +1123,7 @@ test('walk rows on an rGFA track cut for the step budget, not for snarls', async
   expect(cuts.at(-1)!.snarls).toBeUndefined()
 })
 
-test('a launch in the force layout cuts the snapped window', async () => {
+test('a launch in the force layout cuts the wide snapped window', async () => {
   const { view, cuts } = createEnvironment()
   view.zoomTo(60_000 / WIDTH_PX)
   view.scrollTo(1_000_000 / view.bpPerPx)
@@ -1139,7 +1139,7 @@ test('a launch in the force layout cuts the snapped window', async () => {
   display.startRenderingBackend(fakeRenderer())
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(1)
-  expect(cuts[0]!.region).toMatchObject({ start: 966_656, end: 1_064_960 })
+  expect(cuts[0]!.region).toMatchObject({ start: 950_272, end: 1_146_880 })
 })
 
 async function forceGraph({
@@ -1225,6 +1225,26 @@ test('a force layout does not cut again for a pan inside its snapped cut', async
   expect(cuts).toHaveLength(1)
   expect(layouts()).toBe(laid)
   expect(pane.layoutResult).toBe(layout)
+})
+
+test('quarter-window pans from chr7:102,451,360 to 102,576,360 hold one wide cut, 102,301,696-102,694,912, laid out once, and the pan past its end cuts once more', async () => {
+  const { pane, cuts, layouts, panTo } = await forceGraph({
+    windowStart: 102_451_360,
+    windowBp: 100_000,
+    contig: 110_000_000,
+  })
+  for (let start = 102_476_360; start <= 102_576_360; start += 25_000) {
+    await panTo(start)
+  }
+  expect(cuts.map(c => [c.region.start, c.region.end])).toEqual([
+    [102_301_696, 102_694_912],
+  ])
+  expect(layouts()).toBe(1)
+  await panTo(102_601_360)
+  expect(cuts).toHaveLength(2)
+  expect(pane.cutRegion).toEqual(
+    snappedCut(hostWindow(pane.host!)!, HOLD_TIMES),
+  )
 })
 
 test("the reference at the window's centre is drawn at the track's centre at every step of a pan inside the cut, the window's stretch its share of the widest stretch as wide as the view", async () => {
@@ -1410,7 +1430,7 @@ test('a force layout draws a window the same way however the view came to it', a
   expect(fromTheRight.scale).toBeCloseTo(fromTheLeft.scale, 9)
   expect(fromTheRight.translateX).toBeCloseTo(fromTheLeft.translateX, 6)
   expect(fromTheRight.translateY).toBeCloseTo(fromTheLeft.translateY, 6)
-  expect(pane.cutRegion).toMatchObject({ start: 966_656, end: 1_064_960 })
+  expect(pane.cutRegion).toMatchObject({ start: 950_272, end: 1_146_880 })
   expect(cuts).toHaveLength(2)
 
   const centre = view.offsetPx + WIDTH_PX / 2
@@ -1433,12 +1453,12 @@ test('a snapped cut over the node limit falls back to the window alone, which a 
   await wait(SETTLE_MS)
   const snappedAt = (start: number) =>
     cuts.filter(c => c.region.start === start).length
-  expect(snappedAt(966_656)).toBeGreaterThan(0)
+  expect(snappedAt(950_272)).toBeGreaterThan(0)
   expect(pane.cutRegion).toMatchObject({ start: 1_000_000, end: 1_060_000 })
   expect(pane.error).toBeUndefined()
   expect(pane.graph!.nodes.length).toBeLessThanOrEqual(12)
   const first = placement(pane)
-  const asked = snappedAt(966_656)
+  const asked = snappedAt(950_272)
 
   await panTo(1_200_000)
   expect(pane.cutRegion).toMatchObject({ start: 1_200_000, end: 1_260_000 })
@@ -1449,12 +1469,12 @@ test('a snapped cut over the node limit falls back to the window alone, which a 
   expect(back.scale).toBeCloseTo(first.scale, 9)
   expect(back.translateX).toBeCloseTo(first.translateX, 6)
   expect(back.translateY).toBeCloseTo(first.translateY, 6)
-  expect(snappedAt(966_656)).toBe(asked)
+  expect(snappedAt(950_272)).toBe(asked)
   expect(view.bpPerPx).toBe(60)
 
   pane.setMaxGraphNodes(1000)
   await wait(SETTLE_MS)
-  expect(pane.cutRegion).toMatchObject({ start: 966_656, end: 1_064_960 })
+  expect(pane.cutRegion).toMatchObject({ start: 950_272, end: 1_146_880 })
 })
 
 test('a snapped cut the adapter refuses over its node limit falls back to the window alone, with no zoom-in notice', async () => {
@@ -1471,7 +1491,7 @@ test('a snapped cut the adapter refuses over its node limit falls back to the wi
   const pane = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
   pane.startRenderingBackend(fakeRenderer())
   await wait(SETTLE_MS)
-  expect(cuts.map(c => c.region.start)).toEqual([966_656, 1_000_000])
+  expect(cuts.map(c => c.region.start)).toEqual([950_272, 1_000_000])
   expect(pane.cutRegion).toMatchObject({ start: 1_000_000, end: 1_060_000 })
   expect(pane.dense).toBeUndefined()
   expect(pane.displayPhase).not.toBe('tooLarge')
@@ -3428,8 +3448,8 @@ test('a restored force track fetches its snapped cut once, folded for the window
   const saved = {
     refName: REF,
     assemblyName: ASM,
-    start: 966_656,
-    end: 1_064_960,
+    start: 950_272,
+    end: 1_146_880,
   }
   view.showTrack(
     'graph',
@@ -3451,8 +3471,8 @@ test('a force track restored before its view shows a window waits for one, and f
   const saved = {
     refName: REF,
     assemblyName: ASM,
-    start: 966_656,
-    end: 1_064_960,
+    start: 950_272,
+    end: 1_146_880,
   }
   view.showTrack(
     'graph',
@@ -3530,26 +3550,26 @@ test("a width that changes an rGFA cut's fold fetches the same snapped cut again
 
 test('a cut kept under other cut options is fetched again, not shown from the four kept', async () => {
   const { pane, cuts, panTo } = await forceGraph()
-  await panTo(1_100_000)
+  await panTo(2_000_000)
   pane.setSubgraphContext(3)
   await panTo(1_000_000)
-  expect(pane.cutRegion).toMatchObject({ start: 966_656 })
-  expect(cuts.filter(c => c.region.start === 966_656).map(c => c.hops)).toEqual(
+  expect(pane.cutRegion).toMatchObject({ start: 950_272 })
+  expect(cuts.filter(c => c.region.start === 950_272).map(c => c.hops)).toEqual(
     [cuts[0]!.hops, 3],
   )
 })
 
 test('a cut kept under another reference path is fetched again, not shown from the four kept', async () => {
   const { pane, cuts, panTo } = await forceGraph({ paths: true })
-  await panTo(1_100_000)
+  await panTo(2_000_000)
   pane.setReferencePath('HG1')
   await panTo(1_000_000)
-  expect(cuts.filter(c => c.region.start === 966_656)).toHaveLength(2)
+  expect(cuts.filter(c => c.region.start === 950_272)).toHaveLength(2)
 })
 
 test("a cut kept from the track's other adapter is fetched again, not shown from the four kept", async () => {
   const { session, pane, cuts, panTo } = await forceGraph()
-  await panTo(1_100_000)
+  await panTo(2_000_000)
   session.tracks[0]!.setSubschema('adapter', {
     type: 'RgfaTabixAdapter',
     uri: 'other',
@@ -3558,14 +3578,14 @@ test("a cut kept from the track's other adapter is fetched again, not shown from
     uri: 'other.segs.bed.gz',
   })
   await panTo(1_000_000)
-  expect(cuts.filter(c => c.region.start === 966_656)).toHaveLength(2)
+  expect(cuts.filter(c => c.region.start === 950_272)).toHaveLength(2)
 })
 
 test('a snapped cut found over the node limit stands for its own region, tier, fold and options alone, and the last 64 are remembered', async () => {
   const { view, pane, cuts, panTo } = await forceGraph({ paths: 'unfoldable' })
   // past 1.5 Mb a window alone holds 31 nodes and its snapped cut 51
   pane.setMaxGraphNodes(40)
-  const snappedHere = () => snappedCut(hostWindow(pane.host!)!)
+  const snappedHere = () => snappedCut(hostWindow(pane.host!)!, HOLD_TIMES)
   const asked = (start: number) =>
     cuts.filter(c => c.region.start === start).length
   await panTo(1_620_000)
@@ -3575,7 +3595,7 @@ test('a snapped cut found over the node limit stands for its own region, tier, f
   await panTo(1_800_000)
   expect(pane.cutRegion).toMatchObject({ start: 1_800_000, end: 1_860_000 })
   await panTo(1_000_000)
-  expect(pane.cutRegion).toMatchObject({ start: 966_656, end: 1_064_960 })
+  expect(pane.cutRegion).toMatchObject({ start: 950_272, end: 1_146_880 })
   await panTo(1_620_000)
   expect(pane.cutRegion).toMatchObject({ start: 1_620_000 })
   expect(asked(deep.start)).toBe(1)
@@ -3595,7 +3615,7 @@ test('a snapped cut wider than the bp cap is never asked for: the window is cut 
   const { pane, cuts, panTo } = await forceGraph()
   pane.setMaxRegionBp(80_000)
   await panTo(1_100_000)
-  const snapped = snappedCut(hostWindow(pane.host!)!)
+  const snapped = snappedCut(hostWindow(pane.host!)!, HOLD_TIMES)
   expect(snapped.end - snapped.start).toBeGreaterThan(80_000)
   expect(cuts.some(c => c.region.start === snapped.start)).toBe(false)
   expect(pane.cutRegion).toMatchObject({ start: 1_100_000, end: 1_160_000 })
@@ -3651,8 +3671,8 @@ test('a force track restored with a viewport of its own is placed by its window 
       cutRegion: {
         refName: REF,
         assemblyName: ASM,
-        start: 966_656,
-        end: 1_064_960,
+        start: 950_272,
+        end: 1_146_880,
       },
       scale: 2,
       translateX: 50,
