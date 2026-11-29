@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 
+import { BUBBLE_HALO_COLOR } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { labelledNodeLengths } from '@jbrowse/bandage-core/graphLabels'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/keyColumn'
 import { FIT_PADDING } from '@jbrowse/bandage-core/layout/fitAssumptions'
@@ -67,12 +68,14 @@ import {
   snappedCut,
 } from '../GraphGenomeView/host'
 import { HOVER_HIGHLIGHT_VALUES } from '../GraphGenomeView/hoverHighlight'
+import { drawnLegendSections } from '../GraphGenomeView/legendSections'
 import {
   MIN_CANVAS_HEIGHT,
   forceLayouts,
   paneBase,
 } from '../GraphGenomeView/pane/paneBase'
 import { THREAD_FOLD_MIN_BP, foldedCut } from '../GraphGenomeView/threadFoldCut'
+import { VIEW_HALO_COLOR } from '../GraphGenomeView/viewHalo'
 import graphGenomeViewModel from '../GraphGenomeView/viewModel'
 import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
 import GraphTrackF from '../GraphTrack/index'
@@ -1347,6 +1350,32 @@ test('the key says what the band is only while the band is drawn: not while a mo
   expect(pane.graphRegion).toMatchObject({ refName: REF })
   expect(pane.viewHalo).toEqual([])
   expect(keyed()).toBe(false)
+})
+
+test("the band is a soft-edged region in a grey of no hue, unlike a bubble's crisp slate halo, and keys with a swatch of its own", async () => {
+  const { pane } = await forceGraph({ paths: 'unfoldable' })
+  const rows = drawnLegendSections(pane).flatMap(section => section.rows)
+  expect(rows.find(row => row.label === 'shaded: in view')?.swatch).toEqual({
+    kind: 'shade',
+    color: VIEW_HALO_COLOR,
+  })
+  const [r, g, b] = [1, 3, 5].map(i =>
+    parseInt(VIEW_HALO_COLOR.slice(i, i + 2), 16),
+  )
+  expect([g, b]).toEqual([r, r])
+  expect(VIEW_HALO_COLOR).not.toBe(BUBBLE_HALO_COLOR)
+  const markup = renderToStaticMarkup(
+    createElement(GraphCanvas, {
+      model: pane,
+      handle: { canvasRef: () => {}, canvas: null },
+    }),
+  )
+  const band = markup.slice(
+    markup.indexOf('graph-view-halo'),
+    markup.indexOf('graph-genome-canvas'),
+  )
+  expect(band).toContain('feGaussianBlur')
+  expect(band).toContain(`stroke="${VIEW_HALO_COLOR}"`)
 })
 
 test("the reference at the window's centre is drawn at the track's centre at every step of a pan inside the cut, the window's stretch its share of the widest stretch as wide as the view", async () => {
