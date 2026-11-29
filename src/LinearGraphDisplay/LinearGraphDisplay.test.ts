@@ -1258,6 +1258,49 @@ test('quarter-window pans from chr7:102,451,360 to 102,576,360 hold one wide cut
   )
 })
 
+test('a soft band behind the drawn reference covers the stretch the view shows, moves with every pan frame along a held drawing laid out once, and is keyed and exported', async () => {
+  const { view, pane, layouts } = await forceGraph({ paths: 'unfoldable' })
+  const laid = layouts()
+  const layout = pane.layoutResult
+  for (const start of [1_000_000, 1_015_000, 1_030_000, 1_045_000]) {
+    view.scrollTo(start / view.bpPerPx)
+    const halo = pane.viewHalo
+    const lo = halo.reduce((m, p) => Math.min(m, p.bp0), Infinity)
+    const hi = halo.reduce((m, p) => Math.max(m, p.bp1), -Infinity)
+    expect(lo).toBeCloseTo(start, 6)
+    expect(hi).toBeCloseTo(start + 60_000, 6)
+    const first = halo.find(p => p.bp0 === lo)!
+    const last = halo.find(p => p.bp1 === hi)!
+    expect(pane.toScreen({ x: first.x0, y: first.y0 }).x).toBeCloseTo(
+      screenXOf(pane, start)!,
+      3,
+    )
+    expect(pane.toScreen({ x: last.x1, y: last.y1 }).x).toBeCloseTo(
+      screenXOf(pane, start + 60_000, true)!,
+      3,
+    )
+    await wait(SETTLE_MS)
+  }
+  expect(layouts()).toBe(laid)
+  expect(pane.layoutResult).toBe(layout)
+  expect(pane.graphKey.flatMap(s => s.entries.map(e => e.text))).toContain(
+    'shaded: in view',
+  )
+  const onTrack = renderToStaticMarkup(
+    createElement(GraphCanvas, {
+      model: pane,
+      handle: { canvasRef: () => {}, canvas: null },
+    }),
+  )
+  expect(onTrack.indexOf('graph-view-halo')).toBeGreaterThan(-1)
+  expect(onTrack.indexOf('graph-view-halo')).toBeLessThan(
+    onTrack.indexOf('graph-genome-canvas'),
+  )
+  expect(renderToStaticMarkup(await pane.renderSvg())).toContain(
+    'graph-view-halo',
+  )
+}, 30_000)
+
 test("the reference at the window's centre is drawn at the track's centre at every step of a pan inside the cut, the window's stretch its share of the widest stretch as wide as the view", async () => {
   const { view, pane, cuts } = await forceGraph()
   const { left, right } = pane.fitPads
