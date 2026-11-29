@@ -88,6 +88,7 @@ describe('restoring a stated cut', () => {
           haplotypes: ['HG002#1', 'HG005#2'],
           links: 'walked',
           sites: 'collapsed',
+          site: { thickness: { field: 'reaching' } },
         },
       }),
     )

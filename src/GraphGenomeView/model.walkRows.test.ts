@@ -646,10 +646,7 @@ describe('walk rows', () => {
     expect(model.viewBox).toEqual({ width: grid.width, height: grid.height })
     // the grid, then the key line under it
     expect(model.canvasHeight).toBe(Math.max(160, grid.total + 8 + 19))
-    expect(facetKeyRows(model).map(r => r.label)).toEqual([
-      'other haplotypes',
-      'a length beside a line: how much sequence off GRCh38 chr1 its haplotypes carry; a range, the least and the most',
-    ])
+    expect(facetKeyRows(model).map(r => r.label)).toEqual(['other haplotypes'])
     expect(model.scale).toBeCloseTo(grid.scale, 10)
     expect(model.scale).not.toBeCloseTo(whole, 10)
     expect(
