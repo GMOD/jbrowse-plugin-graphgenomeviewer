@@ -1,3 +1,9 @@
+## [10.17.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.16.0...v10.17.0) (2026-11-29)
+
+### Other Changes
+
+- The walk adapters declare `.idx` as adapterMetadata.indexSuffixes, so a host that pairs a selection by its format table pairs a walk file with its directory ([2817681](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2817681973e4bb9f2e0cde6c227744350c07dbc4))
+
 ## [10.16.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.15.0...v10.16.0) (2026-11-29)
 
 ### Other Changes
