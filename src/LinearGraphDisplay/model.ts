@@ -112,6 +112,10 @@ export function coarseHandover(coarse: unknown) {
 
 const OVER_LIMIT_KEPT = 64
 
+// A held cut is folded anew once the view wants twice its fold or half it
+const FOLD_RELEASE = 2
+const FOLD_SLACK = 0.01
+
 type CutRung = 'wide' | 'window'
 
 const GraphSettingsDialog = lazy(
@@ -269,14 +273,29 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
       // A snapped cut folds by the view's snap level, the same fold for
       // every zoom inside one level; the window folds by the zoom itself
-      foldFor(rung: CutRung | undefined, seen: HostWindow | undefined) {
+      wantedFoldBp(rung: CutRung | undefined, seen: HostWindow | undefined) {
         const bpPerPx = seen?.bpPerPx ?? self.host?.bpPerPx ?? 0
-        return Math.round(
+        return (
           FOLD_PX *
-            (seen && self.snapsHostCut && rung === 'wide'
-              ? (bpPerPx * snapLevel(seen.span)) / seen.span
-              : bpPerPx),
+          (seen && self.snapsHostCut && rung === 'wide'
+            ? (bpPerPx * snapLevel(seen.span)) / seen.span
+            : bpPerPx)
         )
+      },
+      // Whether the fold a cut holds still serves a view that wants
+      // `wantBp`: under twice it and over half, either side of the rounding
+      // of the fold held. A fold rounded to 0 bp counts as 1 bp.
+      foldHolds(wantBp: number) {
+        const had = self.cutFoldBp
+        return (
+          wantBp < FOLD_RELEASE * Math.max(had, 1) * (1 - FOLD_SLACK) &&
+          wantBp > (had / FOLD_RELEASE) * (1 + FOLD_SLACK)
+        )
+      },
+    }))
+    .views(self => ({
+      foldFor(rung: CutRung | undefined, seen: HostWindow | undefined) {
+        return Math.round(self.wantedFoldBp(rung, seen))
       },
     }))
     .views(self => ({
@@ -316,14 +335,14 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         return self.snapsHostCut && self.cutRung === 'wide'
       },
       // A wide snapped cut holds while the view is inside it and its fold
-      // is the one the view asks for; the window alone holds while the
+      // still serves the view; the window alone holds while the
       // ladder still gives it, and a cut of no known rung holds nothing
       cutHoldsAt(seen: HostWindow) {
-        const fold = self.foldFor(self.cutRung, seen)
+        const want = self.wantedFoldBp(self.cutRung, seen)
         return self.snapsHostCut
           ? self.cutRung === 'wide'
             ? cutHolds(self.cutRegion, seen) &&
-              (self.walksStayWhole(fold) || self.cutFoldBp === fold)
+              (self.walksStayWhole(want) || self.foldHolds(want))
             : self.cutRung === 'window' &&
               sameCut(self.cutRegion, self.cutFor(seen).region)
           : cutHolds(

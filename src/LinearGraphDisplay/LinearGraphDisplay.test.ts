@@ -54,7 +54,12 @@ import GbzBaseSyntenyAdapterF from '../GbzBaseSyntenyAdapter/index'
 import GraphCanvas from '../GraphGenomeView/components/GraphCanvas'
 import LayoutSwitch from '../GraphGenomeView/components/LayoutSwitch'
 import { PaneSvgLayer } from '../GraphGenomeView/components/PaneLayer'
-import { HOLD_TIMES, hostWindow, snappedCut } from '../GraphGenomeView/host'
+import {
+  HOLD_TIMES,
+  hostWindow,
+  snapLevel,
+  snappedCut,
+} from '../GraphGenomeView/host'
 import { HOVER_HIGHLIGHT_VALUES } from '../GraphGenomeView/hoverHighlight'
 import {
   MIN_CANVAS_HEIGHT,
@@ -1829,6 +1834,37 @@ test('an rGFA force track folds by its snap level, so a zoom inside one cut fold
   expect(fresh.pane.cutFoldBp).toBe(pane.cutFoldBp)
 })
 
+test('a zoom ladder of square-root-of-two steps, in and back out, folds anew at every second step, and the fold held stays within twice the one the view wants either way', async () => {
+  const { view, pane } = await forceGraph()
+  const recuts: boolean[] = []
+  for (const by of [
+    ...Array(6).fill(Math.SQRT1_2),
+    ...Array(6).fill(Math.SQRT2),
+  ]) {
+    const before = pane.recuts
+    view.zoomTo(view.bpPerPx * by, WIDTH_PX / 2)
+    await wait(SETTLE_MS)
+    recuts.push(pane.recuts > before)
+    const want = (FOLD_PX * snapLevel(view.bpPerPx * WIDTH_PX)) / WIDTH_PX
+    expect(pane.cutFoldBp / want).toBeGreaterThan(0.5)
+    expect(pane.cutFoldBp / want).toBeLessThan(2)
+  }
+  expect(recuts).toEqual([
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+  ])
+}, 30_000)
+
 test('a layout switched to force right after a zoom, before the window settles, folds its one cut as a fresh force view of the new window does', async () => {
   const { view, pane, cuts } = await shownGraph()
   view.zoomTo(30_000 / WIDTH_PX, WIDTH_PX / 2)
@@ -3537,15 +3573,18 @@ test("a chain hanging off where the cut's start runs through a reference node, w
   expect(ink.y1).toBeLessThanOrEqual(pane.canvasHeight - bottom + 1e-6)
 })
 
-test("a width that changes an rGFA cut's fold fetches the same snapped cut again, folded anew, rather than holding it or reusing the one folded for the old width", async () => {
+test("a width that moves an rGFA cut's fold by less than twice holds the cut and its fold", async () => {
   const { view, pane, cuts } = await forceGraph()
   const fold = pane.cutFoldBp
   const region = pane.cutRegion
   view.setWidth(990)
   await wait(SETTLE_MS)
+  expect(Math.round((FOLD_PX * snapLevel(view.bpPerPx * 990)) / 990)).not.toBe(
+    fold,
+  )
   expect(pane.cutRegion).toEqual(region)
-  expect(pane.cutFoldBp).not.toBe(fold)
-  expect(cuts).toHaveLength(2)
+  expect(pane.cutFoldBp).toBe(fold)
+  expect(cuts).toHaveLength(1)
 })
 
 test('a cut kept under other cut options is fetched again, not shown from the four kept', async () => {
