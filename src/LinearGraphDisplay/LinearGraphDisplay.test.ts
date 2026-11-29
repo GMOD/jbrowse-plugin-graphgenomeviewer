@@ -1352,6 +1352,37 @@ test('the key says what the band is only while the band is drawn: not while a mo
   expect(keyed()).toBe(false)
 })
 
+test('a held cut asked for a fold of 19.6 bp, which it holds as 20, serves a zoom out by one square root of two and is folded anew at the second, not a step later', async () => {
+  const { pane } = await forceGraph({ paths: 'unfoldable' })
+  const span = 65_536
+  await pane.recutAt({
+    refName: REF,
+    assemblyName: ASM,
+    start: 1_000_000,
+    end: 1_000_000 + span,
+    bpPerPx: 1.96,
+    span,
+    regionStart: 0,
+    regionEnd: CONTIG,
+  })
+  expect(pane.cutFoldBp).toBe(20)
+  const asked = pane.wantedFoldBp(pane.cutRung, {
+    refName: REF,
+    assemblyName: ASM,
+    start: 1_000_000,
+    end: 1_000_000 + span,
+    bpPerPx: 1.96,
+    span,
+    regionStart: 0,
+    regionEnd: CONTIG,
+  })
+  expect(asked).toBeCloseTo(19.6, 9)
+  expect(pane.foldHolds(asked * Math.SQRT2)).toBe(true)
+  expect(pane.foldHolds(asked * 2)).toBe(false)
+  expect(pane.foldHolds(asked / 2)).toBe(false)
+  await wait(SETTLE_MS)
+})
+
 test("the band is a soft-edged region in a grey of no hue, unlike a bubble's crisp slate halo, and keys with a swatch of its own", async () => {
   const { pane } = await forceGraph({ paths: 'unfoldable' })
   const rows = drawnLegendSections(pane).flatMap(section => section.rows)
