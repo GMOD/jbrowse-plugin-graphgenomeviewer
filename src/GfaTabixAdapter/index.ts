@@ -34,5 +34,8 @@ export default function GfaTabixAdapterF(pluginManager: PluginManager) {
         }),
     )
   add('GfaTabixAdapter', configSchema, adapterMetadata)
-  add('RgfaTabixAdapter', RgfaTabixAdapter, { hiddenFromGUI: true })
+  add('RgfaTabixAdapter', RgfaTabixAdapter, {
+    ...adapterMetadata,
+    hiddenFromGUI: true,
+  })
 }

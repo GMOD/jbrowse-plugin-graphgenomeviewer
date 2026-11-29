@@ -42,6 +42,7 @@ export default function GfaWalksSyntenyAdapterF(pluginManager: PluginManager) {
     )
   add('GfaWalksSyntenyAdapter', configSchema, adapterMetadata)
   add('WalkTabixSyntenyAdapter', WalkTabixSyntenyAdapter, {
+    ...adapterMetadata,
     hiddenFromGUI: true,
   })
 }

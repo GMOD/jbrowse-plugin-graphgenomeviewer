@@ -31,5 +31,8 @@ export default function GfaWalksFormsAdapterF(pluginManager: PluginManager) {
         }),
     )
   add('GfaWalksFormsAdapter', configSchema, adapterMetadata)
-  add('WalkFormsAdapter', WalkFormsAdapter, { hiddenFromGUI: true })
+  add('WalkFormsAdapter', WalkFormsAdapter, {
+    ...adapterMetadata,
+    hiddenFromGUI: true,
+  })
 }
