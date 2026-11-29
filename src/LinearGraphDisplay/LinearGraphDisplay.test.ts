@@ -76,7 +76,7 @@ import {
   paneBase,
 } from '../GraphGenomeView/pane/paneBase'
 import { THREAD_FOLD_MIN_BP, foldedCut } from '../GraphGenomeView/threadFoldCut'
-import { VIEW_HALO_COLOR } from '../GraphGenomeView/viewHalo'
+import { VIEW_HALO_COLOR, VIEW_HALO_OPACITY } from '../GraphGenomeView/viewHalo'
 import graphGenomeViewModel from '../GraphGenomeView/viewModel'
 import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
 import GraphTrackF from '../GraphTrack/index'
@@ -1402,7 +1402,7 @@ test("a zoom while a cut is in flight is judged by that cut's fold, not by the l
   await wait(SETTLE_MS)
 }, 30_000)
 
-test("the band is a soft-edged region in a grey of no hue, unlike a bubble's crisp slate halo, and keys with a swatch of its own", async () => {
+test("the band is a soft-edged region in a light grey of no hue, laid down at a bounded opacity, unlike a bubble's crisp slate halo, and keys with a swatch of its own", async () => {
   const { pane } = await forceGraph({ paths: 'unfoldable' })
   const rows = drawnLegendSections(pane).flatMap(section => section.rows)
   expect(rows.find(row => row.label === 'shaded: in view')?.swatch).toEqual({
@@ -1426,6 +1426,12 @@ test("the band is a soft-edged region in a grey of no hue, unlike a bubble's cri
   )
   expect(band).toContain('feGaussianBlur')
   expect(band).toContain(`stroke="${VIEW_HALO_COLOR}"`)
+  expect(band).toContain(`opacity="${VIEW_HALO_OPACITY}"`)
+  expect(VIEW_HALO_OPACITY).toBeGreaterThanOrEqual(0.3)
+  expect(VIEW_HALO_OPACITY).toBeLessThanOrEqual(0.6)
+  const onPaper = 255 - (255 - r!) * VIEW_HALO_OPACITY
+  expect(onPaper).toBeGreaterThanOrEqual(185)
+  expect(onPaper).toBeLessThanOrEqual(215)
 })
 
 test("the reference at the window's centre is drawn at the track's centre at every step of a pan inside the cut, the window's stretch its share of the widest stretch as wide as the view", async () => {

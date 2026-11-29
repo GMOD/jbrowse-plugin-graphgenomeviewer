@@ -9,22 +9,29 @@
 //
 // - no re-cut while the view stays inside the cut before it, at one zoom
 // - within one cut, the node positions and the drawing's vertical offset are
-//   the same step to step
+//   the same step to step, the cut fetched once and laid out once
 // - the locus opened afresh at the last view is cut at that view's wide
 //   snapped cut, twice the snapped cut, three snap levels across
 // - a cut handed over to mid-pan draws the positions a fresh open draws where
 //   that open makes the same cut
 // - the session saved at the last view and reopened draws the same cut, fold,
-//   scale, height and positions
-// - over six zooms in by a square root of two, the fold the cut holds stays
-//   within twice the fold the view asks for, either way, and the key's "not
-//   drawn" threshold and the graph's fold are that fold
+//   scale, height and positions; where the cut held at the last view is that
+//   view's own wide cut a fresh cut looks the same, and the gate says so
+// - over six zooms in by a square root of two and six back out, at two loci,
+//   the fold the cut holds stays within twice the fold the view asks for,
+//   either way, the key's "not drawn" threshold and the graph's fold are that
+//   fold, and the fold is held over at least one step each way
+// - at each step the band behind the drawn reference spans what the view
+//   shows of it, to a bp
 // - a hand-over morphs, and no morph is running once the drawing settles
+// A value a clause reads that the page does not state fails it.
 //
 // Usage:
 //   node scripts/pan-steady-gate.mjs --dist dist
 //   node scripts/pan-steady-gate.mjs --dist dist --only 'LPA|chr18'
+//   node scripts/pan-steady-gate.mjs --dist dist --record states.json
 //
+import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 
 import {
@@ -33,6 +40,14 @@ import {
   launchBrowser,
   waitGraphPainted,
 } from './hostedBrowser.mjs'
+import {
+  freshProblems,
+  handoverProblems,
+  sessionBites,
+  sessionProblems,
+  steadyProblems,
+  zoomProblems,
+} from './panSteadyClauses.mjs'
 import { candidateServer } from './serveCandidate.mjs'
 
 const LOCI = [
@@ -42,27 +57,29 @@ const LOCI = [
     width: 3000,
     zoom: true,
   },
-  { name: 'chr18-20851485', loc: 'chr18:20,851,485-20,921,479', width: 1400 },
+  {
+    name: 'chr18-20851485',
+    loc: 'chr18:20,851,485-20,921,479',
+    width: 1400,
+    zoom: true,
+  },
   { name: 'LPA', loc: 'chr6:160,525,001-160,665,000', width: 1400 },
   { name: 'KIR', loc: 'chr19:54,720,000-54,860,000', width: 1400 },
   { name: 'chr15-23213108', loc: 'chr15:23,213,108-23,313,108', width: 3000 },
 ]
 const PANS = 8
 const ZOOMS = 6
-// the plugin's FOLD_PX and HOLD_TIMES
-const FOLD_PX = 10
-const HOLD_TIMES = 2
 
 const { values } = parseArgs({
   options: {
     dist: { type: 'string', default: 'dist' },
     only: { type: 'string', default: '' },
     timeout: { type: 'string', default: '300000' },
+    record: { type: 'string', default: '' },
   },
 })
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-const same = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a))
 
 const sessionOf = loc => ({
   views: [
@@ -109,6 +126,16 @@ const read = page =>
       block?.displayedRegionIndex === undefined
         ? block
         : view.displayedRegions[block.displayedRegionIndex]
+    window.gateIds ??= new WeakMap()
+    window.gateNextId ??= 0
+    const idOf = object => {
+      if (object && !window.gateIds.has(object)) {
+        window.gateIds.set(object, ++window.gateNextId)
+      }
+      return object ? window.gateIds.get(object) : undefined
+    }
+    const band = display.viewHalo ?? []
+    const pieces = display.heldReference?.pieces ?? []
     let hash = 2166136261
     const positions = display.layoutResult?.nodePositions ?? {}
     for (const id of Object.keys(positions).sort()) {
@@ -151,6 +178,16 @@ const read = page =>
       translateY: display.translateY,
       morphing: display.morphing,
       hash: hash.toString(16),
+      graphId: idOf(display.graph),
+      layoutId: idOf(display.layoutResult),
+      bandStart: band.reduce((m, p) => Math.min(m, p.bp0), Infinity),
+      bandEnd: band.reduce((m, p) => Math.max(m, p.bp1), -Infinity),
+      referenceStart: pieces.length
+        ? pieces.reduce((m, p) => Math.min(m, p.bp0), Infinity)
+        : undefined,
+      referenceEnd: pieces.length
+        ? pieces.reduce((m, p) => Math.max(m, p.bp1), -Infinity)
+        : undefined,
       error: display.error ? String(display.error) : undefined,
     }
   }, graphDisplay.toString())
@@ -207,131 +244,27 @@ async function settledWatching(page) {
   return morphed
 }
 
-const snapLevel = span => 2 ** (Math.ceil(Math.log2(span) * 2 - 1e-9) / 2)
-
-function wideCut(w) {
-  const level = snapLevel(w.span) * HOLD_TIMES
-  const centre = Math.round((w.start + w.end) / level) * (level / 2)
-  const start = Math.max(w.regionStart, Math.round(centre - 0.75 * level))
-  const end = Math.min(w.regionEnd, Math.round(centre + 0.75 * level))
-  return `${w.refName}:${start}-${end}`
-}
-
-const inside = (cut, w) =>
-  cut.cutStart <= w.window.start + 1 && w.window.end <= cut.cutEnd + 1
-
-function steadyProblems(steps) {
-  const problems = []
-  const start = steps[0].settled
-  steps.forEach(({ atOnce, settled: s, morphed }, i) => {
-    if (s.error) {
-      problems.push(`step ${i}: ${s.error}`)
-    }
-    if (atOnce && atOnce.cut === s.cut && !same(atOnce.scale, s.scale)) {
-      problems.push(`step ${i}: scale ${atOnce.scale} then ${s.scale}`)
-    }
-    if (atOnce && atOnce.height !== s.height) {
-      problems.push(`step ${i}: height ${atOnce.height} then ${s.height}`)
-    }
-    if (s.height !== start.height) {
-      problems.push(`step ${i}: height ${s.height}, began ${start.height}`)
-    }
-    const before = steps[i - 1]?.settled
-    if (before && before.cut === s.cut && !same(before.scale, s.scale)) {
-      problems.push(
-        `step ${i}: scale ${before.scale} then ${s.scale} in one cut`,
-      )
-    }
-    if (
-      before &&
-      before.window.bpPerPx === s.window.bpPerPx &&
-      inside(before, s) &&
-      before.cut !== s.cut
-    ) {
-      problems.push(
-        `step ${i}: re-cut ${before.cut} to ${s.cut} with the view inside it`,
-      )
-    }
-    if (before && before.cut === s.cut && before.hash !== s.hash) {
-      problems.push(
-        `step ${i}: positions ${before.hash} then ${s.hash} in one cut`,
-      )
-    }
-    if (
-      before &&
-      before.cut === s.cut &&
-      !same(before.translateY, s.translateY)
-    ) {
-      problems.push(
-        `step ${i}: translateY ${before.translateY} then ${s.translateY} in one cut`,
-      )
-    }
-    if (before && before.cut !== s.cut && !morphed) {
-      problems.push(`step ${i}: no morph into ${s.cut}`)
-    }
-    if (s.morphing) {
-      problems.push(`step ${i}: still morphing once settled`)
-    }
-  })
-  return problems
-}
-
-function freshProblems(fresh) {
-  const wide = fresh.window && wideCut(fresh.window)
-  return fresh.cut === wide
-    ? []
-    : [
-        `fresh open at ${fresh.region} cut ${fresh.cut} (${fresh.cutRung}), its wide cut ${wide}`,
-      ]
-}
-
-function handoverProblems(step, fresh) {
-  return fresh.cut !== step.cut
-    ? [
-        `hand-over to ${step.cut} at ${step.region}: a fresh open there cuts ${fresh.cut}`,
-      ]
-    : fresh.hash !== step.hash
-      ? [
-          `hand-over to ${step.cut}: positions ${step.hash}, a fresh open's ${fresh.hash}`,
-        ]
-      : []
-}
-
-function sessionProblems(panned, reopened) {
-  const differs = ['cut', 'cutFoldBp', 'height', 'hash'].filter(
-    key => panned[key] !== reopened[key],
-  )
-  return [
-    ...differs.map(
-      key => `reopened session ${key} ${reopened[key]}, saved ${panned[key]}`,
-    ),
-    ...(same(panned.scale, reopened.scale)
-      ? []
-      : [`reopened session scale ${reopened.scale}, saved ${panned.scale}`]),
-  ]
-}
-
-function zoomProblems(zooms) {
-  return zooms.flatMap((z, i) => {
-    const want = (FOLD_PX * snapLevel(z.window.span)) / z.window.width
-    const ratio = z.cutFoldBp / want
-    return [
-      ...(ratio > 0.5 && ratio < 2
-        ? []
-        : [
-            `zoom ${i}: fold ${z.cutFoldBp} held where the view wants ${want.toFixed(1)}`,
-          ]),
-      ...(z.keyFoldBp === z.cutFoldBp && z.graphFoldBp === z.cutFoldBp
-        ? []
-        : [
-            `zoom ${i}: key says ${z.keyFoldBp} bp and the graph folds ${z.graphFoldBp} bp, the cut holds ${z.cutFoldBp}`,
-          ]),
-    ]
-  })
-}
-
 const loci = LOCI.filter(({ name }) => new RegExp(values.only).test(name))
 const failed = []
+const records = {}
+
+// the page's state after each of ZOOMS zooms by a square root of two, in or
+// out about the centre
+async function zoomed(page, way) {
+  const states = [await read(page)]
+  for (let i = 1; i <= ZOOMS; i++) {
+    await page.evaluate(inward => {
+      const view = window.JBrowseSession.views[0]
+      view.zoomTo(
+        inward ? view.bpPerPx / Math.SQRT2 : view.bpPerPx * Math.SQRT2,
+        view.width / 2,
+      )
+    }, way === 'in')
+    await settled(page)
+    states.push(await read(page))
+  }
+  return states
+}
 for (const { name, loc, width, zoom } of loci) {
   const browser = await launchBrowser({
     pipe: true,
@@ -355,7 +288,7 @@ for (const { name, loc, width, zoom } of loci) {
       steps.push({ atOnce, settled: await read(page), morphed })
     }
     const last = steps.at(-1).settled
-    const problems = steadyProblems(steps)
+    let problems = steadyProblems(steps)
 
     const saved = await page.evaluate(() =>
       JSON.stringify({ session: window.JBrowseSession }),
@@ -365,10 +298,16 @@ for (const { name, loc, width, zoom } of loci) {
       `config=${encodeURIComponent(HPRC_CONFIG)}&session=json-${encodeURIComponent(saved)}`,
       width,
     )
-    problems.push(...sessionProblems(last, reopened))
+    problems = problems.concat(sessionProblems(last, reopened))
+    const notes = sessionBites(last)
+      ? []
+      : [
+          `session clause does not bite: ${last.cut} is the last view's own wide cut`,
+        ]
 
     const fresh = await readOpened(browser, locQuery(last.region), width)
-    problems.push(...freshProblems(fresh))
+    problems = problems.concat(freshProblems(fresh))
+    const handoverPairs = []
     const handovers = steps.filter(
       (s, i) => i > 0 && s.settled.cut !== steps[i - 1].settled.cut,
     )
@@ -377,22 +316,26 @@ for (const { name, loc, width, zoom } of loci) {
         step.region === last.region
           ? fresh
           : await readOpened(browser, locQuery(step.region), width)
-      problems.push(...handoverProblems(step, there))
+      handoverPairs.push({ step, fresh: there })
+      problems = problems.concat(handoverProblems(step, there))
     }
 
-    const zooms = []
+    const zooms = { in: [], out: [] }
     if (zoom) {
-      const zoomed = await opened(browser, locQuery(loc), width)
-      zooms.push(await read(zoomed))
-      for (let i = 1; i <= ZOOMS; i++) {
-        await zoomed.evaluate(() => {
-          const view = window.JBrowseSession.views[0]
-          view.zoomTo(view.bpPerPx / Math.SQRT2, view.width / 2)
-        })
-        await settled(zoomed)
-        zooms.push(await read(zoomed))
-      }
-      problems.push(...zoomProblems(zooms))
+      const page = await opened(browser, locQuery(loc), width)
+      zooms.in = await zoomed(page, 'in')
+      zooms.out = await zoomed(page, 'out')
+      await page.close()
+      problems = problems
+        .concat(zoomProblems(zooms.in, 'in'))
+        .concat(zoomProblems(zooms.out, 'out'))
+    }
+    records[name] = {
+      steps,
+      reopened,
+      fresh,
+      handovers: handoverPairs,
+      zooms,
     }
     console.log(
       [
@@ -402,8 +345,11 @@ for (const { name, loc, width, zoom } of loci) {
         `hand-overs ${handovers.length}`,
         `heights ${[...new Set(steps.map(s => s.settled.height))].join('/')}`,
         ...(zoom
-          ? [`zoom folds ${zooms.map(z => z.cutFoldBp).join('/')}`]
+          ? [
+              `zoom folds in ${zooms.in.map(z => z.cutFoldBp).join('/')} out ${zooms.out.map(z => z.cutFoldBp).join('/')}`,
+            ]
           : []),
+        ...notes,
         ...problems,
       ].join('  '),
     )
@@ -416,6 +362,9 @@ for (const { name, loc, width, zoom } of loci) {
   } finally {
     await browser.close()
   }
+}
+if (values.record) {
+  writeFileSync(values.record, JSON.stringify(records))
 }
 console.log(
   failed.length > 0

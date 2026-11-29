@@ -1,0 +1,181 @@
+// The clauses pan-steady-gate.mjs holds a locus to, each over the states its
+// read() takes of the page, so a recorded run can be held to them again with
+// a planted break
+
+// the plugin's FOLD_PX and HOLD_TIMES
+export const FOLD_PX = 10
+export const HOLD_TIMES = 2
+
+export const same = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a))
+
+export const snapLevel = span =>
+  2 ** (Math.ceil(Math.log2(span) * 2 - 1e-9) / 2)
+
+export function wideCut(w) {
+  const level = snapLevel(w.span) * HOLD_TIMES
+  const centre = Math.round((w.start + w.end) / level) * (level / 2)
+  const start = Math.max(w.regionStart, Math.round(centre - 0.75 * level))
+  const end = Math.min(w.regionEnd, Math.round(centre + 0.75 * level))
+  return `${w.refName}:${start}-${end}`
+}
+
+const inside = (cut, w) =>
+  cut.cutStart <= w.window.start + 1 && w.window.end <= cut.cutEnd + 1
+
+// the band's bp at one settled state against the view's bp inside the drawn
+// reference, a bp either way
+function bandProblems(s, i) {
+  const lo = Math.max(s.window.start, s.referenceStart)
+  const hi = Math.min(s.window.end, s.referenceEnd)
+  return s.referenceStart === undefined || s.referenceEnd === undefined
+    ? [`step ${i}: no drawn reference to hold the band to`]
+    : hi > lo &&
+        !(Math.abs(s.bandStart - lo) <= 1 && Math.abs(s.bandEnd - hi) <= 1)
+      ? [
+          `step ${i}: band ${s.bandStart}-${s.bandEnd}, the view shows ${lo}-${hi} of the drawn reference`,
+        ]
+      : []
+}
+
+export function steadyProblems(steps) {
+  const problems = []
+  const start = steps[0].settled
+  steps.forEach(({ atOnce, settled: s, morphed }, i) => {
+    if (s.error) {
+      problems.push(`step ${i}: ${s.error}`)
+    }
+    if (atOnce && atOnce.cut === s.cut && !same(atOnce.scale, s.scale)) {
+      problems.push(`step ${i}: scale ${atOnce.scale} then ${s.scale}`)
+    }
+    if (atOnce && atOnce.height !== s.height) {
+      problems.push(`step ${i}: height ${atOnce.height} then ${s.height}`)
+    }
+    if (s.height !== start.height) {
+      problems.push(`step ${i}: height ${s.height}, began ${start.height}`)
+    }
+    const before = steps[i - 1]?.settled
+    if (before && before.cut === s.cut && !same(before.scale, s.scale)) {
+      problems.push(
+        `step ${i}: scale ${before.scale} then ${s.scale} in one cut`,
+      )
+    }
+    if (
+      before &&
+      before.window.bpPerPx === s.window.bpPerPx &&
+      inside(before, s) &&
+      before.cut !== s.cut
+    ) {
+      problems.push(
+        `step ${i}: re-cut ${before.cut} to ${s.cut} with the view inside it`,
+      )
+    }
+    if (before && before.cut === s.cut && before.hash !== s.hash) {
+      problems.push(
+        `step ${i}: positions ${before.hash} then ${s.hash} in one cut`,
+      )
+    }
+    if (before && before.cut === s.cut && before.graphId !== s.graphId) {
+      problems.push(`step ${i}: ${s.cut} fetched again inside it`)
+    }
+    if (before && before.cut === s.cut && before.layoutId !== s.layoutId) {
+      problems.push(`step ${i}: ${s.cut} laid out again inside it`)
+    }
+    if (
+      before &&
+      before.cut === s.cut &&
+      !same(before.translateY, s.translateY)
+    ) {
+      problems.push(
+        `step ${i}: translateY ${before.translateY} then ${s.translateY} in one cut`,
+      )
+    }
+    if (before && before.cut !== s.cut && !morphed) {
+      problems.push(`step ${i}: no morph into ${s.cut}`)
+    }
+    if (s.morphing) {
+      problems.push(`step ${i}: still morphing once settled`)
+    }
+    for (const problem of bandProblems(s, i)) {
+      problems.push(problem)
+    }
+  })
+  return problems
+}
+
+export function freshProblems(fresh) {
+  const wide = fresh.window && wideCut(fresh.window)
+  return fresh.cut !== undefined && wide !== undefined && fresh.cut === wide
+    ? []
+    : [
+        `fresh open at ${fresh.region} cut ${fresh.cut} (${fresh.cutRung}), its wide cut ${wide}`,
+      ]
+}
+
+export function handoverProblems(step, fresh) {
+  return [step.cut, fresh.cut, step.hash, fresh.hash].includes(undefined)
+    ? [
+        `hand-over at ${step.region}: cut ${step.cut} positions ${step.hash}, a fresh open's cut ${fresh.cut} positions ${fresh.hash}`,
+      ]
+    : fresh.cut !== step.cut
+      ? [
+          `hand-over to ${step.cut} at ${step.region}: a fresh open there cuts ${fresh.cut}`,
+        ]
+      : fresh.hash !== step.hash
+        ? [
+            `hand-over to ${step.cut}: positions ${step.hash}, a fresh open's ${fresh.hash}`,
+          ]
+        : []
+}
+
+// Whether a reopened session drawing the saved cut tells a restore from a
+// fresh cut: not where the cut held at the last view is that view's own wide
+// cut, which a fresh open there makes too
+export const sessionBites = last => last.cut !== wideCut(last.window)
+
+export function sessionProblems(panned, reopened) {
+  const differs = ['cut', 'cutFoldBp', 'height', 'hash'].filter(
+    key =>
+      panned[key] === undefined ||
+      reopened[key] === undefined ||
+      panned[key] !== reopened[key],
+  )
+  return [
+    ...differs.map(
+      key => `reopened session ${key} ${reopened[key]}, saved ${panned[key]}`,
+    ),
+    ...(same(panned.scale, reopened.scale)
+      ? []
+      : [`reopened session scale ${reopened.scale}, saved ${panned.scale}`]),
+  ]
+}
+
+// Each zoom's held fold within twice the fold its view wants and keyed as
+// held, and, each way, a fold held over at least one step: one that folds
+// anew at every step holds nothing
+export function zoomProblems(zooms, way) {
+  const folds = zooms.map(z => z.cutFoldBp)
+  const refolds = folds.filter((fold, i) => i > 0 && fold !== folds[i - 1])
+  return [
+    ...zooms.flatMap((z, i) => {
+      const want = (FOLD_PX * snapLevel(z.window.span)) / z.window.width
+      const ratio = z.cutFoldBp / want
+      return [
+        ...(ratio > 0.5 && ratio < 2
+          ? []
+          : [
+              `zoom ${way} ${i}: fold ${z.cutFoldBp} held where the view wants ${want.toFixed(1)}`,
+            ]),
+        ...(z.cutFoldBp !== undefined &&
+        z.keyFoldBp === z.cutFoldBp &&
+        z.graphFoldBp === z.cutFoldBp
+          ? []
+          : [
+              `zoom ${way} ${i}: key says ${z.keyFoldBp} bp and the graph folds ${z.graphFoldBp} bp, the cut holds ${z.cutFoldBp}`,
+            ]),
+      ]
+    }),
+    ...(zooms.length > 2 && refolds.length === zooms.length - 1
+      ? [`zoom ${way}: folded anew at every step, ${folds.join('/')}`]
+      : []),
+  ]
+}
