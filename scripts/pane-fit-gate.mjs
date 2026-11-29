@@ -4,8 +4,9 @@
 // the published bundle, the walk graph track at its default settings beside
 // the gene track, and fails unless at each the track is sized `fit` at its
 // configured default height, no node the scale counts (bandage-core's
-// countedNodes) runs past the track's top or bottom, every other node that
-// does carries an edge mark where it crosses, and the scale is no lower than
+// countedNodes) runs past the track's top or bottom, every run of crossings
+// of the top or bottom by any other node has an edge mark painted on the pane
+// over it, read from the edge-mark canvas, and the scale is no lower than
 // the floor recorded for the locus. Each line prints the scale drawn beside
 // the one `fixed` draws in the same height.
 //
@@ -60,6 +61,10 @@ const LOCI = [
 
 const DEFAULT_TRACK_HEIGHT = 520
 const EDGE_RUN_GAP_PX = 16
+// the row the gate reads a painted edge mark on, inside the pane's edge, and
+// the mark's ink, #18181c (EdgeMarksOverlay.tsx)
+const EDGE_MARK_INSET_PX = 4
+const EDGE_MARK_INK = [0x18, 0x18, 0x1c]
 
 const { values } = parseArgs({
   options: {
@@ -102,8 +107,9 @@ function graphDisplay() {
 }
 
 // Every crossing of the top or bottom edge by a node the scale does not
-// count, as [edge, x], and the edge marks drawn
-function measureIn(source, gapPx) {
+// count, as [edge, x], and the edge marks painted on the pane: the stretches
+// of mark ink on the row `insetPx` inside each edge of the edge-mark canvas
+function measureIn(source, gapPx, insetPx, ink) {
   const display = new Function(`return (${source})()`)()
   const held = display.followsWindow ? display.heldLayout : undefined
   const counted = display.followsWindow ? display.countedEdgeMarks : undefined
@@ -135,9 +141,62 @@ function measureIn(source, gapPx) {
       }
     }
   }
-  const unmarked = crossings.filter(
-    ({ edge, x }) =>
-      !marks?.[edge].some(run => x >= run.x0 - gapPx && x <= run.x1 + gapPx),
+  const canvas = document.querySelector('[data-testid="graph-edge-marks"]')
+  const ctx = canvas?.getContext('2d')
+  const dpr =
+    canvas && canvas.clientWidth > 0 ? canvas.width / canvas.clientWidth : 1
+  const paintedOn = y => {
+    const row = Math.round(y * dpr)
+    const data =
+      ctx && row >= 0 && row < canvas.height
+        ? ctx.getImageData(0, row, canvas.width, 1).data
+        : new Uint8ClampedArray()
+    const inked = []
+    for (let i = 0; i + 3 < data.length; i += 4) {
+      inked.push(
+        data[i + 3] > 200 &&
+          Math.abs(data[i] - ink[0]) < 16 &&
+          Math.abs(data[i + 1] - ink[1]) < 16 &&
+          Math.abs(data[i + 2] - ink[2]) < 16,
+      )
+    }
+    const painted = []
+    inked.forEach((on, px) => {
+      const last = painted.at(-1)
+      if (on && last && last.x1 === (px - 1) / dpr) {
+        last.x1 = px / dpr
+      } else if (on) {
+        painted.push({ x0: px / dpr, x1: px / dpr })
+      }
+    })
+    return painted
+  }
+  const painted = {
+    top: paintedOn(top + insetPx),
+    bottom: paintedOn(bottom - insetPx),
+  }
+  const clusters = []
+  for (const edge of ['top', 'bottom']) {
+    const xs = crossings
+      .filter(c => c.edge === edge)
+      .map(c => c.x)
+      .sort((a, b) => a - b)
+    for (const x of xs) {
+      const last = clusters.at(-1)
+      if (last?.edge === edge && x - last.x1 <= gapPx) {
+        last.x1 = x
+      } else {
+        clusters.push({ edge, x0: x, x1: x })
+      }
+    }
+  }
+  const unmarked = clusters.filter(
+    ({ edge, x0, x1 }) =>
+      !painted[edge].some(
+        mark =>
+          (mark.x0 + mark.x1) / 2 >= x0 - gapPx &&
+          (mark.x0 + mark.x1) / 2 <= x1 + gapPx,
+      ),
   )
   return {
     trackFit: display.trackFit,
@@ -149,12 +208,19 @@ function measureIn(source, gapPx) {
     clipped: new Set(crossings.map(c => c.id)).size,
     unmarked: unmarked.length,
     marks: marks ? marks.top.length + marks.bottom.length : undefined,
+    painted: painted.top.length + painted.bottom.length,
     error: display.error ? String(display.error) : undefined,
   }
 }
 
 const measure = page =>
-  page.evaluate(measureIn, graphDisplay.toString(), EDGE_RUN_GAP_PX)
+  page.evaluate(
+    measureIn,
+    graphDisplay.toString(),
+    EDGE_RUN_GAP_PX,
+    EDGE_MARK_INSET_PX,
+    EDGE_MARK_INK,
+  )
 
 async function fixedInSameHeight(page) {
   await page.evaluate(source => {
@@ -181,7 +247,9 @@ function problemsOf(m, floor) {
     ...(m.countedTop === undefined ? ['no counted edge marks'] : []),
     ...(m.countedTop > 0 ? [`counted nodes run past the top`] : []),
     ...(m.countedBottom > 0 ? [`counted nodes run past the bottom`] : []),
-    ...(m.unmarked > 0 ? [`${m.unmarked} crossings with no edge mark`] : []),
+    ...(m.unmarked > 0
+      ? [`${m.unmarked} runs of crossings with no edge mark painted`]
+      : []),
     ...(m.scale < floor ? [`scale under the floor ${floor}`] : []),
   ]
 }
@@ -226,7 +294,7 @@ for (const { name, loc, width, floor } of loci) {
         `scale ${m.scale?.toFixed(4)} (floor ${floor})`,
         `fixed ${fixed?.toFixed(4)}`,
         `counted past top ${m.countedTop} bottom ${m.countedBottom}`,
-        `uncounted nodes clipped ${m.clipped}, crossings unmarked ${m.unmarked}`,
+        `uncounted nodes clipped ${m.clipped}, runs unmarked ${m.unmarked}, marks painted ${m.painted}`,
         ...problems,
       ].join('  '),
     )
