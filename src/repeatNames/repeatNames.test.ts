@@ -46,7 +46,7 @@ describe('a named site', () => {
 
   test('the lead SVA_F insertion at chr2:25,999,420 reads its chip and hover', () => {
     expect(siteNameOf(LEAD, SVA_F, 'GCA_042028155.1')).toEqual({
-      chip: '2.9 kb · SVA_F · HG00642#2',
+      chip: 'SVA_F · HG00642#2',
       lines: [
         'RepeatMasker: SVA_F, Retroposon/SVA',
         '2,521 of 2,921 bp',

@@ -31,7 +31,7 @@ const SVA_F = {
   kind: 'named',
   name: { family: 'SVA_F', className: 'Retroposon/SVA', bp: 3600, of: 4000 },
 }
-const CHIP = '4 kb · SVA_F · HG002#1'
+const CHIP = 'SVA_F · HG002#1'
 
 type Answer = (read: CarrierStretch, signal?: AbortSignal) => Promise<unknown>
 let answerRead: Answer = () => Promise.resolve(SVA_F)
@@ -148,7 +148,9 @@ describe('Repeat names', () => {
       reads: [carrier],
     })
     expect(model.nodeNames?.get(node?.id ?? '')).toBe(CHIP)
-    expect(model.overlayLabels.sizes.map(label => label.text)).toContain(CHIP)
+    expect(model.overlayLabels.sizes.map(label => label.text)).toContain(
+      `4 kb · ${CHIP}`,
+    )
     expect(model.siteNameLines(node?.id ?? '')).toEqual([
       'RepeatMasker: SVA_F, Retroposon/SVA',
       '3,600 of 4,000 bp',
