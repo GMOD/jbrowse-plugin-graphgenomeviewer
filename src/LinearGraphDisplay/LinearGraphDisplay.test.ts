@@ -1616,7 +1616,7 @@ test('a snapped cut panned back to is drawn again without a fetch or a layout, f
   expect(pane.graph).not.toBe(first.graph)
 })
 
-test('a pan inside the held cut keeps the reference strip whole and true to the linear view, running on past both edges with no mark or key line there', async () => {
+test('a pan inside the held cut keeps the reference strip whole and true to the linear view, running on past both edges with no mark or key line there, and the key names no shade for the part in view', async () => {
   const { view, pane, holdCuts } = await forceGraph()
   holdCuts()
   view.horizontalScroll(50)
@@ -1642,7 +1642,7 @@ test('a pan inside the held cut keeps the reference strip whole and true to the 
   )
   const entries = pane.graphKey.flatMap(s => s.entries)
   expect(entries.map(e => e.text)).not.toContainEqual(
-    expect.stringMatching(/pane edge/),
+    expect.stringMatching(/pane edge|in view/),
   )
   expect(entries.filter(e => e.swatch?.kind === 'overhang')).toEqual([])
   expect(
