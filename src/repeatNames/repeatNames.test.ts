@@ -49,7 +49,7 @@ describe('a named site', () => {
       chip: 'SVA_F · HG00642#2',
       lines: [
         'RepeatMasker: SVA_F, Retroposon/SVA',
-        '2,521 of 2,921 bp',
+        "2,521 of HG00642#2's 2,921 bp",
         'HG00642#2#CM086618.1:26,051,785-26,054,705',
         'Assembly GCA_042028155.1',
         'Other haplotypes here are not named',

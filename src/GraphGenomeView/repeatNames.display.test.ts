@@ -153,7 +153,7 @@ describe('Repeat names', () => {
     )
     expect(model.siteNameLines(node?.id ?? '')).toEqual([
       'RepeatMasker: SVA_F, Retroposon/SVA',
-      '3,600 of 4,000 bp',
+      "3,600 of HG002#1's 4,000 bp",
       `HG002#1#chr1:${((carrier?.start ?? 0) + 1).toLocaleString('en-US')}-${((carrier?.start ?? 0) + 4000).toLocaleString('en-US')}`,
       'Assembly GCA_000002.1',
       'Other haplotypes here are not named',
