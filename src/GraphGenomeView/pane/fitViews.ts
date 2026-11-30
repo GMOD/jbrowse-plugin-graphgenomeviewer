@@ -786,6 +786,15 @@ export const withFitViews = withHostViews
     },
   }))
   .views(self => ({
+    // every node's extent, in layout units, while there are nodes laid out
+    get nodeExtent() {
+      const extent = self.layoutResult
+        ? layoutExtent(self.layoutResult.nodePositions)
+        : undefined
+      return extent && Number.isFinite(extent.minX) ? extent : undefined
+    },
+  }))
+  .views(self => ({
     // The zoom and the window the transform shows plus a pane of overscan
     // all round, which a pan inside needs no rebuild for
     get liveBuildView(): BuildView {
@@ -795,14 +804,17 @@ export const withFitViews = withHostViews
       }
     },
     // Whether the window settled on this layout still holds the zoom and
-    // the window the pane shows
+    // the window the pane shows, or the whole drawing, which serves any window
+    // at that zoom: a pane grown to hold its key builds nothing again
     get buildViewSettled() {
       const settled = self.settledBuildView
+      const drawing = self.nodeExtent
       return (
         settled !== undefined &&
         settled.layout === self.layoutResult &&
         sameAxis(settled.view.axis, self.axisScale) &&
-        contains(settled.view.bounds, paneViewportOf(self))
+        (contains(settled.view.bounds, paneViewportOf(self)) ||
+          (drawing !== undefined && contains(settled.view.bounds, drawing)))
       )
     },
   }))
