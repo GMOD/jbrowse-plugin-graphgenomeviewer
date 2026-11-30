@@ -425,6 +425,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     walkGeneCache.clear()
     abortTrackReads()
     self.repeatArrays = undefined
+    self.siteNames = new Map()
     self.clearInteractionState()
   }
 

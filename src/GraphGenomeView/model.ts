@@ -23,6 +23,7 @@ import { VIEWPORT_DEBOUNCE_MS, sameBounds } from './pane/paneBase'
 
 import type { SubgraphCutOptions, SubgraphRegion } from '../GetSubgraph'
 import type { PaneLayout } from './tubeMapPanels'
+import type { SiteName } from '../repeatNames/repeatNames'
 import type { GraphKey, GraphKeyEntry } from '@jbrowse/bandage-core/graphKey'
 import type { LabelLayout } from '@jbrowse/bandage-core/labelLayout'
 import type { Bounds } from '@jbrowse/bandage-core/pipeline'
@@ -214,6 +215,23 @@ export const GraphPane = withLaunchActions
       },
     }
   })
+  // The named sites' chips, which their size labels try before the length,
+  // and their hover lines
+  .actions(self => ({
+    setSiteNames(names: ReadonlyMap<string, SiteName>) {
+      self.siteNames = new Map(names)
+    },
+  }))
+  .views(self => ({
+    get nodeNames() {
+      return self.siteNames.size > 0
+        ? new Map([...self.siteNames].map(([id, named]) => [id, named.chip]))
+        : undefined
+    },
+    siteNameLines(id: string) {
+      return self.siteNames.get(id)?.lines ?? []
+    },
+  }))
   // The labels, placed once the frame is settled (labelFrameSettled). Under
   // a key in a band above the drawing they keep out of that band, where
   // bandage-core would keep them out of a column the key does not take.

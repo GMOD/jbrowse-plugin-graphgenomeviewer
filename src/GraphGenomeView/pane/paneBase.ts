@@ -16,6 +16,7 @@ import { lenientOptionalEnum } from '../lenientEnum'
 import type { MorphEntering } from './morph'
 import type { SubgraphRegion } from '../../GetSubgraph'
 import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
+import type { SiteName } from '../../repeatNames/repeatNames'
 import type { RepeatArray } from '../repeats/repeatFeatures'
 import type { PaneLayout } from '../tubeMapPanels'
 import type { SampleRow } from '../walkRowGroups'
@@ -424,6 +425,9 @@ export const paneBase = types
     walkRowSampleTable: undefined as SampleRow[] | undefined,
     // the tandem repeat arrays over the cut window, from the repeat track
     repeatArrays: undefined as RepeatArray[] | undefined,
+    // the named sites of the graph on screen, by node id: each one's chip,
+    // which its size label tries first, and its hover lines
+    siteNames: new Map<string, SiteName>(),
     // the layout mode the drawing was last laid out for, so a change from the
     // menu is not laid out a second time by the reaction that catches the rest
     handledLayoutMode: undefined as LayoutModeValue | undefined,

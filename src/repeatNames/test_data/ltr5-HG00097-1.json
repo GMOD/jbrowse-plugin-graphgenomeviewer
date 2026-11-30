@@ -1,0 +1,36 @@
+{
+  "path": "HG00097#1#JBIRDD010000043.1",
+  "start": 101488286,
+  "end": 101489261,
+  "rows": [
+    {
+      "description": "8542 2.0 0.0 0.1 JBIRDD010000043.1 101488293 101489261 (9898381) + LTR5_Hs LTR/ERVK 1 968 (0) 4108483",
+      "feature": {
+        "name": "LTR5_Hs#LTR/ERVK",
+        "reserved": 0,
+        "id": 4108483,
+        "uniqueId": "rmsk-101488291-0",
+        "bitsw_score": "8542",
+        "percent_div": "2.0",
+        "percent_del": "0.0",
+        "percent_ins": "0.1",
+        "query_chr": "JBIRDD010000043.1",
+        "query_begin": "101488293",
+        "query_end": "101489261",
+        "query_remaining": "(9898381)",
+        "orientation": "+",
+        "matching_repeat_name": "LTR5_Hs",
+        "matching_repeat_class": "LTR/ERVK",
+        "matching_repeat_begin": "1",
+        "matching_repeat_end": "968",
+        "matching_repeat_remaining": "(0)",
+        "repeat_id": "4108483",
+        "score": 20,
+        "start": 101488291,
+        "end": 101489261,
+        "strand": 1,
+        "refName": "JBIRDD010000043.1"
+      }
+    }
+  ]
+}
