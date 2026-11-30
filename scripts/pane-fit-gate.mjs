@@ -110,7 +110,10 @@ function measureIn(source) {
   const display = new Function(`return (${source})()`)()
   const held = display.followsWindow ? display.heldLayout : undefined
   const { scale, translateX, translateY, drawingWidth } = display
-  const edges = { top: display.referenceStripZonePx, bottom: display.canvasHeight }
+  const edges = {
+    top: display.referenceStripZonePx,
+    bottom: display.canvasHeight,
+  }
   const crossed = { top: new Set(), bottom: new Set(), other: new Set() }
   for (const [id, points] of Object.entries(
     display.layoutResult?.nodePositions ?? {},

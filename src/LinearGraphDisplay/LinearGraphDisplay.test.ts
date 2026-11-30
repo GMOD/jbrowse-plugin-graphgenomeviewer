@@ -1633,9 +1633,9 @@ test('a pan inside the held cut keeps the reference strip whole and true to the 
   const pixels = stripPixels(blocks, frame, pane.paneWidth, 1)
   expect(pixels[0]!.x0).toBeLessThanOrEqual(0)
   expect(pixels.at(-1)!.x1).toBeGreaterThanOrEqual(pane.paneWidth)
-  const xs = blocks.flatMap(b => [b.bp0, b.bp1]).map(
-    bp => bp * frame.scale + frame.translateX,
-  )
+  const xs = blocks
+    .flatMap(b => [b.bp0, b.bp1])
+    .map(bp => bp * frame.scale + frame.translateX)
   expect(xs.reduce((m, x) => Math.min(m, x), Infinity)).toBeLessThan(0)
   expect(xs.reduce((m, x) => Math.max(m, x), -Infinity)).toBeGreaterThan(
     pane.paneWidth,
