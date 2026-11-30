@@ -36,7 +36,6 @@ import { layoutGeometryInputs } from '@jbrowse/bandage-core/renderer/geometryInp
 import {
   clipsToReference,
   drawnSegments,
-  edgeOverruns,
   reachOver,
   referenceSegments,
   trackScale,
@@ -92,7 +91,6 @@ function heldLayoutOf(
     bounds: region && shownBounds(graph, layout, region),
     segments: drawnSegments(graph, layout),
     counted,
-    countedSegments: drawnSegments(graph, layout, counted),
     reference: referenceSegments(profile),
   }
 }
@@ -665,44 +663,6 @@ export const withFitViews = withHostViews
               placed.scale * layoutExtent(layoutResult.nodePositions).minX,
           }
         : placed
-    },
-    // Where the drawing runs past the pane's top, under the reference
-    // strip, or its bottom, for a drawing the window places
-    get edgeMarks() {
-      const held = this.followsWindow ? this.heldLayout : undefined
-      return held
-        ? edgeOverruns(
-            held.segments,
-            {
-              scale: self.scale,
-              translateX: self.translateX,
-              translateY: self.translateY,
-            },
-            this.drawingWidth,
-            { top: self.referenceStripZonePx, bottom: this.canvasHeight },
-          )
-        : undefined
-    },
-    // Where the nodes the scale counts (core's countedNodes) run past the
-    // pane's top or bottom, which a fitted drawing never does
-    get countedEdgeMarks() {
-      const held = this.followsWindow ? this.heldLayout : undefined
-      return held
-        ? edgeOverruns(
-            held.countedSegments,
-            {
-              scale: self.scale,
-              translateX: self.translateX,
-              translateY: self.translateY,
-            },
-            this.drawingWidth,
-            { top: self.referenceStripZonePx, bottom: this.canvasHeight },
-          )
-        : undefined
-    },
-    get runsPastEdge() {
-      const marks = this.edgeMarks
-      return !!marks && marks.top.length + marks.bottom.length > 0
     },
     get drawingClip() {
       return this.followsWindow

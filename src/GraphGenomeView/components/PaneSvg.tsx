@@ -6,7 +6,6 @@ import { svgCanvas } from '@jbrowse/bandage-core/renderer/svgCanvas'
 import { PaintLayer } from '@jbrowse/core/util/paintLayer'
 
 import BubbleHalos from './BubbleHalos'
-import { paintEdgeMarks } from './EdgeMarksOverlay'
 import GenePins from './GenePins'
 import { DIMMED_OPACITY } from './LabelChip'
 import LabelLayer from './LabelLayer'
@@ -469,16 +468,6 @@ export default function PaneSvg({
               lit: undefined,
               dpr: 1,
             })
-          }}
-        />
-      ) : null}
-      {model.runsPastEdge ? (
-        <PaintLayer
-          width={width}
-          height={height}
-          opts={opts}
-          paint={ctx => {
-            paintEdgeMarks(asCanvasCtx(ctx), model)
           }}
         />
       ) : null}

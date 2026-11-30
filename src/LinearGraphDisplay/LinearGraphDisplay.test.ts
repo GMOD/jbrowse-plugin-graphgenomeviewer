@@ -15,7 +15,6 @@ import {
 } from '@jbrowse/bandage-core/pipeline'
 import {
   REFERENCE_STRIP_ZONE_PX,
-  stripOverhang,
   stripPixels,
 } from '@jbrowse/bandage-core/referenceStrip'
 import { PLAIN_SITE, STEPPED_SITE } from '@jbrowse/bandage-core/siteEncoding'
@@ -68,6 +67,7 @@ import {
   snappedCut,
 } from '../GraphGenomeView/host'
 import { HOVER_HIGHLIGHT_VALUES } from '../GraphGenomeView/hoverHighlight'
+import { legendSections } from '../GraphGenomeView/legendSections'
 import {
   MIN_CANVAS_HEIGHT,
   forceLayouts,
@@ -1616,7 +1616,7 @@ test('a snapped cut panned back to is drawn again without a fetch or a layout, f
   expect(pane.graph).not.toBe(first.graph)
 })
 
-test('a pan inside the held cut keeps the reference strip whole and true to the linear view, with edge marks where the graph runs on', async () => {
+test('a pan inside the held cut keeps the reference strip whole and true to the linear view, running on past both edges with no mark or key line there', async () => {
   const { view, pane, holdCuts } = await forceGraph()
   holdCuts()
   view.horizontalScroll(50)
@@ -1633,13 +1633,23 @@ test('a pan inside the held cut keeps the reference strip whole and true to the 
   const pixels = stripPixels(blocks, frame, pane.paneWidth, 1)
   expect(pixels[0]!.x0).toBeLessThanOrEqual(0)
   expect(pixels.at(-1)!.x1).toBeGreaterThanOrEqual(pane.paneWidth)
-  const over = stripOverhang(blocks, frame, pane.paneWidth)
-  expect(over.left).toBeGreaterThan(0)
-  expect(over.right).toBeGreaterThan(0)
-  expect(pane.referenceStripOverhangs).toBe(true)
-  expect(pane.graphKey.flatMap(s => s.entries.map(e => e.text))).toContain(
-    "graph's reference continues past the pane edge",
+  const xs = blocks.flatMap(b => [b.bp0, b.bp1]).map(
+    bp => bp * frame.scale + frame.translateX,
   )
+  expect(xs.reduce((m, x) => Math.min(m, x), Infinity)).toBeLessThan(0)
+  expect(xs.reduce((m, x) => Math.max(m, x), -Infinity)).toBeGreaterThan(
+    pane.paneWidth,
+  )
+  const entries = pane.graphKey.flatMap(s => s.entries)
+  expect(entries.map(e => e.text)).not.toContainEqual(
+    expect.stringMatching(/pane edge/),
+  )
+  expect(entries.filter(e => e.swatch?.kind === 'overhang')).toEqual([])
+  expect(
+    legendSections(pane).flatMap(section =>
+      section.rows.filter(row => row.swatch?.kind === 'overhang'),
+    ),
+  ).toEqual([])
 })
 
 test('the graph outlines the selected node the strip outlines, unless the drawing folds it', async () => {
@@ -1798,7 +1808,8 @@ test('a key over the drawing names the range its colours ramp over: the cut by d
   const fetched = await rampRange({})
   const cut = fetched.pane.graphRegion!
   expect(fetched.under).toBe(rangeText(undefined, cut.start, cut.end))
-  expect(fetched.pane.referenceStripOverhangs).toBe(true)
+  const shown = hostWindow(fetched.pane.host!)!
+  expect(cut.end - cut.start).toBeGreaterThan(shown.end - shown.start)
 
   const view = await rampRange({ extent: 'view' })
   const seen = hostWindow(view.pane.host!)!
@@ -3926,6 +3937,27 @@ function windowReferenceInk(pane: LinearGraphDisplayModel) {
   }
 }
 
+// Whether a node's line crosses the pane's top, under the reference strip, or
+// its bottom inside the drawing's width; given `only`, that node's
+function crossesEdge(
+  pane: LinearGraphDisplayModel,
+  only: (id: string) => boolean = () => true,
+) {
+  const edges = [pane.referenceStripZonePx, pane.canvasHeight]
+  return Object.entries(pane.nodePositions ?? {}).some(
+    ([id, points]) =>
+      only(id) &&
+      points.slice(1).some((point, i) => {
+        const a = pane.toScreen(points[i]!)
+        const b = pane.toScreen(point)
+        return edges.some(y => {
+          const x = a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)
+          return (a.y - y) * (b.y - y) < 0 && x >= 0 && x <= pane.drawingWidth
+        })
+      }),
+  )
+}
+
 test("the track's sizing is its heightMode slot, fit unless set, and the track menu switches it", async () => {
   const { pane } = await forceGraph()
   expect(pane.heightMode).toBe('fit')
@@ -3960,7 +3992,9 @@ test('by default a cut taller than the track is fitted to its 520 px, and only w
     )!,
     9,
   )
-  expect(pane.countedEdgeMarks).toEqual({ top: [], bottom: [] })
+  const { counted } = pane.heldLayout!
+  expect(counted.size).toBeGreaterThan(0)
+  expect(crossesEdge(pane, id => counted.has(id))).toBe(false)
 })
 
 test("at fixed a zoom magnifies a drawing whose cut is taller than the track, which fit holds still at the track's height", async () => {
@@ -3982,7 +4016,7 @@ test("at fixed a zoom magnifies a drawing whose cut is taller than the track, wh
   expect(pane.scale).toBeGreaterThan(fixed)
 })
 
-test("a drawing taller than a fixed track keeps the window's reference between the pads and marks the edges it runs past, which the key names", async () => {
+test("a drawing taller than a fixed track keeps the window's reference between the pads and runs past the pane's edges with no mark there and no line in the key", async () => {
   const { pane } = await forceGraph({
     loopInside: true,
     paths: 'unfoldable',
@@ -3992,15 +4026,14 @@ test("a drawing taller than a fixed track keeps the window's reference between t
   const ink = windowReferenceInk(pane)
   expect(ink.y0).toBeGreaterThanOrEqual(top - 1e-6)
   expect(ink.y1).toBeLessThanOrEqual(pane.canvasHeight - bottom + 1e-6)
-  const marks = pane.edgeMarks!
-  expect(marks.top.length + marks.bottom.length).toBeGreaterThan(0)
-  expect(pane.runsPastEdge).toBe(true)
-  const runsPast = pane.graphKey
-    .flatMap(s => s.entries)
-    .find(e => e.text === 'drawing continues above or below the pane')
-  expect(runsPast?.swatch).toEqual({ kind: 'overrun' })
+  expect(crossesEdge(pane)).toBe(true)
+  const entries = pane.graphKey.flatMap(s => s.entries)
+  expect(entries.map(e => e.key)).not.toContain('runs-past')
+  expect(entries.map(e => e.text)).not.toContainEqual(
+    expect.stringMatching(/above or below the pane/),
+  )
   pane.setHeightMode('fit')
-  expect(pane.edgeMarks).toEqual({ top: [], bottom: [] })
+  expect(crossesEdge(pane)).toBe(false)
 })
 
 test("a fixed track whose reference zigzags taller than the track draws it at the largest scale that keeps the reference any view-width window shows inside, and holds the window's own whole at every pan", async () => {
@@ -4056,7 +4089,7 @@ test("a fixed track whose reference zigzags taller than the track draws it at th
     9,
   )
   expect(pane.height).toBeLessThanOrEqual(pane.growMaxHeight)
-  expect(pane.edgeMarks).toEqual({ top: [], bottom: [] })
+  expect(crossesEdge(pane)).toBe(false)
   const grown = windowReferenceInk(pane)
   expect(grown.y0).toBeGreaterThanOrEqual(top - 1e-6)
   expect(grown.y1).toBeLessThanOrEqual(pane.canvasHeight - bottom + 1e-6)
@@ -4086,7 +4119,7 @@ test("at grow the whole cut is scaled into growMaxHeight and the track is as tal
   expect(wanted).toBeLessThanOrEqual(pane.growMaxHeight)
   expect(pane.height).toBe(Math.max(pane.canvasFloor, wanted))
   expect(pane.canvasHeight).toBe(pane.height)
-  expect(pane.edgeMarks).toEqual({ top: [], bottom: [] })
+  expect(crossesEdge(pane)).toBe(false)
   const flat = await forceGraph()
   flat.pane.setHeightMode('grow')
   expect(flat.pane.height).toBe(

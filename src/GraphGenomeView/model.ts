@@ -165,8 +165,6 @@ export const GraphPane = withLaunchActions
                 : drawnMarks([self.keyBatch], self.keyView),
               genePins: self.genePins,
               halos: self.bubbleHalos,
-              stripOverhangs: self.referenceStripOverhangs,
-              runsPastEdge: self.runsPastEdge,
               unlabelled: self.labelsNodeSizes ? 'reserved' : undefined,
             })
           : []
