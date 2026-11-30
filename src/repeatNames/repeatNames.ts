@@ -16,7 +16,7 @@ export const REPEAT_NAMES_LABEL = 'Repeat names'
 export const FAILED_FILES_BEFORE_STOP = 3
 
 export const REPEAT_NAMES_STOPPED =
-  'Repeat names are off for this session: three RepeatMasker files in a row could not be read. Sites show their lengths only.'
+  'Repeat names stopped for this session: three RepeatMasker files in a row could not be read, so no more sites will be named.'
 
 /**
  * The sites among `nodes` to name, at most `budget` of them: each one's chip

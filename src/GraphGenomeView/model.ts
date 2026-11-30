@@ -404,7 +404,11 @@ export const GraphPane = withLaunchActions
             self.repeatNamesAsking = false
           }
         }
-        if (signal.aborted && again && isAlive(self)) {
+        if (
+          signal.aborted &&
+          isAlive(self) &&
+          (again || !self.repeatNamesSettled)
+        ) {
           again = false
           void loadRepeatNames()
         }

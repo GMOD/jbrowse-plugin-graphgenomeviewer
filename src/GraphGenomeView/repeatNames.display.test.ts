@@ -216,7 +216,7 @@ describe('Repeat names', () => {
     expect(asked()).toEqual([0, 1])
   })
 
-  test('a request aborted by a new cut is no answer: nothing is kept, the file has not failed, and it is asked again', async () => {
+  test('a request aborted by a new cut is no answer: nothing is kept, the file has not failed, and a stretch the drawing still wants is asked again unprompted', async () => {
     answerRead = (_, signal) =>
       new Promise((_resolve, reject) => {
         signal?.addEventListener('abort', () => {
@@ -228,13 +228,21 @@ describe('Repeat names', () => {
     await vi.waitFor(() => {
       expect(asked()).toEqual([0, 1])
     })
+    let kept: unknown
+    answerRead = () =>
+      Promise.resolve(SVA_F).finally(() => {
+        kept ??= {
+          failed: model.repeatNameLedger.failedFiles.size,
+          names: model.repeatNameLedger.names.size,
+        }
+      })
     model.abortRepeatNames()
     await loading
-    expect(model.repeatNameLedger.failedFiles.size).toBe(0)
-    expect(model.repeatNameLedger.names.size).toBe(0)
-    answerRead = () => Promise.resolve(SVA_F)
-    await model.loadRepeatNames()
+    await vi.waitFor(() => {
+      expect(model.nodeNames?.get(siteNode(model)?.id ?? '')).toBe(CHIP)
+    })
+    expect(kept).toEqual({ failed: 0, names: 0 })
     expect(asked()).toEqual([0, 1, 1])
-    expect(model.nodeNames?.get(siteNode(model)?.id ?? '')).toBe(CHIP)
+    expect(model.repeatNamesSettled).toBe(true)
   })
 })
