@@ -5,8 +5,12 @@ import {
   parseSegmentRow,
   segmentSamples,
 } from '@gmod/gfa-tabix'
-import { BaseFeatureDataAdapter } from '@jbrowse/core/data_adapters/BaseAdapter'
+import {
+  BaseFeatureDataAdapter,
+  isFeatureAdapter,
+} from '@jbrowse/core/data_adapters/BaseAdapter'
 import { SimpleFeature, updateStatus } from '@jbrowse/core/util'
+import { openLocation } from '@jbrowse/core/util/io'
 import { ObservableCreate } from '@jbrowse/core/util/rxjs'
 
 import { locationIsSet } from '../locationName.ts'
@@ -16,6 +20,7 @@ import {
   openWalkReader,
   tabixRefNames,
 } from '../panSNTabix.ts'
+import { bedRepeatSource } from '../repeatNames/bedSource.ts'
 import { sourceRepeatNames } from '../repeatNames/sourceNames.ts'
 import { getLines } from '../tabixRange.ts'
 import { WalkIndex } from './walkReader.ts'
@@ -47,8 +52,33 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
 
   private readonly fine = this.openIndex([])
   private coarse: GraphIndex | undefined
-  // where "Repeat names" reads its names; none names no haplotype
-  protected repeatNameSource: RepeatNameSource | undefined = undefined
+  // where "Repeat names" reads its names: each haplotype's RepeatMasker
+  // BED the assemblyRepeatsLocation map names, through JBrowse's own
+  // BedTabixAdapter; none names no haplotype
+  protected repeatNameSource: RepeatNameSource | undefined =
+    this.assemblyRepeatsSource()
+
+  private assemblyRepeatsSource() {
+    const location: FileLocation = this.getConf('assemblyRepeatsLocation')
+    return locationIsSet(location)
+      ? bedRepeatSource(
+          () => openLocation(location, this.pluginManager).readFile('utf8'),
+          async ({ repeats, index }) => {
+            const sub = await this.getSubAdapter?.({
+              type: 'BedTabixAdapter',
+              bedGzLocation: { uri: repeats, locationType: 'UriLocation' },
+              index: {
+                location: { uri: index, locationType: 'UriLocation' },
+                indexType: 'CSI',
+              },
+            })
+            return sub && isFeatureAdapter(sub.dataAdapter)
+              ? sub.dataAdapter
+              : undefined
+          },
+        )
+      : undefined
+  }
 
   // refNames off the SEGMENT index: it is the one that names every stable
   // sequence the graph is anchored to, where the link index only names those a
