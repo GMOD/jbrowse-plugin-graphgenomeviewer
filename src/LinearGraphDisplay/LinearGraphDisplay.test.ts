@@ -537,7 +537,7 @@ function createEnvironment({
         signal?: AbortSignal
         adapterConfig?: { type?: string }
       },
-    ) => {
+    ): Promise<unknown> => {
       if (
         method === 'GetSubgraph' &&
         args.adapterConfig?.type === 'GbzBaseSyntenyAdapter' &&
