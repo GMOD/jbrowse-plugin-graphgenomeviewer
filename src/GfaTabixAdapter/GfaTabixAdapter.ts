@@ -16,12 +16,17 @@ import {
   openWalkReader,
   tabixRefNames,
 } from '../panSNTabix.ts'
+import { sourceRepeatNames } from '../repeatNames/sourceNames.ts'
 import { getLines } from '../tabixRange.ts'
 import { WalkIndex } from './walkReader.ts'
 
 import type { GfaTabixAdapterConfig } from './configSchema.ts'
 import type { SubgraphAdapterOptions, SubgraphTier } from '../GetSubgraph.ts'
 import type { WalkCut } from './walkCut.ts'
+import type {
+  CarrierStretch,
+  RepeatNameSource,
+} from '../repeatNames/sourceNames.ts'
 import type { RgfaSegment } from '@gmod/gfa-tabix'
 import type { TabixIndexedFile } from '@gmod/tabix'
 import type { BaseOptions } from '@jbrowse/core/data_adapters/BaseAdapter'
@@ -42,6 +47,8 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
 
   private readonly fine = this.openIndex([])
   private coarse: GraphIndex | undefined
+  // where "Repeat names" reads its names; none names no haplotype
+  protected repeatNameSource: RepeatNameSource | undefined = undefined
 
   // refNames off the SEGMENT index: it is the one that names every stable
   // sequence the graph is anchored to, where the link index only names those a
@@ -107,6 +114,17 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
     }
     this.coarse ??= this.openIndex(['coarse'])
     return this.coarse
+  }
+
+  /**
+   * Which haplotypes have repeat names, and the RepeatMasker family of each
+   * carrier stretch asked for, read one at a time
+   */
+  async getRepeatNames(
+    reads: readonly CarrierStretch[],
+    opts: BaseOptions = {},
+  ) {
+    return sourceRepeatNames(this.repeatNameSource, reads, opts)
   }
 
   async getRefNames(opts: BaseOptions = {}) {
