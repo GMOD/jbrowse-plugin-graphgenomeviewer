@@ -115,8 +115,6 @@ export function holdReference(
 
 export const TOOLTIP_INSET_PX = 8
 export const FACET_KEY_ROW_PX = 19
-// the facet key line and the grid gap above it
-export const FACET_KEY_PX = FACET_GAP_PX + FACET_KEY_ROW_PX
 // a two-line tooltip and its inset
 const TOOLTIP_ROOM_PX = 48
 
@@ -415,9 +413,14 @@ export const withFitViews = withHostViews
           })
         : undefined
     },
+    // the key line under the facet grid and the gap above it, as many rows
+    // as it wraps to
+    get facetKeyPx() {
+      return FACET_GAP_PX + Math.max(FACET_KEY_ROW_PX, self.facetKeyHeight)
+    },
     // the facet grid's room leaves the key line under it
     get facetGrid() {
-      return this.facetGridIn(this.fitRoom - FACET_KEY_PX)
+      return this.facetGridIn(this.fitRoom - this.facetKeyPx)
     },
     // The pane is as tall as the drawing, rather than a fixed box the drawing
     // floats in. A row layout's rows are px, so its height is a sum; an
@@ -434,7 +437,7 @@ export const withFitViews = withHostViews
       }
       const grid = this.facetGrid
       if (grid) {
-        return Math.max(MIN_CANVAS_HEIGHT, grid.total + FACET_KEY_PX)
+        return Math.max(MIN_CANVAS_HEIGHT, grid.total + this.facetKeyPx)
       }
       const floor = this.canvasFloor
       const pads = this.fitPads

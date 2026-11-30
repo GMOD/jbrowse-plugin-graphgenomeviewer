@@ -47,7 +47,6 @@ import {
   snappedCut,
 } from '../GraphGenomeView/host'
 import { GraphPane, formatSpanBp } from '../GraphGenomeView/model'
-import { FACET_KEY_PX } from '../GraphGenomeView/pane/fitViews'
 import { paneBase } from '../GraphGenomeView/pane/paneBase'
 import { THREAD_FOLD_MIN_BP } from '../GraphGenomeView/threadFoldCut'
 import {
@@ -788,16 +787,18 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         )
         // A track clips what runs past its height, so side-by-side panels
         // grow it to what they need as a pane of their own. Only a change in
-        // the panels does this, so a track shrunk afterwards stays shrunk.
+        // the panels or in the rows their key line wraps to does this, so a
+        // track shrunk afterwards stays shrunk.
         addDisposer(
           self,
           reaction(
-            () => `${self.facetSetting.field} ${self.facetPlacement?.count}`,
+            () =>
+              `${self.facetSetting.field} ${self.facetPlacement?.count} ${self.facetKeyPx}`,
             () => {
+              const key = self.facetKeyPx
               const needs =
-                (self.facetGridIn(self.paneCeiling - FACET_KEY_PX)?.total ??
-                  0) + FACET_KEY_PX
-              if ((self.facetGrid?.total ?? 0) + FACET_KEY_PX > self.height) {
+                (self.facetGridIn(self.paneCeiling - key)?.total ?? 0) + key
+              if ((self.facetGrid?.total ?? 0) + key > self.height) {
                 self.setHeight(Math.max(self.height, Math.ceil(needs)))
               }
             },
