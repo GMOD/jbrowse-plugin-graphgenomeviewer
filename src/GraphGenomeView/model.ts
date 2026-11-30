@@ -20,7 +20,6 @@ import {
 import { canonicalAssemblyName } from '../launchFromGraph/launchFromGraph'
 import { withLaunchActions } from './pane/launchActions'
 import { VIEWPORT_DEBOUNCE_MS, sameBounds } from './pane/paneBase'
-import { withViewHalo } from './viewHalo'
 
 import type { SubgraphCutOptions, SubgraphRegion } from '../GetSubgraph'
 import type { PaneLayout } from './tubeMapPanels'
@@ -171,7 +170,7 @@ export const GraphPane = withLaunchActions
               unlabelled: self.labelsNodeSizes ? 'reserved' : undefined,
             })
           : []
-        return self.viewHaloDrawn ? withViewHalo(keyed) : keyed
+        return keyed
       },
       { equals: sameKey },
     )

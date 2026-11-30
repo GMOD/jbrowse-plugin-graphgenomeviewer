@@ -23,7 +23,6 @@ import PaneContextMenu from './PaneContextMenu'
 import PassBars from './PassBars'
 import ReferenceStripOverlay from './ReferenceStripOverlay'
 import TubeMapOverlay from './TubeMapOverlay'
-import ViewHalo from './ViewHalo'
 import WalkRowsOverlay from './WalkRowsOverlay'
 import WalkStrip from './WalkStrip'
 import WalkStripLocator from './WalkStripLocator'
@@ -311,7 +310,6 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
             }}
           />
         ) : null}
-        <ViewHalo model={model} />
         <canvas
           ref={canvasRef}
           data-testid="graph-genome-canvas"

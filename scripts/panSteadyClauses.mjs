@@ -22,21 +22,6 @@ export function wideCut(w) {
 const inside = (cut, w) =>
   cut.cutStart <= w.window.start + 1 && w.window.end <= cut.cutEnd + 1
 
-// the band's bp at one settled state against the view's bp inside the drawn
-// reference, a bp either way
-function bandProblems(s, i) {
-  const lo = Math.max(s.window.start, s.referenceStart)
-  const hi = Math.min(s.window.end, s.referenceEnd)
-  return s.referenceStart === undefined || s.referenceEnd === undefined
-    ? [`step ${i}: no drawn reference to hold the band to`]
-    : hi > lo &&
-        !(Math.abs(s.bandStart - lo) <= 1 && Math.abs(s.bandEnd - hi) <= 1)
-      ? [
-          `step ${i}: band ${s.bandStart}-${s.bandEnd}, the view shows ${lo}-${hi} of the drawn reference`,
-        ]
-      : []
-}
-
 export function steadyProblems(steps) {
   const problems = []
   const start = steps[0].settled
@@ -94,9 +79,6 @@ export function steadyProblems(steps) {
     }
     if (s.morphing) {
       problems.push(`step ${i}: still morphing once settled`)
-    }
-    for (const problem of bandProblems(s, i)) {
-      problems.push(problem)
     }
   })
   return problems

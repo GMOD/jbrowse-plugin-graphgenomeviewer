@@ -13,7 +13,6 @@ import LabelLayer from './LabelLayer'
 import { SvgSwatch } from './LegendSwatch'
 import { paintReferenceStrip } from './ReferenceStripOverlay'
 import { paintTubeMap } from './TubeMapOverlay'
-import ViewHalo from './ViewHalo'
 import WalkRowsOverlay from './WalkRowsOverlay'
 import { HEADING_GAP_PX, HEADING_INK } from './legendStyles'
 import {
@@ -427,7 +426,6 @@ export default function PaneSvg({
         </defs>
       ) : null}
       <g clipPath={clipped ? `url(#${clipId})` : undefined}>
-        {model.facetPanels || tubeMap ? null : <ViewHalo model={model} />}
         {model.facetPanels ? (
           <Facets model={model} rasterize={rasterize} idPrefix={idPrefix} />
         ) : tubeMap ? (

@@ -21,8 +21,6 @@
 //   the fold the cut holds stays within twice the fold the view asks for,
 //   either way, the key's "not drawn" threshold and the graph's fold are that
 //   fold, and the fold is held over at least one step each way
-// - at each step the band behind the drawn reference spans what the view
-//   shows of it, to a bp
 // - a hand-over morphs, and no morph is running once the drawing settles
 // A value a clause reads that the page does not state fails it.
 //
@@ -134,8 +132,6 @@ const read = page =>
       }
       return object ? window.gateIds.get(object) : undefined
     }
-    const band = display.viewHalo ?? []
-    const pieces = display.heldReference?.pieces ?? []
     let hash = 2166136261
     const positions = display.layoutResult?.nodePositions ?? {}
     for (const id of Object.keys(positions).sort()) {
@@ -180,14 +176,6 @@ const read = page =>
       hash: hash.toString(16),
       graphId: idOf(display.graph),
       layoutId: idOf(display.layoutResult),
-      bandStart: band.reduce((m, p) => Math.min(m, p.bp0), Infinity),
-      bandEnd: band.reduce((m, p) => Math.max(m, p.bp1), -Infinity),
-      referenceStart: pieces.length
-        ? pieces.reduce((m, p) => Math.min(m, p.bp0), Infinity)
-        : undefined,
-      referenceEnd: pieces.length
-        ? pieces.reduce((m, p) => Math.max(m, p.bp1), -Infinity)
-        : undefined,
       error: display.error ? String(display.error) : undefined,
     }
   }, graphDisplay.toString())

@@ -76,7 +76,6 @@ import {
   paneBase,
 } from '../GraphGenomeView/pane/paneBase'
 import { THREAD_FOLD_MIN_BP, foldedCut } from '../GraphGenomeView/threadFoldCut'
-import { VIEW_HALO_COLOR, VIEW_HALO_OPACITY } from '../GraphGenomeView/viewHalo'
 import graphGenomeViewModel from '../GraphGenomeView/viewModel'
 import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
 import GraphTrackF from '../GraphTrack/index'
@@ -1261,97 +1260,6 @@ test('quarter-window pans from chr7:102,451,360 to 102,576,360 hold one wide cut
   )
 })
 
-test('a soft band behind the drawn reference covers the stretch the view shows, moves with every pan frame along a held drawing laid out once, and is keyed and exported', async () => {
-  const { view, pane, layouts } = await forceGraph({ paths: 'unfoldable' })
-  const laid = layouts()
-  const layout = pane.layoutResult
-  for (const start of [1_000_000, 1_015_000, 1_030_000, 1_045_000]) {
-    view.scrollTo(start / view.bpPerPx)
-    const halo = pane.viewHalo
-    const lo = halo.reduce((m, p) => Math.min(m, p.bp0), Infinity)
-    const hi = halo.reduce((m, p) => Math.max(m, p.bp1), -Infinity)
-    expect(lo).toBeCloseTo(start, 6)
-    expect(hi).toBeCloseTo(start + 60_000, 6)
-    const first = halo.find(p => p.bp0 === lo)!
-    const last = halo.find(p => p.bp1 === hi)!
-    expect(pane.toScreen({ x: first.x0, y: first.y0 }).x).toBeCloseTo(
-      screenXOf(pane, start)!,
-      3,
-    )
-    expect(pane.toScreen({ x: last.x1, y: last.y1 }).x).toBeCloseTo(
-      screenXOf(pane, start + 60_000, true)!,
-      3,
-    )
-    await wait(SETTLE_MS)
-  }
-  expect(layouts()).toBe(laid)
-  expect(pane.layoutResult).toBe(layout)
-  expect(pane.graphKey.flatMap(s => s.entries.map(e => e.text))).toContain(
-    'shaded: in view',
-  )
-  const onTrack = renderToStaticMarkup(
-    createElement(GraphCanvas, {
-      model: pane,
-      handle: { canvasRef: () => {}, canvas: null },
-    }),
-  )
-  expect(onTrack.indexOf('graph-view-halo')).toBeGreaterThan(-1)
-  expect(onTrack.indexOf('graph-view-halo')).toBeLessThan(
-    onTrack.indexOf('graph-genome-canvas'),
-  )
-  expect(renderToStaticMarkup(await pane.renderSvg())).toContain(
-    'graph-view-halo',
-  )
-}, 30_000)
-
-test('the band marks the view only on the sequence the drawing is of: a view of the same name on another assembly gets none', async () => {
-  const { session, view, pane } = await forceGraph({ paths: 'unfoldable' })
-  expect(pane.viewHalo.length).toBeGreaterThan(0)
-  const assemblies = session.assemblyManager
-  const { get, has } = assemblies
-  const hg38 = get(ASM)
-  assemblies.get = name =>
-    name === 'HG1.1' && hg38 ? { ...hg38, name, aliases: [] } : get(name)
-  assemblies.has = name => name === 'HG1.1' || has(name)
-  runInAction(() => {
-    view.setDisplayedRegions([
-      { refName: REF, start: 0, end: CONTIG, assemblyName: ASM },
-      { refName: REF, start: 0, end: CONTIG, assemblyName: 'HG1.1' },
-    ])
-    view.scrollTo((CONTIG + 1_000_000) / view.bpPerPx)
-  })
-  expect(hostWindow(pane.host!)).toMatchObject({
-    refName: REF,
-    assemblyName: 'HG1.1',
-  })
-  expect(pane.graphRegion).toMatchObject({ refName: REF, assemblyName: ASM })
-  expect(pane.viewHalo).toEqual([])
-})
-
-test('the key says what the band is only while the band is drawn: not while a morph moves the nodes, nor while the view is on another sequence', async () => {
-  const { view, pane } = await forceGraph({ paths: 'unfoldable' })
-  const keyed = () =>
-    pane.graphKey
-      .flatMap(s => s.entries.map(e => e.text))
-      .includes('shaded: in view')
-  expect(keyed()).toBe(true)
-  pane.setMorphing(true)
-  expect(pane.viewHalo).toEqual([])
-  expect(keyed()).toBe(false)
-  pane.setMorphing(false)
-  expect(keyed()).toBe(true)
-  runInAction(() => {
-    view.setDisplayedRegions([
-      { refName: REF, start: 0, end: CONTIG, assemblyName: ASM },
-      { refName: 'chr2', start: 0, end: CONTIG, assemblyName: ASM },
-    ])
-    view.scrollTo((CONTIG + 1_000_000) / view.bpPerPx)
-  })
-  expect(pane.graphRegion).toMatchObject({ refName: REF })
-  expect(pane.viewHalo).toEqual([])
-  expect(keyed()).toBe(false)
-})
-
 test('a held cut asked for a fold of 19.6 bp, which it holds as 20, serves a zoom out by one square root of two and is folded anew at the second, not a step later', async () => {
   const { pane } = await forceGraph({ paths: 'unfoldable' })
   const span = 65_536
@@ -1401,38 +1309,6 @@ test("a zoom while a cut is in flight is judged by that cut's fold, not by the l
   }
   await wait(SETTLE_MS)
 }, 30_000)
-
-test("the band is a soft-edged region in a light grey of no hue, laid down at a bounded opacity, unlike a bubble's crisp slate halo, and keys with a swatch of its own", async () => {
-  const { pane } = await forceGraph({ paths: 'unfoldable' })
-  const rows = drawnLegendSections(pane).flatMap(section => section.rows)
-  expect(rows.find(row => row.label === 'shaded: in view')?.swatch).toEqual({
-    kind: 'shade',
-    color: VIEW_HALO_COLOR,
-  })
-  const [r, g, b] = [1, 3, 5].map(i =>
-    parseInt(VIEW_HALO_COLOR.slice(i, i + 2), 16),
-  )
-  expect([g, b]).toEqual([r, r])
-  expect(VIEW_HALO_COLOR).not.toBe(BUBBLE_HALO_COLOR)
-  const markup = renderToStaticMarkup(
-    createElement(GraphCanvas, {
-      model: pane,
-      handle: { canvasRef: () => {}, canvas: null },
-    }),
-  )
-  const band = markup.slice(
-    markup.indexOf('graph-view-halo'),
-    markup.indexOf('graph-genome-canvas'),
-  )
-  expect(band).toContain('feGaussianBlur')
-  expect(band).toContain(`stroke="${VIEW_HALO_COLOR}"`)
-  expect(band).toContain(`opacity="${VIEW_HALO_OPACITY}"`)
-  expect(VIEW_HALO_OPACITY).toBeGreaterThanOrEqual(0.3)
-  expect(VIEW_HALO_OPACITY).toBeLessThanOrEqual(0.6)
-  const onPaper = 255 - (255 - r!) * VIEW_HALO_OPACITY
-  expect(onPaper).toBeGreaterThanOrEqual(185)
-  expect(onPaper).toBeLessThanOrEqual(215)
-})
 
 test("the reference at the window's centre is drawn at the track's centre at every step of a pan inside the cut, the window's stretch its share of the widest stretch as wide as the view", async () => {
   const { view, pane, cuts } = await forceGraph()
