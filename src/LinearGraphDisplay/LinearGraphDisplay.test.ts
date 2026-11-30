@@ -1,6 +1,5 @@
 import { createElement } from 'react'
 
-import { BUBBLE_HALO_COLOR } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { labelledNodeLengths } from '@jbrowse/bandage-core/graphLabels'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/keyColumn'
 import { FIT_PADDING } from '@jbrowse/bandage-core/layout/fitAssumptions'
@@ -69,7 +68,6 @@ import {
   snappedCut,
 } from '../GraphGenomeView/host'
 import { HOVER_HIGHLIGHT_VALUES } from '../GraphGenomeView/hoverHighlight'
-import { drawnLegendSections } from '../GraphGenomeView/legendSections'
 import {
   MIN_CANVAS_HEIGHT,
   forceLayouts,

@@ -49,12 +49,7 @@ import {
 import { contains, padded } from '@jbrowse/bandage-core/viewport'
 import { walkPosition } from '@jbrowse/bandage-core/walkKey'
 
-import {
-  cutRuleOf,
-  hostBlocks,
-  hostWindow,
-  paneWindow,
-} from '../host'
+import { cutRuleOf, hostBlocks, hostWindow, paneWindow } from '../host'
 import { measureReadout } from '../readoutMeasure'
 import { sectionHeadersPx, sectionPlacement } from '../walkRowGroups'
 import { withHostViews } from './hostViews'
