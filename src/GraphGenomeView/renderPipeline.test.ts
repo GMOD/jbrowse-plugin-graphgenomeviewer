@@ -299,7 +299,7 @@ test('a key that grows the pane after the build builds nothing again', async () 
   await sleep(400)
   const built = uploads.length
   const height = model.canvasHeight
-  model.setLegendSize({ width: 150, height: 900 })
+  model.setLegendSize({ width: 150, height: 500 })
   await sleep(400)
   expect(model.canvasHeight).toBeGreaterThan(height)
   expect(uploads).toHaveLength(built)

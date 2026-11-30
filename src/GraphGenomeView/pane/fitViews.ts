@@ -424,9 +424,11 @@ export const withFitViews = withHostViews
     // isotropic layout has no height of its own and takes its aspect ratio
     // at the width's fit. Neither reads `scale`, so the fit reads this
     // without feeding back into it.
+    // never shorter than the key, whatever ceiling `paneHeight` sets, so no
+    // entry is cut off at the pane's foot
     get canvasHeight(): number {
       const bounds = this.layoutBounds
-      const ceiling = this.paneCeiling
+      const ceiling = Math.max(this.paneCeiling, this.canvasFloor)
       if (!bounds) {
         return ceiling
       }
