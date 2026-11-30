@@ -1,0 +1,20 @@
+// The clauses pane-fit-gate.mjs holds a locus to, over what its measureIn()
+// reads of the page, so a recorded run can be held to them again with a
+// planted break
+
+export const DEFAULT_TRACK_HEIGHT = 520
+
+export function paneFitProblems(m, floor) {
+  return [
+    ...(m.error ? [`error: ${m.error}`] : []),
+    ...(m.nodes > 0 ? [] : ['nothing drawn']),
+    ...(m.trackFit === 'fit' ? [] : [`sized ${m.trackFit}, not fit`]),
+    ...(m.height === DEFAULT_TRACK_HEIGHT
+      ? []
+      : [`${m.height} px tall, not ${DEFAULT_TRACK_HEIGHT}`]),
+    ...(m.counted > 0 ? [] : ['no nodes counted by the scale']),
+    ...(m.countedTop > 0 ? ['counted nodes run past the top'] : []),
+    ...(m.countedBottom > 0 ? ['counted nodes run past the bottom'] : []),
+    ...(m.scale >= floor ? [] : [`scale under the floor ${floor}`]),
+  ]
+}
