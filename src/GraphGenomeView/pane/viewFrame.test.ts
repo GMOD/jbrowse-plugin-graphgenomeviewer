@@ -86,13 +86,13 @@ test('a straight reference keeps the ruler scale and place', () => {
   }
 })
 
-test('the reference in the window, and an allele inside it, are whole in the pads', () => {
+test('the reference in the window, and an allele that meets it, are whole in the pads', () => {
   const parts = partsOf(curled, loop)
   for (let start = 0; start <= 3000; start += 50) {
     const t = frameAt(parts, start)
     const points = [
       ...Array.from({ length: 41 }, (_, i) => curled(start + i * 25)),
-      ...(start <= 1500 && start + 1000 >= 1600 ? loop : []),
+      ...(start <= 1600 && start + 1000 >= 1500 ? loop : []),
     ]
     for (const p of points) {
       const x = p.x * t.scale + t.translateX

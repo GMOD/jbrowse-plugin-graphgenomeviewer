@@ -76,9 +76,9 @@ function boxOf(line: readonly { x: number; y: number }[]) {
   return { low, high }
 }
 
-// How far the window's nearer end falls short of holding all of start..end
+// How far start..end lies from the window, 0 where any of it is inside
 const bpOutside = (window: Span, start: number, end: number) =>
-  Math.max(0, window.start - start, end - window.end)
+  Math.max(0, window.start - end, start - window.end)
 
 function framePoints(
   { pieces, alleles }: FrameParts,
@@ -146,7 +146,7 @@ function scaleInto(points: readonly FramePoint[], axis: Axis, room: number) {
 
 // The transform that frames the part of a held drawing the window shows: the
 // reference in the window and every counted allele whose place on the
-// reference lies inside it are whole inside the pads. The rest counts too,
+// reference meets it are whole inside the pads. The rest counts too,
 // drawn back by FRAME_EASE of how far outside the window it reaches, so the
 // frame follows a pan at a bounded speed and never jumps as a site comes in.
 export function viewFrame(
