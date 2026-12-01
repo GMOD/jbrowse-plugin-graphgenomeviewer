@@ -48,6 +48,7 @@ import {
 import { contains, padded } from '@jbrowse/bandage-core/viewport'
 import { walkPosition } from '@jbrowse/bandage-core/walkKey'
 
+import { DEFAULT_FRAME } from '../frame'
 import { cutRuleOf, hostBlocks, hostWindow, paneWindow } from '../host'
 import { measureReadout } from '../readoutMeasure'
 import { sectionHeadersPx, sectionPlacement } from '../walkRowGroups'
@@ -64,11 +65,13 @@ import {
   paneViewportOf,
   sameAxis,
 } from './paneBase'
+import { frameParts, viewFrame, widestPart } from './viewFrame'
 import { trackedDpr } from '../trackedDpr'
 import { positionsWithout } from '../viewWindow'
 
 import type { BuildView } from './paneBase'
 import type { SubgraphRegion } from '../../GetSubgraph'
+import type { Frame } from '../frame'
 import type { FacetGrid, FacetSetting } from '@jbrowse/bandage-core/facetGrid'
 import type {
   GeneGaps,
@@ -92,6 +95,7 @@ function heldLayoutOf(
     segments: drawnSegments(graph, layout),
     counted,
     reference: referenceSegments(profile),
+    parts: frameParts(graph, layout, profile, counted),
   }
 }
 
@@ -396,7 +400,7 @@ export const withFitViews = withHostViews
     // linear view places stacks full-width panels so each keeps that x.
     facetGridIn(room: number): FacetGrid | undefined {
       const place = this.facetPlacement
-      const bounds = this.layoutBounds
+      const bounds = this.widestPart ?? this.layoutBounds
       return place && bounds && bounds.w > 0
         ? facetGrid({
             count: place.count,
@@ -499,7 +503,7 @@ export const withFitViews = withHostViews
         )
       )
     },
-    get followsWindow() {
+    get placedByWindow() {
       const layout = self.layoutResult
       return (
         this.snapsHostCut &&
@@ -507,8 +511,20 @@ export const withFitViews = withHostViews
         !!layout &&
         !layout.referenceAxis &&
         !layout.pixelRows &&
-        !layout.tubeMap &&
-        !self.facetsWalks
+        !layout.tubeMap
+      )
+    },
+    get followsWindow() {
+      return this.placedByWindow && !self.facetsWalks
+    },
+    // What a fitted drawing the window places is framed by: the whole cut, or
+    // the part in view. A track says.
+    get frame(): Frame {
+      return DEFAULT_FRAME
+    },
+    get framesView() {
+      return (
+        this.frame === 'view' && this.trackFit === 'fit' && this.placedByWindow
       )
     },
     // How a drawing the window places meets the pane's height (core's
@@ -523,7 +539,7 @@ export const withFitViews = withHostViews
     },
     get heldLayout() {
       const { graph, layoutResult, graphRegion } = self
-      return graph && layoutResult && this.followsWindow
+      return graph && layoutResult && (this.followsWindow || this.framesView)
         ? (landedLayouts.get(layoutResult) ??
             heldLayoutOf(graph, layoutResult, graphRegion))
         : undefined
@@ -549,7 +565,38 @@ export const withFitViews = withHostViews
     },
     get heldWindow() {
       const { host } = self
-      return host && this.followsWindow ? hostWindow(host) : undefined
+      return host && (this.followsWindow || this.framesView)
+        ? hostWindow(host)
+        : undefined
+    },
+    get widestPart() {
+      const parts = this.framesView ? this.heldLayout?.parts : undefined
+      const span = this.viewSpan
+      const widest = parts && span ? widestPart(parts, span) : undefined
+      return widest && widest.w > 0 ? widest : undefined
+    },
+    get viewFrame() {
+      const parts = this.framesView ? this.heldLayout?.parts : undefined
+      const region = self.graphRegion
+      const seen = this.heldWindow
+      const grid = this.facetGrid
+      const pads = this.fitPads
+      return parts && region && seen
+        ? viewFrame(
+            parts,
+            region,
+            seen,
+            grid ?? { width: this.drawingWidth, height: this.canvasHeight },
+            grid
+              ? {
+                  padLeft: pads.left,
+                  padTop: pads.top,
+                  padRight: pads.right,
+                  padBottom: pads.bottom,
+                }
+              : this.followPads,
+          )
+        : undefined
     },
     get viewSpan() {
       return this.heldWindow?.span
@@ -630,7 +677,7 @@ export const withFitViews = withHostViews
       const seen = this.heldWindow
       const bounds = this.heldBounds
       const held = this.heldLayout
-      const followed = this.followedTransform
+      const followed = this.viewFrame ?? this.followedTransform
       const placed =
         seen && followed && held && bounds && clipsToReference(this.trackFit)
           ? {
@@ -667,6 +714,15 @@ export const withFitViews = withHostViews
     get drawingClip() {
       return this.followsWindow
         ? `inset(0px ${self.paneWidth - this.drawingWidth}px 0px 0px)`
+        : undefined
+    },
+    // A drawing framed by the part in view may run past the pane's top, under
+    // the reference strip. A mask, since a clip would take the strip's pointer
+    // events off the canvas
+    get drawingMask() {
+      const strip = this.framesView ? self.referenceStripZonePx : 0
+      return strip > 0
+        ? `linear-gradient(to bottom, transparent ${strip}px, black ${strip}px)`
         : undefined
     },
     // Where the fit puts the drawing, beside the key, or undefined until

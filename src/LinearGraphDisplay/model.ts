@@ -58,6 +58,7 @@ import { pushLaunchItem } from '../launchFromGraph/pushLaunchItem'
 
 import type { LinearGraphDisplayConfigModel } from './configSchema'
 import type { SubgraphRegion, SubgraphTier } from '../GetSubgraph'
+import type { Frame } from '../GraphGenomeView/frame'
 import type { HostWindow } from '../GraphGenomeView/host'
 import type { KeyPlacement } from '../GraphGenomeView/keyPlacement'
 import type { GraphGrammar } from '../GraphGenomeView/pane/graphViews'
@@ -198,6 +199,9 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // The linear view leaves its highlight bands off this track while false
       get drawsGenomicCoordinates() {
         return self.layoutResult === undefined || self.hostPlacesX
+      },
+      get frame(): Frame {
+        return getConf(self, 'frame')
       },
       get canvasHeight() {
         return self.height

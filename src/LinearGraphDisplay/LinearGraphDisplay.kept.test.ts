@@ -284,6 +284,43 @@ test("a drawing taller than a fixed track keeps the window's reference between t
   expect(crossesEdge(pane)).toBe(false)
 })
 
+test("a fitted track framed by the view draws it larger than one framed by the cut, follows a pan and shrinks at no zoom in inside the cut, with one fetch and one layout, and holds the window's own reference whole at each", async () => {
+  const opened = async (frame: string) =>
+    forceGraph({
+      zigzag: 4,
+      loopInside: true,
+      paths: 'unfoldable',
+      display: { heightMode: 'fit', frame },
+    })
+  const whole = await opened('cut')
+  const { view, pane, cuts, layouts, panTo } = await opened('view')
+  const layout = pane.layoutResult
+  const cut = pane.cutRegion
+  const { top, bottom } = pane.fitPads
+  const expectHeld = () => {
+    const ink = windowReferenceInk(pane)
+    expect(ink.y0).toBeGreaterThanOrEqual(top - 1e-6)
+    expect(ink.y1).toBeLessThanOrEqual(pane.canvasHeight - bottom + 1e-6)
+    expect(pane.layoutResult).toBe(layout)
+    expect(pane.cutRegion).toEqual(cut)
+  }
+  expect(pane.scale).toBeGreaterThan(whole.pane.scale)
+  expectHeld()
+  for (const start of [1_006_000, 1_012_000, 994_000, 1_000_000]) {
+    await panTo(start)
+    expectHeld()
+  }
+  for (const span of [54_000, 48_000]) {
+    const before = pane.scale
+    view.zoomTo(span / WIDTH_PX, WIDTH_PX / 2)
+    expect(pane.scale).toBeGreaterThanOrEqual(before)
+    await wait(SETTLE_MS)
+    expectHeld()
+  }
+  expect(cuts).toHaveLength(1)
+  expect(layouts()).toBe(1)
+}, 30_000)
+
 test("a fixed track whose reference zigzags taller than the track draws it at the largest scale that keeps the reference any view-width window shows inside, and holds the window's own whole at every pan", async () => {
   const { view, pane } = await forceGraph({
     zigzag: 4,

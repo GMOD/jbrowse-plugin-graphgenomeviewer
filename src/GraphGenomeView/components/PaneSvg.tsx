@@ -415,12 +415,17 @@ export default function PaneSvg({
   const opts = { rasterizeLayers: rasterize }
   const clipId = `${idPrefix}-drawing-clip`
   const clipped = model.drawingClip !== undefined
+  const maskedTop = model.drawingMask ? model.referenceStripZonePx : 0
   return (
     <g data-testid="graph-pane-svg">
       {clipped ? (
         <defs>
           <clipPath id={clipId}>
-            <rect width={model.drawingWidth} height={height} />
+            <rect
+              width={model.drawingWidth}
+              height={height - maskedTop}
+              y={maskedTop}
+            />
           </clipPath>
         </defs>
       ) : null}

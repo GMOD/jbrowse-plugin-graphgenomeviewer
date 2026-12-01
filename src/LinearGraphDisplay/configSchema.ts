@@ -7,6 +7,7 @@ import { trackHeightConfigSchemaFields } from '@jbrowse/display-kit/trackHeightC
 
 import { graphFacetConfigSchema } from './graphFacetConfigSchema'
 import { DEFAULT_EXTENT, EXTENT_VALUES } from '../GraphGenomeView/extent'
+import { DEFAULT_FRAME, FRAME_VALUES } from '../GraphGenomeView/frame'
 import { HOVER_HIGHLIGHT_VALUES } from '../GraphGenomeView/hoverHighlight'
 import {
   DEFAULT_KEY_PLACEMENT,
@@ -208,6 +209,18 @@ export function configSchemaFactory() {
         type: 'stringEnum',
         model: lenientSlotEnum(EXTENT_VALUES, DEFAULT_EXTENT),
         defaultValue: DEFAULT_EXTENT,
+      },
+      /**
+       * #slot
+       * what a force drawing sized `fit` frames: `cut`, the whole stretch
+       * fetched around the view, at one scale while the view pans inside it;
+       * or `view`, the part of it in view, the frame following the view as it
+       * pans and zooms
+       */
+      frame: {
+        type: 'stringEnum',
+        model: lenientSlotEnum(FRAME_VALUES, DEFAULT_FRAME),
+        defaultValue: DEFAULT_FRAME,
       },
       ...trackHeightConfigSchemaFields({
         defaultHeight: 520,
