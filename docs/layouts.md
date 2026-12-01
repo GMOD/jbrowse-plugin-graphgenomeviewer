@@ -39,9 +39,8 @@
   as it counts a length with no room on the pane
 - The key lists what the pane shows, the drawing under the key included, and
   nothing else: an exon, a node thickness or a mark that lies on the cut past
-  the window is not keyed, and the last line counts the sites left out where the
-  pane shows. A pan or zoom never moves the pane's height; a key that lists more
-  than it had room for when the drawing was laid out scrolls
+  the window is not keyed. A pan or zoom never moves the pane's height; a key
+  that lists more than it had room for when the drawing was laid out scrolls
 - **Show › Show links that skip reference** (on by default) draws each link that
   skips reference sequence, with no words, as an arch over what it skips. In a
   graph with walks the arch is a solid line in link grey at its walks' width;
@@ -51,10 +50,8 @@
 - **Show › Show small sites** (off by default) draws every node at any zoom.
   Off, a site too small to see at the current zoom, a stretch off the reference
   or a skip only a few pixels long, is left out: the reference runs straight
-  through it, the key's last line counts the nodes and skips left out and the bp
-  they are under, and zooming in draws each site again. Either way, in a graph
-  with walks, a skip too short on screen to arch is drawn as its plain line and
-  counted on that line
+  through it, and zooming in draws each site again. Either way, in a graph with
+  walks, a skip too short on screen to arch is drawn as its plain line
 
 ## Reference strip
 
