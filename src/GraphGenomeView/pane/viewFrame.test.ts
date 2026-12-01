@@ -36,7 +36,7 @@ function partsOf(
     name: id,
     length,
     depth: 1,
-    stable: { name: 'chr1', start, rank: 0 },
+    stable: { refName: 'chr1', start, rank: 0 },
   })
   const graph: Graph = {
     name: 'g',
