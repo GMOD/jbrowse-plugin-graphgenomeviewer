@@ -1,3 +1,15 @@
+## [10.22.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.21.0...v10.22.0) (2026-12-01)
+
+### Other Changes
+
+- The pane asks for no length line, keys the reference strip only where its colours say what no row above does (its grey where a walk does not pass through, or a scheme no other row keys), draws bandage-core's site rows in the Marks group, and keeps no note for variants folded into the reference or for walks drawn whole because graph-fold refused them; the key reads no fold before a build, which no line keys ([d7d9441](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d7d944193d5dedc0cd4460c7ae94ee7bc817f292))
+- Pan-steady-gate holds the graph's fold to the cut's and fails on a key line that states a fold, which the key no longer does ([5e4ddfa](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/5e4ddfa18844af455e696d656eb79a384de9bfb3))
+- No key line counts the sites left out as too small ([900add0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/900add07d15d3622458cd8f84990aea32f40016b))
+- Pan-steady-gate matches a fold's bp in a key line, not any line about what is not drawn ([4ee9a84](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4ee9a84b9f206e91421df452e6fe1e9a1f1ae708))
+- Take the published bandage-core 18.0.0 ([4c6f970](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4c6f97089ae2a04b5425beed11c5fa7977749c90))
+- Take the published bandage-core 18.1.0 ([533a7a9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/533a7a913660dbac7e911d0d0dbcc66f42b6f87d))
+- The walk strip's key passes the strip's frame to bandage-core's key, so a strip of rows too close for the grey on-path strip no longer keys it ([108567f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/108567f4fd1164ab8fac259e4b148afed3256374))
+
 ## [10.21.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.20.0...v10.21.0) (2026-11-30)
 
 ### Other Changes
