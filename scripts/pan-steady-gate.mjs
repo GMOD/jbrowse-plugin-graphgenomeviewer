@@ -19,8 +19,8 @@
 //   view's own wide cut a fresh cut looks the same, and the gate says so
 // - over six zooms in by a square root of two and six back out, at two loci,
 //   the fold the cut holds stays within twice the fold the view asks for,
-//   either way, the key's "not drawn" threshold and the graph's fold are that
-//   fold, and the fold is held over at least one step each way
+//   either way, the graph's fold is that fold, no key line states a fold, and
+//   the fold is held over at least one step each way
 // - a hand-over morphs, and no morph is running once the drawing settles
 // A value a clause reads that the page does not state fails it.
 //
@@ -142,10 +142,9 @@ const read = page =>
         hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0
       }
     }
-    const threshold = (display.graphKey ?? [])
-      .flatMap(section => section.entries.map(entry => entry.text))
-      .map(text => /not drawn: .*?(?:than|under) ([\d,]+) bp/.exec(text)?.[1])
-      .find(digits => digits !== undefined)
+    const keyTexts = display.graphKey?.flatMap(section =>
+      section.entries.map(entry => entry.text),
+    )
     return {
       region: view.coarseVisibleLocStrings,
       window: block && {
@@ -165,10 +164,7 @@ const read = page =>
       cutFoldBp: display.cutFoldBp,
       foldedBelowBp: display.foldedBelowBp,
       graphFoldBp: display.graph?.threadFold?.belowBp,
-      keyFoldBp:
-        threshold === undefined
-          ? undefined
-          : Number(threshold.replace(/,/g, '')),
+      keyFoldLines: keyTexts?.filter(text => /not drawn/.test(text)),
       height: display.height,
       scale: display.scale,
       translateY: display.translateY,

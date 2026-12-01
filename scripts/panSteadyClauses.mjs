@@ -131,9 +131,9 @@ export function sessionProblems(panned, reopened) {
   ]
 }
 
-// Each zoom's held fold within twice the fold its view wants and keyed as
-// held, and, each way, a fold held over at least one step: one that folds
-// anew at every step holds nothing
+// Each zoom's held fold within twice the fold its view wants, drawn as held
+// and stated by no key line, and, each way, a fold held over at least one
+// step: one that folds anew at every step holds nothing
 export function zoomProblems(zooms, way) {
   const folds = zooms.map(z => z.cutFoldBp)
   const refolds = folds.filter((fold, i) => i > 0 && fold !== folds[i - 1])
@@ -147,12 +147,15 @@ export function zoomProblems(zooms, way) {
           : [
               `zoom ${way} ${i}: fold ${z.cutFoldBp} held where the view wants ${want.toFixed(1)}`,
             ]),
-        ...(z.cutFoldBp !== undefined &&
-        z.keyFoldBp === z.cutFoldBp &&
-        z.graphFoldBp === z.cutFoldBp
+        ...(z.cutFoldBp !== undefined && z.graphFoldBp === z.cutFoldBp
           ? []
           : [
-              `zoom ${way} ${i}: key says ${z.keyFoldBp} bp and the graph folds ${z.graphFoldBp} bp, the cut holds ${z.cutFoldBp}`,
+              `zoom ${way} ${i}: the graph folds ${z.graphFoldBp} bp, the cut holds ${z.cutFoldBp}`,
+            ]),
+        ...(z.keyFoldLines?.length === 0
+          ? []
+          : [
+              `zoom ${way} ${i}: key lines about what is folded: ${z.keyFoldLines?.join('; ')}`,
             ]),
       ]
     }),
