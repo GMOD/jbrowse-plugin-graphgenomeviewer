@@ -239,10 +239,15 @@ export const Legends = observer(function Legends({
         <LegendPanel model={model} sections={drawnLegendSections(model)} />
       )}
       {model.keyPlacement === 'column' ? (
-        <div aria-hidden data-testid="graph-key-sizer" style={keySizerStyle}>
+        <div
+          aria-hidden
+          data-testid="graph-key-column-sizer"
+          style={keySizerStyle}
+        >
           <LegendPanel
             model={model}
             sections={legendSections(model, model.possibleGraphKey)}
+            bare
           />
         </div>
       ) : null}

@@ -430,12 +430,13 @@ test("the key's column is sized by every row the key could show, so the drawing'
       handle: { canvasRef: () => {}, canvas: null },
     }),
   )
-  expect(canvas).toContain('data-testid="graph-key-sizer"')
+  expect(canvas).toContain('data-testid="graph-key-column-sizer"')
   const sizer = () =>
     renderToStaticMarkup(
       createElement(LegendPanel, {
         model: pane,
         sections: legendSections(pane, pane.possibleGraphKey),
+        bare: true,
       }),
     )
   const shown = () => legendSections(pane).map(section => section.testid)
