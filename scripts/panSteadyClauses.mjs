@@ -22,12 +22,20 @@ export function wideCut(w) {
 const inside = (cut, w) =>
   cut.cutStart <= w.window.start + 1 && w.window.end <= cut.cutEnd + 1
 
+// Within one cut a drawing framed by the whole cut holds its scale and
+// offset; one framed by the view moves them as the view moves, which the
+// frame clauses (frameClauses.mjs) hold instead
 export function steadyProblems(steps) {
   const problems = []
   const start = steps[0].settled
   steps.forEach(({ atOnce, settled: s, morphed }, i) => {
     if (s.error) {
       problems.push(`step ${i}: ${s.error}`)
+    }
+    for (const key of ['cut', 'hash', 'graphId', 'layoutId', 'scale']) {
+      if (s[key] === undefined) {
+        problems.push(`step ${i}: no ${key} once settled`)
+      }
     }
     if (atOnce && atOnce.cut === s.cut && !same(atOnce.scale, s.scale)) {
       problems.push(`step ${i}: scale ${atOnce.scale} then ${s.scale}`)
@@ -39,7 +47,13 @@ export function steadyProblems(steps) {
       problems.push(`step ${i}: height ${s.height}, began ${start.height}`)
     }
     const before = steps[i - 1]?.settled
-    if (before && before.cut === s.cut && !same(before.scale, s.scale)) {
+    const holdsFrame = !s.framesView
+    if (
+      before &&
+      holdsFrame &&
+      before.cut === s.cut &&
+      !same(before.scale, s.scale)
+    ) {
       problems.push(
         `step ${i}: scale ${before.scale} then ${s.scale} in one cut`,
       )
@@ -67,6 +81,7 @@ export function steadyProblems(steps) {
     }
     if (
       before &&
+      holdsFrame &&
       before.cut === s.cut &&
       !same(before.translateY, s.translateY)
     ) {
@@ -115,7 +130,7 @@ export function handoverProblems(step, fresh) {
 export const sessionBites = last => last.cut !== wideCut(last.window)
 
 export function sessionProblems(panned, reopened) {
-  const differs = ['cut', 'cutFoldBp', 'height', 'hash'].filter(
+  const differs = ['cut', 'cutFoldBp', 'height', 'hash', 'frame'].filter(
     key =>
       panned[key] === undefined ||
       reopened[key] === undefined ||
@@ -125,9 +140,14 @@ export function sessionProblems(panned, reopened) {
     ...differs.map(
       key => `reopened session ${key} ${reopened[key]}, saved ${panned[key]}`,
     ),
-    ...(same(panned.scale, reopened.scale)
-      ? []
-      : [`reopened session scale ${reopened.scale}, saved ${panned.scale}`]),
+    ...['scale', 'translateX', 'translateY'].flatMap(key =>
+      panned[key] !== undefined &&
+      reopened[key] !== undefined &&
+      Math.abs(panned[key] - reopened[key]) <=
+        (key === 'scale' ? 1e-6 * Math.abs(panned.scale) : 0.01)
+        ? []
+        : [`reopened session ${key} ${reopened[key]}, saved ${panned[key]}`],
+    ),
   ]
 }
 

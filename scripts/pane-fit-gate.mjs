@@ -1,18 +1,24 @@
 #!/usr/bin/env node
 //
 // Opens loci on the hosted HPRC config with a candidate dist standing in for
-// the published bundle, the walk graph track at its default settings beside
-// the gene track, and fails unless at each the track is sized `fit` at its
-// configured default height, no node the scale counts (bandage-core's
-// countedNodes) runs past the track's top or bottom, and the scale is no
-// lower than the floor recorded for the locus (paneFitClauses.mjs). Each line
-// prints the scale drawn beside the one `fixed` draws in the same height, and
-// how many nodes the scale leaves out run past an edge.
+// the published bundle, the walk graph track at its default settings (or
+// framed as --frame says) beside the gene track, and fails unless at each the
+// track is sized `fit` at its configured default height and frames as it
+// should, no drawn line stops inside the track short of its edges and of the
+// key over it, the scale is no lower than the floor recorded for the locus,
+// and (paneFitClauses.mjs, frameClauses.mjs): framed by the whole cut, no
+// node the scale counts (bandage-core's countedNodes) runs past the track's
+// top or bottom; framed by the view, the reference in view and every counted
+// node and link whose stretch of the reference meets it are whole inside the
+// pads, at the largest scale the eased frame allows. Each line prints the scale drawn
+// beside the one `fixed` draws in the same height, and how many nodes the
+// scale leaves out run past an edge.
 //
 // Usage:
 //   node scripts/pane-fit-gate.mjs --dist dist
 //   node scripts/pane-fit-gate.mjs --dist dist --only 'LPA|chr18'
 //   node scripts/pane-fit-gate.mjs --dist dist --record measured.json
+//   node scripts/pane-fit-gate.mjs --dist dist --frame cut
 //
 import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -23,6 +29,7 @@ import {
   launchBrowser,
   waitGraphPainted,
 } from './hostedBrowser.mjs'
+import { frameProblems, frameStateIn } from './frameClauses.mjs'
 import { paneFitProblems } from './paneFitClauses.mjs'
 import { candidateServer } from './serveCandidate.mjs'
 
@@ -68,8 +75,10 @@ const { values } = parseArgs({
     only: { type: 'string', default: '' },
     timeout: { type: 'string', default: '300000' },
     record: { type: 'string', default: '' },
+    frame: { type: 'string', default: '' },
   },
 })
+const expectedFrame = values.frame || 'view'
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -91,6 +100,7 @@ const sessionOf = loc => ({
           type: 'LinearGraphDisplay',
           trackId: 'hprc_v2_1_walks',
           subgraphHaplotypes: [],
+          ...(values.frame ? { frame: values.frame } : {}),
         },
       ],
     },
@@ -132,6 +142,7 @@ function measureIn(source) {
     }
   }
   return {
+    framesView: display.framesView,
     trackFit: display.trackFit,
     height: display.height,
     scale,
@@ -191,14 +202,21 @@ for (const { name, loc, width, floor } of loci) {
     await sleep(3000)
     await waitGraphPainted(page, Number(values.timeout))
     const m = await measure(page)
+    const framed = await page.evaluate(frameStateIn, graphDisplay.toString())
     const fixed = await fixedInSameHeight(page)
-    const problems = paneFitProblems(m, floor)
-    records[name] = { measured: m, floor }
+    const problems = [
+      ...(framed.frame === expectedFrame
+        ? []
+        : [`the track frames by ${framed.frame}, not ${expectedFrame}`]),
+      ...paneFitProblems(m, floor),
+      ...frameProblems(framed),
+    ]
+    records[name] = { measured: m, framed, floor }
     console.log(
       [
         problems.length > 0 ? 'FAIL' : 'ok  ',
         name,
-        `${m.trackFit} ${m.height} px`,
+        `${m.trackFit} ${m.height} px, framed by ${framed.frame}`,
         `scale ${m.scale?.toFixed(4)} (floor ${floor})`,
         `fixed ${fixed?.toFixed(4)}`,
         `counted past top ${m.countedTop} bottom ${m.countedBottom}`,
