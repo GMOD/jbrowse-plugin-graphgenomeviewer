@@ -45,6 +45,7 @@ import {
   GENE_ROW_PX,
   tubeMapGeneRows,
 } from '@jbrowse/bandage-core/tubeMap/genes'
+import { baseEdgeCurves } from '@jbrowse/bandage-core/util/edgeCurves'
 import { contains, padded } from '@jbrowse/bandage-core/viewport'
 import { walkPosition } from '@jbrowse/bandage-core/walkKey'
 
@@ -65,7 +66,7 @@ import {
   paneViewportOf,
   sameAxis,
 } from './paneBase'
-import { frameParts, viewFrame } from './viewFrame'
+import { frameLinks, frameParts, viewFrame } from './viewFrame'
 import { trackedDpr } from '../trackedDpr'
 import { positionsWithout } from '../viewWindow'
 
@@ -97,6 +98,11 @@ function heldLayoutOf(
     reference: referenceSegments(profile),
     parts: frameParts(graph, layout, profile, counted),
     region,
+    // as it landed, since a morph then moves the positions in place
+    landed: structuredClone({
+      nodes: layout.nodePositions,
+      routes: layout.deletionRoutes,
+    }),
   }
 }
 
@@ -582,19 +588,47 @@ export const withFitViews = withHostViews
       const held = this.framesView ? this.heldLayout : undefined
       const region = held?.region
       const seen = this.heldWindow
+      const parts = this.framedParts
       return held &&
         region &&
+        parts &&
         seen?.refName === region.refName &&
         seen.start < region.end &&
         seen.end > region.start
         ? viewFrame(
-            held.parts,
+            parts,
             region,
             seen,
             { width: this.drawingWidth, height: this.canvasHeight },
             this.followPads,
           )
         : undefined
+    },
+    // The links as the drawing curves them, at the scale that fits the whole
+    // held cut: a bow or hairpin measured in px reaches further in layout
+    // units at that scale than at the larger one a frame draws at
+    get frameCurves() {
+      const { graph, layoutResult } = self
+      const landed = this.heldLayout?.landed
+      const scale = this.heldScale
+      return graph && layoutResult && landed && scale !== undefined
+        ? baseEdgeCurves(
+            landed.nodes,
+            graph,
+            { scaleX: scale, scaleY: scale },
+            self.deletionEdgeIndexes,
+            0,
+            landed.routes,
+            layoutResult.stranded,
+          )
+        : undefined
+    },
+    // What the frame keeps whole, fixed while the held layout and its scale
+    // are, so a pan frame only measures it against the view
+    get framedParts() {
+      const held = this.heldLayout
+      const curves = this.frameCurves
+      return held && curves ? frameLinks(held.parts, curves) : undefined
     },
     get viewSpan() {
       return this.heldWindow?.span

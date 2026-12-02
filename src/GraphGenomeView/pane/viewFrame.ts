@@ -4,7 +4,11 @@ import {
   buildNeighbors,
   nodeReferenceSpan,
 } from '@jbrowse/bandage-core/referenceSpan'
-import { ownStrand, strandSides } from '@jbrowse/bandage-core/util/geometry'
+import {
+  curveBounds,
+  ownStrand,
+  strandSides,
+} from '@jbrowse/bandage-core/util/geometry'
 
 import type { HostWindow } from '../host'
 import type {
@@ -16,8 +20,8 @@ import type {
   Graph,
   GraphNode,
   LayoutResult,
-  NodeSegment,
 } from '@jbrowse/bandage-core/types'
+import type { BezierCurve } from '@jbrowse/bandage-core/util/geometry'
 
 // How many px of the drawing the frame lets go of, each way, per px a stretch
 // lies outside the view on the ruler. At 1 a straight reference keeps the
@@ -29,22 +33,29 @@ interface Span {
   end: number
 }
 
+interface Point {
+  x: number
+  y: number
+}
+
+// A drawn extent and the stretch of the reference it belongs to
 interface PlacedBox {
   start: number
   end: number
-  low: { x: number; y: number }
-  high: { x: number; y: number }
+  low: Point
+  high: Point
+}
+
+interface LinkSpan {
+  edge: number
+  start: number
+  end: number
 }
 
 export interface FrameParts {
-  pieces: ReferencePiece[]
-  boxes: PlacedBox[]
-}
-
-interface FramePoint {
-  low: { x: number; y: number }
-  high: { x: number; y: number }
-  away: number
+  pieces: readonly ReferencePiece[]
+  boxes: readonly PlacedBox[]
+  links: readonly LinkSpan[]
 }
 
 type Axis = 'x' | 'y'
@@ -95,7 +106,7 @@ function joinedAt(
   return bp === undefined ? span : { start: bp, end: bp }
 }
 
-function boxOf(line: readonly { x: number; y: number }[]) {
+function boxOf(line: readonly Point[]) {
   const low = { x: Infinity, y: Infinity }
   const high = { x: -Infinity, y: -Infinity }
   for (const { x, y } of line) {
@@ -107,10 +118,16 @@ function boxOf(line: readonly { x: number; y: number }[]) {
   return { low, high }
 }
 
-// What a frame keeps whole once its stretch of the reference meets the view:
-// the reference, each counted node off it, and each link between two
-// counted nodes, placed on the reference by the stretch between the ends it
-// joins
+const at = (p: ReferencePiece, bp: number) => {
+  const f = (bp - p.bp0) / (p.bp1 - p.bp0)
+  return { x: p.x0 + (p.x1 - p.x0) * f, y: p.y0 + (p.y1 - p.y0) * f }
+}
+
+// What a frame keeps whole once its stretch of the reference meets the view,
+// fixed for one held layout: the reference's piece ends, each counted node
+// off it, and each link between two counted nodes, placed on the reference
+// by the stretch between the ends it joins. A link's drawn extent is the
+// curve the drawing gives it, which frameLinks adds.
 export function frameParts(
   graph: Graph,
   layout: LayoutResult,
@@ -119,18 +136,20 @@ export function frameParts(
 ): FrameParts {
   const spans = locatedSpans(graph)
   const nodeById = new Map(graph.nodes.map(node => [node.id, node]))
+  const ends = profile.pieces.flatMap(p => [
+    { start: p.bp0, end: p.bp0, low: at(p, p.bp0), high: at(p, p.bp0) },
+    { start: p.bp1, end: p.bp1, low: at(p, p.bp1), high: at(p, p.bp1) },
+  ])
   const nodes = graph.nodes.flatMap(node => {
     const line = layout.nodePositions[node.id]
     const span = spans.get(node.id)
     return counted.has(node.id) && !isBackbone(node) && span && line?.length
-      ? [{ ...span, ...boxOf(line) }]
+      ? [{ start: span.start, end: span.end, ...boxOf(line) }]
       : []
   })
   const links = graph.edges.flatMap((edge, i) => {
     const from = nodeById.get(edge.from)
     const to = nodeById.get(edge.to)
-    const fromLine = layout.nodePositions[edge.from]
-    const toLine = layout.nodePositions[edge.to]
     const sides = strandSides(edge)
     const a =
       from && counted.has(from.id)
@@ -140,79 +159,102 @@ export function frameParts(
       to && counted.has(to.id)
         ? joinedAt(to, sides.to, spans.get(to.id))
         : undefined
-    const route = layout.deletionRoutes?.[i]
-    const drawn: NodeSegment[] = route?.length
-      ? route
-      : fromLine?.length && toLine?.length
-        ? [
-            sides.from === 'end' ? fromLine.at(-1)! : fromLine[0]!,
-            sides.to === 'start' ? toLine[0]! : toLine.at(-1)!,
-          ]
-        : []
-    return a && b && drawn.length > 0
+    return a && b
       ? [
           {
+            edge: i,
             start: Math.min(a.start, b.start),
             end: Math.max(a.end, b.end),
-            ...boxOf(drawn),
           },
         ]
       : []
   })
-  return { pieces: profile.pieces, boxes: [...nodes, ...links] }
+  return { pieces: profile.pieces, boxes: [...ends, ...nodes], links }
+}
+
+// The parts with each link boxed by the curves the drawing gives it
+export function frameLinks(
+  parts: FrameParts,
+  curves: ReadonlyMap<number, BezierCurve[]>,
+): FrameParts {
+  const linked = parts.links.flatMap(({ edge, start, end }) => {
+    const drawn = curves.get(edge)
+    const box = drawn?.length ? curveBounds(drawn) : undefined
+    return box
+      ? [
+          {
+            start,
+            end,
+            low: { x: box.minX, y: box.minY },
+            high: { x: box.maxX, y: box.maxY },
+          },
+        ]
+      : []
+  })
+  return { ...parts, boxes: [...parts.boxes, ...linked], links: [] }
 }
 
 // How far start..end lies from the window, 0 where any of it is inside
 const bpOutside = (window: Span, start: number, end: number) =>
   Math.max(0, window.start - end, start - window.end)
 
-function framePoints(
-  { pieces, boxes }: FrameParts,
-  window: Span,
-  pxPerBp: number,
-) {
-  const points: FramePoint[] = []
-  for (const { bp0, bp1, x0, x1, y0, y1 } of pieces) {
-    const inside = [window.start, window.end].filter(bp => bp0 < bp && bp < bp1)
-    for (const bp of [bp0, bp1, ...inside]) {
-      const f = (bp - bp0) / (bp1 - bp0)
-      const at = { x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f }
-      points.push({
-        low: at,
-        high: at,
-        away: pxPerBp * bpOutside(window, bp, bp),
-      })
+// The reference where the window's ends cross it, which a frame holds whole
+function windowEnds({ pieces }: FrameParts, window: Span) {
+  const marks: PlacedBox[] = []
+  for (const p of pieces) {
+    for (const bp of [window.start, window.end]) {
+      if (p.bp0 < bp && bp < p.bp1) {
+        const point = at(p, bp)
+        marks.push({ start: bp, end: bp, low: point, high: point })
+      }
     }
   }
-  for (const { start, end, low, high } of boxes) {
-    points.push({ low, high, away: pxPerBp * bpOutside(window, start, end) })
-  }
-  return points
+  return marks
 }
 
-function reachAt(points: readonly FramePoint[], axis: Axis, scale: number) {
+interface Reach {
+  low: number
+  high: number
+  drawn: number
+  away: number
+}
+
+function reachAt(
+  marks: readonly (readonly PlacedBox[])[],
+  window: Span,
+  pxPerBp: number,
+  axis: Axis,
+  scale: number,
+): Reach {
   const ease = FRAME_EASE[axis]
-  let from: FramePoint | undefined
-  let to: FramePoint | undefined
   let low = Infinity
   let high = -Infinity
-  for (const point of points) {
-    const l = point.low[axis] * scale + ease * point.away
-    const h = point.high[axis] * scale - ease * point.away
-    if (l < low) {
-      low = l
-      from = point
-    }
-    if (h > high) {
-      high = h
-      to = point
+  let lowDrawn = 0
+  let highDrawn = 0
+  let lowAway = 0
+  let highAway = 0
+  for (const list of marks) {
+    for (const box of list) {
+      const away = pxPerBp * bpOutside(window, box.start, box.end)
+      const l = box.low[axis] * scale + ease * away
+      const h = box.high[axis] * scale - ease * away
+      if (l < low) {
+        low = l
+        lowDrawn = box.low[axis]
+        lowAway = away
+      }
+      if (h > high) {
+        high = h
+        highDrawn = box.high[axis]
+        highAway = away
+      }
     }
   }
   return {
     low,
     high,
-    drawn: from && to ? to.high[axis] - from.low[axis] : 0,
-    away: from && to ? ease * (from.away + to.away) : 0,
+    drawn: highDrawn - lowDrawn,
+    away: ease * (lowAway + highAway),
   }
 }
 
@@ -220,12 +262,18 @@ const MOST_STEPS = 64
 
 // The largest scale at which the reach fits `room`. The reach is convex in
 // the scale, so stepping down to where its widest pair fits lands on it.
-function scaleInto(points: readonly FramePoint[], axis: Axis, room: number) {
+function scaleInto(
+  marks: readonly (readonly PlacedBox[])[],
+  window: Span,
+  pxPerBp: number,
+  axis: Axis,
+  room: number,
+) {
   let scale = clampZoom(Infinity)
-  let reach = reachAt(points, axis, scale)
+  let reach = reachAt(marks, window, pxPerBp, axis, scale)
   for (let i = 0; i < MOST_STEPS && reach.high - reach.low > room + 1e-6; i++) {
     scale = (room + reach.away) / reach.drawn
-    reach = reachAt(points, axis, scale)
+    reach = reachAt(marks, window, pxPerBp, axis, scale)
   }
   return scale
 }
@@ -260,18 +308,16 @@ export function viewFrame(
 ) {
   const roomX = box.width - pads.padLeft - pads.padRight
   const roomY = box.height - pads.padTop - pads.padBottom
-  const points = framePoints(
-    parts,
-    framedWindow(cut, window),
-    roomX / window.span,
-  )
-  if (points.length > 0 && roomX > 0 && roomY > 0) {
+  const framed = framedWindow(cut, window)
+  const pxPerBp = roomX / window.span
+  const marks = [parts.boxes, windowEnds(parts, framed)]
+  if (parts.boxes.length > 0 && roomX > 0 && roomY > 0) {
     const scale = Math.min(
-      scaleInto(points, 'x', roomX),
-      scaleInto(points, 'y', roomY),
+      scaleInto(marks, framed, pxPerBp, 'x', roomX),
+      scaleInto(marks, framed, pxPerBp, 'y', roomY),
     )
-    const x = reachAt(points, 'x', scale)
-    const y = reachAt(points, 'y', scale)
+    const x = reachAt(marks, framed, pxPerBp, 'x', scale)
+    const y = reachAt(marks, framed, pxPerBp, 'y', scale)
     return {
       scale,
       translateX: pads.padLeft + (roomX - x.low - x.high) / 2,

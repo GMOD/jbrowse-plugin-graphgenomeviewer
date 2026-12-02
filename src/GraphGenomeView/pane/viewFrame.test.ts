@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 
-import { FRAME_EASE, frameParts, viewFrame } from './viewFrame'
+import { FRAME_EASE, frameLinks, frameParts, viewFrame } from './viewFrame'
 
+import type { FrameParts } from './viewFrame'
 import type { Graph, LayoutResult } from '@jbrowse/bandage-core/types'
 
 const PADS = { padLeft: 10, padTop: 30, padRight: 10, padBottom: 10 }
@@ -71,11 +72,8 @@ const loop = [
   { x: -260, y: 190 },
 ]
 
-const frameAt = (
-  parts: ReturnType<typeof partsOf>,
-  start: number,
-  span?: number,
-) => viewFrame(parts, CUT, windowAt(start, span), BOX, PADS)!
+const frameAt = (parts: FrameParts, start: number, span?: number) =>
+  viewFrame(parts, CUT, windowAt(start, span), BOX, PADS)!
 
 test('a straight reference keeps the ruler scale and place', () => {
   const parts = partsOf(straight)
@@ -148,7 +146,7 @@ const insidePads = (
     )
   })
 
-test('a link whose skipped stretch meets the window is whole, and one far from it is not held', () => {
+test('a link whose skipped stretch meets the window is whole as its drawn curve bows, past its chord, and one far from it is not held', () => {
   const bps = Array.from({ length: 161 }, (_, i) => i * 25)
   const pieces = bps.slice(1).map((bp1, i) => {
     const a = curled(bps[i]!)
@@ -162,7 +160,6 @@ test('a link whose skipped stretch meets the window is whole, and one far from i
     depth: 1,
     stable: { refName: 'chr1', start, rank: 0 },
   })
-  const route = [curled(1500), { x: 900, y: -700 }, curled(1600)]
   const graph: Graph = {
     name: 'g',
     nodes: [reference('r1', 0, 1500), reference('r2', 1600, 2400)],
@@ -173,7 +170,6 @@ test('a link whose skipped stretch meets the window is whole, and one far from i
       r1: [curled(0), curled(1500)],
       r2: [curled(1600), curled(4000)],
     },
-    deletionRoutes: { 0: route },
   }
   const parts = frameParts(
     graph,
@@ -181,9 +177,37 @@ test('a link whose skipped stretch meets the window is whole, and one far from i
     { pieces, ends: [] },
     new Set(['r1', 'r2']),
   )
-  expect(parts.boxes).toMatchObject([{ start: 1500, end: 1600 }])
-  expect(insidePads(frameAt(parts, 1000), route)).toBe(true)
-  expect(insidePads(frameAt(parts, 3000), route)).toBe(false)
+  expect(parts.links).toEqual([{ edge: 0, start: 1500, end: 1600 }])
+  const from = curled(1500)
+  const to = curled(1600)
+  const bow = {
+    x0: from.x,
+    y0: from.y,
+    cx0: 900,
+    cy0: -700,
+    cx1: 900,
+    cy1: -700,
+    x1: to.x,
+    y1: to.y,
+  }
+  const drawn = Array.from({ length: 21 }, (_, i) => {
+    const t = i / 20
+    const u = 1 - t
+    return {
+      x:
+        u * u * u * bow.x0 +
+        3 * u * t * (bow.cx0 * u + bow.cx1 * t) +
+        t * t * t * bow.x1,
+      y:
+        u * u * u * bow.y0 +
+        3 * u * t * (bow.cy0 * u + bow.cy1 * t) +
+        t * t * t * bow.y1,
+    }
+  })
+  const curved = frameLinks(parts, new Map([[0, [bow]]]))
+  expect(insidePads(frameAt(curved, 1000), drawn)).toBe(true)
+  expect(insidePads(frameAt(parts, 1000), drawn)).toBe(false)
+  expect(insidePads(frameAt(curved, 3000), drawn)).toBe(false)
 })
 
 test("an allele deeper than the flank search takes its neighbour's stretch, as the counted nodes do, so it and every link along the chain is held", () => {
@@ -227,5 +251,6 @@ test("an allele deeper than the flank search takes its neighbour's stretch, as t
   )
   const at = (x: number) => parts.boxes.find(b => b.low.x === x)
   expect(at(4)).toMatchObject({ start: at(3)?.start, end: at(3)?.end })
-  expect(parts.boxes).toHaveLength(chain.length + chain.length - 1)
+  expect(parts.boxes).toHaveLength(chain.length)
+  expect(parts.links).toHaveLength(chain.length + 1)
 })
