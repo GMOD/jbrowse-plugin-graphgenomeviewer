@@ -249,14 +249,52 @@ async function steadyState(page, last = '', run = 0, tries = 0) {
   }
 }
 
+// What the display holds where a wait gave up, for its message
+const stuckState = page =>
+  page
+    .evaluate(source => {
+      const display = new Function(`return (${source})()`)()
+      const view = window.JBrowseSession.views[0]
+      const window_ = view.dynamicBlocks.contentBlocks.map(
+        b => `${b.refName}:${b.start}-${b.end}`,
+      )
+      const seen = display?.settledWindow
+      return {
+        phase: display?.displayPhase,
+        loading: display?.isLoading,
+        blocks: window_,
+        settled: seen && `${seen.refName}:${seen.start}-${seen.end}`,
+        bpPerPx: [view.bpPerPx, seen?.bpPerPx],
+        text: document.body.innerText.match(
+          /Computing layout|Laying out|Loading|\d+ nodes/g,
+        ),
+      }
+    }, graphDisplay.toString())
+    .catch(e => String(e).slice(0, 100))
+
+async function named(page, label, waiting) {
+  try {
+    await waiting
+  } catch (e) {
+    throw new Error(
+      `${label}: ${String(e).slice(0, 80)} ${JSON.stringify(await stuckState(page))}`,
+      { cause: e },
+    )
+  }
+}
+
 async function settled(page) {
   const timeout = Number(values.timeout)
-  await page.waitForFunction(
-    wokeOnView,
-    { timeout, polling: 100 },
-    graphDisplay.toString(),
+  await named(
+    page,
+    'woke on the view',
+    page.waitForFunction(
+      wokeOnView,
+      { timeout, polling: 100 },
+      graphDisplay.toString(),
+    ),
   )
-  await waitGraphPainted(page, timeout)
+  await named(page, 'painted', waitGraphPainted(page, timeout))
   await page
     .waitForNetworkIdle({ idleTime: 500, timeout: 180_000 })
     .catch(() => {})
@@ -399,7 +437,7 @@ async function gateLocus({ name, loc, width, zoom }) {
     return {
       name,
       failed: true,
-      line: `FAIL  ${name}  ${String(e).slice(0, 200)}`,
+      line: `FAIL  ${name}  ${String(e).slice(0, 800)}`,
     }
   } finally {
     await browser.close()
