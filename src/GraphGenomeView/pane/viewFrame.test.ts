@@ -25,9 +25,9 @@ function partsOf(
   at: (bp: number) => { x: number; y: number },
   allele?: { x: number; y: number }[],
 ) {
-  const bps = Array.from({ length: 161 }, (_, i) => i * 25)
-  const pieces = bps.slice(1).map((bp1, i) => {
-    const bp0 = bps[i]!
+  const pieces = Array.from({ length: 160 }, (_, i) => {
+    const bp0 = i * 25
+    const bp1 = bp0 + 25
     const a = at(bp0)
     const b = at(bp1)
     return { bp0, bp1, x0: a.x, x1: b.x, y0: a.y, y1: b.y }
@@ -73,7 +73,11 @@ const loop = [
 ]
 
 const frameAt = (parts: FrameParts, start: number, span?: number) =>
-  viewFrame(parts, CUT, windowAt(start, span), BOX, PADS)!
+  viewFrame(parts, CUT, windowAt(start, span), BOX, PADS) ?? {
+    scale: NaN,
+    translateX: NaN,
+    translateY: NaN,
+  }
 
 test('a straight reference keeps the ruler scale and place', () => {
   const parts = partsOf(straight)
@@ -122,7 +126,7 @@ test('a zoom in inside the cut never draws it smaller, and draws it larger where
     return frameAt(parts, 2000 - span / 2, span).scale
   })
   scales.slice(1).forEach((scale, i) => {
-    expect(scale).toBeGreaterThan(scales[i]! * 1.02)
+    expect(scale).toBeGreaterThan((scales[i] ?? Infinity) * 1.02)
   })
 })
 
@@ -147,11 +151,12 @@ const insidePads = (
   })
 
 test('a link whose skipped stretch meets the window is whole as its drawn curve bows, past its chord, and one far from it is not held', () => {
-  const bps = Array.from({ length: 161 }, (_, i) => i * 25)
-  const pieces = bps.slice(1).map((bp1, i) => {
-    const a = curled(bps[i]!)
+  const pieces = Array.from({ length: 160 }, (_, i) => {
+    const bp0 = i * 25
+    const bp1 = bp0 + 25
+    const a = curled(bp0)
     const b = curled(bp1)
-    return { bp0: bps[i]!, bp1, x0: a.x, x1: b.x, y0: a.y, y1: b.y }
+    return { bp0, bp1, x0: a.x, x1: b.x, y0: a.y, y1: b.y }
   })
   const reference = (id: string, start: number, length: number) => ({
     id,

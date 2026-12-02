@@ -41,9 +41,10 @@
     - Panning past the loaded graph's end keeps the frame of its last view width
       until the next stretch loads; a jump wholly past it slides the old drawing
       away with the ruler at the whole stretch's scale
-    - Under every sizing the key has a column of its own, set apart by a thin
-      rule: what does not fit runs on to the track's edges, the reference
-      strip's lower edge or that rule, never under the key or the strip
+    - Wherever the drawing follows the view, the key has a column of its own,
+      set apart by a thin rule: what does not fit runs on to the track's edges,
+      the reference strip's lower edge or that rule, never under the key or the
+      strip. A track too narrow for both lays the key over the drawing
   - A pinch that starts on a node zooms the drawing itself. The drawing then
     stops following the view until the next cut lands
   - A dragged node keeps its place while its cut is one of the four kept. Once

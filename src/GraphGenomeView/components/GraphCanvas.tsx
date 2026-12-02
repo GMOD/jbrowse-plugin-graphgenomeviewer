@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/labelLayout'
 import { ErrorBanner, LoadingOverlay } from '@jbrowse/core/ui'
@@ -44,19 +44,19 @@ const canvasAreaStyle = {
   isolation: 'isolate' as const,
 }
 
-// Under a transparent canvas, from below the reference strip down, so the
-// linear view's gridlines show only behind the strip
 // The hairline between a drawing cut at the key's column and the key, over
 // the drawing and under the strip and the key
-const keyRuleStyle = {
-  position: 'absolute' as const,
+const keyRuleStyle: CSSProperties = {
+  position: 'absolute',
   top: 0,
   width: 1,
   background: PANE_RULE_CSS,
-  pointerEvents: 'none' as const,
+  pointerEvents: 'none',
   zIndex: 2,
 }
 
+// Under a transparent canvas, from below the reference strip down, so the
+// linear view's gridlines show only behind the strip
 const paperStyle = {
   position: 'absolute' as const,
   left: 0,
