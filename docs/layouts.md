@@ -36,8 +36,14 @@
       the track's height
     - Facet panels, a flipped view and a view of several regions always fit the
       whole loaded graph
-    - Under every sizing, what does not fit runs on to the track's edges and
-      under the key; no line stops short of an edge where the sequence goes on
+    - A session saved before framing around the view became the default, or
+      opened from a link that names no sizing, opens framed around the view
+    - Panning past the loaded graph's end keeps the frame of its last view width
+      until the next stretch loads; a jump wholly past it slides the old drawing
+      away with the ruler at the whole stretch's scale
+    - Under every sizing the key has a column of its own, set apart by a thin
+      rule: what does not fit runs on to the track's edges or to that rule,
+      never under the key
   - A pinch that starts on a node zooms the drawing itself. The drawing then
     stops following the view until the next cut lands
   - A dragged node keeps its place while its cut is one of the four kept. Once
