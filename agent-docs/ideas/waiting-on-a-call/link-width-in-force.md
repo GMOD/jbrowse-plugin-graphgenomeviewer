@@ -12,8 +12,7 @@ description:
   links from uniform to by walks changed about 2,300 px of a 1400x700 shot.
 - bandage-core's `edgeWidthFactor` caps a link at 4x the 2 px connector, 8 px,
   beside nodes drawn at 10–14 px.
-- Ordered hangs each alternate allele on a long link, where the width reads;
-  `img/ordered_micb_link_width.png` uses it for that reason.
+- Ordered hangs each alternate allele on a long link, where the width reads.
 - The call:
   - scale the ceiling with `contigThickness`, so heavy links keep pace with
     nodes by frequency, or
