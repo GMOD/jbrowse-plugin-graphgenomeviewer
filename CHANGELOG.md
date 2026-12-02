@@ -1,3 +1,10 @@
+## [10.25.2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.25.1...v10.25.2) (2026-12-02)
+
+### Other Changes
+
+- The key's column is as wide as every row the key could show for the track, laid out unseen beside the shown key, so a row that comes or goes on a pan no longer rescales the drawing ([dd573bc](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/dd573bc15b8201dbefdb3e53c81dc8d832c6233f))
+- The key's unseen sizer is a bare panel, with no test ids, hover readouts or close button of its own, so nothing in the page names a key row twice ([1de4ae4](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1de4ae44abac706c698018fb1f84da597c89bddb))
+
 ## [10.25.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.25.0...v10.25.1) (2026-12-02)
 
 ### Other Changes
