@@ -52,6 +52,12 @@
   or a skip only a few pixels long, is left out: the reference runs straight
   through it, and zooming in draws each site again. Either way, in a graph with
   walks, a skip too short on screen to arch is drawn as its plain line
+- **Show › Line ends** (tip by default): a line whose sequence goes on outside
+  the loaded region ends in a small arrow tip in its own colour, keyed "leads to
+  sequence outside the loaded region". The tip is drawn only where the loaded
+  data shows the sequence goes on, such as a haplotype that rejoins the
+  reference past the region's edge; other line ends just stop. Choose **stop**
+  to draw no tips
 
 ## Reference strip
 
