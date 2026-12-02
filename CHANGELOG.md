@@ -1,3 +1,11 @@
+## [10.23.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.22.1...v10.23.0) (2026-12-02)
+
+### Other Changes
+
+- The legend drops the runs-on tab's swatch and stops asking the walk rows key for its ruler note, both gone from bandage-core 19 ([3c26893](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3c268938bff6f9a8a138fab1a871d995aadbbf12))
+- The gallery drops its two walk rows pictures, which the docs pages on walk rows keep ([c41ee50](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c41ee50420ce71bbc89611b105f047ef3c32c1aa))
+- Take the published bandage-core 19.0.0 ([ff31404](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ff31404c82bbf0c94bc14c44828ead016f20a18e))
+
 ## [10.22.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.22.0...v10.22.1) (2026-12-02)
 
 ### Other Changes
