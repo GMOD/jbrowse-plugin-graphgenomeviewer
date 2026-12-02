@@ -72,7 +72,7 @@ export function frameStateIn(source, previous) {
     const points = []
     for (let k = 0; run && k < run.count; k++) {
       for (const c of batch.edgeCurves[run.start + k].curves) {
-        for (let t = 0; t <= 1; t += 0.125) {
+        for (let t = 0; t <= 1; t += 1 / 64) {
           points.push(curvePoint(c, t))
         }
       }
