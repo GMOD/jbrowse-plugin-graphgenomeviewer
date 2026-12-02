@@ -374,6 +374,12 @@ test('framed by the view, facet panels, a view of two regions and a flipped view
   expect(pane.followsWindow).toBe(true)
   expect(pane.framesView).toBe(false)
   expect(frameMakesNoDifference(pane)).toBe(true)
+  for (const start of [940_000, 970_000, 1_000_000, 1_030_000]) {
+    view.scrollTo(start / view.bpPerPx)
+    await wait(SETTLE_MS)
+    expect(pane.framesView).toBe(false)
+  }
+  expect(view.dynamicBlocks.contentBlocks).toHaveLength(1)
 
   const flipped = await forceGraph({ paths: true })
   flipped.view.horizontallyFlip()

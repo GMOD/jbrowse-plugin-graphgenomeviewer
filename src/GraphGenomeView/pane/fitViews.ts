@@ -529,16 +529,15 @@ export const withFitViews = withHostViews
     get frame(): Frame {
       return DEFAULT_FRAME
     },
-    // A frame has one view to take where the linear view shows one region;
-    // facet panels each name the whole walk they draw, so they fit it
+    // A frame has one view to take where the linear view displays one
+    // region, wherever a pan takes it; facet panels each name the whole walk
+    // they draw, so they fit it
     get framesView() {
-      const { host } = self
       return (
         this.frame === 'view' &&
         this.trackFit === 'fit' &&
         this.followsWindow &&
-        !!host &&
-        new Set(hostBlocks(host).map(b => b.displayedRegionIndex)).size === 1
+        self.host?.displayedRegions.length === 1
       )
     },
     // How a drawing the window places meets the pane's height (core's
