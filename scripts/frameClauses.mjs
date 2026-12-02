@@ -628,13 +628,62 @@ export async function inkProblems(page, source, where) {
       }
     }
   }
+  const through = await drawnAboveStrip(page, img, clip, band)
   return {
-    problems:
-      problems.length > 0
+    problems: [
+      ...(problems.length > 0
         ? [
             `${where}: ${problems.length} drawn lines stop inside the track short of any edge a reader sees, where the line goes on: ${problems.slice(0, 5).join('; ')}`,
           ]
-        : [],
+        : []),
+      ...(through > STRIP_NOISE_PX
+        ? [
+            `${where}: the drawing shows at ${through} px above the reference strip's lower edge, through or beside it`,
+          ]
+        : []),
+    ],
     stops,
+    through,
   }
+}
+
+const STRIP_NOISE_PX = 3
+
+// How many px above the strip's lower edge change when the drawing's canvas
+// is hidden: the strip's lower edge is the drawing's top edge, so none should
+async function drawnAboveStrip(page, img, clip, band) {
+  const rows = Math.min(img.height, Math.floor(band - clip.y))
+  if (rows <= 0) {
+    return 0
+  }
+  await page.evaluate(() => {
+    document.querySelector(
+      '[data-testid="graph-genome-canvas"]',
+    ).style.visibility = 'hidden'
+  })
+  const bare = decodePng(
+    Buffer.from(await page.screenshot({ clip: { ...clip, height: rows } })),
+  )
+  await page.evaluate(() => {
+    document.querySelector(
+      '[data-testid="graph-genome-canvas"]',
+    ).style.visibility = ''
+  })
+  let changed = 0
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < img.width; x++) {
+      const i = (y * img.width + x) * img.channels
+      const j = (y * bare.width + x) * bare.channels
+      if (
+        Math.max(
+          Math.abs(img.data[i] - bare.data[j]),
+          Math.abs(img.data[i + 1] - bare.data[j + 1]),
+          Math.abs(img.data[i + 2] - bare.data[j + 2]),
+        ) > 16
+      ) {
+        changed++
+      }
+    }
+  }
+  return changed
 }
