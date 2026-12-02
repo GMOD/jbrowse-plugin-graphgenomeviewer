@@ -1,5 +1,3 @@
-import { createElement } from 'react'
-
 import {
   cutScale,
   referenceScale,
@@ -8,7 +6,6 @@ import {
 import { REFERENCE_STRIP_ZONE_PX } from '@jbrowse/bandage-core/referenceStrip'
 import { TRACK_FIT_LABELS, grownHeight } from '@jbrowse/bandage-core/trackFit'
 import { waitFor } from '@testing-library/react'
-import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
   ASM,
@@ -25,8 +22,6 @@ import {
   windowReferenceInk,
 } from './displayTestSupport'
 import { FOLD_PX } from './model'
-import GraphCanvas from '../GraphGenomeView/components/GraphCanvas'
-import { PaneSvgLayer } from '../GraphGenomeView/components/PaneLayer'
 import {
   HOLD_TIMES,
   hostWindow,
@@ -147,31 +142,6 @@ test("a drawing its window places and fits to the track sits centred between the
   const y1 = (bounds.minY + bounds.h) * pane.scale + pane.translateY
   expect(y0 - top).toBeCloseTo(pane.canvasHeight - bottom - y1, 6)
   expect(y0).toBeGreaterThan(top + 1)
-})
-
-test('a drawing placed by its window is clipped at the key column on its canvas, its hover layer and its overlays alike', async () => {
-  const { pane } = await forceGraph()
-  pane.setLegendSize({ width: 120, height: 40 })
-  await wait(0)
-  const clip = `clip-path:${pane.drawingClip}`
-  const tagOf = (markup: string, testId: string) =>
-    new RegExp(`<[a-z]+ [^>]*data-testid="${testId}"[^>]*>`).exec(markup)?.[0]
-  const canvas = renderToStaticMarkup(
-    createElement(GraphCanvas, {
-      model: pane,
-      handle: { canvasRef: () => {}, canvas: null },
-    }),
-  )
-  expect(tagOf(canvas, 'graph-genome-canvas')).toContain(clip)
-  expect(tagOf(canvas, 'graph-hover-layer')).toContain(clip)
-  const overlay = renderToStaticMarkup(
-    createElement(PaneSvgLayer, {
-      model: pane,
-      zIndex: 2,
-      testId: 'an-overlay',
-    }),
-  )
-  expect(tagOf(overlay, 'an-overlay')).toContain(clip)
 })
 
 test('a force track restored with a viewport of its own is placed by its window once its cut lands, not where the session left the drawing', async () => {

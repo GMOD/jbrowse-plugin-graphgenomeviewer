@@ -316,8 +316,6 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
             ...canvasStyle,
             width: model.paneWidth,
             height: model.canvasHeight,
-            clipPath: model.drawingClip,
-            maskImage: model.drawingMask,
             display: 'block',
             position: 'relative',
             zIndex: 1,

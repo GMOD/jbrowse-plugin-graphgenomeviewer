@@ -709,20 +709,6 @@ export const withFitViews = withHostViews
           }
         : placed
     },
-    get drawingClip() {
-      return this.followsWindow
-        ? `inset(0px ${self.paneWidth - this.drawingWidth}px 0px 0px)`
-        : undefined
-    },
-    // A drawing framed by the part in view may run past the pane's top, under
-    // the reference strip. A mask, since a clip would take the strip's pointer
-    // events off the canvas
-    get drawingMask() {
-      const strip = this.framesView ? self.referenceStripZonePx : 0
-      return strip > 0
-        ? `linear-gradient(to bottom, transparent ${strip}px, black ${strip}px)`
-        : undefined
-    },
     // Where the fit puts the drawing, beside the key, or undefined until
     // there is a layout and a measured canvas to fit it into
     get fittedTransform() {
@@ -978,14 +964,14 @@ export const withFitViews = withHostViews
     },
     // The drawing as a standalone SVG with its genes, its lifted walks' keys,
     // facet panels and the strip of walk rows; see figureSvg. A track's is
-    // the scene its pane shows: the drawing beside the key at the track's
-    // height, framed as the screen frames it. A view's own pane fits it.
+    // the scene its pane shows, framed as the screen frames it and cut at
+    // the pane's edges, its key above. A view's own pane fits it.
     figure() {
       const { graph, layoutResult } = self
       const framed = !!self.host && !self.facetGrid
       return graph && layoutResult && !this.figureUnavailable
         ? figureSvg(graph, layoutResult, {
-            width: framed ? self.drawingWidth : self.paneWidth,
+            width: self.paneWidth,
             height: framed ? self.canvasHeight : self.paneCeiling,
             frame: framed ? self.screenTransform : undefined,
             walks: self.walkLayers,

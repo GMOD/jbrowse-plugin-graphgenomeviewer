@@ -414,18 +414,13 @@ export default function PaneSvg({
   const tubeMap = !!model.layoutResult?.tubeMap
   const opts = { rasterizeLayers: rasterize }
   const clipId = `${idPrefix}-drawing-clip`
-  const clipped = model.drawingClip !== undefined
-  const maskedTop = model.drawingMask ? model.referenceStripZonePx : 0
+  const clipped = model.followsWindow
   return (
     <g data-testid="graph-pane-svg">
       {clipped ? (
         <defs>
           <clipPath id={clipId}>
-            <rect
-              width={model.drawingWidth}
-              height={height - maskedTop}
-              y={maskedTop}
-            />
+            <rect width={width} height={height} />
           </clipPath>
         </defs>
       ) : null}

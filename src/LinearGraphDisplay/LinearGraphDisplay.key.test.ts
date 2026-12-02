@@ -1,9 +1,12 @@
+import { createElement } from 'react'
+
 import { labelledNodeLengths } from '@jbrowse/bandage-core/graphLabels'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/keyColumn'
 import { FIT_PADDING } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import { NO_FOLD } from '@jbrowse/bandage-core/levelOfDetail'
 import { stripPixels } from '@jbrowse/bandage-core/referenceStrip'
 import { rangeText } from '@jbrowse/bandage-core/walkKey'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
   REF,
@@ -13,6 +16,8 @@ import {
   screenXOf,
   wait,
 } from './displayTestSupport'
+import GraphCanvas from '../GraphGenomeView/components/GraphCanvas'
+import { PaneSvgLayer } from '../GraphGenomeView/components/PaneLayer'
 import { hostWindow } from '../GraphGenomeView/host'
 import { MIN_CANVAS_HEIGHT } from '../GraphGenomeView/pane/paneBase'
 import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
@@ -100,21 +105,37 @@ test('with hover off, a hovered node is neither boxed on the strip nor lifted an
   expect(pane.referenceStripLit).toEqual(pane.nodeSpan(node))
 })
 
-test('a drawing placed by its window is clipped at the key column it runs under', async () => {
-  const { pane, panTo } = await forceGraph()
-  await panTo(970_000)
-  pane.setLegendSize({ width: 120, height: 40 })
-  await wait(0)
-  const key = pane.paneWidth - pane.drawingWidth
-  expect(key).toBe(120 + 2 * LEGEND_INSET_PX)
-  expect(pane.drawingClip).toBe(`inset(0px ${key}px 0px 0px)`)
-  const xs = Object.values(pane.nodePositions ?? {}).flatMap(line =>
-    line.map(p => p.x * pane.scale + pane.translateX),
-  )
-  expect(xs.some(x => x > pane.drawingWidth)).toBe(true)
-  await pane.switchLayout('auto')
-  await wait(SETTLE_MS)
-  expect(pane.drawingClip).toBeUndefined()
+test("a drawing placed by its window runs under the key to the pane's own edge, framed by the view or the whole cut, and its canvas, hover layer and overlays carry no clip", async () => {
+  for (const frame of ['view', 'cut']) {
+    const { pane, panTo } = await forceGraph({ display: { frame } })
+    await panTo(970_000)
+    pane.setLegendSize({ width: 120, height: 40 })
+    await wait(0)
+    expect(pane.paneWidth - pane.drawingWidth).toBe(120 + 2 * LEGEND_INSET_PX)
+    const xs = Object.values(pane.nodePositions ?? {}).flatMap(line =>
+      line.map(p => p.x * pane.scale + pane.translateX),
+    )
+    expect(xs.some(x => x > pane.drawingWidth)).toBe(true)
+    const tagOf = (markup: string, testId: string) =>
+      new RegExp(`<[a-z]+ [^>]*data-testid="${testId}"[^>]*>`).exec(markup)?.[0]
+    const canvas = renderToStaticMarkup(
+      createElement(GraphCanvas, {
+        model: pane,
+        handle: { canvasRef: () => {}, canvas: null },
+      }),
+    )
+    const overlay = renderToStaticMarkup(
+      createElement(PaneSvgLayer, { model: pane, zIndex: 2, testId: 'over' }),
+    )
+    for (const tag of [
+      tagOf(canvas, 'graph-genome-canvas'),
+      tagOf(canvas, 'graph-hover-layer'),
+      tagOf(overlay, 'over'),
+    ]) {
+      expect(tag).toBeDefined()
+      expect(tag).not.toMatch(/clip-path|mask-image/)
+    }
+  }
 })
 
 test('the key takes a column by default, and over the drawing it leaves the window spanning the pane edge to edge, as the ruler does', async () => {
@@ -312,25 +333,28 @@ test('faceted by walk, with the reference walk coloured by reference position, a
   expect(pane.viewWindow).toBeUndefined()
 })
 
-test("a track's SVG export is the scene its pane shows: the drawing beside the key at the track's height, framed as the screen frames it", async () => {
-  const { pane, panTo } = await forceGraph()
-  await panTo(970_000)
-  pane.setLegendSize({ width: 120, height: 40 })
-  await wait(0)
-  const svg = pane.figure()!
-  expect(svg).toContain(
-    `width="${pane.drawingWidth}" height="${pane.canvasHeight}">`,
-  )
-  expect(pane.canvasHeight).toBeLessThan(pane.paneCeiling)
-  const px = (v: number) => +v.toFixed(1)
-  const drawnAt = (pane.graph?.nodes ?? [])
-    .filter(n => n.stable?.rank === 0)
-    .map(n => pane.nodePositions?.[n.id]?.[0])
-    .filter(p => p !== undefined)
-    .map(
-      p =>
-        `M${px(p.x * pane.scaleX + pane.translateX)} ${px(p.y * pane.scaleY + pane.translateY)}L`,
+test("a track's Figure export is the scene its pane shows: the pane's width at the track's height, framed as the screen frames it by the view or the whole cut", async () => {
+  for (const frame of ['view', 'cut']) {
+    const { pane, panTo } = await forceGraph({ display: { frame } })
+    await panTo(970_000)
+    pane.setLegendSize({ width: 120, height: 40 })
+    await wait(0)
+    expect(pane.framesView).toBe(frame === 'view')
+    const svg = pane.figure()!
+    expect(svg).toContain(
+      `width="${pane.paneWidth}" height="${pane.canvasHeight}">`,
     )
-  expect(drawnAt.length).toBeGreaterThan(0)
-  expect(drawnAt.some(d => svg.includes(d))).toBe(true)
+    expect(pane.canvasHeight).toBeLessThan(pane.paneCeiling)
+    const px = (v: number) => +v.toFixed(1)
+    const drawnAt = (pane.graph?.nodes ?? [])
+      .filter(n => n.stable?.rank === 0)
+      .map(n => pane.nodePositions?.[n.id]?.[0])
+      .filter(p => p !== undefined)
+      .map(
+        p =>
+          `M${px(p.x * pane.scaleX + pane.translateX)} ${px(p.y * pane.scaleY + pane.translateY)}L`,
+      )
+    expect(drawnAt.length).toBeGreaterThan(0)
+    expect(drawnAt.some(d => svg.includes(d))).toBe(true)
+  }
 })
