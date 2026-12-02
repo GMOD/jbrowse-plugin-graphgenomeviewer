@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { FRAME_EASE, frameParts, viewFrame, widestPart } from './viewFrame'
+import { FRAME_EASE, frameParts, viewFrame } from './viewFrame'
 
 import type { Graph, LayoutResult } from '@jbrowse/bandage-core/types'
 
@@ -133,16 +133,99 @@ test('a window past the cut frames the cut end', () => {
   expect(frameAt(parts, 3400)).toEqual(frameAt(parts, 3000))
 })
 
-test('the widest part holds any window of its span', () => {
-  const parts = partsOf(curled)
-  const { w, h } = widestPart(parts, 1000)
-  for (let start = 0; start <= 3000; start += 100) {
-    const at = Array.from({ length: 41 }, (_, i) => curled(start + i * 25))
-    for (const a of at) {
-      for (const b of at) {
-        expect(a.x - b.x).toBeLessThanOrEqual(w + 1e-6)
-        expect(a.y - b.y).toBeLessThanOrEqual(h + 1e-6)
-      }
-    }
+const insidePads = (
+  t: { scale: number; translateX: number; translateY: number },
+  points: readonly { x: number; y: number }[],
+) =>
+  points.every(p => {
+    const x = p.x * t.scale + t.translateX
+    const y = p.y * t.scale + t.translateY
+    return (
+      x >= PADS.padLeft - 0.01 &&
+      x <= BOX.width - PADS.padRight + 0.01 &&
+      y >= PADS.padTop - 0.01 &&
+      y <= BOX.height - PADS.padBottom + 0.01
+    )
+  })
+
+test('a link whose skipped stretch meets the window is whole, and one far from it is not held', () => {
+  const bps = Array.from({ length: 161 }, (_, i) => i * 25)
+  const pieces = bps.slice(1).map((bp1, i) => {
+    const a = curled(bps[i]!)
+    const b = curled(bp1)
+    return { bp0: bps[i]!, bp1, x0: a.x, x1: b.x, y0: a.y, y1: b.y }
+  })
+  const reference = (id: string, start: number, length: number) => ({
+    id,
+    name: id,
+    length,
+    depth: 1,
+    stable: { refName: 'chr1', start, rank: 0 },
+  })
+  const route = [curled(1500), { x: 900, y: -700 }, curled(1600)]
+  const graph: Graph = {
+    name: 'g',
+    nodes: [reference('r1', 0, 1500), reference('r2', 1600, 2400)],
+    edges: [{ from: 'r1', to: 'r2', fromStrand: '+', toStrand: '+' }],
   }
+  const layout: LayoutResult = {
+    nodePositions: {
+      r1: [curled(0), curled(1500)],
+      r2: [curled(1600), curled(4000)],
+    },
+    deletionRoutes: { 0: route },
+  }
+  const parts = frameParts(
+    graph,
+    layout,
+    { pieces, ends: [] },
+    new Set(['r1', 'r2']),
+  )
+  expect(parts.boxes).toMatchObject([{ start: 1500, end: 1600 }])
+  expect(insidePads(frameAt(parts, 1000), route)).toBe(true)
+  expect(insidePads(frameAt(parts, 3000), route)).toBe(false)
+})
+
+test("an allele deeper than the flank search takes its neighbour's stretch, as the counted nodes do, so it and every link along the chain is held", () => {
+  const chain = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9', 'a10']
+  const graph: Graph = {
+    name: 'g',
+    nodes: [
+      {
+        id: 'r1',
+        name: 'r1',
+        length: 1500,
+        depth: 1,
+        stable: { refName: 'chr1', start: 0, rank: 0 },
+      },
+      {
+        id: 'r2',
+        name: 'r2',
+        length: 2400,
+        depth: 1,
+        stable: { refName: 'chr1', start: 1600, rank: 0 },
+      },
+      ...chain.map(id => ({ id, name: id, length: 10, depth: 1 })),
+    ],
+    edges: ['r1', ...chain].map((from, i) => ({
+      from,
+      to: chain[i] ?? 'r2',
+      fromStrand: '+' as const,
+      toStrand: '+' as const,
+    })),
+  }
+  const layout: LayoutResult = {
+    nodePositions: Object.fromEntries(
+      chain.map((id, i) => [id, [{ x: i, y: 0 }]]),
+    ),
+  }
+  const parts = frameParts(
+    graph,
+    layout,
+    { pieces: [], ends: [] },
+    new Set(['r1', 'r2', ...chain]),
+  )
+  const at = (x: number) => parts.boxes.find(b => b.low.x === x)
+  expect(at(4)).toMatchObject({ start: at(3)?.start, end: at(3)?.end })
+  expect(parts.boxes).toHaveLength(chain.length + chain.length - 1)
 })

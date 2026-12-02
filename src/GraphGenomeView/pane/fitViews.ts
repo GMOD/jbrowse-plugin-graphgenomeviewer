@@ -65,7 +65,7 @@ import {
   paneViewportOf,
   sameAxis,
 } from './paneBase'
-import { frameParts, viewFrame, widestPart } from './viewFrame'
+import { frameParts, viewFrame } from './viewFrame'
 import { trackedDpr } from '../trackedDpr'
 import { positionsWithout } from '../viewWindow'
 
@@ -96,6 +96,7 @@ function heldLayoutOf(
     counted,
     reference: referenceSegments(profile),
     parts: frameParts(graph, layout, profile, counted),
+    region,
   }
 }
 
@@ -400,7 +401,7 @@ export const withFitViews = withHostViews
     // linear view places stacks full-width panels so each keeps that x.
     facetGridIn(room: number): FacetGrid | undefined {
       const place = this.facetPlacement
-      const bounds = this.widestPart ?? this.layoutBounds
+      const bounds = this.layoutBounds
       return place && bounds && bounds.w > 0
         ? facetGrid({
             count: place.count,
@@ -522,9 +523,16 @@ export const withFitViews = withHostViews
     get frame(): Frame {
       return DEFAULT_FRAME
     },
+    // A frame has one view to take where the linear view shows one region;
+    // facet panels each name the whole walk they draw, so they fit it
     get framesView() {
+      const { host } = self
       return (
-        this.frame === 'view' && this.trackFit === 'fit' && this.placedByWindow
+        this.frame === 'view' &&
+        this.trackFit === 'fit' &&
+        this.followsWindow &&
+        !!host &&
+        new Set(hostBlocks(host).map(b => b.displayedRegionIndex)).size === 1
       )
     },
     // How a drawing the window places meets the pane's height (core's
@@ -539,7 +547,7 @@ export const withFitViews = withHostViews
     },
     get heldLayout() {
       const { graph, layoutResult, graphRegion } = self
-      return graph && layoutResult && (this.followsWindow || this.framesView)
+      return graph && layoutResult && this.followsWindow
         ? (landedLayouts.get(layoutResult) ??
             heldLayoutOf(graph, layoutResult, graphRegion))
         : undefined
@@ -565,36 +573,26 @@ export const withFitViews = withHostViews
     },
     get heldWindow() {
       const { host } = self
-      return host && (this.followsWindow || this.framesView)
-        ? hostWindow(host)
-        : undefined
+      return host && this.followsWindow ? hostWindow(host) : undefined
     },
-    get widestPart() {
-      const parts = this.framesView ? this.heldLayout?.parts : undefined
-      const span = this.viewSpan
-      const widest = parts && span ? widestPart(parts, span) : undefined
-      return widest && widest.w > 0 ? widest : undefined
-    },
+    // The frame of the held layout, at the cut it was laid out for, while the
+    // view shows some of that cut. A view wholly past it, waiting on its own
+    // cut, slides the held drawing away with the ruler, as under `cut`.
     get viewFrame() {
-      const parts = this.framesView ? this.heldLayout?.parts : undefined
-      const region = self.graphRegion
+      const held = this.framesView ? this.heldLayout : undefined
+      const region = held?.region
       const seen = this.heldWindow
-      const grid = this.facetGrid
-      const pads = this.fitPads
-      return parts && region && seen
+      return held &&
+        region &&
+        seen?.refName === region.refName &&
+        seen.start < region.end &&
+        seen.end > region.start
         ? viewFrame(
-            parts,
+            held.parts,
             region,
             seen,
-            grid ?? { width: this.drawingWidth, height: this.canvasHeight },
-            grid
-              ? {
-                  padLeft: pads.left,
-                  padTop: pads.top,
-                  padRight: pads.right,
-                  padBottom: pads.bottom,
-                }
-              : this.followPads,
+            { width: this.drawingWidth, height: this.canvasHeight },
+            this.followPads,
           )
         : undefined
     },
