@@ -121,10 +121,11 @@ test("a drawing placed by its window is cut at the key's column on its canvas, h
     expect(xs.some(x => x > pane.drawingWidth)).toBe(true)
     const key = pane.paneWidth - pane.drawingWidth
     expect(pane.referenceStripShown).toBe(true)
-    expect(pane.drawingClip).toBe(
-      `inset(${REFERENCE_STRIP_PX}px ${key}px 0px 0px)`,
+    expect(pane.drawingClip).toBe(`inset(0px ${key}px 0px 0px)`)
+    expect(pane.drawingMask).toBe(
+      `linear-gradient(to bottom, transparent ${REFERENCE_STRIP_PX}px, black ${REFERENCE_STRIP_PX}px)`,
     )
-    const clip = `clip-path:${pane.drawingClip}`
+    const clip = `clip-path:${pane.drawingClip};mask-image:${pane.drawingMask}`
     const tagOf = (markup: string, testId: string) =>
       new RegExp(`<[a-z]+ [^>]*data-testid="${testId}"[^>]*>`).exec(markup)?.[0]
     const canvas = renderToStaticMarkup(

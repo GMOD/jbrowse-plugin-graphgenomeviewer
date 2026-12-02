@@ -374,4 +374,51 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
       [LGV_ID, before.offsetPx] as [string, number],
     )
   }, 60_000)
+
+  it('hovering a reference strip segment lights its node, and a click on it selects the node', async () => {
+    const strip = await boxOf(
+      `${DISPLAY} [data-testid="graph-reference-strip"]`,
+    )
+    const box = await boxOf(GRAPH_CANVAS)
+    const at = await page.evaluate(
+      ([viewId, trackId]: string[]) => {
+        const d = window.JBrowseSession.views
+          .find(v => v.id === viewId)
+          .tracks.find(
+            (t: { configuration: { trackId: string } }) =>
+              t.configuration.trackId === trackId,
+          ).displays[0]
+        const xs = Array.from({ length: 40 }, (_, i) => 20 + i * 10)
+        return xs.find(x => d.referenceStripNodeAt(x, 4))
+      },
+      [LGV_ID, RGFA_TRACK_ID],
+    )
+    expect(at).toBeDefined()
+    const x = box.x + (at ?? 0)
+    await page.mouse.move(x, strip.y + 4)
+    await page.waitForFunction(
+      ([viewId, trackId]: string[]) =>
+        !!window.JBrowseSession.views
+          .find(v => v.id === viewId)
+          .tracks.find(
+            (t: { configuration: { trackId: string } }) =>
+              t.configuration.trackId === trackId,
+          ).displays[0].hoveredNode,
+      { timeout: 10_000 },
+      [LGV_ID, RGFA_TRACK_ID],
+    )
+    await page.mouse.click(x, strip.y + 4)
+    const selected = await page.evaluate(
+      ([viewId, trackId]: string[]) =>
+        window.JBrowseSession.views
+          .find(v => v.id === viewId)
+          .tracks.find(
+            (t: { configuration: { trackId: string } }) =>
+              t.configuration.trackId === trackId,
+          ).displays[0].selectedNode as string | null,
+      [LGV_ID, RGFA_TRACK_ID],
+    )
+    expect(selected).toBeTruthy()
+    await page.mouse.move(0, 0)
+  }, 60_000)
 })

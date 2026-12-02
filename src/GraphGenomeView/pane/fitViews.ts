@@ -812,9 +812,18 @@ export const withFitViews = withHostViews
         ? { top, right }
         : undefined
     },
+    // The key's column cut by a clip, which also takes it out of hit testing;
+    // the strip's band by a mask, which leaves the strip's hover and click to
+    // the canvas's handlers under it
     get drawingClip() {
-      const cut = this.drawingCut
-      return cut ? `inset(${cut.top}px ${cut.right}px 0px 0px)` : undefined
+      const right = this.drawingCut?.right ?? 0
+      return right > 0 ? `inset(0px ${right}px 0px 0px)` : undefined
+    },
+    get drawingMask() {
+      const top = this.drawingCut?.top ?? 0
+      return top > 0
+        ? `linear-gradient(to bottom, transparent ${top}px, black ${top}px)`
+        : undefined
     },
     // Where the fit puts the drawing, beside the key, or undefined until
     // there is a layout and a measured canvas to fit it into
