@@ -27,7 +27,7 @@ import WalkStrip from './WalkStrip'
 import WalkStripLocator from './WalkStripLocator'
 import { usePaneGestures, useWheelZoom } from './usePaneGestures'
 import { drawnLegendSections, legendSections } from '../legendSections'
-import { PAPER_CSS } from '../pane/paneBase'
+import { PANE_RULE_CSS, PAPER_CSS } from '../pane/paneBase'
 import { createGraphRenderer } from '../renderer/GraphRenderer'
 
 import type { GraphPaneModel } from '../model'
@@ -46,6 +46,17 @@ const canvasAreaStyle = {
 
 // Under a transparent canvas, from below the reference strip down, so the
 // linear view's gridlines show only behind the strip
+// The hairline between a drawing cut at the key's column and the key, over
+// the drawing and under the strip and the key
+const keyRuleStyle = {
+  position: 'absolute' as const,
+  top: 0,
+  width: 1,
+  background: PANE_RULE_CSS,
+  pointerEvents: 'none' as const,
+  zIndex: 2,
+}
+
 const paperStyle = {
   position: 'absolute' as const,
   left: 0,
@@ -309,6 +320,16 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
             }}
           />
         ) : null}
+        {model.drawingClip ? (
+          <div
+            data-testid="graph-key-rule"
+            style={{
+              ...keyRuleStyle,
+              left: model.drawingWidth,
+              height: model.canvasHeight,
+            }}
+          />
+        ) : null}
         <canvas
           ref={canvasRef}
           data-testid="graph-genome-canvas"
@@ -316,6 +337,7 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
             ...canvasStyle,
             width: model.paneWidth,
             height: model.canvasHeight,
+            clipPath: model.drawingClip,
             display: 'block',
             position: 'relative',
             zIndex: 1,

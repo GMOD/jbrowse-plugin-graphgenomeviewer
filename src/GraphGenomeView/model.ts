@@ -115,7 +115,7 @@ export const GraphPane = withLaunchActions
   .views(self => ({
     get liveKeyView() {
       return keyedView(self, self.axisScale, {
-        paneWidth: self.paneWidth,
+        paneWidth: self.drawingClip ? self.drawingWidth : self.paneWidth,
         canvasHeight: self.canvasHeight,
         referenceStripZonePx: self.referenceStripZonePx,
       })

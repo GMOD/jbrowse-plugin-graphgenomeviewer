@@ -23,6 +23,7 @@ import {
   swatchWidth,
   walkKeyRow,
 } from '../legendSections'
+import { PANE_RULE_CSS } from '../pane/paneBase'
 
 import type { LegendRow } from '../legendSections'
 import type { GraphPaneModel } from '../model'
@@ -415,12 +416,13 @@ export default function PaneSvg({
   const opts = { rasterizeLayers: rasterize }
   const clipId = `${idPrefix}-drawing-clip`
   const clipped = model.followsWindow
+  const clipWidth = model.drawingClip ? model.drawingWidth : width
   return (
     <g data-testid="graph-pane-svg">
       {clipped ? (
         <defs>
           <clipPath id={clipId}>
-            <rect width={width} height={height} />
+            <rect width={clipWidth} height={height} />
           </clipPath>
         </defs>
       ) : null}
@@ -458,6 +460,15 @@ export default function PaneSvg({
           </>
         )}
       </g>
+      {model.drawingClip ? (
+        <line
+          data-testid="graph-key-rule"
+          x1={clipWidth + 0.5}
+          x2={clipWidth + 0.5}
+          y2={height}
+          stroke={PANE_RULE_CSS}
+        />
+      ) : null}
       {model.referenceStripShown ? (
         <PaintLayer
           width={width}

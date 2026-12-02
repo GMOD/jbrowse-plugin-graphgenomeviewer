@@ -312,7 +312,7 @@ test("the linear view's SVG export draws the graph through the screen's transfor
   ).toContain('data-testid="graph-pane-svg"')
 })
 
-test("the linear view's SVG export cuts a drawing placed by its window at the pane's own edges, where the screen's canvas ends", async () => {
+test("the linear view's SVG export cuts a drawing placed by its window at the key's column and draws the rule there, as the screen does", async () => {
   for (const frame of ['view', 'cut']) {
     const { pane } = await forceGraph({ display: { frame } })
     pane.setLegendSize({ width: 120, height: 40 })
@@ -321,9 +321,12 @@ test("the linear view's SVG export cuts a drawing placed by its window at the pa
     )
     const id = `graph-${pane.id}-drawing-clip`
     expect(markup).toContain(
-      `<clipPath id="${id}"><rect width="${pane.paneWidth}" height="${pane.canvasHeight}"`,
+      `<clipPath id="${id}"><rect width="${pane.drawingWidth}" height="${pane.canvasHeight}"`,
     )
     expect(markup).toContain(`clip-path="url(#${id})"`)
+    expect(markup).toContain(
+      `data-testid="graph-key-rule" x1="${pane.drawingWidth + 0.5}"`,
+    )
   }
 })
 

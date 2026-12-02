@@ -105,7 +105,7 @@ test('with hover off, a hovered node is neither boxed on the strip nor lifted an
   expect(pane.referenceStripLit).toEqual(pane.nodeSpan(node))
 })
 
-test("a drawing placed by its window runs under the key to the pane's own edge, framed by the view or the whole cut, and its canvas, hover layer and overlays carry no clip", async () => {
+test("a drawing placed by its window is cut at the key's column on its canvas, hover layer and overlays, framed by the view or the whole cut, with a rule there between it and the key", async () => {
   for (const frame of ['view', 'cut']) {
     const { pane, panTo } = await forceGraph({ display: { frame } })
     await panTo(970_000)
@@ -116,6 +116,9 @@ test("a drawing placed by its window runs under the key to the pane's own edge, 
       line.map(p => p.x * pane.scale + pane.translateX),
     )
     expect(xs.some(x => x > pane.drawingWidth)).toBe(true)
+    const key = pane.paneWidth - pane.drawingWidth
+    expect(pane.drawingClip).toBe(`inset(0px ${key}px 0px 0px)`)
+    const clip = `clip-path:${pane.drawingClip}`
     const tagOf = (markup: string, testId: string) =>
       new RegExp(`<[a-z]+ [^>]*data-testid="${testId}"[^>]*>`).exec(markup)?.[0]
     const canvas = renderToStaticMarkup(
@@ -132,10 +135,16 @@ test("a drawing placed by its window runs under the key to the pane's own edge, 
       tagOf(canvas, 'graph-hover-layer'),
       tagOf(overlay, 'over'),
     ]) {
-      expect(tag).toBeDefined()
-      expect(tag).not.toMatch(/clip-path|mask-image/)
+      expect(tag).toContain(clip)
     }
+    expect(tagOf(canvas, 'graph-key-rule')).toContain(
+      `left:${pane.drawingWidth}px`,
+    )
   }
+  const { pane } = await forceGraph()
+  await pane.switchLayout('auto')
+  await wait(SETTLE_MS)
+  expect(pane.drawingClip).toBeUndefined()
 })
 
 test('the key takes a column by default, and over the drawing it leaves the window spanning the pane edge to edge, as the ruler does', async () => {
@@ -333,7 +342,7 @@ test('faceted by walk, with the reference walk coloured by reference position, a
   expect(pane.viewWindow).toBeUndefined()
 })
 
-test("a track's Figure export is the scene its pane shows: the pane's width at the track's height, framed as the screen frames it by the view or the whole cut", async () => {
+test("a track's Figure export is the scene its pane shows: the drawing to the key's column at the track's height, framed as the screen frames it by the view or the whole cut", async () => {
   for (const frame of ['view', 'cut']) {
     const { pane, panTo } = await forceGraph({ display: { frame } })
     await panTo(970_000)
@@ -342,7 +351,7 @@ test("a track's Figure export is the scene its pane shows: the pane's width at t
     expect(pane.framesView).toBe(frame === 'view')
     const svg = pane.figure()!
     expect(svg).toContain(
-      `width="${pane.paneWidth}" height="${pane.canvasHeight}">`,
+      `width="${pane.drawingWidth}" height="${pane.canvasHeight}">`,
     )
     expect(pane.canvasHeight).toBeLessThan(pane.paneCeiling)
     const px = (v: number) => +v.toFixed(1)

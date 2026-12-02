@@ -742,6 +742,14 @@ export const withFitViews = withHostViews
           }
         : placed
     },
+    // A drawing the window places is cut at the key's column, where a rule
+    // divides it from the key, so a line that runs off does so at an edge the
+    // reader sees and nothing is drawn under the key
+    get drawingClip() {
+      return this.followsWindow && this.keyColumnPx > 0
+        ? `inset(0px ${self.paneWidth - this.drawingWidth}px 0px 0px)`
+        : undefined
+    },
     // Where the fit puts the drawing, beside the key, or undefined until
     // there is a layout and a measured canvas to fit it into
     get fittedTransform() {
@@ -997,14 +1005,14 @@ export const withFitViews = withHostViews
     },
     // The drawing as a standalone SVG with its genes, its lifted walks' keys,
     // facet panels and the strip of walk rows; see figureSvg. A track's is
-    // the scene its pane shows, framed as the screen frames it and cut at
-    // the pane's edges, its key above. A view's own pane fits it.
+    // the scene its pane shows, framed as the screen frames it and cut where
+    // the screen cuts it, its key above. A view's own pane fits it.
     figure() {
       const { graph, layoutResult } = self
       const framed = !!self.host && !self.facetGrid
       return graph && layoutResult && !this.figureUnavailable
         ? figureSvg(graph, layoutResult, {
-            width: self.paneWidth,
+            width: self.drawingClip ? self.drawingWidth : self.paneWidth,
             height: framed ? self.canvasHeight : self.paneCeiling,
             frame: framed ? self.screenTransform : undefined,
             walks: self.walkLayers,
