@@ -1,0 +1,57 @@
+name: Gates
+
+# The checks that open the hosted HPRC files in a headless Chrome with this
+# commit's bundle standing in for the published one: pan-steady-gate,
+# pane-fit-gate and the figures compared with img/. They read only public
+# files, so a runner can run them; they run on a release tag or by hand, never
+# on a push or a pull request. Moved figures fail nothing; their old | new |
+# diff strips are uploaded.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: pan-steady-gate
+            run: node scripts/pan-steady-gate.mjs --dist dist --jobs 2
+          - check: pane-fit-gate
+            run: node scripts/pane-fit-gate.mjs --dist dist
+          - check: figures
+            run: node scripts/shoot-figures.mjs --compare figure-diffs
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
+        with:
+          version: 11
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.x
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # bash, so pipefail keeps a failed check from passing through tee
+      - shell: bash
+        run: ${{ matrix.run }} | tee gate.log
+      - if: always() && matrix.check == 'figures'
+        run: |
+          {
+            echo '## Figures that moved or failed'
+            grep -E 'px changed|, new|^FAILED' gate.log || echo 'none'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && matrix.check == 'figures'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: figure-diffs
+          path: figure-diffs/
+          if-no-files-found: ignore

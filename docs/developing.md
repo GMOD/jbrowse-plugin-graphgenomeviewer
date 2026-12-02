@@ -61,6 +61,21 @@ Run `pnpm build` in the core after each change, since the plugin reads its
 
 ## Testing
 
+Three tiers, from the cheapest:
+
+```console
+pnpm check        # both typechecks and the unit tests importing what differs from origin/main
+pnpm check:push   # format, both typechecks, lint and every unit test
+pnpm check:gates  # build, pan-steady-gate, pane-fit-gate, figures against img/
+```
+
+GitHub's Push workflow runs `check:push`'s checks, the build, `host-names`,
+`host-compat` and e2e on every push and pull request. `check:gates` opens the
+hosted HPRC files in Chrome. It runs on a release tag or by hand in the Gates
+workflow, and locally before a change that moves what the track draws. It
+rewrites any figure in `img/` that moved and puts an old | new | diff strip for
+each in `figure-diffs/`.
+
 ```console
 pnpm test         # vitest unit tests
 pnpm test:e2e     # puppeteer, needs RUN_E2E=1 and a jbrowse-web build

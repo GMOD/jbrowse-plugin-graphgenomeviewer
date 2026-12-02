@@ -25,3 +25,4 @@ test-screenshots/
 # unclean, and `pnpm version` refuses to run on one — so a release could be
 # blocked by an unrelated session's working directory.
 .claude/
+figure-diffs/
