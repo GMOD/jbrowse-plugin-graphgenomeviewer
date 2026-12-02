@@ -85,7 +85,7 @@ export function frameStateIn(source, previous) {
     framesView: d.framesView,
     trackFit: d.trackFit,
     paneWidth: d.paneWidth,
-    linksDrawn: !!batch,
+    buildSettled: !!batch,
     scale: d.scale,
     translateX: d.translateX,
     translateY: d.translateY,
@@ -209,6 +209,8 @@ export function frameStateIn(source, previous) {
     }
   }
   const counted = held.counted
+  let linksCounted = 0
+  let linkPoints = 0
   // each stretch's start with how far its drawing reaches, in layout units
   const entries = []
   const extent = line => {
@@ -247,6 +249,8 @@ export function frameStateIn(source, previous) {
     if (a && b) {
       const away = outside(Math.min(a.start, b.start), Math.max(a.end, b.end))
       const drawn = drawnLink(i)
+      linksCounted++
+      linkPoints += drawn.length
       for (const at of drawn) {
         points.push({ kind: `link ${edge.from}>${edge.to}`, at, away })
       }
@@ -312,6 +316,8 @@ export function frameStateIn(source, previous) {
     pxPerBp,
     counted: counted.size,
     held: points.filter(p => p.away === 0).length,
+    linksCounted,
+    linkPoints,
     // of what the frame keeps whole, the stretch drawn largest that starts
     // past the view's right end, within a view's width of it and in the cut
     entry: entries
@@ -346,6 +352,11 @@ export function frameProblems(s, where) {
         ? [`${name}framed by the view with no held cut or window to frame`]
         : [
             ...(s.held > 0 ? [] : [`${name}nothing in view to hold whole`]),
+            ...(s.buildSettled && s.linksCounted > 0 && s.linkPoints === 0
+              ? [
+                  `${name}${s.linksCounted} counted links and no point of any drawn link checked`,
+                ]
+              : []),
             ...(s.cutOffCount > 0
               ? [
                   `${name}${s.cutOffCount} points of what meets the view lie outside the pads: ${s.cutOff.join('; ')}`,
@@ -458,8 +469,10 @@ export function inkSceneIn(source) {
   }
   const strip = document.querySelector('[data-testid="graph-reference-strip"]')
   const band = strip ? strip.getBoundingClientRect().top + 12 : -Infinity
+  const runs = d.drawnBatch?.nodeStrokeRuns
   const lines = Object.entries(layout.nodePositions).map(([id, line]) => ({
     id,
+    drawn: (runs?.get(id)?.count ?? 0) > 0,
     points: line.map(p => ({
       x: box.left + p.x * d.scale + d.translateX,
       y: box.top + p.y * d.scale + d.translateY,
@@ -572,7 +585,8 @@ export async function inkProblems(page, source, where) {
     covers.some(c => p.x >= c.x0 && p.x <= c.x1 && p.y >= c.y0 && p.y <= c.y1)
   const problems = []
   let stops = 0
-  for (const { id, points } of lines) {
+  const bare = []
+  for (const { id, drawn, points } of lines) {
     const samples = []
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1]
@@ -615,6 +629,10 @@ export async function inkProblems(page, source, where) {
       }
       return found
     }
+    const open = runs.flat().filter(p => !covered(p))
+    if (drawn && open.length >= RUN_PX && !open.some(p => p.ink)) {
+      bare.push(`node ${id}`)
+    }
     const found = runs.flatMap(run => [
       ...stopsOn(run),
       ...stopsOn([...run].reverse()),
@@ -634,6 +652,11 @@ export async function inkProblems(page, source, where) {
       ...(problems.length > 0
         ? [
             `${where}: ${problems.length} drawn lines stop inside the track short of any edge a reader sees, where the line goes on: ${problems.slice(0, 5).join('; ')}`,
+          ]
+        : []),
+      ...(bare.length > 0
+        ? [
+            `${where}: ${bare.length} drawn nodes in the track show no ink along their lines: ${bare.slice(0, 5).join('; ')}`,
           ]
         : []),
       ...(through > STRIP_NOISE_PX
