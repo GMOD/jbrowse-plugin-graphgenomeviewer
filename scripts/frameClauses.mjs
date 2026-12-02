@@ -1,13 +1,14 @@
-// What a track's frame promises, read off the page by frameStateIn and held
-// to by the clauses below, which both gates share. Under the frame 'view' the
+import { inflateSync } from 'node:zlib'
+
+// What a track's frame promises, read off the page and held to by the
+// clauses below, which both gates share. Under the frame 'view' the
 // reference in view, and every counted node and every link between counted
 // nodes whose stretch of the reference meets the view, are whole inside the
-// pads; the scale is the largest that fits them with the rest eased in by
-// FRAME_EASE; a pan changes it no faster than that ease allows; and the same
-// view frames the same however it was reached. Under either frame no drawn
-// line stops inside the track short of its edges and of the key over it,
-// where what was loaded goes on; the track menu's own state agrees with the
-// frame it draws.
+// pads, a link as the drawing curves it; the scale is the largest that fits
+// them with the rest eased in by FRAME_EASE; a pan changes it no faster than
+// that ease allows (rateLimit). Under either frame a drawn line's ink stops
+// only at an edge a reader sees (inkProblems), and the track's frame setting
+// agrees with the frame it draws.
 //
 // The stretches are worked out here, not taken from the plugin's frame code:
 // a reference node's is its own bp, an allele's runs between the reference
@@ -48,178 +49,43 @@ export function frameStateIn(source, previous) {
   const own = id => (id.endsWith('-') ? '-' : '+')
   const readsOwn = (id, strand) => (strand ?? own(id)) === own(id)
   const positions = layout?.nodePositions ?? {}
-  const routes = layout?.deletionRoutes ?? {}
-  const linkLine = (edge, i) => {
-    const from = positions[edge.from]
-    const to = positions[edge.to]
-    return routes[i]?.length
-      ? routes[i]
-      : from?.length && to?.length
-        ? [
-            readsOwn(edge.from, edge.fromStrand) ? from.at(-1) : from[0],
-            readsOwn(edge.to, edge.toStrand) ? to[0] : to.at(-1),
-          ]
-        : []
+  // each link as the drawing curves it, sampled along its curves, once the
+  // drawing is built at the scale shown; undefined mid-gesture, before it is
+  const batch = d.buildViewSettled ? d.drawnBatch : undefined
+  const curvePoint = (c, t) => {
+    const u = 1 - t
+    return {
+      x:
+        u * u * u * c.x0 +
+        3 * u * u * t * c.cx0 +
+        3 * u * t * t * c.cx1 +
+        t * t * t * c.x1,
+      y:
+        u * u * u * c.y0 +
+        3 * u * u * t * c.cy0 +
+        3 * u * t * t * c.cy1 +
+        t * t * t * c.y1,
+    }
+  }
+  const drawnLink = i => {
+    const run = batch?.edgeCurveRuns.get(i)
+    const points = []
+    for (let k = 0; run && k < run.count; k++) {
+      for (const c of batch.edgeCurves[run.start + k].curves) {
+        for (let t = 0; t <= 1; t += 0.125) {
+          points.push(curvePoint(c, t))
+        }
+      }
+    }
+    return points
   }
 
-  // Where a drawn line stops short of the track while the sequence goes on.
-  // Read off the page, not the display's clip getters: the part of the
-  // drawing's canvas left to see is its box inside every clipping ancestor
-  // (the track's own edges), less its CSS clip-path inset and mask; a line
-  // that leaves that part anywhere but at the track's edges, and not under
-  // an opaque element stacked over the canvas (the key's paper) or the
-  // painted reference strip, ends where nothing ends
-  const falseEnds = []
-  const canvas = document.querySelector('[data-testid="graph-genome-canvas"]')
-  if (layout && graph && canvas) {
-    const page = canvas.getBoundingClientRect()
-    let track = { x0: page.left, y0: page.top, x1: page.right, y1: page.bottom }
-    for (let el = canvas.parentElement; el; el = el.parentElement) {
-      const style = getComputedStyle(el)
-      if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
-        const r = el.getBoundingClientRect()
-        track = {
-          x0: Math.max(track.x0, r.left),
-          y0: Math.max(track.y0, r.top),
-          x1: Math.min(track.x1, r.right),
-          y1: Math.min(track.y1, r.bottom),
-        }
-      }
-    }
-    const style = getComputedStyle(canvas)
-    const inset = /inset\(([^)]*)\)/.exec(style.clipPath)
-    const [top, right, bottom, left] = (() => {
-      const v = inset ? inset[1].split(/\s+/).map(parseFloat) : [0]
-      return [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]]
-    })()
-    const mask = style.maskImage || style.webkitMaskImage || 'none'
-    const masked = mask === 'none' ? null : /([\d.]+)px/.exec(mask)
-    const seen = {
-      x0: Math.max(track.x0, page.left + left),
-      y0: Math.max(
-        track.y0,
-        page.top + top,
-        page.top + (masked ? +masked[1] : 0),
-      ),
-      x1: Math.min(track.x1, page.right - right),
-      y1: Math.min(track.y1, page.bottom - bottom),
-    }
-    // an element stacked over the canvas, among the pane's own, with an opaque
-    // fill at a point
-    const area = canvas.parentElement
-    const zOf = el => Number(getComputedStyle(el).zIndex) || 0
-    const canvasZ = zOf(canvas)
-    const paneChild = el => {
-      let c = el
-      while (c && c.parentElement !== area) {
-        c = c.parentElement
-      }
-      return c
-    }
-    const paperOver = (x, y) =>
-      document.elementsFromPoint(x, y).some(el => {
-        const child = area.contains(el) ? paneChild(el) : undefined
-        const bg = getComputedStyle(el).backgroundColor
-        const alpha = /rgba\([^)]*,\s*([\d.]+)\)/.exec(bg)
-        return (
-          !!child &&
-          child !== canvas &&
-          zOf(child) > canvasZ &&
-          bg.startsWith('rgb') &&
-          (!alpha || +alpha[1] === 1)
-        )
-      })
-    const strip = document.querySelector(
-      '[data-testid="graph-reference-strip"]',
-    )
-    const stripInk = strip?.getContext('2d')
-    const stripBox = strip?.getBoundingClientRect()
-    const SLACK = 1.5
-    const covered = (x, y) =>
-      [
-        [0, 0],
-        [-SLACK, 0],
-        [SLACK, 0],
-        [0, -SLACK],
-        [0, SLACK],
-      ].some(([dx, dy]) => paperOver(x + dx, y + dy)) ||
-      (!!stripInk &&
-        [-SLACK, 0, SLACK].some(dy => {
-          const sx = Math.round(
-            ((x - stripBox.left) * strip.width) / stripBox.width,
-          )
-          const sy = Math.round(
-            ((y + dy - stripBox.top) * strip.height) / stripBox.height,
-          )
-          return (
-            sx >= 0 &&
-            sy >= 0 &&
-            sx < strip.width &&
-            sy < strip.height &&
-            stripInk.getImageData(sx, sy, 1, 1).data[3] > 0
-          )
-        }))
-    const atTrackEdge = (x, y) =>
-      Math.abs(x - track.x0) <= 0.5 ||
-      Math.abs(x - track.x1) <= 0.5 ||
-      Math.abs(y - track.y0) <= 0.5 ||
-      Math.abs(y - track.y1) <= 0.5
-    const onPage = p => ({
-      x: page.left + p.x * d.scale + d.translateX,
-      y: page.top + p.y * d.scale + d.translateY,
-    })
-    const lines = [
-      ...Object.entries(positions).map(([id, line]) => [`node ${id}`, line]),
-      ...graph.edges.map((edge, i) => [
-        `link ${edge.from}>${edge.to}`,
-        linkLine(edge, i),
-      ]),
-    ]
-    const edges = [
-      ['x', seen.x0],
-      ['x', seen.x1],
-      ['y', seen.y0],
-      ['y', seen.y1],
-    ]
-    for (const [name, line] of lines) {
-      const ends = []
-      for (let i = 1; i < line.length; i++) {
-        const a = onPage(line[i - 1])
-        const b = onPage(line[i])
-        for (const [axis, at] of edges) {
-          const other = axis === 'x' ? 'y' : 'x'
-          if ((a[axis] - at) * (b[axis] - at) < 0) {
-            const f = (at - a[axis]) / (b[axis] - a[axis])
-            const q = {
-              [axis]: at,
-              [other]: a[other] + (b[other] - a[other]) * f,
-            }
-            const within =
-              q.x >= seen.x0 - 0.5 &&
-              q.x <= seen.x1 + 0.5 &&
-              q.y >= seen.y0 - 0.5 &&
-              q.y <= seen.y1 + 0.5
-            if (within && !atTrackEdge(q.x, q.y) && !covered(q.x, q.y)) {
-              ends.push(q)
-            }
-          }
-        }
-      }
-      if (ends.length > 0) {
-        const q = ends[0]
-        falseEnds.push(
-          `${name} at ${(q.x - page.left).toFixed(0)},${(q.y - page.top).toFixed(0)}`,
-        )
-      }
-    }
-  }
   const base = {
     frame: d.frame,
     framesView: d.framesView,
     trackFit: d.trackFit,
     paneWidth: d.paneWidth,
-    falseEnds: falseEnds.slice(0, 5),
-    falseEndCount: falseEnds.length,
+    linksDrawn: !!batch,
     scale: d.scale,
     translateX: d.translateX,
     translateY: d.translateY,
@@ -343,9 +209,11 @@ export function frameStateIn(source, previous) {
     }
   }
   const counted = held.counted
+  const entries = []
   for (const n of graph.nodes) {
     const span = spans.get(n.id)
     if (counted.has(n.id) && !backbone(n) && span) {
+      entries.push(span.start)
       for (const at of positions[n.id] ?? []) {
         points.push({
           kind: `node ${n.id}`,
@@ -367,9 +235,10 @@ export function frameStateIn(source, previous) {
       : undefined
     if (a && b) {
       const away = outside(Math.min(a.start, b.start), Math.max(a.end, b.end))
-      for (const at of linkLine(edge, i)) {
+      for (const at of drawnLink(i)) {
         points.push({ kind: `link ${edge.from}>${edge.to}`, at, away })
       }
+      entries.push(Math.min(a.start, b.start))
     }
   })
 
@@ -431,6 +300,11 @@ export function frameStateIn(source, previous) {
     pxPerBp,
     counted: counted.size,
     held: points.filter(p => p.away === 0).length,
+    // the nearest stretch of what the frame keeps whole that starts past the
+    // view's right end, within a view's width of it
+    entry: entries
+      .filter(bp => bp > seen.end && bp < seen.end + shown && bp < cut.end)
+      .reduce((a, b) => Math.min(a, b), Infinity),
     cutOff: cutOff.slice(0, 5),
     cutOffCount: cutOff.length,
     reach: {
@@ -455,11 +329,6 @@ export function frameProblems(s, where) {
       : [
           `${name}frames by the view ${s.framesView}, where one region sized ${s.trackFit} with frame ${s.frame} should be ${framesView}`,
         ]),
-    ...(s.falseEndCount > 0
-      ? [
-          `${name}${s.falseEndCount} lines stop inside the track, short of its edges and of anything over them, where what was loaded goes on: ${s.falseEnds.join('; ')}`,
-        ]
-      : []),
     ...(s.framesView && !s.waiting
       ? s.seen === undefined
         ? [`${name}framed by the view with no held cut or window to frame`]
@@ -502,44 +371,258 @@ export function rateLimit(a, b) {
   )
 }
 
-// Each step of a pan over one held layout, framed by the view, against
-// rateLimit; and how many steps the limit was under 1 for, where it can fail
-export function rateProblems(reads, where) {
-  let bites = 0
+// Runs in the page: the track's box, each node's drawn line, the edges a
+// reader sees there, what covers a line on purpose (a label's backing), and
+// what a rule or border sets apart from the drawing (a key's own column or
+// box), all in page px. The edges are the track's own, every painted border
+// and rule over the drawing, and the reference strip's band.
+export function inkSceneIn(source) {
+  const d = new Function(`return (${source})()`)()
+  const canvas = document.querySelector('[data-testid="graph-genome-canvas"]')
+  const layout = d.layoutResult
+  if (!canvas || !layout) {
+    return undefined
+  }
+  const box = canvas.getBoundingClientRect()
+  let track = { x0: box.left, y0: box.top, x1: box.right, y1: box.bottom }
+  for (let el = canvas.parentElement; el; el = el.parentElement) {
+    const style = getComputedStyle(el)
+    if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+      const r = el.getBoundingClientRect()
+      track = {
+        x0: Math.max(track.x0, r.left),
+        y0: Math.max(track.y0, r.top),
+        x1: Math.min(track.x1, r.right),
+        y1: Math.min(track.y1, r.bottom),
+      }
+    }
+  }
+  const area = canvas.parentElement
+  const seen = c => {
+    const m = /rgba?\(([^)]*)\)/.exec(c)
+    const v = m ? m[1].split(',').map(Number) : [0, 0, 0, 0]
+    return (v[3] ?? 1) > 0 && Math.min(v[0], v[1], v[2]) < 240
+  }
+  const edges = [
+    { x: track.x0 },
+    { x: track.x1 },
+    { y: track.y0 },
+    { y: track.y1 },
+  ]
+  const covers = []
+  const apart = []
+  for (const el of area.querySelectorAll('*')) {
+    const style = getComputedStyle(el)
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) {
+      if (r.width <= 2 && seen(style.backgroundColor)) {
+        edges.push({ x: (r.left + r.right) / 2, y0: r.top, y1: r.bottom })
+        apart.push({ x0: r.left, y0: r.top, x1: track.x1, y1: r.bottom })
+      }
+      if (
+        parseFloat(style.borderLeftWidth) > 0 &&
+        seen(style.borderLeftColor)
+      ) {
+        apart.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom })
+      }
+      for (const [side, at] of [
+        ['Left', { x: r.left, y0: r.top, y1: r.bottom }],
+        ['Right', { x: r.right, y0: r.top, y1: r.bottom }],
+        ['Top', { y: r.top, x0: r.left, x1: r.right }],
+        ['Bottom', { y: r.bottom, x0: r.left, x1: r.right }],
+      ]) {
+        if (
+          parseFloat(style[`border${side}Width`]) > 0 &&
+          seen(style[`border${side}Color`])
+        ) {
+          edges.push(at)
+        }
+      }
+      const bg = /rgba\([^)]*,\s*([\d.]+)\)/.exec(style.backgroundColor)
+      if (bg && +bg[1] > 0 && +bg[1] < 1) {
+        covers.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom })
+      }
+    }
+  }
+  const strip = document.querySelector('[data-testid="graph-reference-strip"]')
+  const band = strip ? strip.getBoundingClientRect().top + 12 : -Infinity
+  const lines = Object.entries(layout.nodePositions).map(([id, line]) => ({
+    id,
+    points: line.map(p => ({
+      x: box.left + p.x * d.scale + d.translateX,
+      y: box.top + p.y * d.scale + d.translateY,
+    })),
+  }))
+  return { track, edges, covers, apart, band, lines }
+}
+
+// A PNG's pixels, from 8-bit RGB or RGBA, non-interlaced, as a screenshot is
+function decodePng(png) {
+  const width = png.readUInt32BE(16)
+  const height = png.readUInt32BE(20)
+  const channels = png[25] === 6 ? 4 : 3
+  const chunks = []
+  for (let at = 8; at < png.length;) {
+    const length = png.readUInt32BE(at)
+    if (png.toString('ascii', at + 4, at + 8) === 'IDAT') {
+      chunks.push(png.subarray(at + 8, at + 8 + length))
+    }
+    at += length + 12
+  }
+  const raw = inflateSync(Buffer.concat(chunks))
+  const stride = width * channels
+  const out = Buffer.alloc(height * stride)
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)]
+    for (let x = 0; x < stride; x++) {
+      const v = raw[y * (stride + 1) + 1 + x]
+      const a = x >= channels ? out[y * stride + x - channels] : 0
+      const b = y > 0 ? out[(y - 1) * stride + x] : 0
+      const c =
+        x >= channels && y > 0 ? out[(y - 1) * stride + x - channels] : 0
+      const p = a + b - c
+      const pa = Math.abs(p - a)
+      const pb = Math.abs(p - b)
+      const pc = Math.abs(p - c)
+      const predicted = [
+        0,
+        a,
+        b,
+        (a + b) >> 1,
+        pa <= pb && pa <= pc ? a : pb <= pc ? b : c,
+      ][filter]
+      out[y * stride + x] = (v + predicted) & 255
+    }
+  }
+  return { width, height, channels, data: out }
+}
+
+const INK_BELOW = 235
+const NEAR_PX = 2
+const RUN_PX = 8
+const AT_EDGE_PX = 3
+const LABEL_GAP_PX = 80
+
+// Where a node's drawn line, on screen, stops while its geometry goes on
+// inside the track: the screenshot is sampled along each line, and every
+// stop must be at an edge the reader sees (the track's, a painted border or
+// rule, the reference strip) or a gap a label's backing covers, after which
+// the ink goes on. A line hidden under paper with no edge, and one that
+// stops in open paper, both fail.
+export async function inkProblems(page, source, where) {
+  await page.mouse.move(0, 0)
+  const scene = await page.evaluate(inkSceneIn, source)
+  if (!scene) {
+    return { problems: [`${where}: no drawing to read`], stops: 0 }
+  }
+  const { track, edges, covers, apart, band, lines } = scene
+  const clip = {
+    x: Math.floor(track.x0),
+    y: Math.floor(track.y0),
+    width: Math.ceil(track.x1 - track.x0),
+    height: Math.ceil(track.y1 - track.y0),
+  }
+  const img = decodePng(Buffer.from(await page.screenshot({ clip })))
+  const ink = (x, y) => {
+    for (let dy = -NEAR_PX; dy <= NEAR_PX; dy++) {
+      for (let dx = -NEAR_PX; dx <= NEAR_PX; dx++) {
+        const px = Math.round(x - clip.x + dx)
+        const py = Math.round(y - clip.y + dy)
+        if (px >= 0 && py >= 0 && px < img.width && py < img.height) {
+          const i = (py * img.width + px) * img.channels
+          if (
+            Math.min(img.data[i], img.data[i + 1], img.data[i + 2]) < INK_BELOW
+          ) {
+            return true
+          }
+        }
+      }
+    }
+    return false
+  }
+  const inside = p =>
+    p.x > track.x0 + 1 &&
+    p.x < track.x1 - 1 &&
+    p.y > track.y0 + 1 &&
+    p.y < track.y1 - 1
+  const atEdge = p =>
+    p.y <= band + AT_EDGE_PX ||
+    edges.some(e =>
+      e.x !== undefined
+        ? Math.abs(p.x - e.x) <= AT_EDGE_PX &&
+          (e.y0 === undefined ||
+            (p.y >= e.y0 - AT_EDGE_PX && p.y <= e.y1 + AT_EDGE_PX))
+        : Math.abs(p.y - e.y) <= AT_EDGE_PX &&
+          (e.x0 === undefined ||
+            (p.x >= e.x0 - AT_EDGE_PX && p.x <= e.x1 + AT_EDGE_PX)),
+    )
+  const covered = p =>
+    covers.some(c => p.x >= c.x0 && p.x <= c.x1 && p.y >= c.y0 && p.y <= c.y1)
   const problems = []
-  reads.forEach((b, i) => {
-    const a = reads[i - 1]
-    if (a && b.moved && a.framesView && b.framesView) {
-      const limit = rateLimit(a, b)
-      const ratio = Math.min(a.scale, b.scale) / Math.max(a.scale, b.scale)
-      bites += limit < 1 ? 1 : 0
-      if (ratio < 1 - limit - 1e-9) {
+  let stops = 0
+  for (const { id, points } of lines) {
+    const samples = []
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]
+      const b = points[i]
+      const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)))
+      for (let k = 0; k < n; k++) {
+        samples.push({
+          x: a.x + ((b.x - a.x) * k) / n,
+          y: a.y + ((b.y - a.y) * k) / n,
+        })
+      }
+    }
+    const judged = p =>
+      inside(p) &&
+      !apart.some(r => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1)
+    const runs = [[]]
+    for (const p of samples) {
+      if (judged(p)) {
+        runs.at(-1).push({ ...p, ink: ink(p.x, p.y) })
+      } else if (runs.at(-1).length > 0) {
+        runs.push([])
+      }
+    }
+    const stopsOn = list => {
+      const found = []
+      for (let i = 1; i < list.length; i++) {
+        if (list[i - 1].ink && !list[i].ink) {
+          let j = i
+          while (j < list.length && !list[j].ink) {
+            j++
+          }
+          const gap = list.slice(i, j)
+          const resumes = j < list.length
+          const labelled =
+            resumes && gap.length <= LABEL_GAP_PX && gap.every(covered)
+          if (gap.length >= RUN_PX && !labelled) {
+            found.push(list[i - 1])
+          }
+        }
+      }
+      return found
+    }
+    const found = runs.flatMap(run => [
+      ...stopsOn(run),
+      ...stopsOn([...run].reverse()),
+    ])
+    for (const q of found) {
+      stops++
+      if (!atEdge(q)) {
         problems.push(
-          `${where} read ${i}: scale ${a.scale.toFixed(4)} then ${b.scale.toFixed(4)} over ${b.moved.bp.toFixed(0)} bp, faster than the ease allows (${(1 - ratio).toFixed(3)} > ${limit.toFixed(3)})`,
+          `node ${id} stops at ${(q.x - track.x0).toFixed(0)},${(q.y - track.y0).toFixed(0)}`,
         )
       }
     }
-  })
-  return { problems, bites }
-}
-
-const close = (a, b, tolerance) =>
-  a !== undefined && b !== undefined && Math.abs(a - b) <= tolerance
-
-// The same view, cut and layout framed the same however it was reached
-export function sameFrameProblems(a, b, what) {
-  const sameView =
-    a.window &&
-    b.window &&
-    Math.abs(a.window.start - b.window.start) <= 1 &&
-    Math.abs(a.window.end - b.window.end) <= 1
-  return a.cut !== b.cut || a.hash !== b.hash || !sameView
-    ? []
-    : close(a.scale, b.scale, 1e-3 * Math.abs(a.scale)) &&
-        close(a.translateX, b.translateX, 1) &&
-        close(a.translateY, b.translateY, 1)
-      ? []
-      : [
-          `${what}: the same view framed at scale ${a.scale} (${a.translateX}, ${a.translateY}) and ${b.scale} (${b.translateX}, ${b.translateY})`,
-        ]
+  }
+  return {
+    problems:
+      problems.length > 0
+        ? [
+            `${where}: ${problems.length} drawn lines stop inside the track short of any edge a reader sees, where the line goes on: ${problems.slice(0, 5).join('; ')}`,
+          ]
+        : [],
+    stops,
+  }
 }

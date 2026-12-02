@@ -143,8 +143,7 @@ export function sessionProblems(panned, reopened) {
     ...['scale', 'translateX', 'translateY'].flatMap(key =>
       panned[key] !== undefined &&
       reopened[key] !== undefined &&
-      Math.abs(panned[key] - reopened[key]) <=
-        (key === 'scale' ? 1e-6 * Math.abs(panned.scale) : 0.01)
+      same(panned[key], reopened[key])
         ? []
         : [`reopened session ${key} ${reopened[key]}, saved ${panned[key]}`],
     ),

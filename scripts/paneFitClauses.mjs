@@ -4,11 +4,10 @@
 
 export const DEFAULT_TRACK_HEIGHT = 520
 
-// The scale is no lower than the locus's floor under either frame. Framed by
-// the whole cut, every node the scale counts is inside the track; framed by
-// the view, the cut's far parts may run off the track, and what the frame
-// keeps whole is frameClauses.mjs's.
-export function paneFitProblems(m, floor) {
+// The scale is no lower than the locus's floor for the frame drawn. Framed
+// by the whole cut, every node the scale counts is inside the track.
+export function paneFitProblems(m, floors) {
+  const floor = m.framesView ? floors.view : floors.cut
   return [
     ...(m.error ? [`error: ${m.error}`] : []),
     ...(m.nodes > 0 ? [] : ['nothing drawn']),
@@ -17,6 +16,9 @@ export function paneFitProblems(m, floor) {
       ? []
       : [`${m.height} px tall, not ${DEFAULT_TRACK_HEIGHT}`]),
     ...(m.counted > 0 ? [] : ['no nodes counted by the scale']),
+    // Framed by the view, counted nodes of the cut far from the view run off
+    // the track by design, the frame easing them out; what touches the view
+    // is held whole by frameClauses.mjs's whole clause instead
     ...(m.framesView
       ? []
       : [

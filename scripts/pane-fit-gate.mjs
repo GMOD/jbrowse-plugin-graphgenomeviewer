@@ -4,8 +4,8 @@
 // the published bundle, the walk graph track at its default settings (or
 // framed as --frame says) beside the gene track, and fails unless at each the
 // track is sized `fit` at its configured default height and frames as it
-// should, no drawn line stops inside the track short of its edges and of the
-// key over it, the scale is no lower than the floor recorded for the locus,
+// should, the ink of no drawn line stops short of an edge a reader sees,
+// the scale is no lower than the floor recorded for the locus,
 // and (paneFitClauses.mjs, frameClauses.mjs): framed by the whole cut, no
 // node the scale counts (bandage-core's countedNodes) runs past the track's
 // top or bottom; framed by the view, the reference in view and every counted
@@ -29,43 +29,43 @@ import {
   launchBrowser,
   waitGraphPainted,
 } from './hostedBrowser.mjs'
-import { frameProblems, frameStateIn } from './frameClauses.mjs'
+import { frameProblems, frameStateIn, inkProblems } from './frameClauses.mjs'
 import { paneFitProblems } from './paneFitClauses.mjs'
 import { candidateServer } from './serveCandidate.mjs'
 
-// `floor` is nine tenths of the scale the first green run drew, at 520 px
+// Each floor is nine tenths of the scale the first green run drew, at 520 px
 // with oneEnded nodes left out of the scale, over the wide cut a force track
-// holds
+// holds: `cut` framed by the whole cut, `view` framed by the view
 const LOCI = [
   {
     name: 'chr7-102451348',
     loc: 'chr7:102,451,348-102,551,348',
     width: 3000,
-    floor: 0.5,
+    floors: { cut: 0.5, view: 0.715 },
   },
   {
     name: 'chr15-23213108',
     loc: 'chr15:23,213,108-23,313,108',
     width: 3000,
-    floor: 0.933,
+    floors: { cut: 0.933, view: 2.387 },
   },
   {
     name: 'LPA',
     loc: 'chr6:160,525,001-160,665,000',
     width: 1400,
-    floor: 2.321,
+    floors: { cut: 2.321, view: 2.321 },
   },
   {
     name: 'KIR',
     loc: 'chr19:54,720,000-54,860,000',
     width: 1400,
-    floor: 0.984,
+    floors: { cut: 0.984, view: 1.044 },
   },
   {
     name: 'chr18-20851485',
     loc: 'chr18:20,851,485-20,921,479',
     width: 1400,
-    floor: 0.846,
+    floors: { cut: 0.846, view: 1.206 },
   },
 ]
 
@@ -174,7 +174,7 @@ async function fixedInSameHeight(page) {
 const loci = LOCI.filter(({ name }) => new RegExp(values.only).test(name))
 const failed = []
 const records = {}
-for (const { name, loc, width, floor } of loci) {
+for (const { name, loc, width, floors } of loci) {
   const browser = await launchBrowser({
     pipe: true,
     protocolTimeout: 1_200_000,
@@ -203,21 +203,25 @@ for (const { name, loc, width, floor } of loci) {
     await waitGraphPainted(page, Number(values.timeout))
     const m = await measure(page)
     const framed = await page.evaluate(frameStateIn, graphDisplay.toString())
+    const inked = await inkProblems(page, graphDisplay.toString(), 'open')
     const fixed = await fixedInSameHeight(page)
     const problems = [
       ...(framed.frame === expectedFrame
         ? []
         : [`the track frames by ${framed.frame}, not ${expectedFrame}`]),
-      ...paneFitProblems(m, floor),
+      ...paneFitProblems(m, floors),
       ...frameProblems(framed),
+      ...inked.problems,
     ]
-    records[name] = { measured: m, framed, floor }
+    const floor = m.framesView ? floors.view : floors.cut
+    records[name] = { measured: m, framed, inked, floor }
     console.log(
       [
         problems.length > 0 ? 'FAIL' : 'ok  ',
         name,
         `${m.trackFit} ${m.height} px, framed by ${framed.frame}`,
         `scale ${m.scale?.toFixed(4)} (floor ${floor})`,
+        `ink stops ${inked.stops}`,
         `fixed ${fixed?.toFixed(4)}`,
         `counted past top ${m.countedTop} bottom ${m.countedBottom}`,
         `uncounted nodes past an edge ${m.clipped}`,
