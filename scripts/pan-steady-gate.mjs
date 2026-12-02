@@ -24,8 +24,13 @@
 // - a hand-over morphs, and no morph is running once the drawing settles
 // A value a clause reads that the page does not state fails it.
 //
+// A step settles once the display has woken on the view's window, the graph
+// is painted, the network rests, no morph runs and the states read stop
+// changing; the loci run side by side, each in a browser of its own.
+//
 // Usage:
 //   node scripts/pan-steady-gate.mjs --dist dist
+//   node scripts/pan-steady-gate.mjs --dist dist --jobs 1
 //   node scripts/pan-steady-gate.mjs --dist dist --only 'LPA|chr18'
 //   node scripts/pan-steady-gate.mjs --dist dist --record states.json
 //
@@ -74,6 +79,7 @@ const { values } = parseArgs({
     only: { type: 'string', default: '' },
     timeout: { type: 'string', default: '300000' },
     record: { type: 'string', default: '' },
+    jobs: { type: 'string', default: String(LOCI.length) },
   },
 })
 
@@ -181,7 +187,6 @@ async function opened(browser, query, width) {
   await page.setViewport({ width, height: 1500, deviceScaleFactor: 1 })
   await candidateServer(values.dist)(page)
   await gotoHosted(page, 'main', query)
-  await sleep(3000)
   await settled(page)
   return page
 }
@@ -197,13 +202,72 @@ async function readOpened(browser, query, width) {
 const locQuery = loc =>
   `config=${encodeURIComponent(HPRC_CONFIG)}&session=spec-${encodeURIComponent(JSON.stringify(sessionOf(loc)))}`
 
+// The display's settle clock has woken on the window the view shows, so a
+// re-cut that window asks for has begun
+const wokeOnView = source => {
+  try {
+    const display = new Function(`return (${source})()`)()
+    const view = window.JBrowseSession.views[0]
+    const block = view.initialized
+      ? view.dynamicBlocks.contentBlocks.reduce(
+          (best, b) =>
+            best && best.end - best.start >= b.end - b.start ? best : b,
+          undefined,
+        )
+      : undefined
+    const seen = display?.settledWindow
+    return (
+      !!block &&
+      !!seen &&
+      seen.refName === block.refName &&
+      seen.bpPerPx === view.bpPerPx &&
+      Math.abs(seen.start - block.start) < 1 &&
+      Math.abs(seen.end - block.end) < 1
+    )
+  } catch {
+    return false
+  }
+}
+
+const atRest = source => {
+  const display = new Function(`return (${source})()`)()
+  return display?.morphing === false && display.buildViewSettled !== false
+}
+
+const STEADY_READS = 3
+const STEADY_POLL_MS = 400
+const STEADY_TRIES = 15
+
+// read() until it returns the same state STEADY_READS times running, or
+// STEADY_TRIES reads pass; a state that never rests is judged as read
+async function steadyState(page, last = '', run = 0, tries = 0) {
+  const now = JSON.stringify(await read(page))
+  const repeats = now === last ? run + 1 : 1
+  if (repeats < STEADY_READS && tries < STEADY_TRIES) {
+    await sleep(STEADY_POLL_MS)
+    await steadyState(page, now, repeats, tries + 1)
+  }
+}
+
 async function settled(page) {
-  await sleep(1500)
-  await waitGraphPainted(page, Number(values.timeout))
+  const timeout = Number(values.timeout)
+  await page.waitForFunction(
+    wokeOnView,
+    { timeout, polling: 100 },
+    graphDisplay.toString(),
+  )
+  await waitGraphPainted(page, timeout)
   await page
-    .waitForNetworkIdle({ idleTime: 2000, timeout: 180_000 })
+    .waitForNetworkIdle({ idleTime: 500, timeout: 180_000 })
     .catch(() => {})
-  await sleep(2000)
+  await page
+    .waitForFunction(
+      atRest,
+      { timeout: 4000, polling: 100 },
+      graphDisplay.toString(),
+    )
+    .catch(() => {})
+  await steadyState(page)
 }
 
 // settles the page, noting whether a morph ran on the way
@@ -229,8 +293,6 @@ async function settledWatching(page) {
 }
 
 const loci = LOCI.filter(({ name }) => new RegExp(values.only).test(name))
-const failed = []
-const records = {}
 
 // the page's state after each of ZOOMS zooms by a square root of two, in or
 // out about the centre
@@ -249,7 +311,7 @@ async function zoomed(page, way) {
   }
   return states
 }
-for (const { name, loc, width, zoom } of loci) {
+async function gateLocus({ name, loc, width, zoom }) {
   const browser = await launchBrowser({
     pipe: true,
     protocolTimeout: 1_200_000,
@@ -314,15 +376,11 @@ for (const { name, loc, width, zoom } of loci) {
         .concat(zoomProblems(zooms.in, 'in'))
         .concat(zoomProblems(zooms.out, 'out'))
     }
-    records[name] = {
-      steps,
-      reopened,
-      fresh,
-      handovers: handoverPairs,
-      zooms,
-    }
-    console.log(
-      [
+    return {
+      name,
+      failed: problems.length > 0,
+      record: { steps, reopened, fresh, handovers: handoverPairs, zooms },
+      line: [
         problems.length > 0 ? 'FAIL' : 'ok  ',
         name,
         `cuts ${new Set(steps.map(s => s.settled.cut)).size}`,
@@ -336,17 +394,42 @@ for (const { name, loc, width, zoom } of loci) {
         ...notes,
         ...problems,
       ].join('  '),
-    )
-    if (problems.length > 0) {
-      failed.push(name)
     }
   } catch (e) {
-    console.log(`FAIL  ${name}  ${String(e).slice(0, 200)}`)
-    failed.push(name)
+    return {
+      name,
+      failed: true,
+      line: `FAIL  ${name}  ${String(e).slice(0, 200)}`,
+    }
   } finally {
     await browser.close()
   }
 }
+
+// each item run by one of `jobs` runners, the results in the items' order
+async function pooled(items, jobs, run) {
+  const results = []
+  let next = 0
+  const runner = async () => {
+    while (next < items.length) {
+      const i = next++
+      results[i] = await run(items[i])
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(jobs, items.length) }, runner),
+  )
+  return results
+}
+
+const results = await pooled(loci, Math.max(1, Number(values.jobs)), gateLocus)
+for (const { line } of results) {
+  console.log(line)
+}
+const failed = results.filter(r => r.failed).map(r => r.name)
+const records = Object.fromEntries(
+  results.filter(r => r.record).map(r => [r.name, r.record]),
+)
 if (values.record) {
   writeFileSync(values.record, JSON.stringify(records))
 }
