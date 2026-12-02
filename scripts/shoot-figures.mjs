@@ -569,8 +569,8 @@ const FIGURES = {
           { walk: 'HG01960#1#JBHIHM010000036.1' },
           { walk: 'HG00133#1#CM090050.1' },
         ],
-        facet: 'walk',
-        height: 560,
+        facet: { field: 'walk', columns: 2 },
+        height: 760,
       },
       [VNTR_TRACK],
       [
