@@ -157,6 +157,31 @@ test("a drawing placed by its window is cut at the key's column on its canvas, h
   expect(pane.drawingClip).toBeUndefined()
 })
 
+test('a track narrower than the key gives it no column: the key lies over the drawing, with no rule, and both exports keep a width', async () => {
+  const { pane } = await forceGraph()
+  pane.setLegendSize({ width: pane.paneWidth, height: 40 })
+  await wait(0)
+  expect(pane.keyColumnPx).toBe(0)
+  expect(pane.drawingWidth).toBe(pane.paneWidth)
+  expect(pane.showsKeyRule).toBe(false)
+  expect(pane.drawingClip).toBeUndefined()
+  expect(pane.figure()).toContain(`width="${pane.paneWidth}"`)
+  const markup = renderToStaticMarkup(
+    (await pane.renderSvg()) as React.ReactElement,
+  )
+  expect(markup).toContain(`<rect width="${pane.paneWidth}"`)
+  expect(markup).not.toContain('graph-key-rule')
+})
+
+test('showing or hiding the links that skip reference curves the framed links from the new set before anything is laid out again', async () => {
+  const { pane } = await forceGraph({ paths: true })
+  const before = pane.frameInputs
+  expect(before?.deletions).toBe(pane.deletionEdgeIndexes)
+  pane.setLayer('deletions', !pane.showDeletionEdges)
+  expect(pane.frameInputs).not.toBe(before)
+  expect(pane.frameInputs?.deletions).toBe(pane.deletionEdgeIndexes)
+})
+
 test('the key takes a column by default, and over the drawing it leaves the window spanning the pane edge to edge, as the ruler does', async () => {
   const column = await forceGraph()
   column.pane.setLegendSize({ width: 120, height: 40 })

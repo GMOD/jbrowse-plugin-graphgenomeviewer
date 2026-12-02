@@ -116,6 +116,7 @@ const steppedScale = (scale: number) =>
   2 ** (Math.round(Math.log2(scale) / FRAME_SCALE_STEP) * FRAME_SCALE_STEP)
 
 interface FrameInputs {
+  parts: FrameParts
   graph: Graph
   landed: {
     nodes: LayoutResult['nodePositions']
@@ -125,40 +126,50 @@ interface FrameInputs {
   stranded: boolean | undefined
 }
 
-// A held layout's frame parts with its links curved at one scale, the last
-// few kept, so a pan that holds the scale near one step curves nothing again
-const curvedParts = new WeakMap<FrameParts, Map<number, FrameParts>>()
+// A held layout's frame parts with its links curved at one scale, for each
+// set of what the curves depend on: the whole stretch's scale pinned, and the
+// last few frame scales, so neither a pan nor a zoom within a step curves
+// anything again
+interface Curved {
+  pinned?: { scale: number; parts: FrameParts }
+  recent: Map<number, FrameParts>
+}
+const curvedParts = new WeakMap<FrameInputs, Curved>()
 const CURVED_KEPT = 4
 
-function framedPartsAt(
-  inputs: FrameInputs | undefined,
-  parts: FrameParts,
-  scale: number,
-) {
-  const kept = curvedParts.get(parts) ?? new Map<number, FrameParts>()
-  curvedParts.set(parts, kept)
-  const found = kept.get(scale)
-  const curved =
-    found ??
-    frameLinks(
-      parts,
-      inputs
-        ? baseEdgeCurves(
-            inputs.landed.nodes,
-            inputs.graph,
-            { scaleX: scale, scaleY: scale },
-            inputs.deletions,
-            0,
-            inputs.landed.routes,
-            inputs.stranded,
-          )
-        : new Map(),
-    )
-  if (!found) {
-    kept.set(scale, curved)
-    for (const old of kept.keys()) {
-      if (kept.size > CURVED_KEPT) {
-        kept.delete(old)
+const curve = (inputs: FrameInputs, scale: number) =>
+  frameLinks(
+    inputs.parts,
+    baseEdgeCurves(
+      inputs.landed.nodes,
+      inputs.graph,
+      { scaleX: scale, scaleY: scale },
+      inputs.deletions,
+      0,
+      inputs.landed.routes,
+      inputs.stranded,
+    ),
+  )
+
+function framedPartsAt(inputs: FrameInputs, scale: number, pin: boolean) {
+  const kept = curvedParts.get(inputs) ?? {
+    recent: new Map<number, FrameParts>(),
+  }
+  curvedParts.set(inputs, kept)
+  const found = pin
+    ? kept.pinned?.scale === scale
+      ? kept.pinned.parts
+      : undefined
+    : kept.recent.get(scale)
+  const curved = found ?? curve(inputs, scale)
+  if (!found && pin) {
+    kept.pinned = { scale, parts: curved }
+  }
+  if (!found && !pin) {
+    kept.recent.set(scale, curved)
+    for (const old of kept.recent.keys()) {
+      if (kept.recent.size > CURVED_KEPT) {
+        kept.recent.delete(old)
       }
     }
   }
@@ -305,12 +316,14 @@ export const withFitViews = withHostViews
     // key, so its last measured size is stale; a tube map of reads keys
     // marks that come and go with the fit's scale, so a column for them would
     // refit the drawing it is measured from.
+    // A pane too narrow to hold both lets the key lie over the drawing, as
+    // it does without a column
     get keyColumnPx() {
-      return self.facetPanels ||
-        self.tubeMapReads ||
-        self.keyPlacement !== 'column'
-        ? 0
-        : keyColumnPx({ legendSize: this.framedLegendSize })
+      const column =
+        self.facetPanels || self.tubeMapReads || self.keyPlacement !== 'column'
+          ? 0
+          : keyColumnPx({ legendSize: this.framedLegendSize })
+      return column < self.paneWidth ? column : 0
     },
     get framedLegendSize() {
       return self.keyFrame ?? self.legendSize
@@ -649,11 +662,12 @@ export const withFitViews = withHostViews
       const held = this.framesView ? this.heldLayout : undefined
       const region = held?.region
       const seen = this.heldWindow
+      const inputs = this.frameInputs
       const first = this.heldScale
-      const frameAt = (scale: number) =>
-        held && region && seen
+      const frameAt = (scale: number, pin: boolean) =>
+        inputs && region && seen
           ? viewFrame(
-              framedPartsAt(this.frameInputs, held.parts, scale),
+              framedPartsAt(inputs, steppedScale(scale), pin),
               region,
               seen,
               { width: this.drawingWidth, height: this.canvasHeight },
@@ -667,17 +681,19 @@ export const withFitViews = withHostViews
         seen?.refName === region.refName &&
         seen.start < region.end &&
         seen.end > region.start
-          ? frameAt(first)
+          ? frameAt(first, true)
           : undefined
-      return rough ? frameAt(steppedScale(rough.scale)) : undefined
+      return rough ? frameAt(rough.scale, false) : undefined
     },
     // What the links are curved from: the held layout as it landed, since a
     // morph then moves the positions in place
     get frameInputs() {
       const { graph, layoutResult } = self
       const landed = this.heldLayout?.landed
-      return graph && layoutResult && landed
+      const parts = this.heldLayout?.parts
+      return graph && layoutResult && landed && parts
         ? {
+            parts,
             graph,
             landed,
             deletions: self.deletionEdgeIndexes,
