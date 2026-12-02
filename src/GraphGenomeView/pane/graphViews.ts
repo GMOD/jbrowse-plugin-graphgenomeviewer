@@ -71,7 +71,11 @@ import { getTrackName } from '@jbrowse/core/util/tracks'
 import { computed } from 'mobx'
 
 import { TUBE_MAP_MODES, dependOn, paneBase } from './paneBase'
-import { BANDAGE_NODE_SIZE, DEFAULT_GRAPH_DRAWING } from '../../graphDrawing'
+import {
+  BANDAGE_NODE_SIZE,
+  DEFAULT_GRAPH_DRAWING,
+  THREAD_NODE_SIZE,
+} from '../../graphDrawing'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
 import {
   canonicalAssemblyName,
@@ -373,12 +377,16 @@ export const withGraphViews = paneBase
       get chosenDrawing(): GraphDrawing {
         return self.grammar.drawing ?? DEFAULT_GRAPH_DRAWING
       },
-      // the size stated, else Bandage's own where the drawing is Bandage's
+      // the size stated, else Bandage's own where the drawing is Bandage's,
+      // and thick threads where walks are folded to threads
       get markSize() {
+        const unstated = sizeUnstated(self.grammar.size)
         return nodeSizeOf(
-          this.chosenDrawing === 'bandage' && sizeUnstated(self.grammar.size)
+          unstated && this.chosenDrawing === 'bandage'
             ? BANDAGE_NODE_SIZE
-            : self.grammar.size,
+            : unstated && self.graph?.threadFold
+              ? THREAD_NODE_SIZE
+              : self.grammar.size,
         )
       },
       // Node thickness by depth, Bandage's own device; see NODE_WIDTHS

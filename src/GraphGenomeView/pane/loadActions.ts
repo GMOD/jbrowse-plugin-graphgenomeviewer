@@ -12,6 +12,7 @@ import {
 import { engineSettingsOf, loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { assemblyWalk } from '@jbrowse/bandage-core/reference'
 import { foldedSiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
+import { smoothPositions } from '@jbrowse/bandage-core/smoothPositions'
 import { bundleRoutes } from '@jbrowse/bandage-core/tubeMap/bundle'
 import { coarsenTubeMap } from '@jbrowse/bandage-core/tubeMap/coarsen'
 import {
@@ -73,6 +74,8 @@ import type { FileLocation } from '@jbrowse/core/util/types'
 
 // a host panning back and forth over a few snapped cuts
 const KEPT_CUTS = 4
+
+const curvedLayouts = new WeakMap<LayoutResult, LayoutResult>()
 
 interface ParsedCut {
   graph: Graph
@@ -306,6 +309,24 @@ export const withLoadActions = withEngineSettings.actions(self => {
     }
   }
 
+  // A force layout of haplotype threads drawn as curves through its points,
+  // once per layout, so a layout the cache hands back keeps its curves
+  function drawnLayout(graph: Graph, result: LayoutResult) {
+    if (!graph.threadFold || self.chosenLayoutMode !== 'force') {
+      return result
+    }
+    const kept = curvedLayouts.get(result)
+    if (kept) {
+      return kept
+    }
+    const curved = {
+      ...result,
+      nodePositions: smoothPositions(graph, result.nodePositions),
+    }
+    curvedLayouts.set(result, curved)
+    return curved
+  }
+
   // Applied under a guard because a layout is async and the user can load a
   // different graph, or ask for a different layout of it, while one is in
   // flight; the stale result must not land.
@@ -348,11 +369,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
       layoutError = undefined
       const previous = self.layoutResult
       const before = self.screenTransform
+      const drawn = drawnLayout(graph, computed.result)
       if (self.snapsHostCut) {
-        holdReference(graph, computed.result, self.graphRegion)
+        holdReference(graph, drawn, self.graphRegion)
       }
       laidOutGraph = graph
-      self.layoutResult = computed.result
+      self.layoutResult = drawn
       self.drawnLayoutMode = computed.mode
       self.setLayoutMs(computed.duration)
       self.followNewLayout(previous)

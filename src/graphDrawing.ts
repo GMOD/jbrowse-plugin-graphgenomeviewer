@@ -32,3 +32,11 @@ export const graphDrawingName = (drawing: GraphDrawing) =>
 
 // Bandage's thick nodes, every one as wide, where the track states no size
 export const BANDAGE_NODE_SIZE: NodeSize = 12
+
+// Haplotype threads drawn thick, as Bandage draws a node: the most walks in
+// the graph this wide, where the track states no size
+export const THREAD_NODE_SIZE: NodeSize = {
+  field: 'walks',
+  value: 14,
+  links: 'walks',
+}

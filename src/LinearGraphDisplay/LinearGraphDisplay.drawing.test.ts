@@ -1,3 +1,4 @@
+import { CURVE_PIECES } from '@jbrowse/bandage-core/smoothPositions'
 import { readConfObject } from '@jbrowse/core/configuration'
 import { getSnapshot } from '@jbrowse/mobx-state-tree'
 
@@ -69,8 +70,25 @@ test('a Bandage drawing folds no walks to threads, cuts only the snapped stretch
   ]).toEqual(['uniform', 12, 'uniform'])
   expect([threads.pane.nodeWidth, threads.pane.contigThickness]).toEqual([
     'walks',
-    6,
+    14,
   ])
+})
+
+test('haplotype threads are drawn as curves through every point the force layout placed, and a Bandage graph as the layout placed it', async () => {
+  const threads = await forceGraph({ paths: true })
+  const bandage = await forceGraph({
+    paths: true,
+    display: { drawing: 'bandage' },
+  })
+  const laid = (pane: LinearGraphDisplayModel) =>
+    Object.values(pane.nodePositions!).filter(line => line.length > 1)
+  expect(laid(threads.pane).length).toBeGreaterThan(0)
+  for (const line of laid(threads.pane)) {
+    expect((line.length - 1) % CURVE_PIECES).toBe(0)
+  }
+  expect(
+    laid(bandage.pane).some(line => (line.length - 1) % CURVE_PIECES !== 0),
+  ).toBe(true)
 })
 
 test('picking the Bandage drawing cuts the window once, at the snapped stretch and unfolded, and picking threads again draws the wide folded cut kept from before, fetching nothing', async () => {

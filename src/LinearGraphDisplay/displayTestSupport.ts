@@ -762,7 +762,8 @@ export function screenXOf(
         : n.stable.start <= bp && bp < n.stable.start + n.length),
   )
   const line = node && pane.nodePositions?.[node.id]
-  const [a, b] = line ?? []
+  const a = line?.[0]
+  const b = line?.at(-1)
   return node?.stable && a && b
     ? (a.x + ((b.x - a.x) * (bp - node.stable.start)) / node.length) *
         pane.scale +
@@ -788,7 +789,8 @@ export function windowInk(pane: LinearGraphDisplayModel) {
   for (const node of pane.graph!.nodes) {
     const line = pane.nodePositions?.[node.id] ?? []
     const start = node.stable?.start ?? -1
-    const [a, b] = line
+    const a = line[0]
+    const b = line.at(-1)
     if (node.stable?.rank === 0 && a && b) {
       const lo = Math.max(seen.start, start)
       const hi = Math.min(seen.end, start + node.length)
