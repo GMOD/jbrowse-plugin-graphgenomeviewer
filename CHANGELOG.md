@@ -1,3 +1,10 @@
+## [10.22.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.22.0...v10.22.1) (2026-12-02)
+
+### Other Changes
+
+- The reference strip's key says "the walk" of a lone lifted thread, where it named the thread's representative: GSTM1 with HG00133 lifted read "grey where HG00097 does not pass through" ([1575f41](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1575f41c0370bb94516ac291c8e2ad17c0a7374d))
+- Take the published bandage-core 18.1.1 ([b7cd0b3](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b7cd0b331f0337c91a95aac082faa24a59164d33))
+
 ## [10.22.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.21.0...v10.22.0) (2026-12-01)
 
 ### Other Changes
