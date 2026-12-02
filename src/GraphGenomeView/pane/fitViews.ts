@@ -71,6 +71,7 @@ import { trackedDpr } from '../trackedDpr'
 import { positionsWithout } from '../viewWindow'
 
 import type { BuildView } from './paneBase'
+import type { FrameParts } from './viewFrame'
 import type { SubgraphRegion } from '../../GetSubgraph'
 import type { Frame } from '../frame'
 import type { FacetGrid, FacetSetting } from '@jbrowse/bandage-core/facetGrid'
@@ -104,6 +105,61 @@ function heldLayoutOf(
       routes: layout.deletionRoutes,
     }),
   }
+}
+
+const FRAME_SCALE_STEP = 1 / 64
+
+const steppedScale = (scale: number) =>
+  2 ** (Math.round(Math.log2(scale) / FRAME_SCALE_STEP) * FRAME_SCALE_STEP)
+
+interface FrameInputs {
+  graph: Graph
+  landed: {
+    nodes: LayoutResult['nodePositions']
+    routes: LayoutResult['deletionRoutes']
+  }
+  deletions: Map<number, string[]> | undefined
+  stranded: boolean | undefined
+}
+
+// A held layout's frame parts with its links curved at one scale, the last
+// few kept, so a pan that holds the scale near one step curves nothing again
+const curvedParts = new WeakMap<FrameParts, Map<number, FrameParts>>()
+const CURVED_KEPT = 4
+
+function framedPartsAt(
+  inputs: FrameInputs | undefined,
+  parts: FrameParts,
+  scale: number,
+) {
+  const kept = curvedParts.get(parts) ?? new Map<number, FrameParts>()
+  curvedParts.set(parts, kept)
+  const found = kept.get(scale)
+  const curved =
+    found ??
+    frameLinks(
+      parts,
+      inputs
+        ? baseEdgeCurves(
+            inputs.landed.nodes,
+            inputs.graph,
+            { scaleX: scale, scaleY: scale },
+            inputs.deletions,
+            0,
+            inputs.landed.routes,
+            inputs.stranded,
+          )
+        : new Map(),
+    )
+  if (!found) {
+    kept.set(scale, curved)
+    for (const old of kept.keys()) {
+      if (kept.size > CURVED_KEPT) {
+        kept.delete(old)
+      }
+    }
+  }
+  return curved
 }
 
 const landedLayouts = new WeakMap<
@@ -582,52 +638,49 @@ export const withFitViews = withHostViews
     },
     // The frame of the held layout, at the cut it was laid out for, while the
     // view shows some of that cut. A view wholly past it, waiting on its own
-    // cut, slides the held drawing away with the ruler, as under `cut`.
+    // cut, slides the held drawing away with the ruler, as under `cut`. Its
+    // links are curved first at the whole cut's scale, whose bows and
+    // hairpins, sized in px, reach further than at any larger one, then again
+    // at the scale that frame gives, to within a step of FRAME_SCALE_STEP
     get viewFrame() {
       const held = this.framesView ? this.heldLayout : undefined
       const region = held?.region
       const seen = this.heldWindow
-      const parts = this.framedParts
-      return held &&
+      const first = this.heldScale
+      const frameAt = (scale: number) =>
+        held && region && seen
+          ? viewFrame(
+              framedPartsAt(this.frameInputs, held.parts, scale),
+              region,
+              seen,
+              { width: this.drawingWidth, height: this.canvasHeight },
+              this.followPads,
+            )
+          : undefined
+      const rough =
+        held &&
         region &&
-        parts &&
+        first !== undefined &&
         seen?.refName === region.refName &&
         seen.start < region.end &&
         seen.end > region.start
-        ? viewFrame(
-            parts,
-            region,
-            seen,
-            { width: this.drawingWidth, height: this.canvasHeight },
-            this.followPads,
-          )
-        : undefined
+          ? frameAt(first)
+          : undefined
+      return rough ? frameAt(steppedScale(rough.scale)) : undefined
     },
-    // The links as the drawing curves them, at the scale that fits the whole
-    // held cut: a bow or hairpin measured in px reaches further in layout
-    // units at that scale than at the larger one a frame draws at
-    get frameCurves() {
+    // What the links are curved from: the held layout as it landed, since a
+    // morph then moves the positions in place
+    get frameInputs() {
       const { graph, layoutResult } = self
       const landed = this.heldLayout?.landed
-      const scale = this.heldScale
-      return graph && layoutResult && landed && scale !== undefined
-        ? baseEdgeCurves(
-            landed.nodes,
+      return graph && layoutResult && landed
+        ? {
             graph,
-            { scaleX: scale, scaleY: scale },
-            self.deletionEdgeIndexes,
-            0,
-            landed.routes,
-            layoutResult.stranded,
-          )
+            landed,
+            deletions: self.deletionEdgeIndexes,
+            stranded: layoutResult.stranded,
+          }
         : undefined
-    },
-    // What the frame keeps whole, fixed while the held layout and its scale
-    // are, so a pan frame only measures it against the view
-    get framedParts() {
-      const held = this.heldLayout
-      const curves = this.frameCurves
-      return held && curves ? frameLinks(held.parts, curves) : undefined
     },
     get viewSpan() {
       return this.heldWindow?.span

@@ -5,7 +5,7 @@ import {
   nodeReferenceSpan,
 } from '@jbrowse/bandage-core/referenceSpan'
 import {
-  curveBounds,
+  curvePointAt,
   ownStrand,
   strandSides,
 } from '@jbrowse/bandage-core/util/geometry'
@@ -172,23 +172,24 @@ export function frameParts(
   return { pieces: profile.pieces, boxes: [...ends, ...nodes], links }
 }
 
+const CURVE_STEPS = 16
+
+// Points along a curve close enough that its box is the curve's own, which
+// the control points' box can far exceed for a bow
+const curveSamples = (c: BezierCurve) =>
+  Array.from({ length: CURVE_STEPS + 1 }, (_, i) =>
+    curvePointAt(c, i / CURVE_STEPS),
+  )
+
 // The parts with each link boxed by the curves the drawing gives it
 export function frameLinks(
   parts: FrameParts,
   curves: ReadonlyMap<number, BezierCurve[]>,
 ): FrameParts {
   const linked = parts.links.flatMap(({ edge, start, end }) => {
-    const drawn = curves.get(edge)
-    const box = drawn?.length ? curveBounds(drawn) : undefined
-    return box
-      ? [
-          {
-            start,
-            end,
-            low: { x: box.minX, y: box.minY },
-            high: { x: box.maxX, y: box.maxY },
-          },
-        ]
+    const drawn = curves.get(edge) ?? []
+    return drawn.length > 0
+      ? [{ start, end, ...boxOf(drawn.flatMap(curveSamples)) }]
       : []
   })
   return { ...parts, boxes: [...parts.boxes, ...linked], links: [] }
