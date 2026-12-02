@@ -209,11 +209,22 @@ export function frameStateIn(source, previous) {
     }
   }
   const counted = held.counted
+  // each stretch's start with how far its drawing reaches, in layout units
   const entries = []
+  const extent = line => {
+    const xs = line.map(p => p.x)
+    const ys = line.map(p => p.y)
+    return Math.max(
+      xs.reduce((a, b) => Math.max(a, b), -Infinity) -
+        xs.reduce((a, b) => Math.min(a, b), Infinity),
+      ys.reduce((a, b) => Math.max(a, b), -Infinity) -
+        ys.reduce((a, b) => Math.min(a, b), Infinity),
+    )
+  }
   for (const n of graph.nodes) {
     const span = spans.get(n.id)
     if (counted.has(n.id) && !backbone(n) && span) {
-      entries.push(span.start)
+      entries.push({ bp: span.start, size: extent(positions[n.id] ?? []) })
       for (const at of positions[n.id] ?? []) {
         points.push({
           kind: `node ${n.id}`,
@@ -235,10 +246,11 @@ export function frameStateIn(source, previous) {
       : undefined
     if (a && b) {
       const away = outside(Math.min(a.start, b.start), Math.max(a.end, b.end))
-      for (const at of drawnLink(i)) {
+      const drawn = drawnLink(i)
+      for (const at of drawn) {
         points.push({ kind: `link ${edge.from}>${edge.to}`, at, away })
       }
-      entries.push(Math.min(a.start, b.start))
+      entries.push({ bp: Math.min(a.start, b.start), size: extent(drawn) })
     }
   })
 
@@ -300,11 +312,11 @@ export function frameStateIn(source, previous) {
     pxPerBp,
     counted: counted.size,
     held: points.filter(p => p.away === 0).length,
-    // the nearest stretch of what the frame keeps whole that starts past the
-    // view's right end, within a view's width of it
+    // of what the frame keeps whole, the stretch drawn largest that starts
+    // past the view's right end, within a view's width of it and in the cut
     entry: entries
-      .filter(bp => bp > seen.end && bp < seen.end + shown && bp < cut.end)
-      .reduce((a, b) => Math.min(a, b), Infinity),
+      .filter(e => e.bp > seen.end && e.bp < seen.end + shown && e.bp < cut.end)
+      .reduce((a, b) => (a && a.size >= b.size ? a : b), undefined)?.bp,
     cutOff: cutOff.slice(0, 5),
     cutOffCount: cutOff.length,
     reach: {
