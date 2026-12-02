@@ -4,7 +4,10 @@ import { labelledNodeLengths } from '@jbrowse/bandage-core/graphLabels'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/keyColumn'
 import { FIT_PADDING } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import { NO_FOLD } from '@jbrowse/bandage-core/levelOfDetail'
-import { stripPixels } from '@jbrowse/bandage-core/referenceStrip'
+import {
+  REFERENCE_STRIP_PX,
+  stripPixels,
+} from '@jbrowse/bandage-core/referenceStrip'
 import { rangeText } from '@jbrowse/bandage-core/walkKey'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -117,7 +120,10 @@ test("a drawing placed by its window is cut at the key's column on its canvas, h
     )
     expect(xs.some(x => x > pane.drawingWidth)).toBe(true)
     const key = pane.paneWidth - pane.drawingWidth
-    expect(pane.drawingClip).toBe(`inset(0px ${key}px 0px 0px)`)
+    expect(pane.referenceStripShown).toBe(true)
+    expect(pane.drawingClip).toBe(
+      `inset(${REFERENCE_STRIP_PX}px ${key}px 0px 0px)`,
+    )
     const clip = `clip-path:${pane.drawingClip}`
     const tagOf = (markup: string, testId: string) =>
       new RegExp(`<[a-z]+ [^>]*data-testid="${testId}"[^>]*>`).exec(markup)?.[0]
@@ -137,6 +143,9 @@ test("a drawing placed by its window is cut at the key's column on its canvas, h
     ]) {
       expect(tag).toContain(clip)
     }
+    expect(tagOf(canvas, 'graph-legend-stack')).toContain(
+      `left:${pane.drawingWidth + LEGEND_INSET_PX}px`,
+    )
     expect(tagOf(canvas, 'graph-key-rule')).toContain(
       `left:${pane.drawingWidth}px`,
     )
@@ -351,7 +360,7 @@ test("a track's Figure export is the scene its pane shows: the drawing to the ke
     expect(pane.framesView).toBe(frame === 'view')
     const svg = pane.figure()!
     expect(svg).toContain(
-      `width="${pane.drawingWidth}" height="${pane.canvasHeight}">`,
+      `width="${pane.drawingWidth}" height="${pane.canvasHeight - REFERENCE_STRIP_PX}">`,
     )
     expect(pane.canvasHeight).toBeLessThan(pane.paneCeiling)
     const px = (v: number) => +v.toFixed(1)
@@ -361,7 +370,7 @@ test("a track's Figure export is the scene its pane shows: the drawing to the ke
       .filter(p => p !== undefined)
       .map(
         p =>
-          `M${px(p.x * pane.scaleX + pane.translateX)} ${px(p.y * pane.scaleY + pane.translateY)}L`,
+          `M${px(p.x * pane.scaleX + pane.translateX)} ${px(p.y * pane.scaleY + pane.translateY - REFERENCE_STRIP_PX)}L`,
       )
     expect(drawnAt.length).toBeGreaterThan(0)
     expect(drawnAt.some(d => svg.includes(d))).toBe(true)

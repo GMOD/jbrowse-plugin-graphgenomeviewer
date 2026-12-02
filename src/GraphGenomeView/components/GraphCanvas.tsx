@@ -214,10 +214,13 @@ export const Legends = observer(function Legends({
   return (
     <div
       ref={ref}
+      data-testid="graph-legend-stack"
       style={{
         ...legendStackStyle,
         top: LEGEND_INSET_PX + model.referenceStripZonePx,
-        right: LEGEND_INSET_PX,
+        ...(model.showsKeyRule
+          ? { left: model.drawingWidth + LEGEND_INSET_PX }
+          : { right: LEGEND_INSET_PX }),
         maxHeight:
           model.canvasHeight - 2 * LEGEND_INSET_PX - model.referenceStripZonePx,
       }}
@@ -320,7 +323,7 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
             }}
           />
         ) : null}
-        {model.drawingClip ? (
+        {model.showsKeyRule ? (
           <div
             data-testid="graph-key-rule"
             style={{

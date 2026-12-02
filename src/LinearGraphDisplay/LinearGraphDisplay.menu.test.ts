@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 
 import { nodeInk } from '@jbrowse/bandage-core/nodeWidths'
+import { REFERENCE_STRIP_PX } from '@jbrowse/bandage-core/referenceStrip'
 import { LAUNCH_LABEL } from '@jbrowse/core/ui'
 import { applyPatch, getType, onAction } from '@jbrowse/mobx-state-tree'
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch'
@@ -321,7 +322,7 @@ test("the linear view's SVG export cuts a drawing placed by its window at the ke
     )
     const id = `graph-${pane.id}-drawing-clip`
     expect(markup).toContain(
-      `<clipPath id="${id}"><rect width="${pane.drawingWidth}" height="${pane.canvasHeight}"`,
+      `<clipPath id="${id}"><rect width="${pane.drawingWidth}" height="${pane.canvasHeight - REFERENCE_STRIP_PX}" y="${REFERENCE_STRIP_PX}"`,
     )
     expect(markup).toContain(`clip-path="url(#${id})"`)
     expect(markup).toContain(

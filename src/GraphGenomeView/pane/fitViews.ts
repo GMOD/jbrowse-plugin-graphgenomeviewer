@@ -30,7 +30,10 @@ import {
   referenceReach,
   shownBounds,
 } from '@jbrowse/bandage-core/pipeline'
-import { REFERENCE_STRIP_ZONE_PX } from '@jbrowse/bandage-core/referenceStrip'
+import {
+  REFERENCE_STRIP_PX,
+  REFERENCE_STRIP_ZONE_PX,
+} from '@jbrowse/bandage-core/referenceStrip'
 import { buildGeometry } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { layoutGeometryInputs } from '@jbrowse/bandage-core/renderer/geometryInputs'
 import {
@@ -796,12 +799,22 @@ export const withFitViews = withHostViews
         : placed
     },
     // A drawing the window places is cut at the key's column, where a rule
-    // divides it from the key, so a line that runs off does so at an edge the
-    // reader sees and nothing is drawn under the key
-    get drawingClip() {
+    // divides it from the key, and at the reference strip's lower edge, so a
+    // line that runs off does so at an edge the reader sees and nothing is
+    // drawn under the key or through the strip
+    get showsKeyRule() {
       return this.followsWindow && this.keyColumnPx > 0
-        ? `inset(0px ${self.paneWidth - this.drawingWidth}px 0px 0px)`
+    },
+    get drawingCut() {
+      const top = self.referenceStripShown ? REFERENCE_STRIP_PX : 0
+      const right = this.showsKeyRule ? self.paneWidth - this.drawingWidth : 0
+      return this.followsWindow && (top > 0 || right > 0)
+        ? { top, right }
         : undefined
+    },
+    get drawingClip() {
+      const cut = this.drawingCut
+      return cut ? `inset(${cut.top}px ${cut.right}px 0px 0px)` : undefined
     },
     // Where the fit puts the drawing, beside the key, or undefined until
     // there is a layout and a measured canvas to fit it into
@@ -1063,11 +1076,15 @@ export const withFitViews = withHostViews
     figure() {
       const { graph, layoutResult } = self
       const framed = !!self.host && !self.facetGrid
+      const top = self.drawingCut?.top ?? 0
+      const shown = self.screenTransform
       return graph && layoutResult && !this.figureUnavailable
         ? figureSvg(graph, layoutResult, {
-            width: self.drawingClip ? self.drawingWidth : self.paneWidth,
-            height: framed ? self.canvasHeight : self.paneCeiling,
-            frame: framed ? self.screenTransform : undefined,
+            width: self.showsKeyRule ? self.drawingWidth : self.paneWidth,
+            height: framed ? self.canvasHeight - top : self.paneCeiling,
+            frame: framed
+              ? { ...shown, translateY: shown.translateY - top }
+              : undefined,
             walks: self.walkLayers,
             facet: self.facetSpec,
             colorScheme: self.effectiveColorScheme,
