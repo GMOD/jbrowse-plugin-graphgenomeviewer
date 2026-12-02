@@ -406,12 +406,24 @@ export function inkSceneIn(source) {
   if (!canvas || !layout) {
     return undefined
   }
-  const box = canvas.getBoundingClientRect()
+  // page px, as a screenshot's clip takes them, whatever the window's scroll
+  const rectOf = el => {
+    const r = el.getBoundingClientRect()
+    return {
+      left: r.left + window.scrollX,
+      right: r.right + window.scrollX,
+      top: r.top + window.scrollY,
+      bottom: r.bottom + window.scrollY,
+      width: r.width,
+      height: r.height,
+    }
+  }
+  const box = rectOf(canvas)
   let track = { x0: box.left, y0: box.top, x1: box.right, y1: box.bottom }
   for (let el = canvas.parentElement; el; el = el.parentElement) {
     const style = getComputedStyle(el)
     if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
-      const r = el.getBoundingClientRect()
+      const r = rectOf(el)
       track = {
         x0: Math.max(track.x0, r.left),
         y0: Math.max(track.y0, r.top),
@@ -436,7 +448,7 @@ export function inkSceneIn(source) {
   const apart = []
   for (const el of area.querySelectorAll('*')) {
     const style = getComputedStyle(el)
-    const r = el.getBoundingClientRect()
+    const r = rectOf(el)
     if (r.width > 0 && r.height > 0) {
       if (r.width <= 2 && seen(style.backgroundColor)) {
         edges.push({ x: (r.left + r.right) / 2, y0: r.top, y1: r.bottom })
@@ -468,7 +480,7 @@ export function inkSceneIn(source) {
     }
   }
   const strip = document.querySelector('[data-testid="graph-reference-strip"]')
-  const band = strip ? strip.getBoundingClientRect().top + 12 : -Infinity
+  const band = strip ? rectOf(strip).top + 12 : -Infinity
   const runs = d.drawnBatch?.nodeStrokeRuns
   const lines = Object.entries(layout.nodePositions).map(([id, line]) => ({
     id,
@@ -522,6 +534,45 @@ function decodePng(png) {
   return { width, height, channels, data: out }
 }
 
+const PAINT_WAIT_MS = 30_000
+
+const clipOf = track => ({
+  x: Math.floor(track.x0),
+  y: Math.floor(track.y0),
+  width: Math.ceil(track.x1 - track.x0),
+  height: Math.ceil(track.y1 - track.y0),
+})
+const STEADY_TRIES = 20
+const STEADY_GAP_MS = 500
+
+// Whether a shot shows anything at all: a capture under load can come back
+// as bare paper, which would read as a drawing with no ink
+function showsInk(img) {
+  for (let i = 0; i < img.data.length; i += img.channels) {
+    if (Math.min(img.data[i], img.data[i + 1], img.data[i + 2]) < INK_BELOW) {
+      return true
+    }
+  }
+  return false
+}
+
+// The track as painted once three shots that show anything, each
+// STEADY_GAP_MS after the last, agree, so neither a paint still on its way
+// nor a capture that came back blank is read as the drawing
+async function steadyShot(page, clip) {
+  let last
+  let agreed = 0
+  for (let i = 0; i < STEADY_TRIES && agreed < 3; i++) {
+    const next = Buffer.from(await page.screenshot({ clip }))
+    if (showsInk(decodePng(next))) {
+      agreed = last && next.equals(last) ? agreed + 1 : 1
+      last = next
+    }
+    await new Promise(resolve => setTimeout(resolve, STEADY_GAP_MS))
+  }
+  return last && decodePng(last)
+}
+
 const INK_BELOW = 235
 const NEAR_PX = 2
 const RUN_PX = 8
@@ -536,18 +587,42 @@ const LABEL_GAP_PX = 80
 // stops in open paper, both fail.
 export async function inkProblems(page, source, where) {
   await page.mouse.move(0, 0)
-  const scene = await page.evaluate(inkSceneIn, source)
-  if (!scene) {
-    return { problems: [`${where}: no drawing to read`], stops: 0 }
+  const painted = await page
+    .waitForFunction(
+      src => {
+        const d = new Function(`return (${src})()`)()
+        return !!d && d.geometryPainted && !d.morphing
+      },
+      { timeout: PAINT_WAIT_MS, polling: 100 },
+      source,
+    )
+    .then(() => true)
+    .catch(() => false)
+  // the scene read on both sides of the shot, so the shot is of that scene
+  const sceneOf = () => page.evaluate(inkSceneIn, source)
+  let scene = await sceneOf()
+  let img
+  for (let i = 0; i < STEADY_TRIES && scene; i++) {
+    const clip = clipOf(scene.track)
+    img = await steadyShot(page, clip)
+    const after = await sceneOf()
+    const same = JSON.stringify(after) === JSON.stringify(scene)
+    scene = after
+    if (same) {
+      break
+    }
+    img = undefined
+  }
+  if (!scene || !painted || !img) {
+    return {
+      problems: [
+        `${where}: ${scene ? 'the drawing never held still to be read' : 'no drawing to read'}`,
+      ],
+      stops: 0,
+    }
   }
   const { track, edges, covers, apart, band, lines } = scene
-  const clip = {
-    x: Math.floor(track.x0),
-    y: Math.floor(track.y0),
-    width: Math.ceil(track.x1 - track.x0),
-    height: Math.ceil(track.y1 - track.y0),
-  }
-  const img = decodePng(Buffer.from(await page.screenshot({ clip })))
+  const clip = clipOf(track)
   const ink = (x, y) => {
     for (let dy = -NEAR_PX; dy <= NEAR_PX; dy++) {
       for (let dx = -NEAR_PX; dx <= NEAR_PX; dx++) {
@@ -659,6 +734,9 @@ export async function inkProblems(page, source, where) {
             `${where}: ${bare.length} drawn nodes in the track show no ink along their lines: ${bare.slice(0, 5).join('; ')}`,
           ]
         : []),
+      ...(through === undefined
+        ? [`${where}: the strip's band never came back from a capture`]
+        : []),
       ...(through > STRIP_NOISE_PX
         ? [
             `${where}: the drawing shows at ${through} px above the reference strip's lower edge, through or beside it`,
@@ -684,9 +762,15 @@ async function drawnAboveStrip(page, img, clip, band) {
       '[data-testid="graph-genome-canvas"]',
     ).style.visibility = 'hidden'
   })
-  const bare = decodePng(
-    Buffer.from(await page.screenshot({ clip: { ...clip, height: rows } })),
-  )
+  const bare = await steadyShot(page, { ...clip, height: rows })
+  if (!bare) {
+    await page.evaluate(() => {
+      document.querySelector(
+        '[data-testid="graph-genome-canvas"]',
+      ).style.visibility = ''
+    })
+    return undefined
+  }
   await page.evaluate(() => {
     document.querySelector(
       '[data-testid="graph-genome-canvas"]',
