@@ -120,6 +120,7 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
         }
         const placed = d.windowTransform
         return {
+          framesView: d.framesView as boolean,
           drawn: drawn / covered,
           ruled: ruled / covered,
           transform: [d.scale, d.translateX, d.translateY],
@@ -135,11 +136,11 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
     return box!
   }
 
-  async function drag(x: number, y: number) {
+  async function drag(x: number, y: number, way = 1) {
     await page.mouse.move(x, y)
     await page.mouse.down()
     for (let i = 1; i <= 10; i++) {
-      await page.mouse.move(x + i * 12, y + i * 3)
+      await page.mouse.move(x + way * i * 12, y + i * 3)
     }
     await page.mouse.up()
   }
@@ -168,7 +169,7 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
   // A move re-cuts the window once it settles, and the new layout morphs in
   // over the stretched one; a test that measures the stretch starts after
   // the last test's re-cut has landed and the drawing has held still.
-  beforeEach(async () => {
+  async function heldStill() {
     let last = ''
     for (let still = 0; still < 3;) {
       await new Promise(r => setTimeout(r, 300))
@@ -179,7 +180,9 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
       still = ready && now === last ? still + 1 : 0
       last = now
     }
-  }, 60_000)
+  }
+
+  beforeEach(heldStill, 60_000)
 
   function display() {
     return page.evaluate(
@@ -220,21 +223,69 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
     expect((await display()).followsHostView).toBe(true)
   })
 
-  it('a drag scrolls the linear view, and the graph slides where its window places it', async () => {
+  async function setFrame(frame: string) {
+    await page.evaluate(
+      ([viewId, trackId, f]: string[]) => {
+        window.JBrowseSession.views
+          .find(v => v.id === viewId)
+          .tracks.find(
+            (t: { configuration: { trackId: string } }) =>
+              t.configuration.trackId === trackId,
+          )
+          .displays[0].setFrame(f)
+      },
+      [LGV_ID, RGFA_TRACK_ID, frame],
+    )
+    await heldStill()
+  }
+
+  // on empty canvas near the bottom left, past the key when it sits there
+  async function dragCanvas() {
     const before = await state()
     const box = await boxOf(GRAPH_CANVAS)
-    // on empty canvas near the bottom left, past the key when it sits there
     const key = await boxOf(`${DISPLAY} [data-legend-corner="bottom-left"]`)
       .then(k => k.x + k.width)
       .catch(() => box.x)
     await drag(key + 20, box.y + box.height - 50)
     await viewMoved('offsetPx', before.offsetPx)
-    const after = await state()
+    return { before, after: await state() }
+  }
+
+  it('a drag scrolls the linear view, and the graph is drawn where its window frames it, not where the drag left it', async () => {
+    const { before, after } = await dragCanvas()
     expect(after.offsetPx).toBeLessThan(before.offsetPx)
-    expect(after.translateX).toBeGreaterThan(before.translateX)
-    const { drawn, ruled, transform, placed } = await placedByWindow()
-    expect(drawn).toBeCloseTo(ruled, 6)
+    const { framesView, transform, placed } = await placedByWindow()
+    expect(framesView).toBe(true)
     expect(transform).toEqual(placed)
+  }, 60_000)
+
+  // on the reference strip, which no node of a drawing that slides lies under
+  async function dragStrip(way = 1) {
+    const before = await state()
+    const strip = await boxOf(
+      `${DISPLAY} [data-testid="graph-reference-strip"]`,
+    )
+    const box = await boxOf(GRAPH_CANVAS)
+    await drag(box.x + box.width / 2, strip.y + 4, way)
+    await viewMoved('offsetPx', before.offsetPx)
+    return { before, after: await state() }
+  }
+
+  // leftward, since the drag before it may have left the view at its start
+  it('framed by the whole loaded graph, a drag scrolls the linear view and the graph slides with the ruler', async () => {
+    await setFrame('cut')
+    try {
+      const { before, after } = await dragStrip(-1)
+      expect(after.offsetPx).toBeGreaterThan(before.offsetPx)
+      expect(after.translateX).toBeLessThan(before.translateX)
+      const { framesView, drawn, ruled, transform, placed } =
+        await placedByWindow()
+      expect(framesView).toBe(false)
+      expect(drawn).toBeCloseTo(ruled, 6)
+      expect(transform).toEqual(placed)
+    } finally {
+      await setFrame('view')
+    }
   }, 60_000)
 
   it('a drag on a node moves the node and leaves the view', async () => {
@@ -301,27 +352,12 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
     expect((await display()).scale).not.toBe(was.scale)
   }, 60_000)
 
-  // the drawing follows the view's scroll until the re-cut lands, as a linear
-  // track's blocks do
-  it('a drag on the reference strip scrolls the linear view, and the graph with it', async () => {
-    const before = await state()
-    const strip = await boxOf(
-      `${DISPLAY} [data-testid="graph-reference-strip"]`,
-    )
-    const box = await boxOf(GRAPH_CANVAS)
-    await drag(box.x + box.width / 2, strip.y + 4)
-    await page.waitForFunction(
-      ([viewId, was]: [string, number]) =>
-        window.JBrowseSession.views.find(v => v.id === viewId)?.offsetPx !==
-        was,
-      { timeout: 10_000 },
-      [LGV_ID, before.offsetPx] as [string, number],
-    )
-    const after = await state()
+  // the strip takes a drag as the canvas does
+  it('a drag on the reference strip scrolls the linear view, and the graph is drawn where its window frames it', async () => {
+    const { before, after } = await dragStrip()
     expect(after.offsetPx).toBeLessThan(before.offsetPx)
-    expect(after.translateX).toBeGreaterThan(before.translateX)
-    const { drawn, ruled } = await placedByWindow()
-    expect(drawn).toBeCloseTo(ruled, 6)
+    const { transform, placed } = await placedByWindow()
+    expect(transform).toEqual(placed)
   }, 60_000)
 
   it('a drag on a plain track still pans the linear view', async () => {
