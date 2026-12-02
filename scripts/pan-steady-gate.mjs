@@ -1,22 +1,37 @@
 #!/usr/bin/env node
 //
 // Opens loci on the hosted HPRC config with a candidate dist standing in for
-// the published bundle, the walk graph track at its default settings beside
-// the gene track, and pans each eight times by a quarter of the window. Fails
-// where, within one cut, the scale or the track height differs between the
-// moment after a pan and the drawing settled, or the track height changes at
-// any step; and where any of these does not hold:
+// the published bundle, the walk graph track at its default settings (or
+// framed as --frame says) beside the gene track, and pans each eight times by
+// a quarter of the window, in five moves each, reading the frame after every
+// move. Fails where, within one cut, the scale or the track height differs
+// between the moment after a pan and the drawing settled, or the track height
+// changes at any step; and where any of these does not hold:
 //
 // - no re-cut while the view stays inside the cut before it, at one zoom
-// - within one cut, the node positions and the drawing's vertical offset are
-//   the same step to step, the cut fetched once and laid out once
+// - within one cut, the node positions are the same step to step, the cut
+//   fetched once and laid out once; framed by the whole cut, the scale and
+//   the drawing's vertical offset are the same too
+// - framed by the view, at every read: the reference in view and every
+//   counted node and link whose stretch of the reference meets the view lie
+//   whole inside the pads, links as the drawing curves them once it is built,
+//   and the scale is the largest at which the eased reach fits
+//   (frameClauses.mjs)
+// - framed by the view, a pan of 1 px at a time across the place where the
+//   variant drawn largest within a view's width past the view comes into it
+//   changes the scale no faster per px than FRAME_EASE allows, at least one
+//   step compared
+// - at every settled step, along each node's line on screen, the ink stops
+//   only at an edge a reader sees: the track's, the rule or border setting
+//   the key apart, or the reference strip
 // - the locus opened afresh at the last view is cut at that view's wide
 //   snapped cut, twice the snapped cut, three snap levels across
 // - a cut handed over to mid-pan draws the positions a fresh open draws where
 //   that open makes the same cut
-// - the session saved at the last view and reopened draws the same cut, fold,
-//   scale, height and positions; where the cut held at the last view is that
-//   view's own wide cut a fresh cut looks the same, and the gate says so
+// - the session saved at the last step whose held cut is not that view's own
+//   wide cut (else the last) and reopened draws the same cut, fold, frame,
+//   scale, offsets, height and positions; where no step's is, a fresh cut
+//   looks the same, and the gate says so
 // - over six zooms in by a square root of two and six back out, at two loci,
 //   the fold the cut holds stays within twice the fold the view asks for,
 //   either way, the graph's fold is that fold, no key line states a fold, and
@@ -33,6 +48,7 @@
 //   node scripts/pan-steady-gate.mjs --dist dist --jobs 1
 //   node scripts/pan-steady-gate.mjs --dist dist --only 'LPA|chr18'
 //   node scripts/pan-steady-gate.mjs --dist dist --record states.json
+//   node scripts/pan-steady-gate.mjs --dist dist --frame cut
 //
 import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -43,6 +59,12 @@ import {
   launchBrowser,
   waitGraphPainted,
 } from './hostedBrowser.mjs'
+import {
+  frameProblems,
+  frameStateIn,
+  inkProblems,
+  rateLimit,
+} from './frameClauses.mjs'
 import {
   freshProblems,
   handoverProblems,
@@ -71,6 +93,8 @@ const LOCI = [
   { name: 'chr15-23213108', loc: 'chr15:23,213,108-23,313,108', width: 3000 },
 ]
 const PANS = 8
+const ENTRY_STEPS = 24
+const MOVES = 5
 const ZOOMS = 6
 
 const { values } = parseArgs({
@@ -80,8 +104,10 @@ const { values } = parseArgs({
     timeout: { type: 'string', default: '300000' },
     record: { type: 'string', default: '' },
     jobs: { type: 'string', default: String(LOCI.length) },
+    frame: { type: 'string', default: '' },
   },
 })
+const expectedFrame = values.frame || 'view'
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -140,7 +166,8 @@ const read = page =>
     }
     let hash = 2166136261
     const positions = display.layoutResult?.nodePositions ?? {}
-    for (const id of Object.keys(positions).sort()) {
+    const ids = Object.keys(positions).sort()
+    for (const id of ids) {
       const text =
         id +
         positions[id].map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(';')
@@ -175,26 +202,49 @@ const read = page =>
       scale: display.scale,
       translateY: display.translateY,
       morphing: display.morphing,
-      hash: hash.toString(16),
+      hash: ids.length > 0 ? hash.toString(16) : undefined,
       graphId: idOf(display.graph),
       layoutId: idOf(display.layoutResult),
       error: display.error ? String(display.error) : undefined,
     }
   }, graphDisplay.toString())
 
+const frameRead = (page, previous) =>
+  page.evaluate(frameStateIn, graphDisplay.toString(), previous)
+
+// a read and the frame read off the page with it
+async function readFramed(page, previous) {
+  const state = await read(page)
+  const frame = await frameRead(page, previous)
+  return { ...state, ...frame }
+}
+
+// A fresh open picks --frame as the track menu does, into the track's config,
+// so a session saved from it keeps the pick; a reopened session carries it
 async function opened(browser, query, width) {
   const page = await browser.newPage()
   await page.setViewport({ width, height: 1500, deviceScaleFactor: 1 })
   await candidateServer(values.dist)(page)
   await gotoHosted(page, 'main', query)
   await settled(page)
+  if (values.frame && query.includes('session=spec-')) {
+    await page.evaluate(
+      (source, frame) => {
+        const display = new Function(`return (${source})()`)()
+        display.setFrame(frame)
+      },
+      graphDisplay.toString(),
+      values.frame,
+    )
+    await settled(page)
+  }
   return page
 }
 
 // a fresh page's settled state, the page closed
 async function readOpened(browser, query, width) {
   const page = await opened(browser, query, width)
-  const state = await read(page)
+  const state = await readFramed(page)
   await page.close()
   return state
 }
@@ -332,10 +382,76 @@ async function settledWatching(page) {
 
 const loci = LOCI.filter(({ name }) => new RegExp(values.only).test(name))
 
+// Framed by the view, a pan of 1 px at a time across the place where the
+// variant drawn largest within a view's width past its right end comes in,
+// each step's scale change held to what FRAME_EASE allows for 1 px
+// (rateLimit); with no step compared, it fails. Framed by the whole cut, the scale does not move.
+async function entered(browser, loc, width) {
+  const page = await opened(browser, locQuery(loc), width)
+  const source = graphDisplay.toString()
+  const first = await frameRead(page)
+  const problems = []
+  let compared = 0
+  let largest = 0
+  if (first.framesView && first.entry !== undefined) {
+    await page.evaluate(
+      (entry, end, steps) => {
+        const view = window.JBrowseSession.views[0]
+        view.horizontalScroll((entry - end) / view.bpPerPx - steps / 2)
+      },
+      first.entry,
+      first.seen.end,
+      ENTRY_STEPS,
+    )
+    let previous = await frameRead(page)
+    for (let i = 0; i < ENTRY_STEPS; i++) {
+      await page.evaluate(() => {
+        window.JBrowseSession.views[0].horizontalScroll(1)
+      })
+      const now = await page.evaluate(frameStateIn, source, previous)
+      if (
+        now.moved &&
+        now.moved.bp > 0 &&
+        previous.framesView &&
+        now.framesView
+      ) {
+        compared++
+        const limit = rateLimit(previous, now)
+        const change =
+          1 -
+          Math.min(previous.scale, now.scale) /
+            Math.max(previous.scale, now.scale)
+        largest = Math.max(largest, change / limit)
+        if (change > limit + 1e-9) {
+          problems.push(
+            `${loc} entry step ${i}: scale ${previous.scale.toFixed(4)} then ${now.scale.toFixed(4)} over 1 px, faster than the ease allows (${change.toFixed(4)} > ${limit.toFixed(4)})`,
+          )
+        }
+      }
+      previous = now
+    }
+    if (compared === 0) {
+      problems.push(
+        `${loc}: no 1 px step across a variant's entry was compared`,
+      )
+    }
+  } else if (first.framesView) {
+    problems.push(`${loc}: no variant enters within a view's width of the view`)
+  }
+  await page.close()
+  return {
+    problems,
+    compared,
+    note: first.framesView
+      ? `${compared} px steps at bp ${first.entry}, at most ${largest.toFixed(2)} of the limit`
+      : 'framed by the whole cut',
+  }
+}
+
 // the page's state after each of ZOOMS zooms by a square root of two, in or
 // out about the centre
 async function zoomed(page, way) {
-  const states = [await read(page)]
+  const states = [await readFramed(page)]
   for (let i = 1; i <= ZOOMS; i++) {
     await page.evaluate(inward => {
       const view = window.JBrowseSession.views[0]
@@ -345,7 +461,7 @@ async function zoomed(page, way) {
       )
     }, way === 'in')
     await settled(page)
-    states.push(await read(page))
+    states.push(await readFramed(page))
   }
   return states
 }
@@ -361,36 +477,72 @@ async function gateLocus({ name, loc, width, zoom }) {
   })
   try {
     const page = await opened(browser, locQuery(loc), width)
-    const steps = [{ atOnce: undefined, settled: await read(page) }]
+    const first = await readFramed(page)
+    const inks = [await inkProblems(page, graphDisplay.toString(), 'step 0')]
+    const reads = [first]
+    const steps = [{ atOnce: undefined, settled: first }]
+    const sessions = [
+      await page.evaluate(() =>
+        JSON.stringify({ session: window.JBrowseSession }),
+      ),
+    ]
     for (let i = 1; i <= PANS; i++) {
-      await page.evaluate(() => {
-        const view = window.JBrowseSession.views[0]
-        view.horizontalScroll(view.width / 4)
-      })
-      const atOnce = await read(page)
+      let atOnce
+      for (let move = 0; move < MOVES; move++) {
+        await page.evaluate(moves => {
+          const view = window.JBrowseSession.views[0]
+          view.horizontalScroll(view.width / 4 / moves)
+        }, MOVES)
+        atOnce = await readFramed(page, reads.at(-1))
+        reads.push(atOnce)
+      }
       const morphed = await settledWatching(page)
-      steps.push({ atOnce, settled: await read(page), morphed })
+      const settledRead = await readFramed(page, reads.at(-1))
+      reads.push(settledRead)
+      inks.push(await inkProblems(page, graphDisplay.toString(), `step ${i}`))
+      steps.push({ atOnce, settled: settledRead, morphed })
+      sessions.push(
+        await page.evaluate(() =>
+          JSON.stringify({ session: window.JBrowseSession }),
+        ),
+      )
     }
     const last = steps.at(-1).settled
-    let problems = steadyProblems(steps)
+    let problems = [
+      ...(first.frame === expectedFrame
+        ? []
+        : [`the track frames by ${first.frame}, not ${expectedFrame}`]),
+      ...steadyProblems(steps),
+      ...reads.flatMap((r, i) => frameProblems(r, `read ${i}`)),
+      ...inks.flatMap(ink => ink.problems),
+    ]
 
-    const saved = await page.evaluate(() =>
-      JSON.stringify({ session: window.JBrowseSession }),
-    )
+    const savedAt = steps.findLastIndex(s => sessionBites(s.settled))
+    const kept = savedAt < 0 ? PANS : savedAt
     const reopened = await readOpened(
       browser,
-      `config=${encodeURIComponent(HPRC_CONFIG)}&session=json-${encodeURIComponent(saved)}`,
+      `config=${encodeURIComponent(HPRC_CONFIG)}&session=json-${encodeURIComponent(sessions[kept])}`,
       width,
     )
-    problems = problems.concat(sessionProblems(last, reopened))
-    const notes = sessionBites(last)
-      ? []
-      : [
-          `session clause does not bite: ${last.cut} is the last view's own wide cut`,
-        ]
+    problems = problems.concat(
+      sessionProblems(steps[kept].settled, reopened),
+      frameProblems(reopened, 'reopened'),
+    )
+    const notes = [
+      `session saved at step ${kept}`,
+      `ink stops ${inks.reduce((n, ink) => n + ink.stops, 0)}`,
+      ...(savedAt < 0
+        ? [
+            `session clause does not bite: every step's held cut is its view's own wide cut`,
+          ]
+        : []),
+    ]
 
     const fresh = await readOpened(browser, locQuery(last.region), width)
-    problems = problems.concat(freshProblems(fresh))
+    problems = problems.concat(
+      freshProblems(fresh),
+      frameProblems(fresh, 'fresh open'),
+    )
     const handoverPairs = []
     const handovers = steps.filter(
       (s, i) => i > 0 && s.settled.cut !== steps[i - 1].settled.cut,
@@ -413,11 +565,28 @@ async function gateLocus({ name, loc, width, zoom }) {
       problems = problems
         .concat(zoomProblems(zooms.in, 'in'))
         .concat(zoomProblems(zooms.out, 'out'))
+        .concat(
+          [...zooms.in, ...zooms.out].flatMap((z, i) =>
+            frameProblems(z, `zoom ${i}`),
+          ),
+        )
     }
+    const entry = await entered(browser, loc, width)
+    problems = problems.concat(entry.problems)
+    notes.push(`entry: ${entry.note}`)
     return {
       name,
       failed: problems.length > 0,
-      record: { steps, reopened, fresh, handovers: handoverPairs, zooms },
+      record: {
+        entry,
+        reads,
+        steps,
+        savedAt: kept,
+        reopened,
+        fresh,
+        handovers: handoverPairs,
+        zooms,
+      },
       line: [
         problems.length > 0 ? 'FAIL' : 'ok  ',
         name,
