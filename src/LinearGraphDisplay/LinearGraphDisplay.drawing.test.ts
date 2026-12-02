@@ -1,4 +1,4 @@
-import { CURVE_PIECES } from '@jbrowse/bandage-core/smoothPositions'
+import { CURVE_PIECES } from '@jbrowse/bandage-core/layout/smoothPositions'
 import { readConfObject } from '@jbrowse/core/configuration'
 import { getSnapshot } from '@jbrowse/mobx-state-tree'
 

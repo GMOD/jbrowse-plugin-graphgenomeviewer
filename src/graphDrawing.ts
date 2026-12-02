@@ -1,3 +1,5 @@
+import { THREAD_CONTIG_THICKNESS } from '@jbrowse/bandage-core/nodeWidths'
+
 import type { NodeSize } from './GraphGenomeView/nodeSize'
 
 export type GraphDrawing = 'threads' | 'bandage'
@@ -37,6 +39,6 @@ export const BANDAGE_NODE_SIZE: NodeSize = 12
 // the graph this wide, where the track states no size
 export const THREAD_NODE_SIZE: NodeSize = {
   field: 'walks',
-  value: 14,
+  value: THREAD_CONTIG_THICKNESS,
   links: 'walks',
 }
