@@ -1,3 +1,10 @@
+## [10.25.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.25.0...v10.25.1) (2026-12-02)
+
+### Other Changes
+
+- The legend lists bandage-core's key row for the tip that ends a line leading outside the loaded region, in the track and under facet panels, which it never had a section for ([3c45d3f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3c45d3f791863728f0e60ebe9d0d00c542716c66))
+- The key reads the marks of a framed drawing from the reference strip's lower edge, where the drawing is now cut, rather than the strip's zone below it ([a0cae52](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a0cae52d2e25b122151a7d4b918a73e08893d436))
+
 ## [10.25.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.24.0...v10.25.0) (2026-12-02)
 
 ### Other Changes
