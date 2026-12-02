@@ -2,11 +2,7 @@ import { lazy } from 'react'
 import type { ReactNode } from 'react'
 
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
-import {
-  TRACK_FITS,
-  TRACK_FIT_LABELS,
-  grownHeight,
-} from '@jbrowse/bandage-core/trackFit'
+import { grownHeight } from '@jbrowse/bandage-core/trackFit'
 import {
   ConfigurationReference,
   getConf,
@@ -36,6 +32,7 @@ import {
 import { denseCovers } from './denseWindow'
 import { foldServes, unknownWant } from './foldHold'
 import { haplotypeColorsOf } from './haplotypeColors'
+import { TRACK_SIZINGS } from '../GraphGenomeView/frame'
 import {
   HOLD_TIMES,
   cutHolds,
@@ -515,6 +512,9 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         for (const [slot, value] of Object.entries(settings)) {
           setConf(self, slot as keyof GraphGrammar, value)
         }
+      },
+      setFrame(frame: Frame) {
+        setConf(self, 'frame', frame)
       },
       setDense(window: SubgraphRegion | undefined) {
         self.dense = window
@@ -1022,12 +1022,18 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           {
             label: 'Track sizing',
             icon: HeightIcon,
-            subMenu: TRACK_FITS.map(fit => ({
+            subMenu: TRACK_SIZINGS.map(({ fit, frame, label, helpText }) => ({
               type: 'radio' as const,
-              label: TRACK_FIT_LABELS[fit],
-              checked: self.heightMode === fit,
+              label,
+              helpText,
+              checked:
+                self.heightMode === fit &&
+                (frame === undefined || self.frame === frame),
               onClick: () => {
                 self.setHeightMode(fit)
+                if (frame) {
+                  self.setFrame(frame)
+                }
               },
             })),
           },

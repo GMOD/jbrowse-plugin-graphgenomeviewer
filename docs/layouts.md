@@ -16,11 +16,28 @@
   so zooming in crops one picture. The Layout menu and the settings dialog
   switch engines
 - In a linear view's track, a force-directed drawing is cut on a fixed grid and
-  held while the view stays inside its cut, so a pan slides the drawing with the
-  ruler and lays nothing out again until the view crosses to the next cut. The
-  track keeps its last four cuts, so a pan back draws one again without a fetch.
-  Where a cut is over the node limit the window is cut alone, and in a flipped
-  view every pan cuts the window alone
+  held while the view stays inside its cut, so a pan lays nothing out again
+  until the view crosses to the next cut. The track keeps its last four cuts, so
+  a pan back draws one again without a fetch. Where a cut is over the node limit
+  the window is cut alone, and in a flipped view every pan cuts the window alone
+  - **Track sizing** in the track menu sets how the drawing meets the track:
+    - **Fit graph around the view to track** (the default) draws the reference
+      in view, and every variant and link whose place on the reference touches
+      the view, whole and as large as the track allows: a loop with both its
+      ends, a link that skips reference the view shows. The graph on either side
+      of the view is framed too, more of it the nearer it lies, so part of the
+      drawing is reference outside the view, and the scale changes smoothly as
+      you pan rather than jumping when a variant comes into view
+    - **Fit whole loaded graph to track height** draws the whole cut at one
+      scale, and a pan slides the drawing with the ruler
+    - **Fit graph, track grows to hold it** fits the whole cut as well and makes
+      the track taller to hold it
+    - **Reference fills track, rest clipped** scales the reference in view to
+      the track's height
+    - Facet panels, a flipped view and a view of several regions always fit the
+      whole loaded graph
+    - Under every sizing, what does not fit runs on to the track's edges and
+      under the key; no line stops short of an edge where the sequence goes on
   - A pinch that starts on a node zooms the drawing itself. The drawing then
     stops following the view until the next cut lands
   - A dragged node keeps its place while its cut is one of the four kept. Once
