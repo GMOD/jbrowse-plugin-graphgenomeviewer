@@ -1,3 +1,9 @@
+## [10.23.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.23.0...v10.23.1) (2026-12-02)
+
+### Other Changes
+
+- Take the published bandage-core 19.0.1, whose walk rows on a repeat pick again give each row's repeat units and TRGT call in the line beside its bar ([fca52e5](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/fca52e52a0cd2f35f717c3d691780b9e4776d804))
+
 ## [10.23.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.22.1...v10.23.0) (2026-12-02)
 
 ### Other Changes
