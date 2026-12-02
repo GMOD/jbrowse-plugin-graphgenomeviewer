@@ -1,3 +1,15 @@
+## [10.24.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.23.1...v10.24.0) (2026-12-02)
+
+### Other Changes
+
+- The tube map fork's links point at its new name, cmdcolin/haplotubemap ([7642ac8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/7642ac8435a79f95df73039edd9e985a86463df7))
+- Pan-steady-gate settles a step on the display waking on the view, the paint, a rested network, no morph and three equal reads in place of fixed sleeps, and runs its loci side by side, in one minute where it took nine and a half, reading every state the same ([c40487d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c40487d621915389d591802998b3a7f0402ca500))
+- LinearGraphDisplay.test.ts, five of the unit suite's five minutes in one file, is eleven files by topic beside displayTestSupport.ts, every test as it was, so the workers share it ([a57b296](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a57b2969f6850f0ddf561fc945b5d78083d0c2f3))
+- Three check tiers: check for iterating (typechecks and the unit tests importing what changed), check:push before a push, check:gates for what opens the hosted files in Chrome, which a Gates workflow runs on a release tag or by hand ([f53f639](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f53f639c91614c1abe31b1955ba79e930b00e294))
+- Pan-steady-gate names the wait that gave up and what the display held then ([7912005](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/7912005b8e742f869f2f33d19f7ce907cd4520a8))
+- A line whose sequence leads outside the loaded region ends in bandage-core's small arrow tip, keyed, in the drawing, its SVG and the figure; Show › Line ends picks tip or stop, saved with the track or view ([5ab3599](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/5ab35992e8d08304aaa2c04160298c02a54690d9))
+- Take the published bandage-core 19.1.0, whose lines that lead outside the loaded region end in a small arrow tip ([1ba01ec](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1ba01ec073ce37519391900a13c5fd8314160b45))
+
 ## [10.23.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.23.0...v10.23.1) (2026-12-02)
 
 ### Other Changes
