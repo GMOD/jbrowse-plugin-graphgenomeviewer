@@ -316,7 +316,7 @@ export const withSettingActions = withTubeMapViews
           {
             region: self.graphRegion,
             threads: self.foldsToThreads,
-            ...self.foldSiteOptions,
+            sites: self.foldSites,
           },
         )
         if (cut.graph === anchored) {

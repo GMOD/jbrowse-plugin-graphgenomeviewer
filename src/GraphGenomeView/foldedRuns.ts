@@ -5,8 +5,8 @@ import { foldThreadRuns } from '@jbrowse/bandage-core/threadFoldRuns'
 
 import type { FoldedCut } from '@jbrowse/bandage-core/foldedCut'
 import type { WalkRunsTables } from '@jbrowse/bandage-core/gfa/walkRuns'
+import type { FoldStep } from '@jbrowse/bandage-core/grammar/spec'
 import type { SiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
-import type { Sites } from '@jbrowse/bandage-core/types'
 
 /**
  * A window's walks read as runs, folded to threads as core's foldedCut folds the
@@ -19,14 +19,12 @@ export function foldedRuns(
   runs: WalkRunsTables,
   foldBelowBp: number,
   name: string,
-  sites: Sites = 'collapsed',
-  openSites: readonly { leaves: number; rejoins: number }[] = [],
+  sites?: FoldStep['sites'],
   encoding?: SiteEncoding,
 ): FoldedCut | { refusal: string } {
   const threaded = foldThreadRuns(runs, foldBelowBp, {
     name,
     sites,
-    openSites,
     encoding,
     ownRuns: ownRuns(runs),
   })

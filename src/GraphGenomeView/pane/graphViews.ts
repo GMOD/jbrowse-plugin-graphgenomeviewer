@@ -410,14 +410,6 @@ export const withGraphViews = paneBase
       get foldSites() {
         return foldOf(this.statedSpec)?.sites
       },
-      // the fold's sites in core's fold options: all open, or collapsed with
-      // those listed opened
-      get foldSiteOptions() {
-        return {
-          sites: this.sitesOpen ? ('open' as const) : ('collapsed' as const),
-          openSites: this.openSites,
-        }
-      },
       // the sites, by where their haplotypes leave and rejoin the reference,
       // opened where sites are drawn collapsed
       get openSites() {

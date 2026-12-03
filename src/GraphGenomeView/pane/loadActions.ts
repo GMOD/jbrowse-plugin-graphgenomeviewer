@@ -4,10 +4,6 @@ import { foldedCut, foldsThreads } from '@jbrowse/bandage-core/foldedCut'
 import { resolveGraphSpec } from '@jbrowse/bandage-core/grammar/resolve'
 import { regionLabel } from '@jbrowse/bandage-core/hoverText'
 import { trimToWindow } from '@jbrowse/bandage-core/layout/trimToWindow'
-import {
-  tubeMapLayout,
-  tubeMapReferenceLayout,
-} from '@jbrowse/bandage-core/layout/tubeMapLayout'
 import { walkRowLayoutOf } from '@jbrowse/bandage-core/layout/walkRowLayout'
 import { walkRowsOf } from '@jbrowse/bandage-core/layout/walkRowRuns'
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
@@ -200,12 +196,11 @@ export const withLoadActions = withEngineSettings.actions(self => {
     // the spec resolved on the graph a tube map lays out, whose tubes it
     // routes, colours and widens, beside the sample table a column names
     const samples = self.sampleTable
-    const tubeMapOf = (g: Graph) => {
-      const spec = resolveGraphSpec(self.statedSpec, g).spec
-      return self.chosenLayoutMode === 'tubemapref'
-        ? tubeMapReferenceLayout(g, spec, { samples })
-        : tubeMapLayout(g, spec, { samples })
-    }
+    const tubeMapOf = (g: Graph) =>
+      layoutModeByValue(self.chosenLayoutMode).run(g, self.graphRegion, {
+        spec: resolveGraphSpec(self.statedSpec, g).spec,
+        samples,
+      })
     const runs = self.walkCut?.walkRowRuns
     const local =
       self.chosenLayoutMode === 'walkrows' && runs
@@ -215,7 +210,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
           : layoutModeByValue(self.chosenLayoutMode).run(
               laid,
               self.graphRegion,
-              self.host ? self.layoutResult?.sampleRows : undefined,
+              {
+                keepRows: self.host ? self.layoutResult?.sampleRows : undefined,
+              },
             )
     if (local) {
       awaitRun()
@@ -454,7 +451,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       ...foldedCut(anchored, withReads ? 0 : foldBelowBp, {
         region,
         threads: self.foldsToThreads,
-        ...self.foldSiteOptions,
+        sites: self.foldSites,
         encoding: self.chosenSite,
       }),
       loadedReferencePath: loaded,
@@ -1113,8 +1110,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   fetched.runs,
                   foldBelowBp ?? 0,
                   regionLabel(region),
-                  self.foldSiteOptions.sites,
-                  self.foldSiteOptions.openSites,
+                  self.foldSites,
                   self.chosenSite,
                 )
           const source =
