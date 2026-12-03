@@ -318,9 +318,9 @@ export const withLaunchActions = withRenderingActions
               {
                 type: 'checkbox' as const,
                 label: 'Arrows where a walk runs backwards',
-                checked: self.tubeHeads,
+                checked: self.tubeArrows,
                 onClick: () => {
-                  self.setShown(['tubes', 'heads'], !self.tubeHeads)
+                  self.setTubeArrows(!self.tubeArrows)
                 },
               },
               ...(self.walkRowGroupFields.length > 0

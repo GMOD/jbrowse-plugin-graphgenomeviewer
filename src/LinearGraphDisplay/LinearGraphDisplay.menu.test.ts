@@ -208,6 +208,17 @@ test('the track menu opens the window on screen in a graph genome view, drawn as
   ).not.toThrow()
 })
 
+test("a track's tube map arrows switch off in its config and its menu says so", async () => {
+  const { display } = await shownGraph()
+  expect(display.tubeArrows).toBe(true)
+  display.setTubeArrows(false)
+  expect(display.tubeArrows).toBe(false)
+  expect(display.hostSpec.tubes?.arrows).toEqual({ show: false })
+  display.setTubeArrows(true)
+  expect(display.tubeArrows).toBe(true)
+  expect(display.hostSpec.tubes?.arrows?.show).not.toBe(false)
+})
+
 test('the graph genome view a track opens takes every pane setting but where its viewport sits', async () => {
   const { display } = await shownGraph()
   display.setTubeMapFold(50)

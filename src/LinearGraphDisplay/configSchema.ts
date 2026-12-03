@@ -480,14 +480,20 @@ export function configSchemaFactory() {
        * #slot
        * a tube map's tubes: `stat: 'route'` draws a tube per route the
        * haplotypes take, `sort: 'route'` a tube per haplotype grouped by
-       * route, and `encoding.color.field` a sample table column colouring
-       * them, the reference charcoal
+       * route, `encoding.color.field` a sample table column colouring
+       * them, the reference charcoal, and `arrows` heads where a walk runs a
+       * node backwards
        */
       tubes: ConfigurationSchema(
         'GraphTubes',
         {
           stat: enumSlot('GraphTubeStat', STATS, 'identity or route'),
           sort: enumSlot('GraphTubeSort', TUBE_SORTS, 'route'),
+          arrows: shownSchema(
+            'GraphTubeArrows',
+            'draws heads along a stretch a walk runs backwards through a node',
+            SHOWN.arrows,
+          ),
           encoding: ConfigurationSchema(
             'GraphTubeEncoding',
             {

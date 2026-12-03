@@ -8,6 +8,7 @@ import {
 import { walkSpecOf } from '@jbrowse/bandage-core/grammar/resolve'
 import { nodeHoverName } from '@jbrowse/bandage-core/hoverText'
 import { segmentAt } from '@jbrowse/bandage-core/layout/walkStrip'
+import { THREAD_CONTIG_THICKNESS } from '@jbrowse/bandage-core/nodeWidths'
 import { anchorFromPaths } from '@jbrowse/bandage-core/pathAnchoring'
 import { clampZoom, fittedTranslateY } from '@jbrowse/bandage-core/pipeline'
 import { zoomAbout } from '@jbrowse/bandage-core/viewport'
@@ -281,6 +282,10 @@ export const withSettingActions = withTubeMapViews
     setRepeatNames(on: boolean) {
       self.writeSpec(['labels', 'repeats', 'show'], on)
     },
+    // on by default, so only switching them off is stated
+    setTubeArrows(on: boolean) {
+      self.writeSpec(['tubes', 'arrows', 'show'], on ? undefined : false)
+    },
     setLengthTicks(on: boolean) {
       self.writeSpec(['sites', 'ticks', 'show'], on || undefined)
     },
@@ -349,12 +354,24 @@ export const withSettingActions = withTubeMapViews
     setExpandedWalks(walks: readonly string[]) {
       self.writeSpec(['data', 'expand'], walks.length > 0 ? walks : undefined)
     },
-    // A width preset, at the thickness the spec states
+    // A width preset, at the thickness the spec states, or where it states
+    // none the thick threads' that core draws walks folded to threads at
     setNodeWidth(value: string) {
       const channel = NODE_WIDTH_PRESETS.find(p => p.value === value)?.channel
+      const threaded =
+        self.statedSpec.nodes?.encoding?.strokeWidth === undefined &&
+        !!foldOf(self.statedSpec) &&
+        self.foldRefusal === undefined &&
+        !!(self.unfoldedGraph ?? self.graph)?.paths?.length
       self.writeSpec(
         ['nodes', 'encoding', 'strokeWidth'],
-        channel && widthAt(channel, statedThickness(self.statedSpec)),
+        channel &&
+          widthAt(
+            channel,
+            threaded
+              ? THREAD_CONTIG_THICKNESS
+              : statedThickness(self.statedSpec),
+          ),
       )
     },
     setLinkWidth(value: string) {

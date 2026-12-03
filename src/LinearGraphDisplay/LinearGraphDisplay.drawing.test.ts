@@ -121,6 +121,18 @@ test('threads keep their thickness zoomed in past the fold, where the graph with
   expect([pane.chosenNodeWidth, pane.contigThickness]).toEqual(['walks', 14])
 })
 
+test("a node width picked on threads stating none keeps the threads' 14 px", async () => {
+  const { pane } = await forceGraph({ paths: true })
+  expect(pane.contigThickness).toBe(14)
+  pane.setNodeWidth('walks')
+  expect(pane.hostSpec.nodes?.encoding?.strokeWidth?.scale?.range?.at(-1)).toBe(
+    14,
+  )
+  expect(pane.contigThickness).toBe(14)
+  pane.setNodeWidth('uniform')
+  expect(pane.hostSpec.nodes?.encoding?.strokeWidth).toEqual({ value: 14 })
+})
+
 test("a node or link width picked writes the track's stated thickness, not the drawing's own default", async () => {
   const { pane } = await forceGraph({
     paths: true,

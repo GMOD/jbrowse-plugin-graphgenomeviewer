@@ -5,7 +5,7 @@ map. `@jbrowse/tubemap-core` lays out sequenceTubeMap's tubes from the P and W
 lines, reference first. A reverse-strand walk runs through its boxes right to
 left, with heads pointing back along it, keyed "walk runs backwards along the
 node". **Layout → Arrows where a walk runs backwards** turns them off, which a
-spec states as `"tubes": { "heads": { "show": false } }`.
+spec states as `"tubes": { "arrows": { "show": false } }`.
 
 Pick **Tube map** or **Tube map on reference** from the layout menu
 ([layouts.md](layouts.md)).

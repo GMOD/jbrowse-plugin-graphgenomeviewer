@@ -843,13 +843,15 @@ describe('reads', () => {
         ),
     )
     model.setWidth(800)
-    expect(model.tubeHeads).toBe(true)
+    expect(model.tubeArrows).toBe(true)
     expect(model.tubeMapKeys.backwards).toBe(true)
-    model.setShown(['tubes', 'heads'], false)
+    model.setTubeArrows(false)
     await model.recomputeLayout()
-    expect(model.tubeHeads).toBe(false)
-    expect(model.statedSpec.tubes?.heads).toEqual({ show: false })
+    expect(model.tubeArrows).toBe(false)
+    expect(model.statedSpec.tubes?.arrows).toEqual({ show: false })
     expect(model.tubeMapKeys.backwards).toBe(false)
+    model.setTubeArrows(true)
+    expect(model.statedSpec.tubes?.arrows).toBeUndefined()
   })
 
   // the whole map turns node 3 round for the two walks that read it backwards,
