@@ -327,7 +327,7 @@ export const GraphPane = withLaunchActions
       const haplotypes = self.repeatNameHaplotypes
       const graph = self.graph
       const ledger = self.repeatNameLedger
-      return self.repeatNames && haplotypes && graph && self.modeDrawsNodes
+      return self.repeatNames && haplotypes && graph && self.foldsToThreads
         ? siteNameCarriers(
             graph,
             self.overlayLabels.sizes.map(label => label.node),
@@ -510,10 +510,11 @@ export const GraphPane = withLaunchActions
     },
   }))
   .views(self => ({
-    // the options a cut is made with, and the drawing it is folded for
+    // the options a cut is made with, and the drawing it is folded for in a
+    // layout that draws nodes
     get cutKey() {
       return JSON.stringify(
-        self.chosenDrawing === DEFAULT_GRAPH_DRAWING
+        self.chosenDrawing === DEFAULT_GRAPH_DRAWING || !self.modeDrawsNodes
           ? self.cutOptions
           : { ...self.cutOptions, drawing: self.chosenDrawing },
       )

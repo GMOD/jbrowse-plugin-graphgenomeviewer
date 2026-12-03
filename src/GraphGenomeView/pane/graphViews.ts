@@ -378,13 +378,18 @@ export const withGraphViews = paneBase
         return self.grammar.drawing ?? DEFAULT_GRAPH_DRAWING
       },
       // the size stated, else Bandage's own where the drawing is Bandage's,
-      // and thick threads where walks are folded to threads
+      // and thick threads for a graph with walks the drawing folds to
+      // threads, folded at this zoom or not, so a zoom across the fold keeps
+      // the thickness
       get markSize() {
         const unstated = sizeUnstated(self.grammar.size)
         return nodeSizeOf(
           unstated && this.chosenDrawing === 'bandage'
             ? BANDAGE_NODE_SIZE
-            : unstated && self.graph?.threadFold
+            : unstated &&
+                this.chosenDrawing === 'threads' &&
+                layoutModeByValue(this.chosenLayoutMode).drawsNodes &&
+                self.graph?.paths?.length
               ? THREAD_NODE_SIZE
               : self.grammar.size,
         )

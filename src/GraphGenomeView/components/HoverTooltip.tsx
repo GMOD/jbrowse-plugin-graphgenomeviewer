@@ -135,7 +135,9 @@ function hoverTip(
           ),
         }
       : model.graph?.threadFold ||
-          (model.chosenDrawing === 'bandage' && model.graph?.paths?.length)
+          (model.chosenDrawing === 'bandage' &&
+            model.modeDrawsNodes &&
+            model.graph?.paths?.length)
         ? { body: foldedNodeTip(model, node, genesLine) }
         : {
             body: (

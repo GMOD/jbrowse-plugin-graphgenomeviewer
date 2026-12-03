@@ -114,6 +114,30 @@ test('a drawing written to the config by the config editor or a reset cuts as th
   expect(pane.graph!.threadFold).toBeUndefined()
 })
 
+test('threads keep their thickness zoomed in past the fold, where the graph with walks is drawn unfolded', async () => {
+  const { pane } = await forceGraph({ paths: true, windowBp: 2_000 })
+  expect(pane.graph!.threadFold).toBeUndefined()
+  expect([pane.nodeWidth, pane.contigThickness]).toEqual(['walks', 14])
+})
+
+test("a node or link width picked writes the track's stated thickness, not the drawing's own default", async () => {
+  const { pane } = await forceGraph({
+    paths: true,
+    display: { drawing: 'bandage' },
+  })
+  pane.setNodeWidth('depth')
+  expect(readConfObject(pane.configuration, 'size')).toEqual({
+    field: 'depth',
+    value: 6,
+  })
+  pane.setLinkWidth('walks')
+  expect(readConfObject(pane.configuration, 'size')).toEqual({
+    field: 'depth',
+    value: 6,
+    links: 'walks',
+  })
+})
+
 test("a size the track states wins over Bandage's 12 px", async () => {
   const { pane } = await forceGraph({
     paths: true,

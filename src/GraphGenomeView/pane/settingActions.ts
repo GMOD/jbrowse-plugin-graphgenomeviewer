@@ -23,7 +23,7 @@ import { liveViewIds } from '../../launchFromGraph/linearViewTarget'
 import { BANDS } from '../../sitesDrawn'
 import { withLayer } from '../graphLayers'
 import { colorOfScheme } from '../nodeColor'
-import { sizeOf } from '../nodeSize'
+import { nodeSizeOf, sizeOf } from '../nodeSize'
 import { foldedCut } from '../threadFoldCut'
 
 import type { GraphGrammar } from './graphViews'
@@ -266,11 +266,13 @@ export const withSettingActions = withTubeMapViews
     setMaxGraphNodes(limit: number) {
       self.maxGraphNodes = limit
     },
+    // the thickness the track states, never the drawing's own default, so a
+    // width picked under one drawing does not fix another's thickness
     setNodeWidth(width: NodeWidth) {
       self.writeGrammar({
         size: sizeOf({
           width,
-          px: self.contigThickness,
+          px: nodeSizeOf(self.grammar.size).px,
           links: self.linkWidth,
         }),
       })
@@ -279,7 +281,7 @@ export const withSettingActions = withTubeMapViews
       self.writeGrammar({
         size: sizeOf({
           width: self.nodeWidth,
-          px: self.contigThickness,
+          px: nodeSizeOf(self.grammar.size).px,
           links,
         }),
       })

@@ -1041,7 +1041,9 @@ export function windowReferenceInk(pane: LinearGraphDisplayModel) {
   const seen = hostWindow(pane.host!)!
   const ys: number[] = []
   for (const node of pane.graph!.nodes) {
-    const [a, b] = pane.nodePositions?.[node.id] ?? []
+    const line = pane.nodePositions?.[node.id] ?? []
+    const a = line[0]
+    const b = line.at(-1)
     const start = node.stable?.start ?? -1
     const lo = Math.max(seen.start, start)
     const hi = Math.min(seen.end, start + node.length)
