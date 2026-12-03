@@ -776,7 +776,7 @@ describe('walk rows', () => {
     model.setHoveredTube({ track: 1 })
     expect(model.hoveredTubeText?.label).toBe('2 haplotypes')
 
-    model.setTubeMapRoutes('grouped')
+    model.setTubeRoutes({ sort: 'route' })
     await model.recomputeLayout()
     expect(model.drawnGraph!.paths!.map(p => p.name)).toEqual([
       'GRCh38#0#chr1',

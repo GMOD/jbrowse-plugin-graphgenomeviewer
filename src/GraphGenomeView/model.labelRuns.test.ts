@@ -8,6 +8,7 @@ import { fakeRenderer } from './modelTestSupport'
 import { VIEWPORT_DEBOUNCE_MS } from './pane/paneBase'
 import { READ_WAIT_MS } from './pane/renderingActions'
 import stateModelFactory from './viewModel'
+import { ggvSpec } from '../graphSpec/hostSpec'
 
 import type { GraphSpec } from '@jbrowse/bandage-core/grammar/spec'
 import type { LabelLayoutSource } from '@jbrowse/bandage-core/labelLayout'
@@ -159,7 +160,7 @@ function picture(model: Model, labels: Model['overlayLabels']) {
 async function settledView(spec: GraphSpec = {}) {
   const model = stateModelFactory().create({
     type: 'GraphGenomeView',
-    spec: { ...spec, layout: { mode: 'auto' } },
+    spec: ggvSpec({ ...spec, layout: { mode: 'auto' } }),
     loadedTrackId: 'graph',
   })
   model.setWidth(1200)

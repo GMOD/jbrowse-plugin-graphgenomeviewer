@@ -171,7 +171,7 @@ test('a plain link is keyed in a graph with walks, and a graph without walks kee
 })
 
 test('a tip drawn where a line leads outside the loaded region has its key row among the marks, and none drawn has none', () => {
-  const drawn = keyModel(DEPTHS, { marks: { ...MARKS, lineEnds: true } })
+  const drawn = keyModel(DEPTHS, { marks: { ...MARKS, ends: true } })
   expect(drawn.graphKey.map(section => section.id)).toContain('line-ends')
   expect(rowsOf(drawn, 'graph-line-end-legend')).toMatchObject([
     { swatch: { kind: 'lineEnd' } },

@@ -211,7 +211,7 @@ test('the track menu opens the window on screen in a graph genome view, drawn as
 test('the graph genome view a track opens takes every pane setting but where its viewport sits', async () => {
   const { display } = await shownGraph()
   display.setTubeMapFold(50)
-  display.setTubeMapRoutes('bundled')
+  display.setTubeRoutes({ stat: 'route' })
   display.setTubeMapColorBy('sample')
   display.setRepeatTrackId('repeats')
   display.setRepeatKey('chr1:1-10')

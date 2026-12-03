@@ -862,7 +862,6 @@ describe('what the row axis draws, in pixels', () => {
         graph: model.graph!,
         nodeById: model.nodeById!,
         spec: model.resolvedSpec!,
-        drawPaths: false,
         axis: model.axisScale,
         deletions: model.deletionEdgeIndexes,
         hiddenEdges: model.hiddenEdgeIndexes,

@@ -77,7 +77,7 @@ test('a site opened, sites shown open and links drawn between, inside a cut a pa
       pane.toggleSite({ leaves: 1_020_000, rejoins: 1_030_000 })
     },
     () => {
-      pane.setSites('open')
+      pane.setSitesOpen(true)
     },
     () => {
       pane.setLinks('between')

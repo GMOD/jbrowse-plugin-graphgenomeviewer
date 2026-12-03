@@ -187,7 +187,8 @@ test('showing or hiding the links that skip reference curves the framed links fr
 test('the key takes a column by default, and over the drawing it leaves the window spanning the pane edge to edge, as the ruler does', async () => {
   const column = await forceGraph()
   column.pane.setLegendSize({ width: 120, height: 40 })
-  expect(column.pane.keyPlacement).toBe('column')
+  expect(column.pane.legendShown).toBe(true)
+  expect(column.pane.legendPlacement).toBe('column')
   expect(column.pane.keyColumnPx).toBe(120 + 2 * LEGEND_INSET_PX)
 
   const { pane } = await forceGraph({
@@ -457,7 +458,7 @@ test("the key's column is sized by every row the key could show, so the drawing'
   const shown = () => legendSections(pane).map(section => section.testid)
   const tip = sizer()
   expect(tip).toContain('leads to sequence outside the loaded region')
-  pane.setLineEnds('stop')
+  pane.setShown(['ends'], false)
   await wait(SETTLE_MS)
   expect(shown()).not.toContain('graph-line-end-legend')
   expect(sizer()).toBe(tip)

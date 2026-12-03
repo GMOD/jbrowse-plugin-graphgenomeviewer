@@ -11,7 +11,7 @@ import {
 
 import { configSchemaFactory } from './configSchema'
 import { HOVER_HIGHLIGHT_VALUES } from '../GraphGenomeView/hoverHighlight'
-import { BANDS, SITES } from '../sitesDrawn'
+import { BANDS, SITE_OPENINGS } from '../sitesDrawn'
 import {
   SETTLE_MS,
   WIDTH_PX,
@@ -133,7 +133,7 @@ test('each grammar setter writes the track config, highlighted walks too, and th
     'ordered',
     'fmmm',
     'depth',
-    6,
+    14,
     'depth',
     true,
     ['HG1'],
@@ -399,16 +399,16 @@ test('a track stating no band draws the plain one, first in the menu; it states 
   display.setNodeWidth('walks')
   expect(display.hostSpec.sites?.encoding).toBeUndefined()
   expect(display.cutOptions.site).toEqual(PLAIN_SITE)
-  expect(display.chosenBand).toBe('plain')
-  expect(BANDS[0]?.value).toBe('plain')
-  display.setBand('stepped')
+  expect(display.chosenSiteWidth).toBe('haplotypes')
+  expect(BANDS[0]?.value).toBe('haplotypes')
+  display.setSiteWidth('reaching')
   expect(display.cutOptions.site).toEqual(STEPPED_SITE)
-  expect(display.chosenBand).toBe('stepped')
-  display.setBand('plain')
+  expect(display.chosenSiteWidth).toBe('reaching')
+  display.setSiteWidth('haplotypes')
   expect(display.cutOptions.site).toEqual(PLAIN_SITE)
-  expect(display.chosenBand).toBe('plain')
+  expect(display.chosenSiteWidth).toBe('haplotypes')
   expect(display.hostSpec.sites?.encoding).toEqual(PLAIN_SITE)
-  expect(SITES.find(option => option.value === 'collapsed')?.label).toBe(
+  expect(SITE_OPENINGS.find(option => !option.value)?.label).toBe(
     'collapsed: one band per site',
   )
   const cut = display.cutOptions
@@ -420,7 +420,7 @@ test('a track stating no band draws the plain one, first in the menu; it states 
     ticks: { show: true },
   })
   expect(display.cutOptions).toEqual(cut)
-  display.setBand('stepped')
+  display.setSiteWidth('reaching')
   expect(display.chosenSite).toEqual(STEPPED_SITE)
   expect(display.siteTicks).toBe(true)
 })
@@ -428,13 +428,13 @@ test('a track stating no band draws the plain one, first in the menu; it states 
 test('the band menu shows the band drawn: plain where node width does not count haplotypes, though stepped is stated', async () => {
   const { display } = await shownWalks(60_000, undefined, { paths: true })
   display.setNodeWidth('walks')
-  display.setBand('stepped')
-  expect(display.chosenBand).toBe('stepped')
+  display.setSiteWidth('reaching')
+  expect(display.chosenSiteWidth).toBe('reaching')
   display.setNodeWidth('uniform')
   expect(display.cutOptions.site).toEqual(STEPPED_SITE)
-  expect(display.chosenBand).toBe('plain')
+  expect(display.chosenSiteWidth).toBe('haplotypes')
   display.setNodeWidth('walks')
-  expect(display.chosenBand).toBe('stepped')
+  expect(display.chosenSiteWidth).toBe('reaching')
 })
 
 test('a track with no walk file offers no Links drawn', async () => {

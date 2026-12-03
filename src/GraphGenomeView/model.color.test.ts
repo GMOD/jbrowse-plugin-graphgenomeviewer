@@ -272,7 +272,7 @@ describe('the auto color scheme', () => {
 
   // The key beside the drawing, which is what retires the sentence two tutorials
   // carry in prose. It exists only while the ramp is what is painted.
-  test('the ramp key spans the cut region, and only while the ramp is on', async () => {
+  test('the ramp key spans the stated domain, which Auto carries and another field does not', async () => {
     rpcRespond()
     const model = createModel()
     applySnapshot(model, {
@@ -292,11 +292,18 @@ describe('the auto color scheme', () => {
 
     expect(model.referenceRampDomain).toEqual({ start: 1000, end: 5000 })
 
+    model.setNodeColor('auto')
+    expect(model.nodeColor).toEqual({
+      scale: { domainMin: 1000, domainMax: 5000 },
+    })
+    expect(model.referenceRampDomain).toEqual({ start: 1000, end: 5000 })
+    model.setNodeColor('position')
+    expect(model.referenceRampDomain).toEqual({ start: 1000, end: 5000 })
+
     model.setNodeColor('depth')
     expect(model.referenceRampDomain).toBeUndefined()
-    model.setNodeColor('uniform')
     model.setNodeColor('position')
-    expect(model.referenceRampDomain).toBeDefined()
+    expect(model.referenceRampDomain).not.toEqual({ start: 1000, end: 5000 })
   })
 
   // With no region stated it falls back to what was drawn, so a file-loaded
@@ -567,17 +574,17 @@ test("the key's nodes not shown entry counts the placeholders the labels left wi
   const drawn = drawnLegendSections(model)
     .flatMap(section => section.rows)
     .find(row => row.key === 'not-shown')
-  expect(unlabelled).toEqual({ count: 84, smallest: 1, largest: 98 })
+  expect(unlabelled).toEqual({ count: 89, smallest: 1, largest: 98 })
   expect(keyed?.under).toBe('')
   expect(drawn?.under).toBeUndefined()
-  expect(drawn?.count).toBe('84 unlabelled')
+  expect(drawn?.count).toBe('89 unlabelled')
   expect(drawn?.sizer).toBe('100 unlabelled')
-  expect(drawn?.title).toBe('84 unlabelled, 98 bp or less each')
+  expect(drawn?.title).toBe('89 unlabelled, 98 bp or less each')
   const filled = exported()
   expect(filled).toMatch(
-    /nodes not shown<tspan> · 84 unlabelled<\/tspan><\/text>/,
+    /nodes not shown<tspan> · 89 unlabelled<\/tspan><\/text>/,
   )
-  expect(filled).toContain('<title>84 unlabelled, 98 bp or less each</title>')
+  expect(filled).toContain('<title>89 unlabelled, 98 bp or less each</title>')
   expect(blank).not.toContain('unlabelled')
   expect(keyWidth(filled)).toBeDefined()
   expect(keyWidth(filled)).toBe(keyWidth(blank))

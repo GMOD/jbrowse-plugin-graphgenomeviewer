@@ -1,9 +1,24 @@
 import { refusingUndeclaredKeys } from '@jbrowse/core/configuration'
+import { getSnapshot } from '@jbrowse/mobx-state-tree'
 
 import { configSpec } from './configSpec'
+import { ggvSpec } from './hostSpec'
 import { specWith, withSamples } from './specPath'
 import { restoredView } from '../GraphGenomeView/modelTestSupport'
 import { configSchemaFactory } from '../LinearGraphDisplay/configSchema'
+import {
+  SETTLE_MS,
+  WIDTH_PX,
+  createEnvironment,
+  fakeRenderer,
+  forceGraph,
+  shownGraph,
+  wait,
+} from '../LinearGraphDisplay/displayTestSupport'
+
+import type { LinearGraphDisplayModel } from '../LinearGraphDisplay/model'
+
+const THREADS = { type: 'fold', threshold: 'auto' }
 
 test.each(['layoutMode', 'color', 'layers', 'subgraphHaplotypes'])(
   'a graph genome view snapshot holding the old %s is refused naming it',
@@ -95,4 +110,115 @@ test('configSpec reads the slots a config states, a facet column beside the samp
   expect(without.spec.layout?.mode).toBe('ordered')
   expect(without.spec.facet).toBeUndefined()
   expect(without.problems.map(problem => problem.path)).toEqual(['facet.field'])
+})
+
+test('ggvSpec states GGV defaults where a spec states none: threads folded and drawn thick under a node layout, Bandage widths under transform [], merge under a tube map, and the view frame', () => {
+  const threads = ggvSpec({})
+  expect(threads.transform).toEqual([THREADS])
+  expect(threads.frame).toBe('view')
+  expect(threads.nodes?.encoding?.strokeWidth).toMatchObject({
+    field: 'depth',
+    scale: { type: 'linear' },
+  })
+  const bandage = ggvSpec({ transform: [] })
+  expect(bandage.transform).toEqual([])
+  expect(bandage.nodes?.encoding?.strokeWidth).toEqual({ value: 12 })
+  expect(bandage.links?.encoding?.strokeWidth).toEqual({ value: 2 })
+  expect(ggvSpec({ layout: { mode: 'tubemap' } }).transform).toEqual([
+    { type: 'merge' },
+  ])
+  expect(ggvSpec({ layout: { mode: 'tubemapref' } }).frame).toBe('view')
+})
+
+test('ggvSpec leaves what a spec states', () => {
+  const stated = ggvSpec({
+    frame: 'cut',
+    transform: [{ type: 'fold', threshold: 500 }],
+    nodes: { encoding: { strokeWidth: { value: 3 } } },
+  })
+  expect(stated.frame).toBe('cut')
+  expect(stated.transform).toEqual([{ type: 'fold', threshold: 500 }])
+  expect(stated.nodes?.encoding?.strokeWidth).toEqual({ value: 3 })
+  expect(
+    ggvSpec({ layout: { mode: 'tubemap' }, transform: [] }).transform,
+  ).toEqual([])
+})
+
+test('a display holds GGV defaults in its hostSpec, so the spec it hands a graph view states them', async () => {
+  const { display } = await shownGraph()
+  expect(display.hostSpec).toEqual(ggvSpec(display.configSpecRead.spec))
+  expect(display.hostSpec.transform).toEqual([THREADS])
+  expect(display.hostSpec.frame).toBe('view')
+  expect(display.graphViewSpec?.spec.transform).toEqual([THREADS])
+  expect(display.graphViewSpec?.spec.frame).toBe('view')
+  expect(display.graphViewSpec?.spec.nodes?.encoding?.strokeWidth).toEqual(
+    display.hostSpec.nodes?.encoding?.strokeWidth,
+  )
+})
+
+test('a view created with no spec keeps ggvSpec({}) in its snapshot', () => {
+  expect(getSnapshot(restoredView()).spec).toEqual(ggvSpec({}))
+})
+
+test('a view created with a spec takes it as it is', () => {
+  const view = restoredView({ spec: { layout: { mode: 'ordered' } } })
+  expect(view.spec.transform).toBeUndefined()
+  expect(view.spec.frame).toBeUndefined()
+})
+
+async function displayStating(display: Record<string, unknown>) {
+  const { view } = createEnvironment()
+  view.zoomTo(60_000 / WIDTH_PX)
+  view.scrollTo(1_000_000 / view.bpPerPx)
+  view.showTrack('graph', {}, { type: 'LinearGraphDisplay', ...display })
+  const shown = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  shown.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  return shown
+}
+
+const WINDOW = {
+  refName: 'chr1',
+  assemblyName: 'hg38',
+  start: 1_000_000,
+  end: 1_060_000,
+  bpPerPx: 60,
+  span: 60_000,
+  regionStart: 0,
+  regionEnd: 10_000_000,
+}
+
+test('a stated numeric fold threshold sets the cut fold under a node layout, and not under a tube map', async () => {
+  const transform = [{ type: 'fold', threshold: 500 }]
+  const forced = await displayStating({ layout: { mode: 'force' }, transform })
+  expect(forced.wantedFoldBp(forced.cutRung, WINDOW)).toBe(500)
+  expect(forced.foldFor(forced.cutRung, WINDOW)).toBe(500)
+  const unstated = await displayStating({ layout: { mode: 'force' } })
+  expect(unstated.wantedFoldBp(unstated.cutRung, WINDOW)).not.toBe(500)
+  const tubes = await displayStating({ layout: { mode: 'tubemap' }, transform })
+  expect(tubes.wantedFoldBp(tubes.cutRung, WINDOW)).not.toBe(500)
+  expect(tubes.foldFor(tubes.cutRung, WINDOW)).not.toBe(500)
+})
+
+test('a display config refuses a bare string facet', () => {
+  expect(() =>
+    refusingUndeclaredKeys(() =>
+      configSchemaFactory().create({
+        type: 'LinearGraphDisplay',
+        displayId: 'bare',
+        facet: 'walk',
+      }),
+    ),
+  ).toThrow()
+})
+
+test('switching a view to a tube map drops an auto fold and states merge, and back states the threads fold again', async () => {
+  const { pane } = await forceGraph()
+  expect(pane.statedSpec.transform).toEqual([THREADS])
+  pane.setLayoutMode('tubemap')
+  expect(pane.statedSpec.transform).toEqual([{ type: 'merge' }])
+  expect(pane.hostSpec.transform).toEqual([{ type: 'merge' }])
+  pane.setLayoutMode('force')
+  expect(pane.statedSpec.transform).toEqual([THREADS])
+  expect(pane.hostSpec.transform).toEqual([THREADS])
 })

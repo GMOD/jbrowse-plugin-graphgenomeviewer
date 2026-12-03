@@ -3,6 +3,7 @@ import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import stateModelFactory from './viewModel'
 import Adapter from '../GfaTabixAdapter/GfaTabixAdapter.ts'
 import configSchema from '../GfaTabixAdapter/configSchema.ts'
+import { ggvSpec } from '../graphSpec/hostSpec'
 
 import type { SubgraphCutOptions } from '../GetSubgraph'
 import type { EngineRequest } from '@jbrowse/bandage-core/pipeline'
@@ -79,7 +80,7 @@ const asked = () =>
 function createView() {
   return stateModelFactory().create({
     type: 'GraphGenomeView',
-    spec: { layout: { mode: 'auto' } },
+    spec: ggvSpec({ layout: { mode: 'auto' } }),
   })
 }
 

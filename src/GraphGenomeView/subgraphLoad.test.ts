@@ -6,6 +6,7 @@ import { reaction } from 'mobx'
 import { fakeRenderer } from './modelTestSupport'
 import stateModelFactory from './viewModel'
 import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
+import { ggvSpec } from '../graphSpec/hostSpec'
 import { hoverInRegion } from '../hoverSync/lgvHover'
 
 import type { GraphTables } from '@jbrowse/bandage-core/gfa/graphTables'
@@ -181,7 +182,10 @@ test('the key counts the haplotypes the cut was asked for that it holds no walk 
   const model = createView({
     loadedTrackId: TRACK.trackId,
     loadedRegion: ON_HG38,
-    subgraphHaplotypes: ['NA20809#2', 'HG002#1', 'HG002#2'],
+    spec: {
+      layout: { mode: 'auto' },
+      data: { haplotypes: ['NA20809#2', 'HG002#1', 'HG002#2'] },
+    },
   })
   await model.load()
   model.startRenderingBackend(fakeRenderer())
@@ -215,7 +219,10 @@ test('the note on haplotypes with no walk counts the ones the drawing on screen 
   const model = createView({
     loadedTrackId: TRACK.trackId,
     loadedRegion: ON_HG38,
-    subgraphHaplotypes: ['NA20809#2', 'HG002#1', 'HG002#2'],
+    spec: {
+      layout: { mode: 'auto' },
+      data: { haplotypes: ['NA20809#2', 'HG002#1', 'HG002#2'] },
+    },
   })
   await model.load()
   model.startRenderingBackend(fakeRenderer())
@@ -851,8 +858,10 @@ describe('reads', () => {
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      spec: { layout: { mode: 'tubemap' } },
-      color: { field: 'position' },
+      spec: {
+        layout: { mode: 'tubemap' },
+        nodes: { encoding: { color: { field: 'position' } } },
+      },
       loadedTrackId: TRACK.trackId,
       loadedRegion: ON_HG38,
     })
@@ -897,8 +906,10 @@ describe('reads', () => {
               : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
       )
       const model = createView({
-        spec: { layout: { mode: layoutMode } },
-        color: { field: 'position' },
+        spec: {
+          layout: { mode: layoutMode },
+          nodes: { encoding: { color: { field: 'position' } } },
+        },
         loadedTrackId: TRACK.trackId,
         loadedRegion: ON_HG38,
       })
@@ -971,7 +982,7 @@ describe('reads', () => {
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      spec: { layout: { mode: 'tubemap' } },
+      spec: ggvSpec({ layout: { mode: 'tubemap' } }),
       loadedTrackId: TRACK.trackId,
       loadedRegion: ON_HG38,
     })

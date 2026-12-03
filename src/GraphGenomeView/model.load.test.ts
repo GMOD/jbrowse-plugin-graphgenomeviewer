@@ -22,6 +22,7 @@ import {
 } from './modelTestSupport'
 import stateModelFactory from './viewModel'
 import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
+import { ggvSpec } from '../graphSpec/hostSpec'
 
 import type { SubgraphCutOptions } from '../GetSubgraph'
 import type { GraphTables } from '@jbrowse/bandage-core/gfa/graphTables'
@@ -79,7 +80,7 @@ describe('restoring a stated cut', () => {
     expect(model.graphRegion).toEqual(TEST_REGION)
   })
 
-  test('passes the stated context and haplotypes to the cut, and asks for the walked links and collapsed sites when told nothing', async () => {
+  test('passes the stated context and haplotypes to the cut, and asks for the walked links when told nothing', async () => {
     rpcRespond()
     const model = restoredView({
       spec: { data: { context: 2, haplotypes: ['HG002#1', 'HG005#2'] } },
@@ -93,11 +94,6 @@ describe('restoring a stated cut', () => {
           hops: 2,
           haplotypes: ['HG002#1', 'HG005#2'],
           links: 'walked',
-          sites: 'collapsed',
-          site: {
-            strokeWidth: { field: 'haplotypes' },
-            lightness: { field: 'reaching' },
-          },
         },
       }),
     )
@@ -435,7 +431,7 @@ describe('node budget', () => {
     const model = createModel()
     applySnapshot(model, {
       ...getSnapshot(model),
-      spec: { data: { limits: { nodes: limit } } },
+      spec: ggvSpec({ data: { limits: { nodes: limit } } }),
     })
     return model
   }
