@@ -685,14 +685,10 @@ export const withGraphViews = paneBase
         : (self.cutWalks ?? self.graph?.paths)
       return paths?.length ? pathLegend(paths) : []
     },
-    // Whether the drawing is actually painted per path, which is not the same
-    // question as whether the user asked for it: past MAX_PATH_COLORS the
-    // colours say nothing and cost a stroke per path per edge. A bare getter
-    // returning a resolved value, the same shape and for the same reason as
-    // `effectiveColorScheme` — every consumer of a path colour reads this
-    // one, so the geometry, the hit index and the key cannot disagree about
-    // whether there are any. The switch in the settings dialog reads the raw
-    // `drawPaths`, so the user's choice stays visible as the choice it is.
+    // Whether the drawing is painted per path: the resolved spec's
+    // paths.show, which core turns off past MAX_PATH_COLORS, where the
+    // colours say nothing. The geometry, the hit index and the key all read
+    // it; the settings dialog's switch reads the stated `drawPaths`.
     get effectiveDrawPaths() {
       return !!this.resolvedSpec?.paths?.show
     },
