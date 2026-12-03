@@ -202,6 +202,7 @@ export const GraphPane = withLaunchActions
           headsAgainst: true,
           headsAlong: true,
           headsHaloed: true,
+          ends: true,
           paleBand: marks.paleBand ?? { ink: 0, px: 2 },
           lengthTicks: true,
           groupTicks: true,
