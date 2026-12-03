@@ -1,8 +1,13 @@
 import { bubbleSegmentIds } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { sameBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import { foldedCut, foldsThreads } from '@jbrowse/bandage-core/foldedCut'
+import { resolveGraphSpec } from '@jbrowse/bandage-core/grammar/resolve'
 import { regionLabel } from '@jbrowse/bandage-core/hoverText'
 import { trimToWindow } from '@jbrowse/bandage-core/layout/trimToWindow'
+import {
+  tubeMapLayout,
+  tubeMapReferenceLayout,
+} from '@jbrowse/bandage-core/layout/tubeMapLayout'
 import { walkRowLayoutOf } from '@jbrowse/bandage-core/layout/walkRowLayout'
 import { walkRowsOf } from '@jbrowse/bandage-core/layout/walkRowRuns'
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
@@ -12,11 +17,6 @@ import {
 } from '@jbrowse/bandage-core/pathAnchoring'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { assemblyWalk } from '@jbrowse/bandage-core/reference'
-import { resolveGraphSpec } from '@jbrowse/bandage-core/grammar/resolve'
-import {
-  tubeMapLayout,
-  tubeMapReferenceLayout,
-} from '@jbrowse/bandage-core/layout/tubeMapLayout'
 import { foldTubeMap } from '@jbrowse/bandage-core/tubeMap/fold'
 import {
   getEnv,

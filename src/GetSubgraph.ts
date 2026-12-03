@@ -6,8 +6,8 @@ import { adapterImplementing } from './adapterImplementing'
 
 import type { RunsCut, WalkCut } from './GfaTabixAdapter/walkCut.ts'
 import type { LinksDrawn } from './linksDrawn.ts'
-import type { SiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
 import type { FoldStep } from '@jbrowse/bandage-core/grammar/spec'
+import type { SiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
 import type { RpcExecuteArgs } from '@jbrowse/core/rpc/RpcRegistry'
 import type { Region } from '@jbrowse/core/util'
 

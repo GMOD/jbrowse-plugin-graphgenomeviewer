@@ -92,11 +92,11 @@ import {
 } from './paneBase'
 import {
   drawnSpec,
+  foldBpOf,
   foldOf,
   isAutoColor,
   isBoxMode,
   openSitesOf,
-  foldBpOf,
   sitesOpen,
 } from '../../graphSpec/hostSpec'
 import { specWith } from '../../graphSpec/specPath'

@@ -42,8 +42,8 @@ import { REPEAT_NAMES_LABEL } from '../../repeatNames/repeatNames'
 import {
   BANDS,
   BAND_LABEL,
-  SITE_OPENINGS,
   SITES_LABEL,
+  SITE_OPENINGS,
   TICKS_LABEL,
 } from '../../sitesDrawn'
 import { downloadText } from '../download'
