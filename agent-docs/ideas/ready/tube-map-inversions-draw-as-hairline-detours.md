@@ -33,9 +33,9 @@ under it, and it fails on the plainest SV after a deletion: an inversion.
   - mark the turn itself (a cap or a heavier outline) where its legs go under a
     couple of px
 
-Heads along the backwards stretch, which say which way it runs, are built apart
-from this:
-[land-tube-map-backwards-heads](../../todo/land-tube-map-backwards-heads.md).
+The arrows along the backwards stretch (`tubes.arrows`), which say which way it
+runs, landed apart from this; the marks they left are in
+[tube-map-arrow-marks](../../todo/tube-map-arrow-marks.md).
 
 ## Repro
 
