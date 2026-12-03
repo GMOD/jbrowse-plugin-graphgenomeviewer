@@ -10,6 +10,11 @@ import {
   UNBACKED_TICK,
   walkRowsKey,
 } from '@jbrowse/bandage-core/layout/walkRowDraw'
+import {
+  COLORED_BLOCKS,
+  blockFill,
+  blockLetter,
+} from '@jbrowse/bandage-core/layout/walkRowPaint'
 import { RAMP_GRADIENT_STOPS } from '@jbrowse/bandage-core/referenceRampCss'
 import { arrowheadOutline } from '@jbrowse/bandage-core/renderer/Canvas2DRenderer'
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
@@ -34,7 +39,6 @@ import {
 import { CALL_TOLERANCE } from './repeats/walkCalls'
 import { PANEL_REFERENCE_TUBE } from './tubeMapPanels'
 import { tubeMapNote } from './unloadedWalks'
-import { COLORED_BLOCKS, blockFill, blockLetter } from './walkRowBlocks'
 import { EXPAND_NAMED_MAX } from '../GetSubgraph'
 
 import type { GraphPaneModel } from './model'
