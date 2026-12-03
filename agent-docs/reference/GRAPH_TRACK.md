@@ -217,6 +217,9 @@ What the drawing shows is the display config, which nests as bandage-core's
 `tubes`, `walks`, `rows`, `labels`, `facet`, `legend`, `hover`, `extent`,
 `frame` and the track's `height`, `heightMode` and `growMaxHeight`. A share link
 and Reset track settings see them all; Edit plot shows every `plot: true` slot.
+Why the grammar is spelt as it is: bandage-core's
+`agent-docs/architecture-decision-records/adr-001-a-genome-graph-speaks-the-display-grammar.md`,
+and the key-by-key map in its `agent-docs/graph-grammar.md`.
 
 - The node color is `nodes.encoding.color`: `{ value: '#a0a0a0' }` or
   `{ field, scale }`.

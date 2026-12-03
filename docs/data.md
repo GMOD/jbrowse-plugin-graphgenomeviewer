@@ -125,9 +125,11 @@ VCF from `vg deconstruct -a` or `pggb -V`.
 ## Display config
 
 A track's `LinearGraphDisplay` states its drawing in bandage-core's graph
-grammar: each part (`nodes`, `links`, `sites`, `rows`, ...) is a key of its own
-with `show` and `encoding`, `layout` places the nodes, `transform` lists the
-steps run on the graph before layout, and `data` says what the cut reads. A
+grammar
+([ADR-001](https://github.com/GMOD/bandage-core/blob/main/agent-docs/architecture-decision-records/adr-001-a-genome-graph-speaks-the-display-grammar.md)):
+each part (`nodes`, `links`, `sites`, `rows`, ...) is a key of its own with
+`show` and `encoding`, `layout` places the nodes, `transform` lists the steps
+run on the graph before layout, and `data` says what the cut reads. A
 `GraphGenomeView` states the same settings under its `spec`. A key or value the
 grammar lacks is refused, naming it.
 
