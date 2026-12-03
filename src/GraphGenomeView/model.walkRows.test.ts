@@ -573,7 +573,7 @@ describe('walk rows', () => {
       )
     expect(keysOff()).toBe(false)
     // B takes node 2, which GRCh38 skips
-    model.setWalkColor('B#1#ctg', { field: 'reference' })
+    model.setWalkColor('B#1#ctg', { field: 'position' })
     expect(keysOff()).toBe(true)
   })
 
@@ -925,7 +925,7 @@ describe('walk rows', () => {
     await model.loadGFA(WALKS_GFA, 'walks')
     model.liftWalks(['B#1#ctg'])
     expect(model.walkLift!.referenceDomain).toBeUndefined()
-    model.setWalkColor('B#1#ctg', { field: 'reference' })
+    model.setWalkColor('B#1#ctg', { field: 'position' })
     expect(model.walkLift!.referenceDomain).toBeDefined()
   })
 
@@ -938,7 +938,7 @@ describe('walk rows', () => {
     await model.loadGFA(WALKS_GFA, 'walks')
     model.setNodeColor('position')
     model.liftWalks(['B#1#ctg'])
-    model.setWalkColor('B#1#ctg', { field: 'reference' })
+    model.setWalkColor('B#1#ctg', { field: 'position' })
     const stop = autorun(() => [model.walkLift, model.referenceRampDomain])
     expect(model.referenceRampDomain).toBeDefined()
     expect(model.walkLift!.referenceDomain).toEqual(model.referenceRampDomain)

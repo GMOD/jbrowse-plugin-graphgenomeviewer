@@ -59,15 +59,13 @@ import type {
   FoldStep,
   SiteSpan,
   TransformStep,
+  WalkColorField,
 } from '@jbrowse/bandage-core/grammar/spec'
 import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { RenderBatch } from '@jbrowse/bandage-core/renderer/types'
 import type { Graph, LayoutResult } from '@jbrowse/bandage-core/types'
-import type {
-  WalkEncoding,
-  WalkLayer,
-} from '@jbrowse/bandage-core/walkEncoding'
+import type { WalkLayer, WalkScheme } from '@jbrowse/bandage-core/walkEncoding'
 
 const ROW_HOVER_SETTLE_MS = 80
 
@@ -438,11 +436,36 @@ export const withSettingActions = withTubeMapViews
           : [...layers, { walk }],
       )
     },
-    setWalkColor(walk: string, color: Partial<WalkEncoding>) {
-      this.setWalkLayers(
-        self.walkLayers.map(l =>
-          l.walk === walk ? { ...l, color: { ...l.color, ...color } } : l,
-        ),
+    // A lifted walk's colour field or scheme, as the grammar spells them; a
+    // rainbow stays only beside position
+    setWalkColor(
+      walk: string,
+      { field, scheme }: { field?: WalkColorField; scheme?: WalkScheme },
+    ) {
+      self.writeSpec(
+        ['walks'],
+        (self.statedSpec.walks ?? []).map(w => {
+          const color = w.encoding?.color ?? {}
+          const nextField = field ?? color.field
+          const stated = scheme ?? color.scale?.scheme
+          const kept =
+            stated === 'rainbow' && nextField !== 'position'
+              ? undefined
+              : stated
+          return w.name === walk
+            ? {
+                ...w,
+                encoding: {
+                  color: {
+                    ...(nextField ? { field: nextField } : {}),
+                    ...(kept
+                      ? { scale: { ...color.scale, scheme: kept } }
+                      : {}),
+                  },
+                },
+              }
+            : w
+        }),
       )
     },
     // Each lifted walk shaded along its own length, or each one flat colour
