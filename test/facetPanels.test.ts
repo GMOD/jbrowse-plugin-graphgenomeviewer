@@ -74,7 +74,7 @@ const session = {
           trackId: TRACK,
           layout: { mode: 'force' },
           walks: [{ name: 'HG002#1#chr1' }, { name: 'HG002#2#chr1' }],
-          facet: 'walk',
+          facet: { field: 'walk' },
           height: 400,
           data: { limits: { bp: 400_000 } },
         },

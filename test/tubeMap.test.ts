@@ -78,7 +78,11 @@ function config() {
           id: OWN_VIEW,
           type: 'GraphGenomeView',
           displayName: 'E. coli, 5 strains',
-          spec: { layout: { mode: 'tubemap' }, data: { reference: 'K12' } },
+          spec: {
+            layout: { mode: 'tubemap' },
+            transform: [{ type: 'merge' }],
+            data: { reference: 'K12' },
+          },
           gfaLocation: served('test.gfa'),
         },
         {
@@ -87,6 +91,7 @@ function config() {
           displayName: 'E. coli, 5 strains',
           spec: {
             layout: { mode: 'tubemapref' },
+            transform: [{ type: 'merge' }],
             data: { reference: 'K12' },
           },
           gfaLocation: served('test.gfa'),

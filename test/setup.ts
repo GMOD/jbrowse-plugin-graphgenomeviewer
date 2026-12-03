@@ -163,8 +163,8 @@ export async function screenshot(page: Page, name: string) {
 }
 
 // A GraphGenomeView instantiated straight from the session snapshot: gfaLocation
-// points at the served file and layout.mode 'force' selects the Bandage engine,
-// so loading the page alone drives the lazy-chunk path end to end.
+// points at the served file and the spec left out draws the force layout on
+// the Bandage engine, so loading the page alone drives the lazy-chunk path end to end.
 function createTestConfig() {
   const base = BASE_URL
   return {
@@ -176,7 +176,6 @@ function createTestConfig() {
         {
           id: 'graph_e2e',
           type: 'GraphGenomeView',
-          spec: { layout: { mode: 'force' } },
           gfaLocation: { uri: `${base}/test.gfa`, locationType: 'UriLocation' },
         },
       ],

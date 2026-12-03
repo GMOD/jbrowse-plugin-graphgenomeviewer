@@ -151,6 +151,21 @@ const bothHaplotypes = samples => samples.flatMap(s => [`${s}.1`, `${s}.2`])
 
 const progress = { color: { field: 'progress' } }
 
+// haplotypes folded to threads, drawn thick: what a GGV view draws unless its
+// spec says otherwise, stated so the spec draws the same in any host
+const THREADS = {
+  transform: [{ type: 'fold', threshold: 'auto' }],
+  nodes: {
+    encoding: {
+      color: { field: 'position' },
+      strokeWidth: {
+        field: 'depth',
+        scale: { type: 'linear', range: [1, 14] },
+      },
+    },
+  },
+}
+
 function graphView(spec, props) {
   return {
     type: 'GraphGenomeView',
@@ -321,8 +336,8 @@ const cfhrSamples = trackView(
     trackId: LANES,
     layout: { mode: 'tubemapref' },
     data: { haplotypes: SAMPLES },
-    transform: [{ type: 'fold', threshold: 1000 }],
-    facet: 'sample',
+    transform: [{ type: 'fold', threshold: 1000 }, { type: 'merge' }],
+    facet: { field: 'sample' },
     height: 900,
   },
   [callsetLane(bothHaplotypes(SAMPLES), 14)],
@@ -345,8 +360,8 @@ const cfhrPopulations = trackView(
     trackId: LANES,
     layout: { mode: 'tubemapref' },
     data: { haplotypes: POPULATION_SAMPLES },
-    transform: [{ type: 'fold', threshold: 1000 }],
-    facet: 'superpopulation',
+    transform: [{ type: 'fold', threshold: 1000 }, { type: 'merge' }],
+    facet: { field: 'superpopulation' },
     height: 1250,
   },
   [POPULATION_CALLSET],
@@ -358,7 +373,7 @@ const c4Bundled = trackView(
     trackId: LANES,
     layout: { mode: 'tubemapref' },
     data: { haplotypes: POPULATION_SAMPLES },
-    transform: [{ type: 'fold', threshold: 1000 }],
+    transform: [{ type: 'fold', threshold: 1000 }, { type: 'merge' }],
     tubes: { stat: 'route' },
     height: 700,
   },
@@ -463,6 +478,7 @@ const FIGURES = {
       [
         graphView(
           {
+            ...THREADS,
             layout: { mode: 'force' },
             data: { reference: 'grch38#chr6:31972046-32055647' },
             walks: [
@@ -542,7 +558,7 @@ const FIGURES = {
           { name: 'HG00133#1#CM090045.1' },
           { name: 'HG03041#2#CM088727.1' },
         ],
-        facet: 'walk',
+        facet: { field: 'walk' },
         height: 640,
       },
       [mafLane(['HG01960.1', 'HG00133.1', 'HG03041.2'])],
@@ -612,6 +628,7 @@ const FIGURES = {
       [
         graphView(
           {
+            ...THREADS,
             data: { haplotypes: ['HG00133#2', 'HG00097#1'] },
             layout: { mode: 'force', spread: 'compress' },
             walks: [
@@ -708,7 +725,7 @@ const FIGURES = {
         trackId: LANES,
         layout: { mode: 'tubemapref' },
         data: { haplotypes: POPULATION_SAMPLES },
-        transform: [{ type: 'fold', threshold: 1000 }],
+        transform: [{ type: 'fold', threshold: 1000 }, { type: 'merge' }],
         tubes: {
           stat: 'route',
           encoding: { color: { field: 'superpopulation' } },
@@ -726,7 +743,7 @@ const FIGURES = {
         trackId: LANES,
         layout: { mode: 'tubemapref' },
         data: { haplotypes: POPULATION_SAMPLES },
-        transform: [{ type: 'fold', threshold: 1000 }],
+        transform: [{ type: 'fold', threshold: 1000 }, { type: 'merge' }],
         tubes: {
           sort: 'route',
           encoding: { color: { field: 'superpopulation' } },
@@ -785,6 +802,7 @@ const FIGURES = {
           {
             data: { haplotypes: HAPLOTYPES },
             layout: { mode: 'tubemap' },
+            transform: [{ type: 'merge' }],
             height: 360,
           },
           { loadedTrackId: LANES, loadedRegion: MICB_EXONS },

@@ -124,7 +124,7 @@ describe.skipIf(!runE2E)('the graph track and the hover sync', () => {
           cutRegion: d.cutRegion as
             { refName: string; start: number; end: number } | undefined,
           recuts: d.recuts as number,
-          effectiveColorScheme: d.effectiveColorScheme as string,
+          drawnColor: d.drawnColorPreset?.value as string | undefined,
           chosenLayoutMode: d.chosenLayoutMode as string,
           chosenLayoutEngine: d.chosenLayoutEngine as string,
           hostPlacesX: d.hostPlacesX as boolean,
@@ -165,7 +165,7 @@ describe.skipIf(!runE2E)('the graph track and the hover sync', () => {
     expect(state.chosenLayoutMode).toBe('force')
     expect(state.chosenLayoutEngine).toBe('fmmm')
     expect(state.hostPlacesX).toBe(false)
-    expect(state.effectiveColorScheme).toBe('reference-position')
+    expect(state.drawnColor).toBe('position')
   })
 
   // Graph -> linear: hit detection -> hoveredNode -> hoverHighlight -> the

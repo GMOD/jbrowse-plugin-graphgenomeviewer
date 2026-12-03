@@ -63,13 +63,16 @@ svSTM
 Each walk marks its allele as a tick on its tube. MICB's 22 kb cut goes from 475
 columns to 34 under 3 bp, and to one box under 50 bp. It is off by default, and
 off while reads are shown. A config states it as a `transform` fold with a
-`threshold` in bp, `"transform": [{ "type": "fold", "threshold": 1000 }]`.
+`threshold` in bp, then the `merge` a tube map states for itself,
+`"transform": [{ "type": "fold", "threshold": 1000 }, { "type": "merge" }]`. A
+spec that states no `transform` under a tube map layout draws `merge` alone in
+GGV, and a spec for BandageJS or bandage-figure states it too.
 
 ## Panels
 
-**Layout → Panels** (or `"facet": "sample"`, `"walk"` or a sample table column)
-splits the map into small multiples, each with the reference and one group's
-walks.
+**Layout → Panels** (or `"facet": { "field": "sample" }`, `"walk"` or a sample
+table column) splits the map into small multiples, each with the reference and
+one group's walks.
 
 - **Per sample:** both haplotypes in one panel, so a genotype reads as two
   tubes, one or none through a box

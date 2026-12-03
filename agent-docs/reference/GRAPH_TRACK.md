@@ -226,6 +226,20 @@ and the key-by-key map in its `agent-docs/graph-grammar.md`.
 - A standalone view holds the same settings as one `spec` prop, read by core's
   `graphSpecOf`, which throws on a key or value the grammar lacks. Its other
   props are `gfaLocation`, `loadedRegion`, `loadedTrackId` and the view's state.
+- A view created with a `spec` keeps it as written, with core's defaults for
+  what it leaves out (no fold, `frame` `cut`, core's widths); one created with
+  none takes `ggvSpec({})`. A display's `hostSpec` is `ggvSpec` of what its
+  config states: under a node layout the threads fold and thick thread width, or
+  with `transform: []` Bandage's 12 px nodes and 2 px links; under a tube map
+  `merge`; `frame` `view`. The spec a view keeps and a track shares thus states
+  what it draws, and draws the same in BandageJS or bandage-figure.
+- A numeric fold `threshold` folds a cut at that bp under a node layout
+  (`statedCutFoldBp`), view and track, and the display's `wantedFoldBp` returns
+  it in place of the zoom's.
+- `facet` is an object, `{ field, sort, columns }`, and the display config
+  refuses a bare string. `labels.repeats.show` names collapsed sites by repeat
+  family; the view's `repeatNames` getter reads it and `setRepeatNames` writes
+  it.
 - A display config or view snapshot naming a key the grammar lacks, the slot
   names before it among them, is refused naming the key.
 
