@@ -220,18 +220,25 @@ async function readFramed(page, previous) {
 }
 
 // A fresh open picks --frame as the track menu does, into the track's config,
-// so a session saved from it keeps the pick; a reopened session carries it
+// so a session saved from it keeps the pick; a reopened session carries it.
+// Core writes a spec's display settings into each track's config without
+// saving them to the session as it saves a menu's edits, so a fresh open
+// saves them itself, or a reopened session cuts the track's own haplotypes.
 async function opened(browser, query, width) {
   const page = await browser.newPage()
   await page.setViewport({ width, height: 1500, deviceScaleFactor: 1 })
   await candidateServer(values.dist)(page)
   await gotoHosted(page, 'main', query)
   await settled(page)
-  if (values.frame && query.includes('session=spec-')) {
+  if (query.includes('session=spec-')) {
     await page.evaluate(
       (source, frame) => {
-        const display = new Function(`return (${source})()`)()
-        display.setFrame(frame)
+        if (frame) {
+          new Function(`return (${source})()`)().setFrame(frame)
+        }
+        for (const track of window.JBrowseSession.views[0].tracks) {
+          track.persistConfigurationNow()
+        }
       },
       graphDisplay.toString(),
       values.frame,
