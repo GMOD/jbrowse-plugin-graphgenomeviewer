@@ -63,7 +63,7 @@ import type {
 import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { RenderBatch } from '@jbrowse/bandage-core/renderer/types'
-import type { LayoutResult } from '@jbrowse/bandage-core/types'
+import type { Graph, LayoutResult } from '@jbrowse/bandage-core/types'
 import type {
   WalkEncoding,
   WalkLayer,
@@ -93,6 +93,8 @@ export const withSettingActions = withTubeMapViews
     // setting. Its own block, so the setters below reach the override
     // through `self`
     writeSpec(_path: SpecPath, _value: unknown) {},
+    // what a host states once a graph is shown, a view's own spec only
+    onGraphShown(_graph: Graph) {},
   }))
   .actions(self => ({
     // A pan or zoom never leaves the drawing wholly off screen, where
@@ -251,8 +253,9 @@ export const withSettingActions = withTubeMapViews
       const stated = self.statedSpec
       const threads = drawing === 'threads'
       const mode = self.chosenLayoutMode
-      const was = ggvDefaults(mode, threads)
-      const now = ggvDefaults(mode, !threads)
+      const walked = !!(self.unfoldedGraph ?? self.graph)?.paths?.length
+      const was = ggvDefaults(mode, threads, walked)
+      const now = ggvDefaults(mode, !threads, walked)
       this.writeFold(threads ? (foldOf(stated) ?? THREADS) : undefined)
       for (const path of WIDTH_PATHS) {
         if (

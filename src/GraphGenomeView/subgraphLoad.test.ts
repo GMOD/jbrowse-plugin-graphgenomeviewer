@@ -982,7 +982,7 @@ describe('reads', () => {
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      spec: ggvSpec({ layout: { mode: 'tubemap' } }),
+      spec: ggvSpec({ layout: { mode: 'tubemap' } }, false),
       loadedTrackId: TRACK.trackId,
       loadedRegion: ON_HG38,
     })

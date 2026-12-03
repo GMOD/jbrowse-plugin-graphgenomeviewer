@@ -431,7 +431,7 @@ describe('node budget', () => {
     const model = createModel()
     applySnapshot(model, {
       ...getSnapshot(model),
-      spec: ggvSpec({ data: { limits: { nodes: limit } } }),
+      spec: ggvSpec({ data: { limits: { nodes: limit } } }, false),
     })
     return model
   }

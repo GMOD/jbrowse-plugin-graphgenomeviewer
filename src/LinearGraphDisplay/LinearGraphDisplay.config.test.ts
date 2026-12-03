@@ -133,7 +133,7 @@ test('each grammar setter writes the track config, highlighted walks too, and th
     'ordered',
     'fmmm',
     'depth',
-    14,
+    6,
     'depth',
     true,
     ['HG1'],

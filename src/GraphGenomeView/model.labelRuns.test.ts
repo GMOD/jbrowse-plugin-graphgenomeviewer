@@ -160,7 +160,7 @@ function picture(model: Model, labels: Model['overlayLabels']) {
 async function settledView(spec: GraphSpec = {}) {
   const model = stateModelFactory().create({
     type: 'GraphGenomeView',
-    spec: ggvSpec({ ...spec, layout: { mode: 'auto' } }),
+    spec: ggvSpec({ ...spec, layout: { mode: 'auto' } }, false),
     loadedTrackId: 'graph',
   })
   model.setWidth(1200)

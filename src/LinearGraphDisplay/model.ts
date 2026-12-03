@@ -53,6 +53,7 @@ import {
   configHaplotypes,
   cutsByHaplotype,
   trackLanes,
+  walkIndexed,
 } from '../graphTrackConfig'
 import { pushLaunchItem } from '../launchFromGraph/pushLaunchItem'
 
@@ -161,7 +162,12 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // the config's spec, whole: what it states over GGV's defaults, so it
       // draws the same in any host it is shared to
       get hostSpec() {
-        return ggvSpec(this.configSpecRead.spec)
+        const adapter = self.sourceAdapter
+        const graph = self.unfoldedGraph ?? self.graph
+        return ggvSpec(
+          this.configSpecRead.spec,
+          !!graph?.paths?.length || (!!adapter && walkIndexed(adapter)),
+        )
       },
       get specProblems() {
         return this.configSpecRead.problems

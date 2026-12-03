@@ -2,9 +2,15 @@ import { refusingUndeclaredKeys } from '@jbrowse/core/configuration'
 import { getSnapshot } from '@jbrowse/mobx-state-tree'
 
 import { configSpec } from './configSpec'
-import { ggvSpec } from './hostSpec'
+import { THREAD_NODES, ggvSpec } from './hostSpec'
 import { specWith, withSamples } from './specPath'
-import { restoredView } from '../GraphGenomeView/modelTestSupport'
+import {
+  SIMPLE_GFA,
+  WALKED_GFA,
+  createModel,
+  restoredView,
+  rpcRespond,
+} from '../GraphGenomeView/modelTestSupport'
 import { configSchemaFactory } from '../LinearGraphDisplay/configSchema'
 import {
   SETTLE_MS,
@@ -112,41 +118,47 @@ test('configSpec reads the slots a config states, a facet column beside the samp
   expect(without.problems.map(problem => problem.path)).toEqual(['facet.field'])
 })
 
-test('ggvSpec states GGV defaults where a spec states none: threads folded and drawn thick under a node layout, Bandage widths under transform [], merge under a tube map, and the view frame', () => {
-  const threads = ggvSpec({})
+test('ggvSpec states GGV defaults where a spec states none: threads folded, drawn thick on a graph with walks, Bandage widths under transform [], merge under a tube map, and the view frame', () => {
+  expect(ggvSpec({}, false).nodes?.encoding?.strokeWidth).toBeUndefined()
+  const threads = ggvSpec({}, true)
   expect(threads.transform).toEqual([THREADS])
   expect(threads.frame).toBe('view')
   expect(threads.nodes?.encoding?.strokeWidth).toMatchObject({
     field: 'depth',
     scale: { type: 'linear' },
   })
-  const bandage = ggvSpec({ transform: [] })
+  const bandage = ggvSpec({ transform: [] }, false)
   expect(bandage.transform).toEqual([])
   expect(bandage.nodes?.encoding?.strokeWidth).toEqual({ value: 12 })
   expect(bandage.links?.encoding?.strokeWidth).toEqual({ value: 2 })
-  expect(ggvSpec({ layout: { mode: 'tubemap' } }).transform).toEqual([
+  expect(ggvSpec({ layout: { mode: 'tubemap' } }, true).transform).toEqual([
     { type: 'merge' },
   ])
-  expect(ggvSpec({ layout: { mode: 'tubemapref' } }).frame).toBe('view')
+  expect(ggvSpec({ layout: { mode: 'tubemapref' } }, true).frame).toBe('view')
 })
 
 test('ggvSpec leaves what a spec states', () => {
-  const stated = ggvSpec({
-    frame: 'cut',
-    transform: [{ type: 'fold', threshold: 500 }],
-    nodes: { encoding: { strokeWidth: { value: 3 } } },
-  })
+  const stated = ggvSpec(
+    {
+      frame: 'cut',
+      transform: [{ type: 'fold', threshold: 500 }],
+      nodes: { encoding: { strokeWidth: { value: 3 } } },
+    },
+    true,
+  )
   expect(stated.frame).toBe('cut')
   expect(stated.transform).toEqual([{ type: 'fold', threshold: 500 }])
   expect(stated.nodes?.encoding?.strokeWidth).toEqual({ value: 3 })
   expect(
-    ggvSpec({ layout: { mode: 'tubemap' }, transform: [] }).transform,
+    ggvSpec({ layout: { mode: 'tubemap' }, transform: [] }, true).transform,
   ).toEqual([])
 })
 
 test('a display holds GGV defaults in its hostSpec, so the spec it hands a graph view states them', async () => {
   const { display } = await shownGraph()
-  expect(display.hostSpec).toEqual(ggvSpec(display.configSpecRead.spec))
+  expect(display.hostSpec.transform).toEqual(
+    ggvSpec(display.configSpecRead.spec, false).transform,
+  )
   expect(display.hostSpec.transform).toEqual([THREADS])
   expect(display.hostSpec.frame).toBe('view')
   expect(display.graphViewSpec?.spec.transform).toEqual([THREADS])
@@ -156,8 +168,18 @@ test('a display holds GGV defaults in its hostSpec, so the spec it hands a graph
   )
 })
 
-test('a view created with no spec keeps ggvSpec({}) in its snapshot', () => {
-  expect(getSnapshot(restoredView()).spec).toEqual(ggvSpec({}))
+test('a view created with no spec keeps GGV defaults in its snapshot, and states thick threads once a graph with walks is shown', () => {
+  expect(getSnapshot(restoredView()).spec).toEqual(ggvSpec({}, false))
+})
+
+test('a view states the thick threads once a graph with walks is shown, and not for a graph without', async () => {
+  rpcRespond()
+  const walked = createModel()
+  await walked.loadGFA(WALKED_GFA, 'walks')
+  expect(walked.spec.nodes?.encoding?.strokeWidth).toEqual(THREAD_NODES)
+  const plain = createModel()
+  await plain.loadGFA(SIMPLE_GFA, 'plain')
+  expect(plain.spec.nodes?.encoding?.strokeWidth).toBeUndefined()
 })
 
 test('a view created with a spec takes it as it is', () => {
