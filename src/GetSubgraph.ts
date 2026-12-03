@@ -7,7 +7,7 @@ import { adapterImplementing } from './adapterImplementing'
 import type { RunsCut, WalkCut } from './GfaTabixAdapter/walkCut.ts'
 import type { LinksDrawn } from './linksDrawn.ts'
 import type { SiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
-import type { Sites } from '@jbrowse/bandage-core/types'
+import type { FoldStep } from '@jbrowse/bandage-core/grammar/spec'
 import type { RpcExecuteArgs } from '@jbrowse/core/rpc/RpcRegistry'
 import type { Region } from '@jbrowse/core/util'
 
@@ -37,10 +37,9 @@ export interface SubgraphCutOptions {
   links?: LinksDrawn
   // how a fold to threads draws the alleles of one site; the cut is the
   // same for each, and the fold of it differs
-  sites?: Sites
+  sites?: FoldStep['sites']
   // how a collapsed site's band is drawn, less its ticks, which fold nothing
   site?: SiteEncoding
-  openSites?: readonly { leaves: number; rejoins: number }[]
   // walks, `sample#haplotype#contig`, a walk-file cut fetches every node of
   expand?: readonly string[]
   forcedByteBudget?: number

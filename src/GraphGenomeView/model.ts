@@ -202,7 +202,6 @@ export const GraphPane = withLaunchActions
           headsAgainst: true,
           headsAlong: true,
           headsHaloed: true,
-          lineEnds: true,
           paleBand: marks.paleBand ?? { ink: 0, px: 2 },
           lengthTicks: true,
           groupTicks: true,
@@ -487,11 +486,10 @@ export const GraphPane = withLaunchActions
         ...(self.modeDrawsNodes ? { links: self.chosenLinks } : {}),
         ...(self.foldsToThreads
           ? {
-              sites: self.chosenSites,
+              ...(self.foldSites === undefined
+                ? {}
+                : { sites: self.foldSites }),
               site: self.chosenSite,
-              ...(self.openSites.length > 0
-                ? { openSites: self.openSites }
-                : {}),
             }
           : {}),
         ...(self.cutsWholeWalks ? { snarls: 'overlapping' as const } : {}),
@@ -514,6 +512,9 @@ export const GraphPane = withLaunchActions
           ? self.cutOptions
           : { ...self.cutOptions, drawing: self.chosenDrawing }),
         ...(steps.length > 0 ? { steps } : {}),
+        ...(self.statedCutFoldBp === undefined
+          ? {}
+          : { fold: self.statedCutFoldBp }),
       })
     },
   }))

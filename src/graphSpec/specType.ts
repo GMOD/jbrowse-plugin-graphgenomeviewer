@@ -12,13 +12,17 @@ export const GraphSpecType = types.snapshotProcessor(
 )
 
 // A model's snapshot refusing a key the model does not declare, which MST
-// would drop in silence, naming each
+// would drop in silence, naming each. A snapshot of another type is left
+// alone, since a union of models hands each member every snapshot it holds.
 export function declaredOnly<S extends object>(
   name: string,
   declared: readonly string[],
   snap: S,
 ) {
-  const unknown = Object.keys(snap).filter(key => !declared.includes(key))
+  const unknown =
+    'type' in snap && snap.type === name
+      ? Object.keys(snap).filter(key => !declared.includes(key))
+      : []
   if (unknown.length > 0) {
     throw new Error(
       `${name} has no ${unknown.map(key => `"${key}"`).join(', ')}: it takes ${declared.join(', ')}`,

@@ -18,7 +18,7 @@ import {
   HighlightColorDialog,
   TUBE_MAP_FOLDS,
   TUBE_MAP_MODES,
-  TUBE_MAP_ROUTES,
+  TUBE_ROUTES,
   WALK_MENU_ITEMS,
 } from './paneBase'
 import { withRenderingActions } from './renderingActions'
@@ -37,13 +37,12 @@ import {
 } from '../../launchFromGraph/launchFromGraph'
 import { pushLaunchItem } from '../../launchFromGraph/pushLaunchItem'
 import { launchableSyntenyTracks } from '../../launchFromGraph/syntenyTracks'
-import { LINE_ENDS, LINE_ENDS_LABEL } from '../../lineEnds'
 import { LINKS_DRAWN, LINKS_DRAWN_LABEL } from '../../linksDrawn'
 import { REPEAT_NAMES_LABEL } from '../../repeatNames/repeatNames'
 import {
   BANDS,
   BAND_LABEL,
-  SITES,
+  SITE_OPENINGS,
   SITES_LABEL,
   TICKS_LABEL,
 } from '../../sitesDrawn'
@@ -305,11 +304,16 @@ export const withLaunchActions = withRenderingActions
               },
               {
                 label: 'Routes',
-                subMenu: radioItems(
-                  TUBE_MAP_ROUTES,
-                  self.tubeMapRoutes,
-                  self.setTubeMapRoutes,
-                ),
+                subMenu: TUBE_ROUTES.map(({ label, tubes }) => ({
+                  type: 'radio' as const,
+                  label,
+                  checked:
+                    self.tubes?.stat === tubes.stat &&
+                    self.tubes?.sort === tubes.sort,
+                  onClick: () => {
+                    self.setTubeRoutes(tubes)
+                  },
+                })),
               },
               ...(self.walkRowGroupFields.length > 0
                 ? [
@@ -412,10 +416,11 @@ export const withLaunchActions = withRenderingActions
             'Draw every node at any zoom. Off, a site too small to see at this zoom is left out and counted in the key, and drawn again as you zoom in. A skip too short to arch is counted in the key either way',
         },
         layerItem('Show node lengths', ['labels', 'lengths'], self.showLengths),
-        {
-          label: LINE_ENDS_LABEL,
-          subMenu: radioItems(LINE_ENDS, self.chosenLineEnds, self.setLineEnds),
-        },
+        layerItem(
+          'Show a tip where sequence goes on outside the loaded region',
+          ['ends'],
+          self.showEnds,
+        ),
         {
           label: 'Hover highlight',
           subMenu: radioItems(
@@ -640,21 +645,29 @@ export const withLaunchActions = withRenderingActions
               icon: LinkIcon,
               disabled: !self.foldsToThreads,
               disabledHelpText: threadsOnly,
-              subMenu: radioItems(SITES, self.chosenSites, self.setSites),
+              subMenu: radioItems(
+                SITE_OPENINGS,
+                self.sitesOpen,
+                self.setSitesOpen,
+              ),
             },
             {
               label: BAND_LABEL,
               icon: LinkIcon,
-              disabled: !self.foldsToThreads || self.chosenSites === 'open',
+              disabled: !self.foldsToThreads || self.sitesOpen,
               disabledHelpText:
                 'Only a collapsed site of haplotype threads draws as a band',
-              subMenu: radioItems(BANDS, self.chosenBand, self.setBand),
+              subMenu: radioItems(
+                BANDS,
+                self.chosenSiteWidth,
+                self.setSiteWidth,
+              ),
             },
             {
               type: 'checkbox' as const,
               label: TICKS_LABEL,
               checked: self.siteTicks,
-              disabled: !self.foldsToThreads || self.chosenSites === 'open',
+              disabled: !self.foldsToThreads || self.sitesOpen,
               helpText:
                 'A tick across a collapsed site at each length its haplotypes have',
               onClick: () => {

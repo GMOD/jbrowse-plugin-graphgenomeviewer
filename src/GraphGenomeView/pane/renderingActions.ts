@@ -584,11 +584,7 @@ export const withRenderingActions = withLoadActions
                   facet: self.facetSetting,
                   groupBy: self.walkRowGroupBy,
                   table: self.walkRowGroupBy && self.walkRowSampleTable?.length,
-                  routes: self.tubeMapRoutes,
-                  bundledBy:
-                    self.tubeMapRoutes !== 'each'
-                      ? self.tubeMapColoring?.field
-                      : undefined,
+                  tubes: self.tubes,
                 })
               : undefined,
           (facet, was) => {

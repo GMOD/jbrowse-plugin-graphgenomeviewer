@@ -47,7 +47,7 @@ import {
 import { GraphPane, formatSpanBp } from '../GraphGenomeView/model'
 import { paneBase } from '../GraphGenomeView/pane/paneBase'
 import { configSpec } from '../graphSpec/configSpec'
-import { declaredOnly } from '../graphSpec/specType'
+import { ggvSpec } from '../graphSpec/hostSpec'
 import { viewSpecOf } from '../graphSpec/viewSpec'
 import {
   configHaplotypes,
@@ -64,17 +64,12 @@ import type { LaunchGraphGenomeViewArgs } from '../LaunchGraphGenomeView'
 import type { GraphDrawing } from '../graphDrawing'
 import type { SpecPath } from '../graphSpec/specPath'
 import type { LinksDrawn } from '../linksDrawn'
-import type { Band } from '../sitesDrawn'
+import type { SiteWidthField } from '../sitesDrawn'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
-import type { Sites } from '@jbrowse/bandage-core/types'
 import type { AnyConfigurationModel } from '@jbrowse/core/configuration'
 import type { MenuItem } from '@jbrowse/core/ui'
 import type { ExportSvgDisplayOptions } from '@jbrowse/display-kit/types'
-import type {
-  Instance,
-  SnapshotIn,
-  SnapshotOut,
-} from '@jbrowse/mobx-state-tree'
+import type { Instance, SnapshotOut } from '@jbrowse/mobx-state-tree'
 import type { DisplayPhase } from '@jbrowse/render-core/displayPhase'
 
 type GraphViewSpec = Omit<LaunchGraphGenomeViewArgs, 'session'>
@@ -123,31 +118,28 @@ const GraphSettingsDialog = lazy(
 )
 
 export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
-  const base = types.compose(
-    'LinearGraphDisplay',
-    BaseDisplay,
-    HeightModeMixin(),
-    GraphPane,
-    types.model({
-      type: types.literal('LinearGraphDisplay'),
-      configuration: ConfigurationReference(configSchema),
-      // the window the graph on screen was asked for, so a restored
-      // session cuts it again
-      cutRegion: types.maybe(types.frozen<SubgraphRegion>()),
-      // whether that cut came from the track's coarse pair
-      // (GfaTabixAdapter), on which no bp cap applies
-      coarseCut: types.optional(types.boolean, false),
-      // the fold that cut was asked for, which settings that cut it again
-      // keep, and which cut of the ladder cutFor took: the wide snapped
-      // cut a force track holds, the snapped cut, or the window. Saved, so
-      // a restored session cuts, folds and draws the same.
-      cutFoldBp: types.maybe(types.number),
-      cutRung: types.maybe(CutRungs),
-    }),
-  )
-  return base
-    .preProcessSnapshot((snap: SnapshotIn<typeof base>) =>
-      declaredOnly('LinearGraphDisplay', Object.keys(base.properties), snap),
+  return types
+    .compose(
+      'LinearGraphDisplay',
+      BaseDisplay,
+      HeightModeMixin(),
+      GraphPane,
+      types.model({
+        type: types.literal('LinearGraphDisplay'),
+        configuration: ConfigurationReference(configSchema),
+        // the window the graph on screen was asked for, so a restored
+        // session cuts it again
+        cutRegion: types.maybe(types.frozen<SubgraphRegion>()),
+        // whether that cut came from the track's coarse pair
+        // (GfaTabixAdapter), on which no bp cap applies
+        coarseCut: types.optional(types.boolean, false),
+        // the fold that cut was asked for, which settings that cut it again
+        // keep, and which cut of the ladder cutFor took: the wide snapped
+        // cut a force track holds, the snapped cut, or the window. Saved, so
+        // a restored session cuts, folds and draws the same.
+        cutFoldBp: types.maybe(types.number),
+        cutRung: types.maybe(CutRungs),
+      }),
     )
     .volatile(() => ({
       recuts: 0,
@@ -166,8 +158,10 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       get configSpecRead() {
         return configSpec(self.configuration, self.samplesUrl)
       },
+      // the config's spec, whole: what it states over GGV's defaults, so it
+      // draws the same in any host it is shared to
       get hostSpec() {
-        return this.configSpecRead.spec
+        return ggvSpec(this.configSpecRead.spec)
       },
       get specProblems() {
         return this.configSpecRead.problems
@@ -291,10 +285,11 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       wantedFoldBp(rung: CutRung | undefined, seen: HostWindow | undefined) {
         const bpPerPx = seen?.bpPerPx ?? self.host?.bpPerPx ?? 0
         return (
+          self.statedCutFoldBp ??
           FOLD_PX *
-          (seen && self.snapsHostCut && snaps(rung)
-            ? (bpPerPx * snapLevel(seen.span)) / seen.span
-            : bpPerPx)
+            (seen && self.snapsHostCut && snaps(rung)
+              ? (bpPerPx * snapLevel(seen.span)) / seen.span
+              : bpPerPx)
         )
       },
       // Whether the fold a cut holds still serves a view that wants
@@ -459,9 +454,9 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         setSubgraphContext,
         setSubgraphHaplotypes,
         setLinks,
-        setSites,
+        setSitesOpen,
         setDrawing,
-        setBand,
+        setSiteWidth,
         setLengthTicks,
       } = self
       return {
@@ -474,16 +469,16 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           setLinks(links)
           self.dense = undefined
         },
-        setSites(sites: Sites) {
-          setSites(sites)
+        setSitesOpen(open: boolean) {
+          setSitesOpen(open)
           self.dense = undefined
         },
         setDrawing(drawing: GraphDrawing) {
           setDrawing(drawing)
           self.dense = undefined
         },
-        setBand(band: Band) {
-          setBand(band)
+        setSiteWidth(field: SiteWidthField) {
+          setSiteWidth(field)
           self.dense = undefined
         },
         setLengthTicks(on: boolean) {

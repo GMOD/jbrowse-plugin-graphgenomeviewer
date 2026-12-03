@@ -555,7 +555,8 @@ export function configSchemaFactory() {
       ),
       /**
        * #slot
-       * the labels: `lengths.show` writes each node's length on it
+       * the labels: `lengths.show` writes each node's length on it, and
+       * `repeats.show` names a collapsed site by its repeat family
        */
       labels: ConfigurationSchema(
         'GraphLabels',
@@ -565,6 +566,11 @@ export function configSchemaFactory() {
             "writes each node's length on it",
             SHOWN.lengths,
           ),
+          repeats: shownSchema(
+            'GraphRepeatLabels',
+            "names a collapsed site by the RepeatMasker family covering most of one haplotype's own sequence there",
+            false,
+          ),
         },
         partOptions,
       ),
@@ -572,7 +578,7 @@ export function configSchemaFactory() {
        * #slot
        * one section per value of a field: a node layout draws a panel per
        * `walk` or `sample`, and walk rows stack into a section per value of
-       * a sample table column. A bare field, or `{ field, sort, columns }`
+       * a sample table column, as `{ field, sort, columns }`
        */
       facet: graphFacetConfigSchema,
       /**

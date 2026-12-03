@@ -15,7 +15,6 @@ import { EMPTY_LEDGER } from '../../repeatNames/repeatNames'
 import type { MorphEntering } from './morph'
 import type { SubgraphRegion } from '../../GetSubgraph'
 import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
-import type { TubeMapRoutes } from '../../graphSpec/hostSpec'
 import type { NamedHaplotype } from '../../repeatNames/sourceNames'
 import type { RepeatArray } from '../repeats/repeatFeatures'
 import type { PaneLayout } from '../tubeMapPanels'
@@ -109,10 +108,14 @@ export const WALK_GENE_ROWS = 40
 // How many off-reference contigs read their haplotype's genes
 export const OWN_GENE_CONTIGS = 40
 
-export const TUBE_MAP_ROUTES: { value: TubeMapRoutes; label: string }[] = [
-  { value: 'each', label: 'A tube per haplotype' },
-  { value: 'grouped', label: 'A tube per haplotype, grouped by route' },
-  { value: 'bundled', label: 'A tube per route' },
+// the tubes' stat and sort a Routes pick writes
+export const TUBE_ROUTES: {
+  label: string
+  tubes: { stat?: 'route'; sort?: 'route' }
+}[] = [
+  { label: 'A tube per haplotype', tubes: {} },
+  { label: 'A tube per haplotype, grouped by route', tubes: { sort: 'route' } },
+  { label: 'A tube per route', tubes: { stat: 'route' } },
 ]
 
 export const EMPTY_BATCH: RenderBatch = {
@@ -261,10 +264,6 @@ export const paneBase = types
       // the linear view a graph of its own is paired with for the hover sync
       connectedViewId: types.maybe(types.string),
       forcedByteBudget: types.maybe(types.number),
-      // whether a collapsed site's length names the RepeatMasker family of
-      // one haplotype's own sequence there, which the source track's adapter
-      // reads (GetRepeatNames)
-      repeatNames: types.optional(types.boolean, false),
     }),
   )
   .volatile(() => ({

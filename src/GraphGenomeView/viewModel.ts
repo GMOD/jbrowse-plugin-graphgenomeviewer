@@ -4,6 +4,7 @@ import { isAlive, types } from '@jbrowse/mobx-state-tree'
 
 import { graphTrackChoices } from './graphTrackChoices'
 import { GraphPane, fileName, formatSpanBp } from './model'
+import { ggvSpec } from '../graphSpec/hostSpec'
 import { specWith } from '../graphSpec/specPath'
 import { GraphSpecType, declaredOnly } from '../graphSpec/specType'
 import {
@@ -36,7 +37,7 @@ export default function stateModelFactory() {
       loadedTrackId: types.optional(types.string, ''),
       // how the graph is drawn, in bandage-core's graph grammar, as a
       // track display's config states it
-      spec: types.optional(GraphSpecType, {}),
+      spec: types.optional(GraphSpecType, () => ggvSpec({})),
     }),
   )
   return base
@@ -150,7 +151,12 @@ export default function stateModelFactory() {
           )
         } else {
           self.markCut()
-          return self.cutSubgraph(adapter, region, self.cutOptions)
+          return self.cutSubgraph(
+            adapter,
+            region,
+            self.cutOptions,
+            self.statedCutFoldBp,
+          )
         }
         return undefined
       }

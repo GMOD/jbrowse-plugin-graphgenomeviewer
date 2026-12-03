@@ -93,14 +93,11 @@ import {
 import {
   drawnSpec,
   foldOf,
-  hostStated,
   isAutoColor,
   isBoxMode,
-  keyPlacementOf,
   openSitesOf,
-  sitesOf,
-  tubeFoldOf,
-  tubeRoutesOf,
+  foldBpOf,
+  sitesOpen,
 } from '../../graphSpec/hostSpec'
 import { specWith } from '../../graphSpec/specPath'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
@@ -110,7 +107,7 @@ import {
 } from '../../launchFromGraph/launchFromGraph'
 import { locationIsSet, locationName } from '../../locationName.ts'
 import { trackAdapterConfig } from '../../panSNAliases/trackAdapterConfig'
-import { bandOf } from '../../sitesDrawn'
+import { siteWidthOf } from '../../sitesDrawn'
 import { sheetColorOf } from '../../synteny/sheetColors.ts'
 import {
   GENE_ADAPTER_TYPES,
@@ -149,11 +146,9 @@ import {
 import type { ScreenTransform } from './keepInView'
 import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
 import type { GraphDrawing } from '../../graphDrawing'
-import type { TubeMapRoutes } from '../../graphSpec/hostSpec'
 import type { LinksDrawn } from '../../linksDrawn'
-import type { Band } from '../../sitesDrawn'
+import type { SiteWidthField } from '../../sitesDrawn'
 import type { HoverHighlight } from '../hoverHighlight'
-import type { KeyPlacement } from '../keyPlacement'
 import type { TubeMapPanelSplit } from '../tubeMapPanels'
 import type { ViewWindow } from '../viewWindow'
 import type { WalkRowGroupBy } from '../walkRowGroups'
@@ -166,9 +161,8 @@ import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { SmallSites } from '@jbrowse/bandage-core/levelOfDetail'
 import type { AssemblyNames } from '@jbrowse/bandage-core/reference'
-import type { LineEnds } from '@jbrowse/bandage-core/renderer/looseEnds'
 import type { ThreadEvent } from '@jbrowse/bandage-core/threadFold'
-import type { Graph, GraphNode, Sites } from '@jbrowse/bandage-core/types'
+import type { Graph, GraphNode } from '@jbrowse/bandage-core/types'
 import type { WalkLayer } from '@jbrowse/bandage-core/walkEncoding'
 import type { WalkLift } from '@jbrowse/bandage-core/walkHighlight'
 import type { AnyTrackConfig } from '@jbrowse/core/configuration'
@@ -317,7 +311,7 @@ export const withGraphViews = paneBase
       computed(derive, {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
       })
-    const stated = byValue(() => hostStated(self.hostSpec))
+    const stated = byValue(() => self.hostSpec)
     const full = byValue(() => withDefaults(stated.get()))
     const facet = byValue(() => facetSettingOf(stated.get().facet))
     const groupBy = byValue(() => {
@@ -329,7 +323,7 @@ export const withGraphViews = paneBase
     )
     const openSites = byValue(() => openSitesOf(stated.get()))
     return {
-      // the spec as stated, with GGV's own defaults where it states none
+      // the spec as the host states it, whole, relative to core's defaults
       get statedSpec() {
         return stated.get()
       },
@@ -379,8 +373,15 @@ export const withGraphViews = paneBase
       get chosenHover(): HoverHighlight {
         return this.fullSpec.hover ?? 'nodes'
       },
-      get chosenLineEnds(): LineEnds {
-        return this.fullSpec.ends?.show === false ? 'stop' : 'tip'
+      // a tip where a line's sequence goes on outside the loaded region
+      get showEnds() {
+        return this.fullSpec.ends?.show !== false
+      },
+      // whether a collapsed site's length names the RepeatMasker family of
+      // one haplotype's own sequence there, which the source track's adapter
+      // reads (GetRepeatNames)
+      get repeatNames() {
+        return !!this.fullSpec.labels?.repeats?.show
       },
       get chosenLinks(): LinksDrawn {
         return this.statedSpec.data?.links ?? 'walked'
@@ -388,9 +389,11 @@ export const withGraphViews = paneBase
       // the transform's steps after the fold, merge and unstrand, which run
       // on the graph a cut gives as core runs them for a figure
       get graphSteps() {
-        return (this.statedSpec.transform ?? []).filter(
-          step => step.type !== 'fold',
-        )
+        return isBoxMode(this.chosenLayoutMode)
+          ? []
+          : (this.statedSpec.transform ?? []).filter(
+              step => step.type !== 'fold',
+            )
       },
       // `graph` through graphSteps
       stepped(graph: Graph) {
@@ -399,8 +402,21 @@ export const withGraphViews = paneBase
           ? transformedGraph(graph, { transform: steps })
           : graph
       },
-      get chosenSites(): Sites {
-        return sitesOf(this.statedSpec)
+      // the fold's sites drawn open, a node for each run of similar lengths
+      get sitesOpen() {
+        return sitesOpen(this.statedSpec)
+      },
+      // the fold's sites as a cut folds them
+      get foldSites() {
+        return foldOf(this.statedSpec)?.sites
+      },
+      // the fold's sites in core's fold options: all open, or collapsed with
+      // those listed opened
+      get foldSiteOptions() {
+        return {
+          sites: this.sitesOpen ? ('open' as const) : ('collapsed' as const),
+          openSites: this.openSites,
+        }
       },
       // the sites, by where their haplotypes leave and rejoin the reference,
       // opened where sites are drawn collapsed
@@ -414,21 +430,21 @@ export const withGraphViews = paneBase
       get siteTicks() {
         return !!this.fullSpec.sites?.ticks?.show
       },
-      // Haplotype threads unless the spec states no fold; a tube map's
-      // fold is its own, so under one a transform left unstated is threads
+      // Haplotype threads where the spec folds, Bandage's graph where not
       get chosenDrawing(): GraphDrawing {
-        return foldOf(this.statedSpec) ||
-          (isBoxMode(this.chosenLayoutMode) &&
-            self.hostSpec.transform === undefined)
-          ? 'threads'
-          : 'bandage'
+        return foldOf(this.statedSpec) ? 'threads' : 'bandage'
+      },
+      // the bp a stated fold folds under, which a cut folds at in place of
+      // the zoom's
+      get statedFoldBp() {
+        return foldBpOf(this.statedSpec)
       },
       // the bp a tube map folds variants under; 0 draws every one
       get tubeMapFold() {
-        return tubeFoldOf(this.statedSpec)
+        return this.statedFoldBp ?? 0
       },
-      get tubeMapRoutes(): TubeMapRoutes {
-        return tubeRoutesOf(this.statedSpec)
+      get tubes() {
+        return this.statedSpec.tubes
       },
       // A sample table column whose values colour the tubes, the reference
       // charcoal; empty colours them by role
@@ -483,8 +499,11 @@ export const withGraphViews = paneBase
       get expandedWalks() {
         return this.statedSpec.data?.expand ?? NO_NAMES
       },
-      get keyPlacement(): KeyPlacement {
-        return keyPlacementOf(this.statedSpec)
+      get legendShown() {
+        return this.fullSpec.legend?.show !== false
+      },
+      get legendPlacement() {
+        return this.fullSpec.legend?.placement ?? 'column'
       },
       get drawPaths() {
         return !!this.fullSpec.paths?.show
@@ -675,7 +694,7 @@ export const withGraphViews = paneBase
     // whether there are any. The switch in the settings dialog reads the raw
     // `drawPaths`, so the user's choice stays visible as the choice it is.
     get effectiveDrawPaths() {
-      return self.drawPaths && pathColorsLegible(self.graph?.paths?.length ?? 0)
+      return !!this.resolvedSpec?.paths?.show
     },
     // The path x is currently drawn on, which is not necessarily the one
     // `referencePath` asked for: an unmatched name falls back rather than
@@ -699,6 +718,11 @@ export const withGraphViews = paneBase
     // splits and a hovered lane row's walk is lifted over
     get modeDrawsNodes() {
       return layoutModeByValue(self.chosenLayoutMode).drawsNodes
+    },
+    // the bp a stated fold folds a cut at, in a layout drawing nodes, where a
+    // tube map folds its own
+    get statedCutFoldBp() {
+      return this.modeDrawsNodes ? self.statedFoldBp : undefined
     },
     // Whether a cut with walks folds to threads, as every layout drawing
     // nodes does unless the spec has no fold
@@ -750,14 +774,8 @@ export const withGraphViews = paneBase
     // its defaults (drawnSpec), a tube map's boxes left clear beside reads
     // or where no colour is stated: what nothing the window moves changes
     get baseSpec(): GraphSpec {
-      const graph = self.drawnGraph
       return drawnSpec(self.statedSpec, {
-        threads:
-          this.foldsToThreads && !!(self.unfoldedGraph ?? graph)?.paths?.length,
-        anchored: !!graph?.anchoredBy,
-        clearBoxes:
-          !!self.layoutResult?.tubeMap &&
-          (this.tubeMapReads || isAutoColor(self.nodeColor)),
+        clearBoxes: !!self.layoutResult?.tubeMap && this.tubeMapReads,
       })
     },
     // and with the reference ramp over rampDomain, for the nodes and for the
@@ -776,9 +794,9 @@ export const withGraphViews = paneBase
                 `${region.refName}:${Math.floor(domain.start)}-${Math.ceil(domain.end)}`,
             )
           : spec
-      return domain && color?.field === 'position'
+      return domain && (color?.field === 'position' || isAutoColor(color))
         ? specWith(lanes, ['nodes', 'encoding', 'color', 'scale'], {
-            ...color.scale,
+            ...color?.scale,
             domainMin: domain.start,
             domainMax: domain.end,
           })
@@ -945,10 +963,10 @@ export const withGraphViews = paneBase
     },
     // the band a collapsed site draws: plain where node widths, as drawn,
     // count no haplotypes, whichever is stated
-    get chosenBand(): Band {
+    get chosenSiteWidth(): SiteWidthField {
       return isDepthLinear(this.resolvedSpec?.nodes?.encoding?.strokeWidth)
-        ? bandOf(self.chosenSite)
-        : 'plain'
+        ? siteWidthOf(self.chosenSite)
+        : 'haplotypes'
     },
     // the preset the drawn colour is, for a label
     get drawnColorPreset() {
@@ -1412,6 +1430,11 @@ export const withGraphViews = paneBase
     get samplesUrl() {
       const location = this.walkRowSamplesTsv
       return location && locationName(location)
+    },
+    // the source track's samples TSV as core reads a sample table, by name
+    get sampleTable() {
+      const table = self.walkRowSampleTable
+      return table && new Map(table.map(row => [row.name, row]))
     },
     // The sample table's columns walk rows can group by
     get walkRowGroupFields() {

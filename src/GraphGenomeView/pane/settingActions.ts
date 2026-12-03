@@ -1,4 +1,5 @@
 import { foldedCut } from '@jbrowse/bandage-core/foldedCut'
+import { widthAt } from '@jbrowse/bandage-core/grammar/channels'
 import {
   LINK_WIDTH_PRESETS,
   NODE_COLOR_PRESETS,
@@ -27,15 +28,16 @@ import {
 import { VIEWPORT_DEBOUNCE_MS, dependOn, forceLayouts } from './paneBase'
 import { withTubeMapViews } from './tubeMapViews'
 import {
+  MERGE,
   THREADS,
-  defaultTransform,
   foldOf,
+  ggvDefaults,
   isBoxMode,
   statedThickness,
-  thickAt,
+  stepsInOrder,
   transformWith,
-  tubesFor,
 } from '../../graphSpec/hostSpec'
+import { specAt } from '../../graphSpec/specPath'
 import { nodeOwnLocation } from '../../launchFromGraph/contributors'
 import { liveViewIds } from '../../launchFromGraph/linearViewTarget'
 import { BANDS } from '../../sitesDrawn'
@@ -44,10 +46,9 @@ import type { ScreenTransform } from './keepInView'
 import type { MorphEntering } from './morph'
 import type { BuildView, HoveredTube } from './paneBase'
 import type { GraphDrawing } from '../../graphDrawing'
-import type { TubeMapRoutes } from '../../graphSpec/hostSpec'
 import type { SpecPath } from '../../graphSpec/specPath'
 import type { LinksDrawn } from '../../linksDrawn'
-import type { Band } from '../../sitesDrawn'
+import type { SiteWidthField } from '../../sitesDrawn'
 import type { HoverHighlight } from '../hoverHighlight'
 import type { WalkRowGroupBy } from '../walkRowGroups'
 import type { BubbleSpread } from '@jbrowse/bandage-core/bubbleSpreads'
@@ -61,15 +62,19 @@ import type {
 } from '@jbrowse/bandage-core/grammar/spec'
 import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
-import type { LineEnds } from '@jbrowse/bandage-core/renderer/looseEnds'
 import type { RenderBatch } from '@jbrowse/bandage-core/renderer/types'
-import type { LayoutResult, Sites } from '@jbrowse/bandage-core/types'
+import type { LayoutResult } from '@jbrowse/bandage-core/types'
 import type {
   WalkEncoding,
   WalkLayer,
 } from '@jbrowse/bandage-core/walkEncoding'
 
 const ROW_HOVER_SETTLE_MS = 80
+
+const WIDTH_PATHS = [
+  ['nodes', 'encoding', 'strokeWidth'],
+  ['links', 'encoding', 'strokeWidth'],
+] as const
 
 export const withSettingActions = withTubeMapViews
   .actions(self => ({
@@ -177,15 +182,35 @@ export const withSettingActions = withTubeMapViews
     setLinearLayout(linear: boolean) {
       self.writeSpec(['layout', 'linear'], linear || undefined)
     },
-    // A tube map takes no fold to `auto`, so one goes before the mode does
+    // A tube map takes no fold to `auto` and merges its chains; a layout
+    // drawing nodes folds to threads unless the spec folds otherwise, and
+    // merges none
     setLayoutMode(mode: LayoutModeValue) {
-      if (isBoxMode(mode) && foldOf(self.statedSpec)?.threshold === 'auto') {
+      const stated = self.statedSpec
+      const fold = foldOf(stated)
+      const boxes = isBoxMode(mode)
+      const fromBoxes = isBoxMode(self.chosenLayoutMode)
+      if (boxes && !fromBoxes) {
         this.writeTransform(
-          transformWith(self.statedSpec.transform, undefined),
-          mode,
+          stepsInOrder([
+            ...transformWith(
+              stated.transform,
+              fold?.threshold === 'auto' ? undefined : fold,
+            ).filter(step => step.type !== 'merge'),
+            MERGE,
+          ]),
         )
       }
       self.writeSpec(['layout', 'mode'], mode)
+      if (fromBoxes && !boxes) {
+        this.writeTransform(
+          stepsInOrder(
+            transformWith(stated.transform, fold ?? THREADS).filter(
+              step => step.type !== 'merge',
+            ),
+          ),
+        )
+      }
     },
     setBubbleSpread(spread: BubbleSpread) {
       self.writeSpec(['layout', 'spread'], spread)
@@ -193,28 +218,18 @@ export const withSettingActions = withTubeMapViews
     setLinks(links: LinksDrawn) {
       self.writeSpec(['data', 'links'], links)
     },
-    // the transform, unset where it is the default under `mode`, so a
-    // spec states only what was changed
-    writeTransform(
-      transform: readonly TransformStep[],
-      mode: string = self.chosenLayoutMode,
-    ) {
-      self.writeSpec(
-        ['transform'],
-        JSON.stringify(transform) === JSON.stringify(defaultTransform(mode))
-          ? undefined
-          : transform,
-      )
+    writeTransform(transform: readonly TransformStep[]) {
+      self.writeSpec(['transform'], transform)
     },
     // the fold step as `fold` says, the transform's other steps kept
     writeFold(fold: FoldStep | undefined) {
       this.writeTransform(transformWith(self.statedSpec.transform, fold))
     },
-    setSites(sites: Sites) {
+    setSitesOpen(open: boolean) {
       const fold = foldOf(self.statedSpec)
       if (fold) {
         const { sites: _was, ...rest } = fold
-        this.writeFold(sites === 'open' ? { ...rest, sites } : rest)
+        this.writeFold(open ? { ...rest, sites: 'open' } : rest)
       }
     },
     // a collapsed site opened, or an opened one collapsed again
@@ -230,16 +245,26 @@ export const withSettingActions = withTubeMapViews
         this.writeFold(open.length > 0 ? { ...rest, sites: open } : rest)
       }
     },
+    // The fold to threads or none, and each width a drawing takes by default
+    // where the spec states the other drawing's
     setDrawing(drawing: GraphDrawing) {
-      this.writeFold(
-        drawing === 'threads'
-          ? (foldOf(self.statedSpec) ?? THREADS)
-          : undefined,
-      )
+      const stated = self.statedSpec
+      const threads = drawing === 'threads'
+      const mode = self.chosenLayoutMode
+      const was = ggvDefaults(mode, threads)
+      const now = ggvDefaults(mode, !threads)
+      this.writeFold(threads ? (foldOf(stated) ?? THREADS) : undefined)
+      for (const path of WIDTH_PATHS) {
+        if (
+          JSON.stringify(specAt(stated, path)) ===
+          JSON.stringify(specAt(was, path))
+        ) {
+          self.writeSpec(path, specAt(now, path))
+        }
+      }
     },
     // the bp a tube map folds variants under, the fold step's threshold;
-    // None drops the step, which a layout drawing nodes takes again by
-    // default
+    // None drops the step
     setTubeMapFold(bp: number) {
       this.writeFold(
         bp > 0
@@ -247,19 +272,16 @@ export const withSettingActions = withTubeMapViews
           : undefined,
       )
     },
-    // the band menu's preset, keeping the site's ticks
-    setBand(band: Band) {
-      const preset = BANDS.find(option => option.value === band)?.site
+    // the site band's width field, haplotypes or reaching, keeping its ticks
+    setSiteWidth(field: SiteWidthField) {
+      const preset = BANDS.find(option => option.value === field)?.site
       self.writeSpec(['sites', 'encoding'], preset)
     },
     setRepeatNames(on: boolean) {
-      self.repeatNames = on
+      self.writeSpec(['labels', 'repeats', 'show'], on)
     },
     setLengthTicks(on: boolean) {
       self.writeSpec(['sites', 'ticks', 'show'], on || undefined)
-    },
-    setLineEnds(lineEnds: LineEnds) {
-      self.writeSpec(['ends', 'show'], lineEnds === 'stop' ? false : undefined)
     },
     setHover(hover: HoverHighlight) {
       self.writeSpec(['hover'], hover)
@@ -294,8 +316,7 @@ export const withSettingActions = withTubeMapViews
           {
             region: self.graphRegion,
             threads: self.foldsToThreads,
-            sites: self.chosenSites,
-            openSites: self.openSites,
+            ...self.foldSiteOptions,
           },
         )
         if (cut.graph === anchored) {
@@ -327,14 +348,12 @@ export const withSettingActions = withTubeMapViews
     setExpandedWalks(walks: readonly string[]) {
       self.writeSpec(['data', 'expand'], walks.length > 0 ? walks : undefined)
     },
-    // A width preset, at the thickness the spec states, never a drawing's
-    // own default, so a width picked under one drawing does not fix
-    // another's thickness
+    // A width preset, at the thickness the spec states
     setNodeWidth(value: string) {
       const channel = NODE_WIDTH_PRESETS.find(p => p.value === value)?.channel
       self.writeSpec(
         ['nodes', 'encoding', 'strokeWidth'],
-        channel && thickAt(channel, statedThickness(self.statedSpec)),
+        channel && widthAt(channel, statedThickness(self.statedSpec)),
       )
     },
     setLinkWidth(value: string) {
@@ -343,12 +362,9 @@ export const withSettingActions = withTubeMapViews
         LINK_WIDTH_PRESETS.find(p => p.value === value)?.channel,
       )
     },
-    setTubeMapRoutes(routes: TubeMapRoutes) {
-      const { stat, sort } = {
-        stat: undefined,
-        sort: undefined,
-        ...tubesFor(routes),
-      }
+    // a tube per haplotype, grouped by route under sort, or one per route
+    // under stat
+    setTubeRoutes({ stat, sort }: { stat?: 'route'; sort?: 'route' }) {
       self.writeSpec(['tubes', 'stat'], stat)
       self.writeSpec(['tubes', 'sort'], sort)
     },

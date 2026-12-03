@@ -12,7 +12,11 @@ import {
 } from '@jbrowse/bandage-core/pathAnchoring'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { assemblyWalk } from '@jbrowse/bandage-core/reference'
-import { bundleRoutes } from '@jbrowse/bandage-core/tubeMap/bundle'
+import { resolveGraphSpec } from '@jbrowse/bandage-core/grammar/resolve'
+import {
+  tubeMapLayout,
+  tubeMapReferenceLayout,
+} from '@jbrowse/bandage-core/layout/tubeMapLayout'
 import { foldTubeMap } from '@jbrowse/bandage-core/tubeMap/fold'
 import {
   getEnv,
@@ -193,23 +197,26 @@ export const withLoadActions = withEngineSettings.actions(self => {
         ? foldTubeMap(drawn, self.tubeMapFold)
         : undefined
     const laid = fold?.graph ?? drawn
-    const bundled = (g: Graph) =>
-      tubeMap && self.tubeMapRoutes !== 'each'
-        ? bundleRoutes(
-            g,
-            self.tubeMapColoring?.valueOf,
-            self.tubeMapRoutes === 'bundled',
-          )
-        : g
+    // the spec resolved on the graph a tube map lays out, whose tubes it
+    // routes, colours and widens, beside the sample table a column names
+    const samples = self.sampleTable
+    const tubeMapOf = (g: Graph) => {
+      const spec = resolveGraphSpec(self.statedSpec, g).spec
+      return self.chosenLayoutMode === 'tubemapref'
+        ? tubeMapReferenceLayout(g, spec, { samples })
+        : tubeMapLayout(g, spec, { samples })
+    }
     const runs = self.walkCut?.walkRowRuns
     const local =
       self.chosenLayoutMode === 'walkrows' && runs
         ? walkRowLayoutOf(graph, walkRowsOf(runs), self.graphRegion)
-        : layoutModeByValue(self.chosenLayoutMode).run(
-            bundled(laid),
-            self.graphRegion,
-            self.host ? self.layoutResult?.sampleRows : undefined,
-          )
+        : tubeMap
+          ? tubeMapOf(laid)
+          : layoutModeByValue(self.chosenLayoutMode).run(
+              laid,
+              self.graphRegion,
+              self.host ? self.layoutResult?.sampleRows : undefined,
+            )
     if (local) {
       awaitRun()
       const withFold = (r: LayoutResult) =>
@@ -221,10 +228,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
           ? withTubeMapPanels(
               whole,
               tubeMapPanelGroups(laid, split).map(group => {
-                const panel = layoutModeByValue(self.chosenLayoutMode).run(
-                  bundled(graphOfPaths(laid, group.paths)),
-                  self.graphRegion,
-                )
+                const panel = tubeMapOf(graphOfPaths(laid, group.paths))
                 return { ...group, result: panel && withFold(panel) }
               }),
             )
@@ -450,8 +454,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       ...foldedCut(anchored, withReads ? 0 : foldBelowBp, {
         region,
         threads: self.foldsToThreads,
-        sites: self.chosenSites,
-        openSites: self.openSites,
+        ...self.foldSiteOptions,
         encoding: self.chosenSite,
       }),
       loadedReferencePath: loaded,
@@ -557,7 +560,13 @@ export const withLoadActions = withEngineSettings.actions(self => {
     region: SubgraphRegion | undefined,
     alongside?: () => Promise<unknown>,
   ) {
-    const cut = yield* parsedCut(source, name, region)
+    const cut = yield* parsedCut(
+      source,
+      name,
+      region,
+      undefined,
+      self.statedCutFoldBp ?? 0,
+    )
     if (cut) {
       yield* showCut(cut, false, alongside)
     }
@@ -1104,8 +1113,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   fetched.runs,
                   foldBelowBp ?? 0,
                   regionLabel(region),
-                  self.chosenSites,
-                  self.openSites,
+                  self.foldSiteOptions.sites,
+                  self.foldSiteOptions.openSites,
                   self.chosenSite,
                 )
           const source =

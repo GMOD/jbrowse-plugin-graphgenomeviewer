@@ -322,7 +322,10 @@ export const withFitViews = withHostViews
     // it does without a column
     get keyColumnPx() {
       const column =
-        self.facetPanels || self.tubeMapReads || self.keyPlacement !== 'column'
+        self.facetPanels ||
+        self.tubeMapReads ||
+        !self.legendShown ||
+        self.legendPlacement !== 'column'
           ? 0
           : keyColumnPx({ legendSize: this.framedLegendSize })
       return column < self.paneWidth ? column : 0
@@ -642,7 +645,7 @@ export const withFitViews = withHostViews
     // not read its own height. Without a key column the window spans the
     // pane edge to edge, as the ruler does.
     get followPads() {
-      const ruled = self.keyPlacement !== 'column'
+      const ruled = !self.legendShown || self.legendPlacement !== 'column'
       return {
         padLeft: ruled ? 0 : this.fitPadLeft,
         padTop: this.fitPadTop,
@@ -766,7 +769,9 @@ export const withFitViews = withHostViews
       const followed = this.followedTransform
       const held = this.heldLayout
       const band =
-        self.keyPlacement === 'overlay' && !self.facetPanels
+        self.legendShown &&
+        self.legendPlacement === 'overlay' &&
+        !self.facetPanels
           ? keyHeightPx({
               legendSize: this.framedLegendSize,
               referenceStripZonePx: self.referenceStripZonePx,
@@ -1040,8 +1045,7 @@ export const withFitViews = withHostViews
             ),
             graph,
             nodeById,
-            spec,
-            drawPaths,
+            spec: drawPaths ? spec : { ...spec, paths: { show: false } },
             highlight,
             axis: view.axis,
             viewportBounds: view.bounds,
