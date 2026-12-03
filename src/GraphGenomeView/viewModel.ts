@@ -4,7 +4,7 @@ import { isAlive, types } from '@jbrowse/mobx-state-tree'
 
 import { graphTrackChoices } from './graphTrackChoices'
 import { GraphPane, fileName, formatSpanBp } from './model'
-import { THREAD_NODES, ggvSpec, takesThreadWidth } from '../graphSpec/hostSpec'
+import { ggvSpec } from '../graphSpec/hostSpec'
 import { specWith } from '../graphSpec/specPath'
 import { GraphSpecType, declaredOnly, specRead } from '../graphSpec/specType'
 import {
@@ -15,7 +15,6 @@ import {
 import type { SubgraphRegion } from '../GetSubgraph'
 import type { SpecPath } from '../graphSpec/specPath'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
-import type { Graph } from '@jbrowse/bandage-core/types'
 import type { AnyTrackConfig } from '@jbrowse/core/configuration'
 import type { FileLocation } from '@jbrowse/core/util/types'
 import type { Instance, SnapshotIn } from '@jbrowse/mobx-state-tree'
@@ -38,7 +37,7 @@ export default function stateModelFactory() {
       loadedTrackId: types.optional(types.string, ''),
       // how the graph is drawn, in bandage-core's graph grammar, as a
       // track display's config states it
-      spec: types.optional(GraphSpecType, () => ggvSpec({}, false)),
+      spec: types.optional(GraphSpecType, () => ggvSpec({})),
     }),
   )
   return base
@@ -68,13 +67,6 @@ export default function stateModelFactory() {
       },
     }))
     .actions(self => ({
-      // a graph with walks shown under GGV's threads, its spec stating no
-      // node width, takes the thick threads', stated then
-      onGraphShown(graph: Graph) {
-        if (takesThreadWidth(self.spec, !!graph.paths?.length)) {
-          this.writeSpec(['nodes', 'encoding', 'strokeWidth'], THREAD_NODES)
-        }
-      },
       writeSpec(path: SpecPath, value: unknown) {
         self.spec = specWith(self.spec, path, value, self.samplesUrl)
       },

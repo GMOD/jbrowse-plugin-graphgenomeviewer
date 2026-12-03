@@ -315,6 +315,14 @@ export const withLaunchActions = withRenderingActions
                   },
                 })),
               },
+              {
+                type: 'checkbox' as const,
+                label: 'Arrows where a walk runs backwards',
+                checked: self.tubeHeads,
+                onClick: () => {
+                  self.setShown(['tubes', 'heads'], !self.tubeHeads)
+                },
+              },
               ...(self.walkRowGroupFields.length > 0
                 ? [
                     {

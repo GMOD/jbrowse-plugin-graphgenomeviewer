@@ -404,9 +404,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // highlight at whatever sits there in the new graph.
   function resetCut(cut?: ParsedCut) {
     self.graph = cut && self.stepped(cut.graph)
-    if (cut) {
-      self.onGraphShown(cut.graph)
-    }
     self.walkCut = cut?.walkCut
     self.abridged = cut?.abridged ?? []
     self.graphRegion = cut?.region

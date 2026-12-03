@@ -833,6 +833,25 @@ describe('reads', () => {
     expect(shown).toEqual({ whole: true, split: true })
   })
 
+  test('a tube map with its arrows switched off keys no heads', async () => {
+    const model = await cutWithReads(
+      () => Promise.resolve({ records: [], total: 0 }),
+      PATHS.replace('P\talt', 'P\tA#1#c')
+        .replace('S\t2\tA', `S\t2\t${LONG}`)
+        .concat(
+          '\nL\t1\t+\t2\t-\t0M\nL\t2\t-\t4\t+\t0M\nP\tB#1#c\t1+,2-,4+\t*',
+        ),
+    )
+    model.setWidth(800)
+    expect(model.tubeHeads).toBe(true)
+    expect(model.tubeMapKeys.backwards).toBe(true)
+    model.setShown(['tubes', 'heads'], false)
+    await model.recomputeLayout()
+    expect(model.tubeHeads).toBe(false)
+    expect(model.statedSpec.tubes?.heads).toEqual({ show: false })
+    expect(model.tubeMapKeys.backwards).toBe(false)
+  })
+
   // the whole map turns node 3 round for the two walks that read it backwards,
   // so the third runs it right to left; each panel lays its walk out alone
   test("a tube map split into panels keys the heads its panels draw, not the whole map's", async () => {
@@ -1022,7 +1041,7 @@ describe('reads', () => {
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      spec: ggvSpec({ layout: { mode: 'tubemap' } }, false),
+      spec: ggvSpec({ layout: { mode: 'tubemap' } }),
       loadedTrackId: TRACK.trackId,
       loadedRegion: ON_HG38,
     })

@@ -2,12 +2,10 @@ import {
   LINK_PX,
   isDepthLinear,
   nodeThickness,
-  widthAt,
 } from '@jbrowse/bandage-core/grammar/channels'
 import { graphSpecOf } from '@jbrowse/bandage-core/grammar/read'
 import { UNIFORM_COLOR } from '@jbrowse/bandage-core/grammar/scale'
 import { BOX_MODES } from '@jbrowse/bandage-core/grammar/spec'
-import { THREAD_CONTIG_THICKNESS } from '@jbrowse/bandage-core/nodeWidths'
 
 import { overlaid } from './specPath'
 
@@ -56,24 +54,12 @@ export const stepsInOrder = (steps: readonly TransformStep[]) =>
 const BANDAGE_NODES: NumberChannel<NodeNumberField> = { value: 12 }
 const BANDAGE_LINKS = { value: LINK_PX }
 
-// Haplotype threads drawn thick, as Bandage draws a node: the most walks in
-// the graph this wide, on a graph whose walks the nodes count
-export const THREAD_NODES = widthAt<NodeNumberField>(
-  { field: 'depth', scale: { type: 'linear' } },
-  THREAD_CONTIG_THICKNESS,
-)
-
 // What a GGV track or view draws where it has not been told otherwise, which
 // it states in the spec it keeps and shares, so the spec draws the same in
-// any host: a walk file's haplotypes folded to threads drawn thick, where
-// `walked` says the graph has walks to count, or under no fold Bandage's 12
-// px nodes, a tube map's chains merged, and a track's drawing framed by the
-// view
-export function ggvDefaults(
-  mode: string | undefined,
-  bandage: boolean,
-  walked: boolean,
-) {
+// any host: a walk file's haplotypes folded to threads, which core draws thick
+// where there are walks to count, or under no fold Bandage's 12 px nodes, a
+// tube map's chains merged, and a track's drawing framed by the view
+export function ggvDefaults(mode: string | undefined, bandage: boolean) {
   const spec: GraphSpec = isBoxMode(mode)
     ? { transform: [MERGE], frame: 'view' }
     : bandage
@@ -83,31 +69,17 @@ export function ggvDefaults(
           nodes: { encoding: { strokeWidth: BANDAGE_NODES } },
           links: { encoding: { strokeWidth: BANDAGE_LINKS } },
         }
-      : {
-          transform: [THREADS],
-          frame: 'view',
-          ...(walked
-            ? { nodes: { encoding: { strokeWidth: THREAD_NODES } } }
-            : {}),
-        }
+      : { transform: [THREADS], frame: 'view' }
   return spec
 }
 
 // `stated` with GGV's defaults where it states none, whole
-export function ggvSpec(stated: GraphSpec, walked: boolean) {
+export function ggvSpec(stated: GraphSpec) {
   const bandage = stated.transform !== undefined && !foldOf(stated)
   return graphSpecOf(
-    overlaid(ggvDefaults(stated.layout?.mode, bandage, walked), stated),
+    overlaid(ggvDefaults(stated.layout?.mode, bandage), stated),
   )
 }
-
-// whether a graph's spec takes the thick threads' width, stating none: a
-// graph with walks folded to threads under a layout drawing nodes
-export const takesThreadWidth = (spec: GraphSpec, walked: boolean) =>
-  walked &&
-  !!foldOf(spec) &&
-  !isBoxMode(spec.layout?.mode) &&
-  spec.nodes?.encoding?.strokeWidth === undefined
 
 export const isAutoColor = (color: ColorChannel | undefined) =>
   color?.field === undefined && color?.value === undefined

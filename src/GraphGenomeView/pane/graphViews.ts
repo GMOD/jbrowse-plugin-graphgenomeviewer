@@ -524,6 +524,10 @@ export const withGraphViews = paneBase
       get walkRibbons() {
         return !!this.fullSpec.rows?.ribbons?.show
       },
+      // heads along a stretch a walk runs backwards through a tube map's box
+      get tubeHeads() {
+        return this.fullSpec.tubes?.heads?.show !== false
+      },
       get walkBlocks() {
         return !!this.fullSpec.rows?.blocks?.show
       },
