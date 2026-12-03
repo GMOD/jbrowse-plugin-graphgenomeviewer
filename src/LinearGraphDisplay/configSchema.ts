@@ -17,6 +17,7 @@ import {
   SITE_WIDTH_FIELDS,
   STATS,
   THREAD_FIELDS,
+  THREAD_WIDTH_SCALES,
   TUBE_SORTS,
 } from '@jbrowse/bandage-core/grammar/spec'
 import { LAYOUT_ENGINE_VALUES } from '@jbrowse/bandage-core/layoutEngines'
@@ -276,6 +277,7 @@ export function configSchemaFactory() {
                 'links.encoding.color',
                 drawnFields(LINK_FIELDS),
                 'the link field the colour maps',
+                { invalid: false },
               ),
               strokeWidth: numberChannelSchema(
                 'GraphLinkStrokeWidth',
@@ -466,6 +468,7 @@ export function configSchemaFactory() {
                 'GraphThreadStrokeWidth',
                 THREAD_FIELDS,
                 'count',
+                THREAD_WIDTH_SCALES,
               ),
             },
             encodingOptions,

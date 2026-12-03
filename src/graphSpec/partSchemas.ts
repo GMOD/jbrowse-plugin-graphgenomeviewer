@@ -43,12 +43,12 @@ export function enumSlot<const T extends string>(
 
 // Core's scale types and schemes, which display-kit's own lists leave out:
 // `sqrt`, and the graph's ramps and walk families
-function scaleTypeSlot(name: string) {
+function scaleTypeSlot(name: string, scales: readonly string[] = SCALE_TYPES) {
   return {
     type: enumSlot(
       `${name}Type`,
-      SCALE_TYPES,
-      'ordinal, linear, log, sqrt, threshold or identity; unset follows the field',
+      scales,
+      `${scales.join(', ')}; unset follows the field`,
     ),
   }
 }
@@ -68,6 +68,7 @@ export function colorChannelSchema<const F extends string>(
   path: string,
   fields: readonly F[] | undefined,
   description: string,
+  { invalid = true }: { invalid?: boolean } = {},
 ) {
   return ConfigurationSchema(
     name,
@@ -89,7 +90,7 @@ export function colorChannelSchema<const F extends string>(
           ...colorDomainSlot({}),
           ...colorRangeSlot({}),
           ...colorUnknownSlot,
-          ...colorInvalidSlot,
+          ...(invalid ? colorInvalidSlot : {}),
           ...colorNamesSlot,
           ...schemeSlot(`${name}Scale`),
           ...colorReverseSlot,
@@ -117,6 +118,7 @@ export function numberChannelSchema<const F extends string>(
   name: string,
   fields: readonly F[],
   description: string,
+  scales: readonly string[] = SCALE_TYPES,
 ) {
   return ConfigurationSchema(
     name,
@@ -129,7 +131,7 @@ export function numberChannelSchema<const F extends string>(
       scale: ConfigurationSchema(
         `${name}Scale`,
         {
-          ...scaleTypeSlot(`${name}Scale`),
+          ...scaleTypeSlot(`${name}Scale`, scales),
           domainMin: {
             type: 'maybeNumber',
             description: 'the domain’s bottom',
