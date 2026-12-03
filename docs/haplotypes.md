@@ -81,8 +81,11 @@ A track config or a session states the highlighted walks and the facet:
 
 ```json
 "walks": [
-  { "walk": "GRCh38#0#chr6" },
-  { "walk": "HG00133#1#CM090050.1", "color": { "scheme": "purple" } }
+  { "name": "GRCh38#0#chr6" },
+  {
+    "name": "HG00133#1#CM090050.1",
+    "encoding": { "color": { "scale": { "scheme": "purple" } } }
+  }
 ],
 "facet": { "field": "walk", "sort": ["HG00133#1#CM090050.1"], "columns": 2 }
 ```
@@ -104,12 +107,12 @@ then cyan to navy, yellow to red, pink to plum and lime to forest. The first two
 stay apart for red-green colour blindness. The rainbow ramp is for reference
 position only.
 
-A walk whose layer states no field, scheme or `value` takes its haplotype's
+A walk whose `encoding` states no field, scheme or `value` takes its haplotype's
 `color` from the track's `samplesTsvLocation`: the row named `HG002#1`, else
 `HG002`, else the row whose `assembly` column names the haplotype's assembly. A
 `GfaWalksSyntenyAdapter` lane takes the same colour, so a thread and its lane
 match. Only `#rgb` and `#rrggbb` count. A field, scheme or
-`"color": { "value": "#2a9fd0" }` in the layer wins.
+`"color": { "value": "#2a9fd0" }` in the walk's `encoding` wins.
 
 ### Example: KIV-2 overlaid
 
@@ -125,15 +128,25 @@ more than once, the view draws a thread per pass:
 
 ![GRCh38, HG00133 and HG00097 lifted together at KIV-2, each shaded along its own length](../img/force_kiv2_overlay.png)
 
-The `walks` slot lifts each walk with its field:
+The `walks` slot lifts each walk with its field, and `layout.spread` compresses
+lengths:
 
 ```json
 "walks": [
-  { "walk": "GRCh38#0#chr6", "color": { "field": "progress" } },
-  { "walk": "HG00133#2#CM090065.1", "color": { "field": "progress" } },
-  { "walk": "HG00097#1#JBIRDD010000043.1", "color": { "field": "progress" } }
+  {
+    "name": "GRCh38#0#chr6",
+    "encoding": { "color": { "field": "progress" } }
+  },
+  {
+    "name": "HG00133#2#CM090065.1",
+    "encoding": { "color": { "field": "progress" } }
+  },
+  {
+    "name": "HG00097#1#JBIRDD010000043.1",
+    "encoding": { "color": { "field": "progress" } }
+  }
 ],
-"bubbleSpread": "compress"
+"layout": { "spread": "compress" }
 ```
 
 A lifted walk the walk file abridged loads in full, so its key states its whole

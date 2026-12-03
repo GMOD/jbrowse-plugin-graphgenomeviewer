@@ -85,7 +85,7 @@ const sessionOf = loc => ({
         {
           type: 'LinearGraphDisplay',
           trackId: 'hprc_v2_1_walks',
-          subgraphHaplotypes: [],
+          data: { haplotypes: [] },
         },
       ],
     },
@@ -387,7 +387,7 @@ try {
         window.JBrowseSession.views
           .flatMap(v => (v.tracks ?? []).flatMap(t => t.displays))
           .find(x => x.type === 'LinearGraphDisplay')
-          .setLineEnds('stop')
+          .setShown(['ends'], false)
       })
       await settle(page)
     }

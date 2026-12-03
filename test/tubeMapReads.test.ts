@@ -75,7 +75,7 @@ function config() {
           {
             type: 'LinearGraphDisplay',
             displayId: `${TRACK}-LinearGraphDisplay`,
-            layoutMode: 'tubemapref',
+            layout: { mode: 'tubemapref' },
           },
         ],
       },
@@ -95,7 +95,7 @@ function config() {
           {
             type: 'LinearGraphDisplay',
             displayId: `${INDEXED}-LinearGraphDisplay`,
-            layoutMode: 'tubemapref',
+            layout: { mode: 'tubemapref' },
           },
         ],
       },

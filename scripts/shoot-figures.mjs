@@ -149,14 +149,19 @@ function callsetLane(haplotypes, rowPx = CALLSET_ROW_PX) {
 const CALLSET_TRACK = callsetLane(HAPLOTYPES)
 const bothHaplotypes = samples => samples.flatMap(s => [`${s}.1`, `${s}.2`])
 
-function graphView(props) {
+const progress = { color: { field: 'progress' } }
+
+function graphView(spec, props) {
   return {
     type: 'GraphGenomeView',
     displayName: 'hg38',
-    subgraphContext: 0,
-    color: { field: 'position' },
-    geneTrackId: GENES,
     ...props,
+    spec: {
+      nodes: { encoding: { color: { field: 'position' } } },
+      genes: { data: { track: GENES } },
+      ...spec,
+      data: { context: 0, ...spec.data },
+    },
   }
 }
 
@@ -230,17 +235,17 @@ function maizeVariants(rowPx, kept) {
 
 const kiv2Force = {
   trackId: RGFA,
-  layoutMode: 'force',
-  encoding: { color: { field: 'position' } },
-  maxRegionBp: 143000,
+  layout: { mode: 'force' },
+  nodes: { encoding: { color: { field: 'position' } } },
+  data: { limits: { bp: 143000 } },
   height: 400,
   heightMode: 'grow',
 }
 const kiv2Lanes = {
   trackId: LANES,
-  layoutMode: 'force',
-  encoding: { color: { field: 'position' } },
-  subgraphHaplotypes: HAPLOTYPES,
+  layout: { mode: 'force' },
+  nodes: { encoding: { color: { field: 'position' } } },
+  data: { haplotypes: HAPLOTYPES },
 }
 const forceKiv2Track = trackView(KIV2_LOC, kiv2Force, [VNTR_TRACK])
 
@@ -314,9 +319,9 @@ const cfhrSamples = trackView(
   CFHR_LOC,
   {
     trackId: LANES,
-    layoutMode: 'tubemapref',
-    subgraphHaplotypes: SAMPLES,
-    tubeMapFold: 1000,
+    layout: { mode: 'tubemapref' },
+    data: { haplotypes: SAMPLES },
+    transform: [{ type: 'fold', threshold: 1000 }],
     facet: 'sample',
     height: 900,
   },
@@ -338,9 +343,9 @@ const cfhrPopulations = trackView(
   CFHR_LOC,
   {
     trackId: LANES,
-    layoutMode: 'tubemapref',
-    subgraphHaplotypes: POPULATION_SAMPLES,
-    tubeMapFold: 1000,
+    layout: { mode: 'tubemapref' },
+    data: { haplotypes: POPULATION_SAMPLES },
+    transform: [{ type: 'fold', threshold: 1000 }],
     facet: 'superpopulation',
     height: 1250,
   },
@@ -351,10 +356,10 @@ const c4Bundled = trackView(
   C4_LOC,
   {
     trackId: LANES,
-    layoutMode: 'tubemapref',
-    subgraphHaplotypes: POPULATION_SAMPLES,
-    tubeMapFold: 1000,
-    tubeMapRoutes: 'bundled',
+    layout: { mode: 'tubemapref' },
+    data: { haplotypes: POPULATION_SAMPLES },
+    transform: [{ type: 'fold', threshold: 1000 }],
+    tubes: { stat: 'route' },
     height: 700,
   },
   [POPULATION_CALLSET],
@@ -436,8 +441,11 @@ function hoverRoute(member, bp) {
 }
 
 // shaded light to dark along the walk, as syng_c4's spec draws it
-function syngThread(walk, scheme) {
-  return { walk, color: { field: 'progress', scheme } }
+function syngThread(name, scheme) {
+  return {
+    name,
+    encoding: { color: { field: 'progress', scale: { scheme } } },
+  }
 }
 
 const FIGURES = {
@@ -453,23 +461,27 @@ const FIGURES = {
       'chr6:31,972,047-32,055,647',
       [GENE_TRACK, callsetLane(['HG01978.2', 'HG01952.1'])],
       [
-        graphView({
-          gfaLocation: {
-            uri: `${FIXTURES_URL}syng/c4.syng.gfa.gz`,
-            locationType: 'UriLocation',
+        graphView(
+          {
+            layout: { mode: 'force' },
+            data: { reference: 'grch38#chr6:31972046-32055647' },
+            walks: [
+              syngThread('grch38#chr6:31972046-32055647', 'grey'),
+              syngThread('HG01978#2#JAGYVR010000046.1:2470802-2587140', 'blue'),
+              syngThread(
+                'HG01952#1#JAHAME010000044.1:28380191-28451052',
+                'orange',
+              ),
+            ],
+            height: 340,
           },
-          layoutMode: 'force',
-          referencePath: 'grch38#chr6:31972046-32055647',
-          walks: [
-            syngThread('grch38#chr6:31972046-32055647', 'grey'),
-            syngThread('HG01978#2#JAGYVR010000046.1:2470802-2587140', 'blue'),
-            syngThread(
-              'HG01952#1#JAHAME010000044.1:28380191-28451052',
-              'orange',
-            ),
-          ],
-          paneHeight: 340,
-        }),
+          {
+            gfaLocation: {
+              uri: `${FIXTURES_URL}syng/c4.syng.gfa.gz`,
+              locationType: 'UriLocation',
+            },
+          },
+        ),
       ],
     ),
     width: 1000,
@@ -480,7 +492,7 @@ const FIGURES = {
       KIV2_LOC,
       {
         ...kiv2Force,
-        layers: { bubbles: true },
+        bubbles: { show: true },
       },
       [VNTR_TRACK, BUBBLE_TRACK],
     ),
@@ -493,10 +505,10 @@ const FIGURES = {
       GSTM1_LOC,
       {
         trackId: LANES,
-        layoutMode: 'force',
-        encoding: { color: { field: 'position' } },
-        subgraphHaplotypes: HAPLOTYPES,
-        walks: [{ walk: 'HG00133#1#CM090045.1' }],
+        layout: { mode: 'force' },
+        nodes: { encoding: { color: { field: 'position' } } },
+        data: { haplotypes: HAPLOTYPES },
+        walks: [{ name: 'HG00133#1#CM090045.1' }],
         height: 320,
       },
       [mafLane(HAPLOTYPES)],
@@ -523,12 +535,12 @@ const FIGURES = {
       GSTM1_LOC,
       {
         trackId: LANES,
-        layoutMode: 'force',
-        subgraphHaplotypes: ['HG01960.1', 'HG00133.1', 'HG03041#2'],
+        layout: { mode: 'force' },
+        data: { haplotypes: ['HG01960.1', 'HG00133.1', 'HG03041#2'] },
         walks: [
-          { walk: 'HG01960#1#CM088644.1' },
-          { walk: 'HG00133#1#CM090045.1' },
-          { walk: 'HG03041#2#CM088727.1' },
+          { name: 'HG01960#1#CM088644.1' },
+          { name: 'HG00133#1#CM090045.1' },
+          { name: 'HG03041#2#CM088727.1' },
         ],
         facet: 'walk',
         height: 640,
@@ -541,7 +553,7 @@ const FIGURES = {
       KIV2_LOC,
       {
         ...kiv2Force,
-        layers: { bubbles: true },
+        bubbles: { show: true },
       },
       [VNTR_TRACK],
     ),
@@ -564,10 +576,10 @@ const FIGURES = {
       {
         ...kiv2Lanes,
         walks: [
-          { walk: 'GRCh38#0#chr6' },
-          { walk: 'HG00097#1#JBIRDD010000043.1' },
-          { walk: 'HG01960#1#JBHIHM010000036.1' },
-          { walk: 'HG00133#1#CM090050.1' },
+          { name: 'GRCh38#0#chr6' },
+          { name: 'HG00097#1#JBIRDD010000043.1' },
+          { name: 'HG01960#1#JBHIHM010000036.1' },
+          { name: 'HG00133#1#CM090050.1' },
         ],
         facet: { field: 'walk', columns: 2 },
         height: 760,
@@ -598,22 +610,19 @@ const FIGURES = {
       'chr6:160,586,004-160,676,753',
       [GENE_TRACK, VNTR_TRACK],
       [
-        graphView({
-          loadedTrackId: LANES,
-          loadedRegion: KIV2_FLANKED,
-          subgraphHaplotypes: ['HG00133#2', 'HG00097#1'],
-          layoutMode: 'force',
-          walks: [
-            { walk: 'GRCh38#0#chr6', color: { field: 'progress' } },
-            { walk: 'HG00133#2#CM090065.1', color: { field: 'progress' } },
-            {
-              walk: 'HG00097#1#JBIRDD010000043.1',
-              color: { field: 'progress' },
-            },
-          ],
-          bubbleSpread: 'compress',
-          paneHeight: 560,
-        }),
+        graphView(
+          {
+            data: { haplotypes: ['HG00133#2', 'HG00097#1'] },
+            layout: { mode: 'force', spread: 'compress' },
+            walks: [
+              { name: 'GRCh38#0#chr6', encoding: progress },
+              { name: 'HG00133#2#CM090065.1', encoding: progress },
+              { name: 'HG00097#1#JBIRDD010000043.1', encoding: progress },
+            ],
+            height: 560,
+          },
+          { loadedTrackId: LANES, loadedRegion: KIV2_FLANKED },
+        ),
       ],
     ),
   },
@@ -622,9 +631,8 @@ const FIGURES = {
       KIV2_ARRAY_LOC,
       {
         ...kiv2Lanes,
-        layoutMode: 'walkrows',
-        encoding: { color: { field: 'position' } },
-        repeatTrackId: 'hprc_curated_vntrs',
+        layout: { mode: 'walkrows' },
+        repeats: { data: { track: 'hprc_curated_vntrs' } },
         height: 300,
       },
       [VNTR_TRACK],
@@ -698,11 +706,13 @@ const FIGURES = {
       C4_LOC,
       {
         trackId: LANES,
-        layoutMode: 'tubemapref',
-        subgraphHaplotypes: POPULATION_SAMPLES,
-        tubeMapFold: 1000,
-        tubeMapRoutes: 'bundled',
-        tubeMapColorBy: 'superpopulation',
+        layout: { mode: 'tubemapref' },
+        data: { haplotypes: POPULATION_SAMPLES },
+        transform: [{ type: 'fold', threshold: 1000 }],
+        tubes: {
+          stat: 'route',
+          encoding: { color: { field: 'superpopulation' } },
+        },
         height: 700,
       },
       [POPULATION_CALLSET],
@@ -714,11 +724,13 @@ const FIGURES = {
       C4_LOC,
       {
         trackId: LANES,
-        layoutMode: 'tubemapref',
-        subgraphHaplotypes: POPULATION_SAMPLES,
-        tubeMapFold: 1000,
-        tubeMapRoutes: 'grouped',
-        tubeMapColorBy: 'superpopulation',
+        layout: { mode: 'tubemapref' },
+        data: { haplotypes: POPULATION_SAMPLES },
+        transform: [{ type: 'fold', threshold: 1000 }],
+        tubes: {
+          sort: 'route',
+          encoding: { color: { field: 'superpopulation' } },
+        },
         height: 900,
       },
       [POPULATION_CALLSET],
@@ -729,8 +741,8 @@ const FIGURES = {
       MICB_LOC,
       {
         trackId: LANES,
-        layoutMode: 'tubemap',
-        subgraphHaplotypes: HAPLOTYPES,
+        layout: { mode: 'tubemap' },
+        data: { haplotypes: HAPLOTYPES },
         height: 360,
       },
       [mafLane(HAPLOTYPES)],
@@ -741,8 +753,8 @@ const FIGURES = {
       MICB_LOC,
       {
         trackId: LANES,
-        layoutMode: 'tubemapref',
-        subgraphHaplotypes: HAPLOTYPES,
+        layout: { mode: 'tubemapref' },
+        data: { haplotypes: HAPLOTYPES },
         height: 420,
       },
       [mafLane(HAPLOTYPES)],
@@ -754,8 +766,8 @@ const FIGURES = {
       MICB_LOC,
       {
         trackId: LANES,
-        layoutMode: 'tubemapref',
-        subgraphHaplotypes: HAPLOTYPES,
+        layout: { mode: 'tubemapref' },
+        data: { haplotypes: HAPLOTYPES },
         height: 420,
       },
       [CALLSET_TRACK],
@@ -769,13 +781,14 @@ const FIGURES = {
       MICB_LOC,
       [GENE_TRACK, CALLSET_TRACK],
       [
-        graphView({
-          loadedTrackId: LANES,
-          loadedRegion: MICB_EXONS,
-          subgraphHaplotypes: HAPLOTYPES,
-          layoutMode: 'tubemap',
-          paneHeight: 360,
-        }),
+        graphView(
+          {
+            data: { haplotypes: HAPLOTYPES },
+            layout: { mode: 'tubemap' },
+            height: 360,
+          },
+          { loadedTrackId: LANES, loadedRegion: MICB_EXONS },
+        ),
       ],
     ),
     act: hoverExonVariant,
@@ -791,7 +804,7 @@ const FIGURES = {
         {
           type: 'LinearGraphDisplay',
           trackId: 'cactus_gbz',
-          layoutMode: 'tubemapref',
+          layout: { mode: 'tubemapref' },
           height: 520,
         },
       ],
@@ -804,8 +817,8 @@ const FIGURES = {
       MHC_LOC,
       {
         trackId: RGFA,
-        layoutMode: 'force',
-        encoding: { color: { field: 'position' } },
+        layout: { mode: 'force' },
+        nodes: { encoding: { color: { field: 'position' } } },
         extent: 'view',
         height: 420,
       },
@@ -824,7 +837,7 @@ const FIGURES = {
       {
         trackId: 'maize_nam_clip',
         type: 'LinearGraphDisplay',
-        layoutMode: 'walkrows',
+        layout: { mode: 'walkrows' },
         height: 560,
       },
     ]),
@@ -840,9 +853,9 @@ const FIGURES = {
       {
         trackId: 'maize_nam_clip',
         type: 'LinearGraphDisplay',
-        layoutMode: 'walkrows',
+        layout: { mode: 'walkrows' },
         rows: { kept: ['B73', ...MAIZE_SHARED_ROWS] },
-        geneTrackId: 'b73_te',
+        genes: { data: { track: 'b73_te' } },
         height: 360,
       },
     ]),
@@ -855,8 +868,7 @@ const FIGURES = {
       {
         trackId: 'maize_nam_clip',
         type: 'LinearGraphDisplay',
-        layoutMode: 'force',
-        layoutEngine: 'fmmm',
+        layout: { mode: 'force', engine: 'fmmm' },
         extent: 'view',
         height: 600,
       },

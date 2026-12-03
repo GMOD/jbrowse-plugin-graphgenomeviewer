@@ -110,9 +110,9 @@ matters.
 
 ## The legibility ceiling is ~50x tighter than the node budget (2026-07-30)
 
-`maxGraphNodes` (20,000) is where the tab stops being usable. It says nothing
-about where a **force layout stops being readable**, and that limit is set by
-geometry rather than by cost:
+`data.limits.nodes` (20,000) is where the tab stops being usable. It says
+nothing about where a **force layout stops being readable**, and that limit is
+set by geometry rather than by cost:
 
 - node thickness is a constant in css pixels (`Canvas2DRenderer` sets
   `lineWidth` from it after the transform), so it does not shrink with zoom;
@@ -138,7 +138,7 @@ force figure that reads well. Node count, not window size, is the axis.
 
 The engine's cost tracks the OGDF node count, not the graph's. Each graph node
 becomes `ceil(drawnLength / nodeSegmentLength) + 1` of them, so raising the
-floor on drawn length — which is what `bubbleSpread`'s 'open' and 'wide' do —
+floor on drawn length — which is what `layout.spread`'s 'open' and 'wide' do —
 subdivides **every** node, the non-branching chain included, not just the
 alleles it is meant to open. Measured on the committed engine over a bubble
 chain (`scripts/` has no fixture for this; the generator is a backbone segment
@@ -383,13 +383,13 @@ legibility ceiling actually permits — tens of nodes, where a drawing is readab
 between interactive and not at any graph size**, which is the reason this is
 recorded here, beside its numbers, rather than in ideas/.
 
-The cheaper lever is in the table above: mean degree and `bubbleSpread` set the
+The cheaper lever is in the table above: mean degree and `layout.spread` set the
 constant, and the quality knob is worth 4x on its own.
 
 Two things follow, and both are now implemented or recorded:
 
 - **The floor on a node's drawn length is what hides the variation**, and it is
-  a view setting (`bubbleSpread`, `bandage-core/src/bubbleSpreads.ts`) rather
+  a view setting (`layout.spread`, `bandage-core/src/bubbleSpreads.ts`) rather
   than a retuned default. Bandage's 5 units suits assembly contigs; a 1-50 bp
   allele clamps to a stub and both arms of a bubble land inside one node
   thickness. At 2.5x the mean drawn node length every bubble on that 61-node
@@ -470,12 +470,12 @@ So 100 kb protects the graph type that doesn't need protecting. Real HPRC chr6
 windows, counting distinct segments both link endpoints pull: **median 12, p90
 32, p99 115, max 350** — 6-150× _inside_ the comfortable ceiling.
 
-Hence `maxGraphNodes` (default 20,000), checked in `parseAndLayout` because that
-is the one point both load paths cross and it is upstream of layout, geometry
-and draw calls. It also gives the whole-file import path its first cap of any
-kind; before, a chromosome-scale GFA parsed and then froze the tab. It is a view
-prop, not a constant, so a session can raise it — the escape hatch strangepg
-spells `-T N`.
+Hence `data.limits.nodes` (default 20,000), checked in `parseAndLayout` because
+that is the one point both load paths cross and it is upstream of layout,
+geometry and draw calls. It also gives the whole-file import path its first cap
+of any kind; before, a chromosome-scale GFA parsed and then froze the tab. It is
+a spec setting, not a constant, so a session can raise it — the escape hatch
+strangepg spells `-T N`.
 
 ## Bubble coarsening: a zoom level, not the answer
 
@@ -559,10 +559,10 @@ to draw. A 5 Mb window holds ~210 bubbles, comfortable to draw individually.
 
 **Why this cannot blow up the browser, structurally:** bands 1 and 2 never fetch
 segments or links. No graph is built, no layout runs, no FMMM, and
-`maxGraphNodes` never comes into play, because there are no nodes. The expensive
-path is only ever entered at locus scale, where measured density is p99 115
-nodes against a ~2,000 ceiling. The launcher for that transition already exists
-(`launchSubgraph`).
+`data.limits.nodes` never comes into play, because there are no nodes. The
+expensive path is only ever entered at locus scale, where measured density is
+p99 115 nodes against a ~2,000 ceiling. The launcher for that transition already
+exists (`launchSubgraph`).
 
 ### What is actually missing
 
@@ -654,8 +654,8 @@ config slot's job here.
 ## Graph context: what the cut reaches, and what it can't (2026-07-30)
 
 `graphScopeComboBox`/`nodeDistanceSpinBox` above is now the **Graph context**
-select in Graph settings (`SubgraphContextSelect`), the `subgraphContext` view
-prop, and `getSubgraph`'s long-unused `context` argument. It exists for
+select in Graph settings (`SubgraphContextSelect`), the `data.context` spec
+setting, and `getSubgraph`'s long-unused `context` argument. It exists for
 correctness before reach: at context 0 the cut stops at the segments the
 region's own links name, and a detour that leaves the backbone _before_ the
 window and rejoins _after_ it is indexed only under its own stable sequence, so

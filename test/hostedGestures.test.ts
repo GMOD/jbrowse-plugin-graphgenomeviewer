@@ -47,7 +47,7 @@ function trackConfig() {
               {
                 type: 'LinearGraphDisplay',
                 displayId: `${RGFA_TRACK_ID}-LinearGraphDisplay`,
-                layoutMode: 'force',
+                layout: { mode: 'force' },
               },
             ],
           }

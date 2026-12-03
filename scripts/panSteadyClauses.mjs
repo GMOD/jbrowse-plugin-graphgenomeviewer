@@ -2,7 +2,7 @@
 // read() takes of the page, so a recorded run can be held to them again with
 // a planted break
 
-// the plugin's FOLD_PX and HOLD_TIMES
+// core's FOLD_PX (`@jbrowse/bandage-core/foldedCut`), restated here, and the plugin's HOLD_TIMES
 export const FOLD_PX = 10
 export const HOLD_TIMES = 2
 

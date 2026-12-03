@@ -55,10 +55,12 @@ function config() {
         {
           id: 'graph_walk_strip',
           type: 'GraphGenomeView',
-          layoutMode: 'force',
-          layers: { walkStrip: true },
-          referencePath: 'GRCh38',
-          color: { field: 'position' },
+          spec: {
+            layout: { mode: 'force' },
+            rows: { show: true },
+            data: { reference: 'GRCh38' },
+            nodes: { encoding: { color: { field: 'position' } } },
+          },
           gfaLocation: served(KIV2),
           loadedRegion: {
             assemblyName: 'hg38',

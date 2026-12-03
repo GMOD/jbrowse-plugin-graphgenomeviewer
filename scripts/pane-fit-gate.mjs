@@ -99,7 +99,7 @@ const sessionOf = loc => ({
         {
           type: 'LinearGraphDisplay',
           trackId: 'hprc_v2_1_walks',
-          subgraphHaplotypes: [],
+          data: { haplotypes: [] },
           ...(values.frame ? { frame: values.frame } : {}),
         },
       ],

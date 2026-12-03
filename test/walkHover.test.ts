@@ -33,8 +33,7 @@ function config() {
           id: VIEW,
           type: 'GraphGenomeView',
           displayName: 'E. coli, 5 strains',
-          layoutMode: 'auto',
-          referencePath: 'K12',
+          spec: { layout: { mode: 'auto' }, data: { reference: 'K12' } },
           gfaLocation: {
             uri: `${BASE_URL}/test.gfa`,
             locationType: 'UriLocation',

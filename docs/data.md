@@ -92,7 +92,7 @@ VCF from `vg deconstruct -a` or `pggb -V`.
     jump back to an earlier copy of a repeat or a deletion none of the shown
     haplotypes has
   - A config sets it on the track's display:
-    `"displays": [{ "type": "LinearGraphDisplay", "displayId": "hprc_walks-LinearGraphDisplay", "links": "between" }]`
+    `"displays": [{ "type": "LinearGraphDisplay", "displayId": "hprc_walks-LinearGraphDisplay", "data": { "links": "between" } }]`
   - Walk rows, tube maps and haplotype lanes draw each haplotype as its own
     path, so the setting changes nothing in them
 - **Graph index:**
@@ -121,6 +121,56 @@ VCF from `vg deconstruct -a` or `pggb -V`.
 - The track menu picks layout, colour and highlighted haplotypes, and switches
   to the segments lane or, for `GbzBaseSyntenyAdapter` and
   `GfaWalksSyntenyAdapter`, the haplotype lanes
+
+## Display config
+
+A track's `LinearGraphDisplay` states its drawing in bandage-core's graph
+grammar: each part (`nodes`, `links`, `sites`, `rows`, ...) is a key of its own
+with `show` and `encoding`, `layout` places the nodes, `transform` lists the
+steps run on the graph before layout, and `data` says what the cut reads. A
+`GraphGenomeView` states the same settings under its `spec`. The slots before
+this grammar (`layoutMode`, `encoding`, `size`, `layers`, `lineEnds` and the
+rest) are retired; a config or session that still has them is read as their new
+spelling, and one with a value the grammar lacks is refused, naming it.
+
+```json
+"displays": [
+  {
+    "type": "LinearGraphDisplay",
+    "displayId": "hprc_walks-LinearGraphDisplay",
+    "layout": { "mode": "auto" },
+    "nodes": { "encoding": { "color": { "field": "depth" } } },
+    "bubbles": { "show": true },
+    "height": 600
+  }
+]
+```
+
+| Slot                                             | Takes                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout`                                         | `mode` (`force`, `auto` for the anchored layout, `ordered`, `samplerows`, `walkrows`, `tubemap` or `tubemapref`), `engine` (`fmmm` or `stress`), `quality` (FMMM's iteration budget, 0 to 4), `spread` (how far a bubble opens) and `linear` (the force layout along one line)                                                                                                                                                                                  |
+| `transform`                                      | the steps run before layout, in order: `fold`, `merge`, `unstrand`. Under a node layout the default is `[{ "type": "fold", "threshold": "auto" }]`, one line per route, and `[]` draws the graph as Bandage does; under a tube map the default is `[]`, and a fold there takes a `threshold` in bp, never `auto`. A fold's `threshold` in bp makes a tube map fold variants, and its `sites: "open"`, or a list of `{ leaves, rejoins }`, opens collapsed sites |
+| `data`                                           | what the cut reads: `links` (`walked` or `between`), `reference` (the path the anchored layouts put on x), `haplotypes` (unset is the track's, empty every one), `expand` (abridged walks loaded in full), `context` (hops past the region, default 1) and `limits.nodes` and `limits.bp` (default 20,000 nodes and 5 Mb)                                                                                                                                       |
+| `nodes`                                          | `encoding.color` by a field (`node`, `order`, `depth`, `length`, `rank`, `position`, `frequency`) through a scale, or a CSS `value`; `encoding.strokeWidth` by `depth` or `frequency`, or a px `value`; `encoding.opacity` by `lifted`, the only place `lifted` is a field. Unset colours an anchored graph by position                                                                                                                                         |
+| `links`                                          | `show`, and `encoding.strokeWidth` by `depth` or a px `value`, as `nodes` does                                                                                                                                                                                                                                                                                                                                                                                  |
+| `deletions`, `bubbles`, `paths`, `ends`, `strip` | `show` an edge per walk that skips reference, a halo and label per bubble, a ribbon per walk, a tip where a line's sequence goes on past the loaded region, and the reference strip under a drawing in its own coordinates; `deletions.encoding.strokeWidth` is by `depth` or `skipped`, or a px `value`                                                                                                                                                        |
+| `genes`                                          | `show`, and `data.track`, the track the genes come from; unset is the assembly's annotation track                                                                                                                                                                                                                                                                                                                                                               |
+| `repeats`                                        | `data.track`, the tandem repeat track walk rows measure between (unset is a track whose name says repeats), and `key`, the array the rows tile by                                                                                                                                                                                                                                                                                                               |
+| `sites`                                          | a collapsed site's band: `encoding.strokeWidth` by `haplotypes` or `reaching`, `encoding.lightness` by `reaching`, `ticks.show` a tick at each length and `small.show` every site at any zoom                                                                                                                                                                                                                                                                   |
+| `threads`                                        | `encoding.strokeWidth` by the `count` of haplotypes taking a thread, on a `log` or `linear` scale                                                                                                                                                                                                                                                                                                                                                               |
+| `tubes`                                          | a tube map's tubes: `stat: "route"` for a tube per route, `sort: "route"` for a tube per haplotype grouped by route, and `encoding.color.field` a sample table column that colours them                                                                                                                                                                                                                                                                         |
+| `walks`                                          | the walks lifted out of the drawing, each `{ name, encoding, passes }`; a walk's `encoding.color` takes a `field` (`progress`, `walk`, `position` or `pass`) and a `scale.scheme`                                                                                                                                                                                                                                                                               |
+| `rows`                                           | walk rows: `show` them under a node layout, `kept` the samples or `sample#haplotype` haplotypes shown (`lifted` for those of the lifted walks), `sort: "shared"`, and `ribbons.show` and `blocks.show`                                                                                                                                                                                                                                                          |
+| `labels`                                         | `lengths.show` writes each node's length on it                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `facet`                                          | a section per value of a field: a bare field, or `{ field, sort, columns }`. Node layouts draw a panel per `walk` or `sample`; walk rows and tube maps split by a sample table column                                                                                                                                                                                                                                                                           |
+| `legend`                                         | `show`, and `placement`, `column` at the track's right edge or `overlay` at its top right                                                                                                                                                                                                                                                                                                                                                                       |
+| `hover`                                          | `off`, `nodes` (lightens a hovered node and bands its span on the view) or `everything` (also edges and the node at the view's pointer)                                                                                                                                                                                                                                                                                                                         |
+| `extent`                                         | `fetched` draws the whole stretch fetched around the view, `view` only what branches inside it                                                                                                                                                                                                                                                                                                                                                                  |
+| `frame`                                          | `view` scales a force drawing to the reference in view, following the view; `cut` to the whole stretch fetched, at one scale. Tracks sized `fixed` or `grow`, facet panels and several regions always draw as `cut`                                                                                                                                                                                                                                             |
+| `height`, `heightMode`, `growMaxHeight`          | the track's height in px (default 520), how the drawing meets it (`fit`, `grow` or `fixed`), and the tallest `grow` makes the track                                                                                                                                                                                                                                                                                                                             |
+
+Slots a part does not set take the grammar's defaults. `getConf` and `setConf`
+in a script take the slot's path, as in `['nodes', 'encoding', 'color']`.
 
 ## Structural forms
 

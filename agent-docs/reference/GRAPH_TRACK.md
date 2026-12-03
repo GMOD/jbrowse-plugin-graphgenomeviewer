@@ -32,13 +32,13 @@ a drag or a wheel on the canvas is the host's, as on any track.
 A cut cannot be extrapolated past its edge, so the display's settle clock, woken
 by the host's debounced `coarseDynamicBlocks`, re-cuts once the window leaves
 `cutRegion`: the window plus a window-width each side on a layout the host
-places (`hostCut`), narrowed to fit under `maxRegionBp`. Force, ordered and walk
-rows are cut to the window alone (`cutMargins`): the first two draw a picture of
-it, and walk rows' bars are lengths through it. Switching between the two kinds
-re-cuts at once.
+places (`hostCut`), narrowed to fit under `data.limits.bp`. Force, ordered and
+walk rows are cut to the window alone (`cutMargins`): the first two draw a
+picture of it, and walk rows' bars are lengths through it. Switching between the
+two kinds re-cuts at once.
 
 Past the cap the display's phase is `tooLarge`, and core's banner offers Force
-load, which raises `maxRegionBp` to the window and cuts it. A canceled cut is
+load, which raises `data.limits.bp` to the window and cuts it. A canceled cut is
 made again by the next viewport change, as on the other linear-view tracks.
 
 A layout whose x is not reference bp — force-directed and ordered — draws in its
@@ -53,15 +53,15 @@ ratio of the two bpPerPx and y zoomed about the drawing's middle. The stretched
 drawing is the `user`'s, so the fit cannot undo it, and the re-cut fits and
 morphs from it.
 
-Such a drawing gets a reference strip (`bandage-core/src/referenceStrip.ts`,
-`ReferenceStripOverlay`): each backbone node at its bp in the host's frame,
-painted the colour `getNodeColor` gives its node, so the strip and the graph
-cannot disagree about a hue. `fitPadTop` leaves the strip's zone clear, the
-label layout reserves it, and the legends start under it. The lit node's
-`nodeReferenceSpan` is boxed on the strip with a leader to its node, and a
-hovered bubble name lights the bubble's span the same way (`hoveredSpan`). A
-tube map has its own bands and walk rows' bars are lengths, so neither gets a
-strip.
+Such a drawing gets a reference strip (`strip`;
+`bandage-core/src/referenceStrip.ts`, `ReferenceStripOverlay`): each backbone
+node at its bp in the host's frame, painted the colour `getNodeColor` gives its
+node, so the strip and the graph cannot disagree about a hue. `fitPadTop` leaves
+the strip's zone clear, the label layout reserves it, and the legends start
+under it. The lit node's `nodeReferenceSpan` is boxed on the strip with a leader
+to its node, and a hovered bubble name lights the bubble's span the same way
+(`hoveredSpan`). A tube map has its own bands and walk rows' bars are lengths,
+so neither gets a strip.
 
 A force drawing that follows the window (`followsWindow`) is cut from a snapped
 region wider than the view (`snappedCut`, 786 kb for a 400 kb view), since the
@@ -146,11 +146,11 @@ window). Since folding again at a larger size closely matches folding the
 original at that size, a tier cut draws nearly what a fine cut drew just below
 the handover, provided `aboveBpPerPx` is the tier's size over `FOLD_PX`. The two
 can differ where the way back from a big allele to the backbone runs through
-part of a small one. A coarse cut has no bp cap, since `maxGraphNodes` counts
-what came back, hops as a fine cut does, and reads no bubble index. The display
-persists `cutRegion` and `coarseCut`, so a restored session re-makes the cut it
-saved. The segments lane (`LinearBasicDisplay` on the same track) does not
-switch tier: `RenderFeatureData` hands a feature adapter no bpPerPx.
+part of a small one. A coarse cut has no bp cap, since `data.limits.nodes`
+counts what came back, hops as a fine cut does, and reads no bubble index. The
+display persists `cutRegion` and `coarseCut`, so a restored session re-makes the
+cut it saved. The segments lane (`LinearBasicDisplay` on the same track) does
+not switch tier: `RenderFeatureData` hands a feature adapter no bpPerPx.
 
 A force drawing that tangles on a plain GFA is an index problem before an engine
 one: check `layout:Z:` in `tabix -H` on both tiers. pggb collapses repeats, so
@@ -175,8 +175,8 @@ read the manifest.
 ## Height
 
 The drawing is the track's height (`canvasHeight` is the display's `height`):
-the config's `height` and a drag on the track's handle, as on any track.
-`paneHeight` only applies to a standalone view.
+the config's `height` and a drag on the track's handle, as on any track. The
+view's `spec.height` only applies to a standalone view.
 
 ## Across a re-cut
 
@@ -211,21 +211,28 @@ carry, is cut once on attach; following the linear view is the track's job.
 
 ## Snapshots
 
-What the drawing shows is the display config, in core's plot vocabulary where it
-has a word: `layoutMode`, `encoding`, `size`, `layers`, `facet`, `rows`, `hover`
-and `links`. A share link and Reset track settings see them all; Edit plot shows
-the ones core's `PLOT_VOCABULARY` names (`facet`, `rows` and `size`), plus every
-`plot: true` slot.
+What the drawing shows is the display config, which nests as bandage-core's
+`GraphSpec` does: `layout`, `transform`, `data`, `nodes`, `links`, `deletions`,
+`bubbles`, `paths`, `ends`, `strip`, `genes`, `repeats`, `sites`, `threads`,
+`tubes`, `walks`, `rows`, `labels`, `facet`, `legend`, `hover`, `extent`,
+`frame` and the track's `height`, `heightMode` and `growMaxHeight`. A share link
+and Reset track settings see them all; Edit plot shows every `plot: true` slot.
 
-- The node color is `encoding.color`: `{ value: 'grey' | 'uniform' }` or
+- The node color is `nodes.encoding.color`: `{ value: '#a0a0a0' }` or
   `{ field, scale }`.
-- A standalone view keeps the other keys as props. Its `color` prop holds the
-  same channel object, since core's docs specs state `color`.
+- A standalone view holds the same settings as one `spec` prop, read by core's
+  `graphSpecOf`, which throws on a key or value the grammar lacks. Its other
+  props are `gfaLocation`, `loadedRegion`, `loadedTrackId` and the view's state.
+- The slot names before the grammar (`layoutMode`, `encoding`, `size`, `layers`
+  and the rest) are retired (`src/graphSpec/retiredSpellings.ts`): an old
+  display config or view snapshot is lifted to the new members, and one with a
+  value the grammar lacks is refused.
 
-The pane reads them through `grammar` and writes through `writeGrammar`, which
-each host overrides. A layout change from anywhere but the menu (reset, undo,
-the config editor) reaches `relayoutFrom` through a reaction on
-`chosenLayoutMode`. `paneHeight` is inert in a track; use `height`.
+The pane reads the settings through `statedSpec` and `resolvedSpec` and writes
+them through `writeSpec(path, value)`, which each host implements. A layout
+change from anywhere but the menu (reset, undo, the config editor) reaches
+`relayoutFrom` through a reaction on `chosenLayoutMode`. The view's `height`
+(`spec.height`) is inert in a track; use the display's `height`.
 
 ## Past the cut: a zoom-in notice
 
@@ -321,10 +328,10 @@ rebuild with, and the track shows that error.
   hands the names to the track: the Graph settings field becomes a searchable
   pick list that still takes a typed prefix, and the Haplotypes menu counts them
 
-The set a cut is for lives in the display's session state, `subgraphHaplotypes`.
-Unset, it is the config's `defaultHaplotypes`, else the lanes the track's
-`assemblyNames` lists after its reference, else every haplotype. An empty list,
-`subgraphHaplotypes: []`, is every haplotype whatever the config says: the
+The set a cut is for lives in the display's config, `data.haplotypes`. Unset, it
+is the config's `defaultHaplotypes`, else the lanes the track's `assemblyNames`
+lists after its reference, else every haplotype. An empty list,
+`data: { haplotypes: [] }`, is every haplotype whatever the config says: the
 Haplotypes menu's "Every haplotype in the graph" sets it, and a harness tracing
 a cut for every haplotype sets the same. A graph view opened from the track
 takes the set with it. The cut decodes only those walks and the reference's.

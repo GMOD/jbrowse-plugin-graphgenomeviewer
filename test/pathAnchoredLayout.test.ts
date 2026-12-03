@@ -40,18 +40,22 @@ function config() {
         {
           id: ANCHORED_VIEW,
           type: 'GraphGenomeView',
-          layoutMode: 'auto',
           // no session assembly to infer from, so the axis is named outright
-          referencePath: 'K12',
-          color: { field: 'depth' },
+          spec: {
+            layout: { mode: 'auto' },
+            data: { reference: 'K12' },
+            nodes: { encoding: { color: { field: 'depth' } } },
+          },
           gfaLocation,
         },
         {
           id: SAMPLE_ROWS_VIEW,
           type: 'GraphGenomeView',
-          layoutMode: 'samplerows',
-          referencePath: 'K12',
-          color: { field: 'depth' },
+          spec: {
+            layout: { mode: 'samplerows' },
+            data: { reference: 'K12' },
+            nodes: { encoding: { color: { field: 'depth' } } },
+          },
           gfaLocation,
         },
         // The one configuration no e2e loaded, and the one where the ribbon
@@ -61,10 +65,12 @@ function config() {
         {
           id: RIBBONS_VIEW,
           type: 'GraphGenomeView',
-          layoutMode: 'auto',
-          referencePath: 'K12',
-          color: 'grey',
-          layers: { paths: true },
+          spec: {
+            layout: { mode: 'auto' },
+            data: { reference: 'K12' },
+            nodes: { encoding: { color: { value: '#a0a0a0' } } },
+            paths: { show: true },
+          },
           gfaLocation,
         },
       ],

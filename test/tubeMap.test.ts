@@ -66,7 +66,7 @@ function config() {
           {
             type: 'LinearGraphDisplay',
             displayId: `${GBZ_TRACK}-LinearGraphDisplay`,
-            layoutMode: 'tubemapref',
+            layout: { mode: 'tubemapref' },
           },
         ],
       },
@@ -78,16 +78,17 @@ function config() {
           id: OWN_VIEW,
           type: 'GraphGenomeView',
           displayName: 'E. coli, 5 strains',
-          layoutMode: 'tubemap',
-          referencePath: 'K12',
+          spec: { layout: { mode: 'tubemap' }, data: { reference: 'K12' } },
           gfaLocation: served('test.gfa'),
         },
         {
           id: REFERENCE_VIEW,
           type: 'GraphGenomeView',
           displayName: 'E. coli, 5 strains',
-          layoutMode: 'tubemapref',
-          referencePath: 'K12',
+          spec: {
+            layout: { mode: 'tubemapref' },
+            data: { reference: 'K12' },
+          },
           gfaLocation: served('test.gfa'),
         },
         {

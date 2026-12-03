@@ -98,11 +98,13 @@ function config() {
         {
           id: VIEW,
           type: 'GraphGenomeView',
-          layoutMode: 'walkrows',
-          referencePath: 'GRCh38',
-          color: 'grey',
+          spec: {
+            layout: { mode: 'walkrows' },
+            data: { reference: 'GRCh38' },
+            nodes: { encoding: { color: { value: '#a0a0a0' } } },
+            repeats: { data: { track: 'simple_repeats' } },
+          },
           gfaLocation: served(KIV2),
-          repeatTrackId: 'simple_repeats',
           loadedRegion: {
             assemblyName: 'hg38',
             refName: 'chr6',

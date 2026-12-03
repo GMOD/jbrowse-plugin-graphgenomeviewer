@@ -62,7 +62,8 @@ svSTM
 ([van den Brandt et al., EuroVis 2025](https://doi.org/10.2312/evs.20251091)).
 Each walk marks its allele as a tick on its tube. MICB's 22 kb cut goes from 475
 columns to 34 under 3 bp, and to one box under 50 bp. It is off by default, and
-off while reads are shown.
+off while reads are shown. A config states it as a `transform` fold with a
+`threshold` in bp, `"transform": [{ "type": "fold", "threshold": 1000 }]`.
 
 ## Panels
 
@@ -102,15 +103,17 @@ group:
 
 ## Routes and tube colour
 
-**Layout → Routes** (or `"tubeMapRoutes"`):
+**Layout → Routes** (or `"tubes"`, whose `"stat": "route"` draws a tube per
+route and `"sort": "route"` groups tubes by route):
 
 - **A tube per haplotype** draws each walk
 - **Grouped by route** orders tubes so identical routes stack
 - **A tube per route** draws one tube as wide as the walks taking the route,
   labelled `×n`. Hovering lists the walks
 
-**Layout → Tube color** (or `"tubeMapColorBy"`) paints tubes by a sample table
-column, with the reference charcoal and a key per value.
+**Layout → Tube color** (or
+`"tubes": { "encoding": { "color": { "field": "superpopulation" } } }`) paints
+tubes by a sample table column, with the reference charcoal and a key per value.
 
 The map draws thirty HPRC samples over C4A and C4B as a tube per route coloured
 by superpopulation. The main route, five strands wide, skips the 6.4 kb HERV-K
