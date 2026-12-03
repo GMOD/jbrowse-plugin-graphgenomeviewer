@@ -1,3 +1,20 @@
+## [10.26.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.25.2...v10.26.0) (2026-12-03)
+
+### Documentation
+
+- The MICB Ordered-layout picture goes; a line of nodes with nubs did not say why a reader should care ([a564709](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a564709eed0629e0eb6c987651cc9e7a42442b5c))
+
+### Other Changes
+
+- The 27 figures reshot on 10.25.2, the KIV-2 facet two panels a row so each panel draws twice as large ([d6af945](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d6af945de0ce629bb534c8750b80a1d315b81bdb))
+- The MHC and maize founders figures draw only the graph branching in view, so their colour ramp spans the view red to magenta ([a083482](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a08348243e244b15765f95726f9af23081c37a0d))
+- A Drawing setting, Haplotype threads by default or Bandage graph, which draws a walk file's variation graph unfolded, as Bandage lays it out ([2f964b7](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2f964b7578a7c2ed90311eb70acb2e10d7dfb47f))
+- Haplotype threads drawn thick and curved, on bandage-core's thick-threads branch (eef7fe1, unpublished) ([ff05deb](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ff05deb04894da49fd03b569100878a790d3bec3))
+- Threads take their curves from bandage-core's forceLayout and their thickness from its THREAD_CONTIG_THICKNESS, and a Bandage graph's node hovers as a folded node does ([da734f4](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/da734f453b0c4aca1405762091b75e27a7323868))
+- The view frame holds a link's lifted band whole, thread thickness holds across the fold, a width picked writes only the stated thickness, and the drawing setting is wired only where nodes are drawn ([70b82e9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/70b82e9b9287d8aad075667136a74d83452308d8))
+- Tests follow thread thickness held across the fold: the CFH gene chip sits 7 px higher over the 14 px line, and the never-folded hit test states 6 px nodes so its three lanes still widen the ink ([4fd5f12](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4fd5f124be5285849269bac6a88c6915839bc2c5))
+- Take the published @jbrowse/bandage-core 19.2.0: haplotype threads drawn thick and curved ([1945111](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/194511190653756dd883cb9ea2f499f4b2a219e0))
+
 ## [10.25.2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.25.1...v10.25.2) (2026-12-02)
 
 ### Other Changes
