@@ -11,6 +11,7 @@ import {
   restoredView,
   rpcRespond,
 } from '../GraphGenomeView/modelTestSupport'
+import stateModelFactory from '../GraphGenomeView/viewModel'
 import { configSchemaFactory } from '../LinearGraphDisplay/configSchema'
 import {
   SETTLE_MS,
@@ -243,4 +244,15 @@ test('switching a view to a tube map drops an auto fold and states merge, and ba
   pane.setLayoutMode('force')
   expect(pane.statedSpec.transform).toEqual([THREADS])
   expect(pane.hostSpec.transform).toEqual([THREADS])
+})
+
+test('a view switched to a tube map and back keeps the transform its node layout had, Bandage drawing included', () => {
+  const view = stateModelFactory().create({
+    type: 'GraphGenomeView',
+    spec: ggvSpec({ transform: [] }, false),
+  })
+  view.setLayoutMode('tubemap')
+  expect(view.spec.transform).toEqual([{ type: 'merge' }])
+  view.setLayoutMode('force')
+  expect(view.spec.transform).toEqual([])
 })
