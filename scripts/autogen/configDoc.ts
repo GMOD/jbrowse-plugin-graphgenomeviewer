@@ -22,9 +22,14 @@ import { configSchemaFactory } from '../../src/LinearGraphDisplay/configSchema.t
 import MinigraphBubbleAdapter from '../../src/MinigraphBubbleAdapter/configSchema.ts'
 import { ggvDefaults } from '../../src/graphSpec/hostSpec.ts'
 import { specPaths } from '@jbrowse/bandage-core/grammar/read'
-import { code, markdownTable, sourceHeader, writeBlocks } from './lib.ts'
+import {
+  code,
+  markdownTable,
+  sourceHeader,
+  writeBlocks,
+} from '@jbrowse/autogen'
 
-import type { Block } from './lib.ts'
+import type { Block } from '@jbrowse/autogen'
 import type { ConfigSlotDefinition } from '@jbrowse/core/configuration'
 import type { IAnyType } from '@jbrowse/mobx-state-tree'
 
