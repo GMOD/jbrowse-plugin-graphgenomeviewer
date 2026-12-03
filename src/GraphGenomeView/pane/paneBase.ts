@@ -22,6 +22,7 @@ import type { SampleRow } from '../walkRowGroups'
 import type { AbridgedWalk } from '@gmod/gfa-tabix'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import type { GeneModel } from '@jbrowse/bandage-core/genes/genePins'
+import type { TransformStep } from '@jbrowse/bandage-core/grammar/spec'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { Bounds } from '@jbrowse/bandage-core/pipeline'
 import type { RenderBatch } from '@jbrowse/bandage-core/renderer/types'
@@ -264,6 +265,11 @@ export const paneBase = types
       // the linear view a graph of its own is paired with for the hover sync
       connectedViewId: types.maybe(types.string),
       forcedByteBudget: types.maybe(types.number),
+      // the transform a layout drawing nodes had when a tube map replaced
+      // it, given back when one comes back
+      nodeLayoutTransform: types.maybe(
+        types.frozen<readonly TransformStep[]>(),
+      ),
     }),
   )
   .volatile(() => ({

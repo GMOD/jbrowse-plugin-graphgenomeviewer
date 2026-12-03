@@ -193,6 +193,7 @@ export const withSettingActions = withTubeMapViews
       const boxes = isBoxMode(mode)
       const fromBoxes = isBoxMode(self.chosenLayoutMode)
       if (boxes && !fromBoxes) {
+        self.nodeLayoutTransform = stated.transform
         this.writeTransform(
           stepsInOrder([
             ...transformWith(
@@ -206,12 +207,14 @@ export const withSettingActions = withTubeMapViews
       self.writeSpec(['layout', 'mode'], mode)
       if (fromBoxes && !boxes) {
         this.writeTransform(
-          stepsInOrder(
-            transformWith(stated.transform, fold ?? THREADS).filter(
-              step => step.type !== 'merge',
+          self.nodeLayoutTransform ??
+            stepsInOrder(
+              transformWith(stated.transform, fold ?? THREADS).filter(
+                step => step.type !== 'merge',
+              ),
             ),
-          ),
         )
+        self.nodeLayoutTransform = undefined
       }
     },
     setBubbleSpread(spread: BubbleSpread) {
