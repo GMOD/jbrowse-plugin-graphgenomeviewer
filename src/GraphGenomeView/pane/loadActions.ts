@@ -1,5 +1,6 @@
 import { bubbleSegmentIds } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { sameBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
+import { foldedCut, foldsThreads } from '@jbrowse/bandage-core/foldedCut'
 import { regionLabel } from '@jbrowse/bandage-core/hoverText'
 import { trimToWindow } from '@jbrowse/bandage-core/layout/trimToWindow'
 import { walkRowLayoutOf } from '@jbrowse/bandage-core/layout/walkRowLayout'
@@ -9,11 +10,10 @@ import {
   anchorFromPaths,
   chooseReferencePath,
 } from '@jbrowse/bandage-core/pathAnchoring'
-import { engineSettingsOf, loadGraph } from '@jbrowse/bandage-core/pipeline'
+import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { assemblyWalk } from '@jbrowse/bandage-core/reference'
-import { foldedSiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
 import { bundleRoutes } from '@jbrowse/bandage-core/tubeMap/bundle'
-import { coarsenTubeMap } from '@jbrowse/bandage-core/tubeMap/coarsen'
+import { foldTubeMap } from '@jbrowse/bandage-core/tubeMap/fold'
 import {
   getEnv,
   getRpcSessionId,
@@ -37,10 +37,10 @@ import { namesReads } from '../../GetGraphReads'
 import { adapterTypeName } from '../../adapterNames'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
 import { DrawLimitError } from '../../nodeLimitError'
+import { foldedRuns } from '../foldedRuns'
 import { geneModelsFrom } from '../genes/geneFeatures'
 import { gfaText } from '../gfaText'
 import { repeatArraysFrom } from '../repeats/repeatFeatures'
-import { foldedCut, foldedRuns, foldsThreads } from '../threadFoldCut'
 import {
   graphOfPaths,
   tubeMapPanelGroups,
@@ -52,10 +52,10 @@ import { walkRowsGraph } from '../walkRowsCut.ts'
 import type { SubgraphCutOptions, SubgraphRegion } from '../../GetSubgraph'
 import type { RunsCut, WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
 import type { GafReads } from '../../gaf/gafFile'
-import type { FoldedCut } from '../threadFoldCut'
 import type { PaneLayout } from '../tubeMapPanels'
 import type { AbridgedWalk } from '@gmod/gfa-tabix'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
+import type { FoldedCut } from '@jbrowse/bandage-core/foldedCut'
 import type { GeneModel } from '@jbrowse/bandage-core/genes/genePins'
 import type { FitSize } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import type {
@@ -92,13 +92,8 @@ interface ParsedCut {
 
 const withEngineSettings = withSettingActions.views(self => ({
   get engineSettings() {
-    return engineSettingsOf({
-      engine: self.chosenLayoutEngine,
-      quality: self.layoutQuality,
-      linearLayout: self.linearLayout,
-      bubbleSpread: self.bubbleSpread,
-      showDeletionEdges: self.showDeletionEdges,
-    })
+    const { layout, deletions } = self.fullSpec
+    return { layout, deletions }
   },
 }))
 
@@ -193,11 +188,11 @@ export const withLoadActions = withEngineSettings.actions(self => {
     const region = self.graphRegion
     const drawn = tubeMap && region ? trimToWindow(graph, region) : graph
     // reads are placed by the cut's segment names, which a fold renames
-    const coarse =
+    const fold =
       tubeMap && self.tubeMapFold > 0 && !drawn.reads
-        ? coarsenTubeMap(drawn, self.tubeMapFold)
+        ? foldTubeMap(drawn, self.tubeMapFold)
         : undefined
-    const laid = coarse?.graph ?? drawn
+    const laid = fold?.graph ?? drawn
     const bundled = (g: Graph) =>
       tubeMap && self.tubeMapRoutes !== 'each'
         ? bundleRoutes(
@@ -217,9 +212,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
           )
     if (local) {
       awaitRun()
-      const withCoarse = (r: LayoutResult) =>
-        coarse && r.tubeMap ? { ...r, tubeMap: { ...r.tubeMap, coarse } } : r
-      const whole = withCoarse(local)
+      const withFold = (r: LayoutResult) =>
+        fold && r.tubeMap ? { ...r, tubeMap: { ...r.tubeMap, fold } } : r
+      const whole = withFold(local)
       const split = self.tubeMapPanelSplit
       const result: PaneLayout =
         tubeMap && split
@@ -230,7 +225,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   bundled(graphOfPaths(laid, group.paths)),
                   self.graphRegion,
                 )
-                return { ...group, result: panel && withCoarse(panel) }
+                return { ...group, result: panel && withFold(panel) }
               }),
             )
           : whole
@@ -407,7 +402,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // hoveredNode/selectedNode are ids, which would point the tooltip and the
   // highlight at whatever sits there in the new graph.
   function resetCut(cut?: ParsedCut) {
-    self.graph = cut?.graph
+    self.graph = cut && self.stepped(cut.graph)
     self.walkCut = cut?.walkCut
     self.abridged = cut?.abridged ?? []
     self.graphRegion = cut?.region
@@ -457,7 +452,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         threads: self.foldsToThreads,
         sites: self.chosenSites,
         openSites: self.openSites,
-        encoding: { site: foldedSiteEncoding(self.chosenSite) },
+        encoding: self.chosenSite,
       }),
       loadedReferencePath: loaded,
     }
@@ -959,7 +954,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
     },
     clearGraph() {
       dropGraph()
-      self.expandedWalks = []
+      if (self.expandedWalks.length > 0) {
+        self.setExpandedWalks([])
+      }
     },
     // The user's stop before anything is drawn. The source stays, so a
     // retry can load it again.
@@ -1109,7 +1106,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   regionLabel(region),
                   self.chosenSites,
                   self.openSites,
-                  { site: foldedSiteEncoding(self.chosenSite) },
+                  self.chosenSite,
                 )
           const source =
             typeof read !== 'string' && 'refusal' in read
@@ -1147,7 +1144,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
               )
             : []
         if (unfetched.length > 0) {
-          self.expandedWalks = self.expandedWalks.concat(unfetched)
+          self.setExpandedWalks([...self.expandedWalks, ...unfetched])
         } else if (cut && !overNodeLimit) {
           yield* showCut(
             keep && !readsOf ? keepCut(key, cut) : cut,

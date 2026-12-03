@@ -101,7 +101,7 @@ const ON_NA20809 = {
 function createView(snapshot: Record<string, unknown> = {}) {
   return stateModelFactory().create({
     type: 'GraphGenomeView',
-    layoutMode: 'auto',
+    spec: { layout: { mode: 'auto' } },
     ...snapshot,
   } as never)
 }
@@ -125,7 +125,7 @@ function attachedView(snapshot: Record<string, unknown> = {}) {
   return types.model({ view: stateModelFactory() }).create({
     view: {
       type: 'GraphGenomeView',
-      layoutMode: 'auto',
+      spec: { layout: { mode: 'auto' } },
       loadedTrackId: TRACK.trackId,
       loadedRegion: ON_HG38,
       ...snapshot,
@@ -518,7 +518,7 @@ describe('canceling and retrying', () => {
         ? Promise.resolve(tables)
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
-    const model = attachedView({ layoutMode: 'walkrows' })
+    const model = attachedView({ spec: { layout: { mode: 'walkrows' } } })
     await vi.waitFor(() => {
       expect(model.hasGraph).toBe(true)
     })
@@ -544,7 +544,7 @@ describe('canceling and retrying', () => {
         ? Promise.resolve(cutOf(tables))
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
-    const model = attachedView({ layoutMode: 'tubemap' })
+    const model = attachedView({ spec: { layout: { mode: 'tubemap' } } })
     await vi.waitFor(() => {
       expect(model.expandedWalks).toEqual(['NA20809#2#CM094351.1'])
     })
@@ -566,7 +566,7 @@ describe('canceling and retrying', () => {
         ? Promise.resolve(cutOf(tables))
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
-    const model = attachedView({ layoutMode: 'tubemap' })
+    const model = attachedView({ spec: { layout: { mode: 'tubemap' } } })
     const layouts: unknown[] = []
     reaction(
       () => model.layoutResult,
@@ -604,12 +604,12 @@ describe('canceling and retrying', () => {
         ? Promise.resolve(tables)
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
-    const model = attachedView({ layoutMode: 'walkrows' })
+    const model = attachedView({ spec: { layout: { mode: 'walkrows' } } })
     await vi.waitFor(() => {
       expect(model.hasGraph).toBe(true)
     })
     expect(model.expandedWalks).toEqual([])
-    model.setLayer('walkRibbons', true)
+    model.setShown(['rows', 'ribbons'], true)
     expect(model.expandedWalks).toEqual(['NA20809#2#CM094351.1'])
   })
 
@@ -638,7 +638,7 @@ describe('canceling and retrying', () => {
         ].join('\n'),
       ),
     )
-    const model = attachedView({ layoutMode: 'walkrows' })
+    const model = attachedView({ spec: { layout: { mode: 'walkrows' } } })
     await vi.waitFor(() => {
       expect(model.hasGraph).toBe(true)
     })
@@ -751,7 +751,7 @@ describe('reads', () => {
           : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      layoutMode: 'tubemap',
+      spec: { layout: { mode: 'tubemap' } },
       loadedTrackId: READS_TRACK.trackId,
       loadedRegion: ON_HG38,
     })
@@ -778,8 +778,8 @@ describe('reads', () => {
     expect(model.readsShown).toEqual({ shown: 1, total: 3 })
     expect(model.layoutResult?.tubeMap?.layout.reads).toHaveLength(1)
     // the reads take the reds and blues, so the boxes stay clear
-    model.setColorScheme('reference-position')
-    expect(model.effectiveColorScheme).toBe('uniform')
+    model.setNodeColor('position')
+    expect(model.drawnColorPreset?.value).toBe('uniform')
     expect(model.tubeMapNodeColors).toBeUndefined()
     expect(model.colorSchemeLock?.value).toBe('By strand')
   })
@@ -793,11 +793,11 @@ describe('reads', () => {
     expect(model.tubeMapReads).toBe(true)
     model.setFacet('sample')
     await model.recomputeLayout()
-    model.setColorScheme('reference-position')
+    model.setNodeColor('position')
     expect(model.layoutResult?.tubeMapPanels).toHaveLength(2)
     expect(model.tubeMapReads).toBe(false)
     expect(model.colorSchemeLock).toBeUndefined()
-    expect(model.effectiveColorScheme).toBe('reference-position')
+    expect(model.drawnColorPreset?.value).toBe('position')
   })
 
   // the reads take the reds and blues, so the tubes keep their greys, which
@@ -851,7 +851,7 @@ describe('reads', () => {
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      layoutMode: 'tubemap',
+      spec: { layout: { mode: 'tubemap' } },
       color: { field: 'position' },
       loadedTrackId: TRACK.trackId,
       loadedRegion: ON_HG38,
@@ -897,7 +897,7 @@ describe('reads', () => {
               : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
       )
       const model = createView({
-        layoutMode,
+        spec: { layout: { mode: layoutMode } },
         color: { field: 'position' },
         loadedTrackId: TRACK.trackId,
         loadedRegion: ON_HG38,
@@ -933,7 +933,7 @@ describe('reads', () => {
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      layoutMode: 'tubemap',
+      spec: { layout: { mode: 'tubemap' } },
       loadedTrackId: TRACK.trackId,
       loadedRegion: ON_HG38,
     })
@@ -971,7 +971,7 @@ describe('reads', () => {
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      layoutMode: 'tubemap',
+      spec: { layout: { mode: 'tubemap' } },
       loadedTrackId: TRACK.trackId,
       loadedRegion: ON_HG38,
     })
@@ -1141,7 +1141,7 @@ describe("a lifted walk's samples sheet colour", () => {
       ].join('\n'),
     )
     const model = createView({
-      layoutMode: 'force',
+      spec: { layout: { mode: 'force' } },
       loadedTrackId: SHEET_TRACK.trackId,
       loadedRegion: ON_HG38,
     })

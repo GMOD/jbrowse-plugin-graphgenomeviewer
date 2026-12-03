@@ -102,7 +102,7 @@ async function cut(
 function create(snapshot: Record<string, unknown> = {}) {
   const model = stateModelFactory().create({
     type: 'GraphGenomeView',
-    layoutMode: 'auto',
+    spec: { layout: { mode: 'auto' } },
     loadedTrackId: 'walks',
     ...snapshot,
   })

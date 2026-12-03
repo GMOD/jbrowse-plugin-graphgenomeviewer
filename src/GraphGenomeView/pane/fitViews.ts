@@ -5,6 +5,7 @@ import {
   facetGrid,
 } from '@jbrowse/bandage-core/facetGrid'
 import { figureSvg } from '@jbrowse/bandage-core/figure'
+import { walkSpecOf } from '@jbrowse/bandage-core/grammar/resolve'
 import { rowLabelBox } from '@jbrowse/bandage-core/graphLabels'
 import { keyColumnPx, keyHeightPx } from '@jbrowse/bandage-core/keyColumn'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/labelLayout'
@@ -1020,6 +1021,7 @@ export const withFitViews = withHostViews
       view: BuildView,
     ) {
       const { graph, nodeById, layoutResult, deletionDrawing } = self
+      const spec = self.resolvedSpec
       // walk rows' overlay draws every bar, the reference's among them;
       // its nodes stay in the hit index, so hovering the bar finds them
       const inputs =
@@ -1028,7 +1030,7 @@ export const withFitViews = withHostViews
         layoutGeometryInputs(layoutResult, deletionDrawing, {
           drawsRows: !!self.walkRowBars,
         })
-      return graph && nodeById && inputs
+      return graph && nodeById && inputs && spec
         ? {
             ...inputs,
             nodePositions: positionsWithout(
@@ -1038,24 +1040,13 @@ export const withFitViews = withHostViews
             ),
             graph,
             nodeById,
-            colorScheme: self.effectiveColorScheme,
-            contigThickness: self.contigThickness,
-            connectorThickness: self.connectorThickness,
+            spec,
             drawPaths,
-            nodeWidth: self.nodeWidth,
-            encoding: { site: self.chosenSite },
-            edgeWidth: self.linkWidth,
             highlight,
             axis: view.axis,
-            linearLayout: self.linearLayout,
             viewportBounds: view.bounds,
-            // Held against the graph rather than derived here, the same way the
-            // deletion drawing is and for the same reason — see `drawnReferenceRamp`.
-            referenceRamp: self.referenceRamp,
             // passed so the shared edge-curve cache can tell a drag from a pan
             version: self.positionsVersion,
-            smallSites: self.smallSites,
-            lineEnds: self.chosenLineEnds,
           }
         : undefined
     },
@@ -1116,24 +1107,18 @@ export const withFitViews = withHostViews
       const shown = self.screenTransform
       return graph && layoutResult && !this.figureUnavailable
         ? figureSvg(graph, layoutResult, {
-            width: self.showsKeyRule ? self.drawingWidth : self.paneWidth,
-            height: framed ? self.canvasHeight - top : self.paneCeiling,
-            frame: framed
+            spec: {
+              ...self.drawnSpec,
+              width: self.showsKeyRule ? self.drawingWidth : self.paneWidth,
+              height: framed ? self.canvasHeight - top : self.paneCeiling,
+              heightMode: undefined,
+              growMaxHeight: undefined,
+              frame: framed ? 'view' : 'cut',
+              walks: self.walkLayers.map(walkSpecOf),
+            },
+            view: framed
               ? { ...shown, translateY: shown.translateY - top }
               : undefined,
-            walks: self.walkLayers,
-            facet: self.facetSpec,
-            colorScheme: self.effectiveColorScheme,
-            nodeWidth: self.nodeWidth,
-            edgeWidth: self.linkWidth,
-            showDeletionEdges: self.showDeletionEdges,
-            smallSites: self.smallSites,
-            lineEnds: self.chosenLineEnds,
-            linearLayout: self.linearLayout,
-            contigThickness: self.contigThickness,
-            connectorThickness: self.connectorThickness,
-            region: self.graphRegion,
-            colorDomain: self.statedColorDomain,
             genes: self.showGenes
               ? [...(self.backboneGenes ?? []), ...(self.ownGeneFeatures ?? [])]
               : undefined,

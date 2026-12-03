@@ -408,7 +408,7 @@ function stripRows(model: GraphPaneModel): LegendRow[] {
   // a strip in the reference ramp's or the lifted walks' colours is keyed
   // by their rows above
   const strip: LegendRow[] =
-    walks.length > 0 || model.referenceRamp !== undefined
+    walks.length > 0 || model.referenceRampDomain !== undefined
       ? []
       : [
           {
@@ -702,9 +702,11 @@ export function legendSections(
   const sections: LegendSection[] = [
     { testid: 'graph-open-bubble-legend', rows: openBubbleRows(model) },
     core('graph-ramp-legend', 'ramp', 'Color'),
+    core('graph-link-color-legend', 'link-color', 'Color'),
     core('graph-walk-readout', 'walks', 'Walks'),
     core('graph-width-legend', 'node-width', 'Node thickness'),
     core('graph-link-width-legend', 'link-width', 'Link thickness'),
+    core('graph-opacity-legend', 'opacity', 'Opacity'),
     core('graph-halo-legend', 'halo', 'Marks'),
     ...(model.drawnGraph?.paths?.length
       ? [core('graph-link-legend', 'links', 'Marks')]

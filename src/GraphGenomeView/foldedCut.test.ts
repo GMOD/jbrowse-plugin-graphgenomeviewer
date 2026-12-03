@@ -1,12 +1,24 @@
 import { foldVariants } from '@jbrowse/bandage-core/foldVariants'
+import { THREAD_FOLD_MIN_BP, foldedCut } from '@jbrowse/bandage-core/foldedCut'
+import {
+  resolveGraphSpec,
+  walkSpecOf,
+} from '@jbrowse/bandage-core/grammar/resolve'
 import { clipToWindow } from '@jbrowse/bandage-core/layout/trimToWindow'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { PLAIN_SITE, STEPPED_SITE } from '@jbrowse/bandage-core/siteEncoding'
-import { threadLayers } from '@jbrowse/bandage-core/threadFold'
+import { threadLayers, threadPicks } from '@jbrowse/bandage-core/threadFold'
 import { walkLift } from '@jbrowse/bandage-core/walkHighlight'
 import { expect, test } from 'vitest'
 
-import { THREAD_FOLD_MIN_BP, foldedCut } from './threadFoldCut'
+import type { Graph } from '@jbrowse/bandage-core/types'
+import type { WalkLayer } from '@jbrowse/bandage-core/walkEncoding'
+
+// the walks `layers` lift, as the pane lifts them on its resolved spec
+function liftOf(graph: Graph, layers: readonly WalkLayer[]) {
+  const spec = resolveGraphSpec({ walks: layers.map(walkSpecOf) }, graph).spec
+  return spec && walkLift(graph, spec, threadPicks(layers))
+}
 
 // The reference walks a s b c. HG1 takes t for s, a 1 bp difference; HG2 and
 // HG3 skip b's 2 kb, one through s and one through t.
@@ -58,7 +70,7 @@ test('a graph with walks folds to threads, each with its count, at the view’s 
     stepless: 0,
     departing: [],
     sites: 'collapsed',
-    encoding: { site: PLAIN_SITE },
+    encoding: PLAIN_SITE,
   })
   expect(cut.unfoldedGraph).toBe(graph)
   expect(
@@ -141,7 +153,7 @@ test('picking a haplotype lights the thread that holds it, once however many of 
     { walk: 'HG2#1#chr1', picked: ['HG3#2#chr1', 'HG2#1#chr1'] },
     { walk: 'HG1#1#chr1', picked: ['HG1#1#chr1'] },
   ])
-  const lift = walkLift(graph, layers)!
+  const lift = liftOf(graph, layers)!
   expect(
     lift.walks.map(w => [w.name, w.count, [...w.nodeIds].join(' ')]),
   ).toEqual([
@@ -158,7 +170,7 @@ test('a pick on a graph that was not folded is lifted as it was', () => {
   const graph = walked()
   const layers = [{ walk: 'HG3#2#chr1' }]
   expect(threadLayers(graph, layers)).toEqual(layers)
-  expect(walkLift(graph, layers)!.walks[0]!.count).toBeUndefined()
+  expect(liftOf(graph, layers)!.walks[0]!.count).toBeUndefined()
 })
 
 test('a haplotype in two pieces counts once, and picking it lights each thread a piece took', () => {
@@ -209,9 +221,9 @@ test('a site is one band by default, at its longest length and holding each, a n
     [1600, undefined],
   ])
   expect(
-    foldedCut(graph, 500, { encoding: { site: STEPPED_SITE } }).graph.threadFold
+    foldedCut(graph, 500, { encoding: STEPPED_SITE }).graph.threadFold
       ?.encoding,
-  ).toEqual({ site: STEPPED_SITE })
+  ).toEqual(STEPPED_SITE)
   const site = band.graph.nodes.find(node => node.alleleLengths)!.site!
   expect(offReference(foldedCut(graph, 500, { openSites: [site] }))).toEqual([
     [600, undefined],

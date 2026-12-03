@@ -34,6 +34,6 @@ export const BANDS: { value: Band; label: string; site: SiteEncoding }[] = [
 ]
 
 export const bandOf = (site: SiteEncoding): Band =>
-  site.thickness.field === 'haplotypes' ? 'plain' : 'stepped'
+  site.strokeWidth?.field === 'reaching' ? 'stepped' : 'plain'
 
 export const TICKS_LABEL = 'Length ticks'

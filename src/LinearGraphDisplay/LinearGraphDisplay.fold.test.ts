@@ -1,3 +1,5 @@
+import { FOLD_PX } from '@jbrowse/bandage-core/foldedCut'
+
 import {
   SETTLE_MS,
   WIDTH_PX,
@@ -5,7 +7,6 @@ import {
   shownGraph,
   wait,
 } from './displayTestSupport'
-import { FOLD_PX } from './model'
 import { snapLevel } from '../GraphGenomeView/host'
 
 test('an rGFA force track folds by its snap level, so a zoom inside one cut folds as a fresh view of it does', async () => {

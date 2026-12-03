@@ -158,7 +158,8 @@ export const withTubeMapViews = withFitViews
       const { field } = self.facetSetting
       return panels.map(panel => {
         const drawing = panel.result.tubeMap
-        const { graph, coarse } = drawing
+        const { graph, fold } = drawing
+        const spec = self.resolvedSpec
         return {
           panel,
           label:
@@ -166,14 +167,11 @@ export const withTubeMapViews = withFitViews
             (field === 'walk' ? self.walkLabel(panel.paths[0]!) : panel.key),
           picture: tubeMapPicture(drawing),
           tubeColors: self.tubeColorsOf(graph, drawing.pathColors),
-          nodeColors: self.tubeMapNodeColors
-            ? tubeMapNodeColors(
-                graph,
-                self.effectiveColorScheme,
-                self.referenceRamp,
-              )
-            : undefined,
-          deviations: coarse ? deviationMarks(drawing, coarse.deviations) : [],
+          nodeColors:
+            self.tubeMapNodeColors && spec
+              ? tubeMapNodeColors(graph, spec)
+              : undefined,
+          deviations: fold ? deviationMarks(drawing, fold.deviations) : [],
         }
       })
     },
@@ -219,7 +217,7 @@ export const withTubeMapViews = withFitViews
         return undefined
       }
       const node = this.hoveredMember ?? id
-      const laid = self.layoutResult?.tubeMap?.coarse?.graph ?? self.graph
+      const laid = self.layoutResult?.tubeMap?.fold?.graph ?? self.graph
       const laidNode = laid?.nodes.find(n => n.id === node)
       return pictures.map(({ panel }) => {
         const drawing = panel.result.tubeMap

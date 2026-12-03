@@ -26,7 +26,7 @@ export type SubgraphTier = 'fine' | 'coarse'
 
 export interface SubgraphCutOptions {
   hops?: number
-  haplotypes?: string[]
+  haplotypes?: readonly string[]
   tier?: SubgraphTier
   // which snarls a GBZ cut follows past the window, over the track's
   // `subgraphSnarls`; 'overlapping' when the layout measures whole walks
@@ -40,9 +40,9 @@ export interface SubgraphCutOptions {
   sites?: Sites
   // how a collapsed site's band is drawn, less its ticks, which fold nothing
   site?: SiteEncoding
-  openSites?: { leaves: number; rejoins: number }[]
+  openSites?: readonly { leaves: number; rejoins: number }[]
   // walks, `sample#haplotype#contig`, a walk-file cut fetches every node of
-  expand?: string[]
+  expand?: readonly string[]
   forcedByteBudget?: number
   // a cut for a fold to threads: a walk-indexed adapter hands back the
   // window's walks as runs, bounded by `walkByteBudget` alone, unless the file
