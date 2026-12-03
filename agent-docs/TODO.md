@@ -25,7 +25,8 @@ Commitment, not size, separates an item here from a proposal in
 
 ## Needs a visual call
 
-| Item                                                                         | Area       | First move                                                         |
-| ---------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------ |
-| [Halo behind arrowheads](todo/halo-behind-arrowheads.md)                     | drawing    | Prototype the barb-only stroke and look at an abutting joint.      |
-| [The lifted walk's colour on its bar](todo/lifted-walk-colour-on-its-bar.md) | walk strip | Pick between a chip beside the label and an outline round the bar. |
+| Item                                                                         | Area       | First move                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Halo behind arrowheads](todo/halo-behind-arrowheads.md)                     | drawing    | Prototype the barb-only stroke and look at an abutting joint.                                                                                                                                                          |
+| [The lifted walk's colour on its bar](todo/lifted-walk-colour-on-its-bar.md) | walk strip | Pick between a chip beside the label and an outline round the bar.                                                                                                                                                     |
+| [Land the tube map's backwards heads](todo/land-tube-map-backwards-heads.md) | tube map   | Rebase bandage-core tube-backwards-heads onto 20.0.0, link it into this plugin with tube-backwards-key-spec rebased onto main, and shoot the two worm inversions and a tandem duplication, with and without the heads. |
