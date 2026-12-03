@@ -6,7 +6,7 @@ import { graphTrackChoices } from './graphTrackChoices'
 import { GraphPane, fileName, formatSpanBp } from './model'
 import { ggvSpec } from '../graphSpec/hostSpec'
 import { specWith } from '../graphSpec/specPath'
-import { GraphSpecType, declaredOnly } from '../graphSpec/specType'
+import { GraphSpecType, declaredOnly, specRead } from '../graphSpec/specType'
 import {
   canonicalRegion,
   showTrackInLinearView,
@@ -42,7 +42,9 @@ export default function stateModelFactory() {
   )
   return base
     .preProcessSnapshot((snap: SnapshotIn<typeof base>) =>
-      declaredOnly('GraphGenomeView', Object.keys(base.properties), snap),
+      specRead(
+        declaredOnly('GraphGenomeView', Object.keys(base.properties), snap),
+      ),
     )
     .views(self => ({
       get hostSpec() {
