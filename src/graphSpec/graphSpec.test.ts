@@ -256,3 +256,12 @@ test('a view switched to a tube map and back keeps the transform its node layout
   view.setLayoutMode('force')
   expect(view.spec.transform).toEqual([])
 })
+
+test('rows keep the names listed beside lifted, in order, and the lifted walks where it stands', () => {
+  const view = stateModelFactory().create({
+    type: 'GraphGenomeView',
+    spec: { rows: { kept: ['HG2', 'lifted', 'HG1#1'] } },
+  })
+  expect(view.keptRowSamples).toEqual(['HG2', 'HG1#1'])
+  expect(view.walkRowsFollowLift).toBe(true)
+})

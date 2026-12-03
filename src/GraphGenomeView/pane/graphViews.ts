@@ -1480,11 +1480,19 @@ export const withGraphViews = paneBase
         ),
       ]
     },
-    // The samples or haplotypes the rows keep
+    // The samples or haplotypes the rows keep, in the order `kept` lists
+    // them, `lifted` standing for the lifted walks' haplotypes
     get keptRowSamples() {
-      return self.walkRowsFollowLift
-        ? this.liftedRowHaplotypes
-        : self.walkRowSamples && [...self.walkRowSamples]
+      const kept = self.statedSpec.rows?.kept
+      return kept && kept.length > 0
+        ? [
+            ...new Set(
+              kept.flatMap(name =>
+                name === LIFTED ? this.liftedRowHaplotypes : [name],
+              ),
+            ),
+          ]
+        : undefined
     },
     // The cohort's rows the sample filter keeps, in the shared order where
     // asked; a grouping then keeps that order within each section
