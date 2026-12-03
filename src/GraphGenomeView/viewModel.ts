@@ -25,18 +25,34 @@ export default function stateModelFactory() {
     BaseViewModel,
     GraphPane,
     types.model({
+      /**
+       * #property
+       * the view's type, `GraphGenomeView`
+       */
       type: types.literal('GraphGenomeView'),
-      // a whole GFA the view loads on attach, kept so the source round-trips
-      // through a session snapshot
+      /**
+       * #property
+       * a whole GFA the view loads on attach, kept so the source round-trips
+       * through a session snapshot
+       */
       gfaLocation: types.maybe(types.frozen<FileLocation>()),
-      // the reference window the file or the cut was stated beside
+      /**
+       * #property
+       * the reference window the file or the cut was stated beside
+       */
       loadedRegion: types.maybe(types.frozen<SubgraphRegion>()),
-      // A session track the view cuts `loadedRegion` from once, as 4.0
-      // sessions and the docs' figure specs state it. Following the linear
-      // view is the track's job (LinearGraphDisplay).
+      /**
+       * #property
+       * a session track the view cuts `loadedRegion` from once, as 4.0
+       * sessions and the docs' figure specs state it. Following the linear
+       * view is the track's job (LinearGraphDisplay)
+       */
       loadedTrackId: types.optional(types.string, ''),
-      // how the graph is drawn, in bandage-core's graph grammar, as a
-      // track display's config states it
+      /**
+       * #property
+       * how the graph is drawn, a whole bandage-core graph spec, read through
+       * core's reader; unset, GGV's defaults
+       */
       spec: types.optional(GraphSpecType, () => ggvSpec({})),
     }),
   )

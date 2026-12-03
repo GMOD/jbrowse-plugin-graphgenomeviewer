@@ -91,6 +91,9 @@ In reading order:
    with `bandage-figure`
 7. [Developing](docs/developing.md): build, test, release
 
+[Config reference](docs/config.md) lists every slot of the display and the
+adapters, and the view's props, generated from the schemas.
+
 ## Gallery
 
 <table>

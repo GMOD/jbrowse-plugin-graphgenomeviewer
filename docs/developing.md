@@ -33,6 +33,14 @@ initializer):
 - To see what lint sees, run `ts.getPreEmitDiagnostics` from
   `require('typescript')`
 
+## Generated docs
+
+[config.md](config.md)'s tables are generated from the config schemas'
+`#config`, `#slot` and `#property` docstrings and the live schemas' types and
+defaults. `pnpm autogen` rewrites them, and `pnpm autogen --check` names a stale
+page without writing; `src/configDoc.test.ts` fails on one. Write a slot's
+description in its `#slot` docstring or its `description`, not in the page.
+
 ## Build output
 
 A host has to serve the whole `dist/` directory, because the entry loads chunks

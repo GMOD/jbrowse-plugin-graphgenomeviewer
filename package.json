@@ -35,6 +35,7 @@
     "typecheck:tests": "node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.test.json",
     "host-compat": "node scripts/host-compat-probe.mjs",
     "host-names": "node scripts/host-names-check.mjs",
+    "autogen": "node scripts/autogen.ts",
     "lint": "eslint --report-unused-disable-directives --max-warnings 0 && eslint --no-config-lookup -c eslint.scripts.config.mjs --max-warnings 0 scripts esbuild.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

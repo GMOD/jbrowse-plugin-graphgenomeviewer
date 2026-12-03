@@ -6,6 +6,7 @@
     "test",
     "config/vitest",
     "scripts/*.ts",
+    "scripts/autogen/*.ts",
     "vitest.e2e.config.ts"
   ],
   "exclude": ["**/dist/"]

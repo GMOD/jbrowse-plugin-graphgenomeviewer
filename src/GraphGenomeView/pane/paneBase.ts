@@ -252,21 +252,46 @@ export const paneBase = types
     'GraphPane',
     RenderLifecycleMixin(),
     types.model({
-      // Whether the toolbar spells out `fetch 12371ms · layout 4ms · geom 9ms`.
-      // Off by default because it was in the toolbar of every published graph
-      // figure, where a machine's fetch time is noise a reader has to skip
-      // past. The numbers themselves are always on the element as `data-*`
-      // attributes, which is what browser tests assert against, so hiding the
-      // text costs no coverage.
+      /**
+       * #property
+       * whether the toolbar spells out `fetch 12371ms · layout 4ms · geom
+       * 9ms`. Off by default because it was in the toolbar of every published
+       * graph figure, where a machine's fetch time is noise a reader has to
+       * skip past. The numbers themselves are always on the element as
+       * `data-*` attributes, which is what browser tests assert against
+       */
       showPerf: types.optional(types.boolean, false),
+      /**
+       * #property
+       * the zoom, layout units to px
+       */
       scale: types.optional(types.number, 1),
+      /**
+       * #property
+       * the pan across, in px
+       */
       translateX: types.optional(types.number, 0),
+      /**
+       * #property
+       * the pan down, in px
+       */
       translateY: types.optional(types.number, 0),
-      // the linear view a graph of its own is paired with for the hover sync
+      /**
+       * #property
+       * the linear view a graph of its own is paired with for the hover sync
+       */
       connectedViewId: types.maybe(types.string),
+      /**
+       * #property
+       * a walk file's byte budget the user raised past the adapter's, to
+       * draw a window over it
+       */
       forcedByteBudget: types.maybe(types.number),
-      // the transform a layout drawing nodes had when a tube map replaced
-      // it, given back when one comes back
+      /**
+       * #property
+       * the transform a layout drawing nodes had when a tube map replaced it,
+       * given back when one comes back
+       */
       nodeLayoutTransform: types.maybe(
         types.frozen<readonly TransformStep[]>(),
       ),
