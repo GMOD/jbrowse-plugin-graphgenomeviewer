@@ -49,8 +49,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(supports-color@7.2.0))
       '@jbrowse/bandage-core':
-        specifier: ^19.2.0
-        version: 19.2.0
+        specifier: ^20.0.0
+        version: 20.0.0
       '@jbrowse/cli':
         specifier: 5.0.0-beta.20
         version: 5.0.0-beta.20
@@ -607,8 +607,8 @@ packages:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@jbrowse/bandage-core@19.2.0':
-    resolution: {integrity: sha512-QFV5PekayASw9g5LMF9EN4j/5rhheaDI9U+z2UvRjSxsAr+hjoJyFoviGsyC77krxZpY2BGYnLqcdEZbqBfM/Q==}
+  '@jbrowse/bandage-core@20.0.0':
+    resolution: {integrity: sha512-JXKsSzPrY6FO75h0yKqqYQjpEb9jolXNh9cUpaYsORwTqw2kFeN6vYyPuC1tCT1DRJjvjJ2+89iDwf1oJ/8njw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -712,8 +712,8 @@ packages:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@jbrowse/tubemap-core@2.2.0':
-    resolution: {integrity: sha512-rzryd+LA7ZY0JU4EjEgGyPGUsstRm3fIFD9E1QF2uAH9+LwDnJM1nMEP/xXSdLfAbYDjom3kh/VxyD9oxJ5Eag==}
+  '@jbrowse/tubemap-core@4.0.0':
+    resolution: {integrity: sha512-gnxJgki6HTA9AEBaDRhuLT205mzMhNhlEAZIARbsj8IEen7bgLKIywR4T14po9qZC0L9kLJMMMi1wb5i4k48/Q==}
 
   '@jbrowse/wiggle-core@5.0.0-beta.20':
     resolution: {integrity: sha512-f+o/wEUptkYGA665E8Ss4+a5AVvQvjM/qL9z49SuGIhNegoUXQDk3vs5zrcW0JqadFydWS/i01JJscuFC5CfPQ==}
@@ -3717,14 +3717,15 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@jbrowse/bandage-core@19.2.0':
+  '@jbrowse/bandage-core@20.0.0':
     dependencies:
       '@gmod/gbz-base': 7.4.1
+      '@gmod/gfa-tabix': 10.2.0
       '@gmod/tabix': 3.13.1
       '@jbrowse/graph-fmmm-layout': 1.0.2
       '@jbrowse/graph-fold': 2.0.0
       '@jbrowse/graph-stress-layout': 1.1.0
-      '@jbrowse/tubemap-core': 2.2.0
+      '@jbrowse/tubemap-core': 4.0.0
 
   '@jbrowse/cigar-utils@5.0.0-beta.20': {}
 
@@ -3982,7 +3983,7 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@jbrowse/tubemap-core@2.2.0': {}
+  '@jbrowse/tubemap-core@4.0.0': {}
 
   '@jbrowse/wiggle-core@5.0.0-beta.20(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)':
     dependencies:
