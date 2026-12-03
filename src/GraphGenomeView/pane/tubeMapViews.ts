@@ -10,6 +10,7 @@ import {
 import { deviationMarks } from '@jbrowse/bandage-core/tubeMap/deviations'
 import {
   drawTubeMapHighlight,
+  drawsBackwardsHeads,
   mismatchOnScreen,
   mismatchesLegible,
   tubeMapMismatchAt,
@@ -360,14 +361,25 @@ export const withTubeMapViews = withFitViews
     const sameJson = (a: unknown, b: unknown) =>
       JSON.stringify(a) === JSON.stringify(b)
     const marksInView = computed(
-      () =>
-        mismatchKindsShown(
-          self.layoutResult?.tubeMapPanels !== undefined
-            ? undefined
-            : self.tubeMapPicture,
-          self.tubeMapFrame,
-          self.paneWidth,
-        ),
+      () => {
+        const split = self.layoutResult?.tubeMapPanels !== undefined
+        const width = self.paneWidth
+        const picture = self.tubeMapPicture
+        const frame = self.tubeMapFrame
+        return {
+          ...mismatchKindsShown(split ? undefined : picture, frame, width),
+          backwards: split
+            ? (self.tubeMapPanelViews ?? []).some(
+                v =>
+                  v.bottom >= 0 &&
+                  v.titleTop <= self.canvasHeight &&
+                  drawsBackwardsHeads(v.picture, { ...v.frame, width }),
+              )
+            : picture !== undefined &&
+              frame !== undefined &&
+              drawsBackwardsHeads(picture, { ...frame, width }),
+        }
+      },
       { equals: sameJson },
     )
     const keys = computed(

@@ -20,6 +20,7 @@ import { arrowheadOutline } from '@jbrowse/bandage-core/renderer/Canvas2DRendere
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { abgrToCssRgba } from '@jbrowse/bandage-core/renderer/colorBits'
 import {
+  LANE_HEADS_AGAINST_KEY,
   LANE_HEAD_HALO_PX,
   LANE_HEAD_LENGTH,
   LANE_HEAD_MIN_PX,
@@ -31,6 +32,7 @@ import {
 } from '@jbrowse/bandage-core/renderer/looseEnds'
 import { THREAD_PX } from '@jbrowse/bandage-core/renderer/walkLanes'
 import { deviationInk } from '@jbrowse/bandage-core/tubeMap/deviations'
+import { backwardsHeadInk } from '@jbrowse/bandage-core/tubeMap/draw'
 import {
   FORWARD_READ_COLORS,
   REVERSE_READ_COLORS,
@@ -230,19 +232,21 @@ const css = abgrToCssRgba
 const cssStops = (stops: readonly KeyStop[]) =>
   stops.map(({ offset, ink }) => ({ offset, color: css(ink) }))
 
+function headPath(x: number, angle: number, length: number, halfWidth: number) {
+  const outline = arrowheadOutline(
+    { x, y: 0, angle, length, halfWidth, color: 0 },
+    { scaleX: 1, scaleY: 1, translateX: 0, translateY: 0, dpr: 1 },
+  )
+  return `M${outline.map(p => `${+p.x.toFixed(1)},${+p.y.toFixed(1)}`).join('L')}Z`
+}
+
 // as bandage-core's figure keys them: one head inside a lane, or two on a
 // thread, each wider than the thread and haloed
 function headsSwatch(ink: number, haloed: boolean): LegendSwatch {
   const width = haloed ? LANE_HEAD_MIN_PX : HEADS_LANE_PX
   const length = width * LANE_HEAD_LENGTH
   const heads = (haloed ? [length, SWATCH_PX] : [SWATCH_PX - 1])
-    .map(x => {
-      const outline = arrowheadOutline(
-        { x, y: 0, angle: 0, length, halfWidth: width / 2, color: ink },
-        { scaleX: 1, scaleY: 1, translateX: 0, translateY: 0, dpr: 1 },
-      )
-      return `M${outline.map(p => `${+p.x.toFixed(1)},${+p.y.toFixed(1)}`).join('L')}Z`
-    })
+    .map(x => headPath(x, 0, length, width / 2))
     .join('')
   return {
     kind: 'heads',
@@ -464,6 +468,26 @@ function pathRows(model: GraphPaneModel): LegendRow[] {
   }))
 }
 
+// a tube with the head the tube map draws where a walk runs its node backwards
+function backwardsTubeRow(color: string): LegendRow {
+  return {
+    key: 'tube-backwards',
+    label: LANE_HEADS_AGAINST_KEY,
+    swatch: {
+      kind: 'heads',
+      lane: color,
+      lanePx: HEADS_LANE_PX,
+      heads: headPath(
+        1,
+        Math.PI,
+        HEADS_LANE_PX * LANE_HEAD_LENGTH,
+        HEADS_LANE_PX / 2,
+      ),
+      fill: backwardsHeadInk(color),
+    },
+  }
+}
+
 function tubeRow(key: string, stops: Stop[], label: string): LegendRow {
   return {
     key,
@@ -478,6 +502,7 @@ export function tubeMapRows(model: GraphPaneModel): LegendRow[] {
   const {
     roles,
     haplotypeTube,
+    backwards,
     bundled,
     values,
     logWidths,
@@ -507,6 +532,9 @@ export function tubeMapRows(model: GraphPaneModel): LegendRow[] {
         bundled ? 'shared route, ×n haplotypes' : 'haplotype',
       ),
     )
+  }
+  if (backwards) {
+    rows.push(backwardsTubeRow(haplotypeTube))
   }
   if (forwardReads) {
     rows.push(

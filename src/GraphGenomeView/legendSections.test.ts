@@ -18,9 +18,14 @@ import type { GraphSpec } from '@jbrowse/bandage-core/grammar/spec'
 import type { GraphKeyOptions } from '@jbrowse/bandage-core/graphKey'
 import type { Graph } from '@jbrowse/bandage-core/types'
 
-function labels(readsShown: { shown: number; total: number } | undefined) {
+function labels(
+  readsShown: { shown: number; total: number } | undefined,
+  backwards = false,
+) {
   const model = {
     tubeMapKeys: {
+      backwards,
+      haplotypeTube: '#7ad',
       logWidths: false,
       foldBp: undefined,
       forwardReads: true,
@@ -42,6 +47,15 @@ test('a sampled read set says how many of its reads are drawn', () => {
 
 test('a read set drawn whole says nothing of its count', () => {
   expect(labels({ shown: 40, total: 40 }).join()).not.toMatch(/reads shown/)
+})
+
+test('a tube map keys its backwards heads only while a walk runs a node backwards', () => {
+  expect(labels(undefined, true)).toContain(
+    'walk runs backwards along the node',
+  )
+  expect(labels(undefined, false)).not.toContain(
+    'walk runs backwards along the node',
+  )
 })
 
 // a drawing of nodes of more than one thickness, and plain links, and no

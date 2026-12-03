@@ -807,6 +807,46 @@ describe('reads', () => {
     expect(model.drawnColorPreset?.value).toBe('position')
   })
 
+  const LONG = 'ACGT'.repeat(100)
+
+  async function splitBySample(gfa: string) {
+    const model = await cutWithReads(
+      () => Promise.resolve({ records: [], total: 0 }),
+      gfa,
+    )
+    model.setWidth(800)
+    const whole = model.tubeMapKeys.backwards
+    model.setFacet('sample')
+    await model.recomputeLayout()
+    expect(model.layoutResult?.tubeMapPanels?.length).toBeGreaterThan(1)
+    return { whole, split: model.tubeMapKeys.backwards }
+  }
+
+  test('a tube map split into panels keys the heads a walk running a reference node backwards draws in its panel', async () => {
+    const shown = await splitBySample(
+      PATHS.replace('P\talt', 'P\tA#1#c')
+        .replace('S\t2\tA', `S\t2\t${LONG}`)
+        .concat(
+          '\nL\t1\t+\t2\t-\t0M\nL\t2\t-\t4\t+\t0M\nP\tB#1#c\t1+,2-,4+\t*',
+        ),
+    )
+    expect(shown).toEqual({ whole: true, split: true })
+  })
+
+  // the whole map turns node 3 round for the two walks that read it backwards,
+  // so the third runs it right to left; each panel lays its walk out alone
+  test("a tube map split into panels keys the heads its panels draw, not the whole map's", async () => {
+    const shown = await splitBySample(
+      PATHS.replace('P\talt\t1+,3+,4+', 'P\tA#1#c\t1+,3-,4+')
+        .replace('S\t3\tG', `S\t3\t${LONG}`)
+        .concat(
+          '\nL\t1\t+\t3\t-\t0M\nL\t3\t-\t4\t+\t0M',
+          '\nP\tB#1#c\t1+,3-,4+\t*\nP\tC#1#c\t1+,3+,4+\t*',
+        ),
+    )
+    expect(shown).toEqual({ whole: true, split: false })
+  })
+
   // the reads take the reds and blues, so the tubes keep their greys, which
   // the key names walk by walk
   test('beside reads a tube colour column leaves the key naming each walk', async () => {
