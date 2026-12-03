@@ -13,7 +13,12 @@ import { autorun } from 'mobx'
 
 import { facetKeyRows, legendSections } from './legendSections'
 import { mockReadFile, mockRpcCall, mockSession } from './modelTestMocks'
-import { MOCK_LAYOUT, fakeRenderer, rpcRespond } from './modelTestSupport'
+import {
+  MOCK_LAYOUT,
+  fakeRenderer,
+  restoredView,
+  rpcRespond,
+} from './modelTestSupport'
 import { walkRowGeneKey } from './pane/fitViews'
 import { measureReadout } from './readoutMeasure'
 import { PANEL_REFERENCE_TUBE, PANEL_TUBES } from './tubeMapPanels'
@@ -940,12 +945,10 @@ describe('walk rows', () => {
     stop()
   })
 
-  test('a session naming the one walk the old field lifted opens with none', () => {
-    const model = stateModelFactory().create({
-      type: 'GraphGenomeView',
-      highlightedPath: 'A#1#ctg',
-    } as never)
-    expect(model.walkLayers).toEqual([])
+  test('a session naming a key the view lacks is refused naming it', () => {
+    expect(() => restoredView({ highlightedPath: 'A#1#ctg' })).toThrow(
+      'highlightedPath',
+    )
   })
 
   // walk rows draw no nodes to lift a walk over, and the colour lock would

@@ -128,10 +128,8 @@ A track's `LinearGraphDisplay` states its drawing in bandage-core's graph
 grammar: each part (`nodes`, `links`, `sites`, `rows`, ...) is a key of its own
 with `show` and `encoding`, `layout` places the nodes, `transform` lists the
 steps run on the graph before layout, and `data` says what the cut reads. A
-`GraphGenomeView` states the same settings under its `spec`. The slots before
-this grammar (`layoutMode`, `encoding`, `size`, `layers`, `lineEnds` and the
-rest) are retired; a config or session that still has them is read as their new
-spelling, and one with a value the grammar lacks is refused, naming it.
+`GraphGenomeView` states the same settings under its `spec`. A key or value the
+grammar lacks is refused, naming it.
 
 ```json
 "displays": [

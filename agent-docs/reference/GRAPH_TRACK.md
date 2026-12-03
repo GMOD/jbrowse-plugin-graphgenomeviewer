@@ -223,10 +223,8 @@ and Reset track settings see them all; Edit plot shows every `plot: true` slot.
 - A standalone view holds the same settings as one `spec` prop, read by core's
   `graphSpecOf`, which throws on a key or value the grammar lacks. Its other
   props are `gfaLocation`, `loadedRegion`, `loadedTrackId` and the view's state.
-- The slot names before the grammar (`layoutMode`, `encoding`, `size`, `layers`
-  and the rest) are retired (`src/graphSpec/retiredSpellings.ts`): an old
-  display config or view snapshot is lifted to the new members, and one with a
-  value the grammar lacks is refused.
+- A display config or view snapshot naming a key the grammar lacks, the slot
+  names before it among them, is refused naming the key.
 
 The pane reads the settings through `statedSpec` and `resolvedSpec` and writes
 them through `writeSpec(path, value)`, which each host implements. A layout

@@ -6,7 +6,6 @@ import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
 import { grownHeight } from '@jbrowse/bandage-core/trackFit'
 import {
   ConfigurationReference,
-  applyConfSettings,
   getConf,
   setConf,
 } from '@jbrowse/core/configuration'
@@ -48,7 +47,7 @@ import {
 import { GraphPane, formatSpanBp } from '../GraphGenomeView/model'
 import { paneBase } from '../GraphGenomeView/pane/paneBase'
 import { configSpec } from '../graphSpec/configSpec'
-import { retiredDisplayState } from '../graphSpec/retiredSpellings'
+import { declaredOnly } from '../graphSpec/specType'
 import { viewSpecOf } from '../graphSpec/viewSpec'
 import {
   configHaplotypes,
@@ -64,7 +63,6 @@ import type { HostWindow } from '../GraphGenomeView/host'
 import type { LaunchGraphGenomeViewArgs } from '../LaunchGraphGenomeView'
 import type { GraphDrawing } from '../graphDrawing'
 import type { SpecPath } from '../graphSpec/specPath'
-import type { RetiredSnapshot } from '../graphSpec/specType'
 import type { LinksDrawn } from '../linksDrawn'
 import type { Band } from '../sitesDrawn'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
@@ -145,16 +143,12 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // a restored session cuts, folds and draws the same.
       cutFoldBp: types.maybe(types.number),
       cutRung: types.maybe(CutRungs),
-      // the graph spec a session saved before the grammar held as this
-      // display's own state, which afterAttach writes to the config
-      retiredState: types.maybe(types.frozen<Record<string, unknown>>()),
     }),
   )
   return base
-    .preProcessSnapshot((snap: SnapshotIn<typeof base> & RetiredSnapshot) => {
-      const lifted = retiredDisplayState(snap)
-      return lifted ? { ...snap, retiredState: lifted } : snap
-    })
+    .preProcessSnapshot((snap: SnapshotIn<typeof base>) =>
+      declaredOnly('LinearGraphDisplay', Object.keys(base.properties), snap),
+    )
     .volatile(() => ({
       recuts: 0,
       // the host window the settle clock last woke on
@@ -744,11 +738,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // the linear view and fetches nothing; the settle clock wakes on its
       // debounced blocks.
       afterAttach() {
-        const lifted = self.retiredState
-        if (lifted) {
-          applyConfSettings(self.configuration, lifted)
-          self.retiredState = undefined
-        }
         // a restored cut waits for the view's window, which its fold and
         // snap are read against, unless the settle clock cuts first
         if (self.cutRegion && !self.graph) {

@@ -1,5 +1,4 @@
 import type modelFactory from './GraphGenomeView/viewModel'
-import type { RetiredName } from './graphSpec/retiredSpellings'
 import type PluginManager from '@jbrowse/core/PluginManager'
 import type { AbstractSessionModel } from '@jbrowse/core/util'
 import type { SnapshotIn } from '@jbrowse/mobx-state-tree'
@@ -7,7 +6,7 @@ import type { SnapshotIn } from '@jbrowse/mobx-state-tree'
 // Every view prop, taken off the model so a new prop widens the launch with
 // it; `type` is the dispatch key, not a setting.
 export type LaunchGraphGenomeViewArgs = Partial<
-  Omit<SnapshotIn<ReturnType<typeof modelFactory>>, 'type' | RetiredName>
+  Omit<SnapshotIn<ReturnType<typeof modelFactory>>, 'type'>
 > & {
   session: AbstractSessionModel
 }

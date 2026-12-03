@@ -5,7 +5,7 @@ import { isAlive, types } from '@jbrowse/mobx-state-tree'
 import { graphTrackChoices } from './graphTrackChoices'
 import { GraphPane, fileName, formatSpanBp } from './model'
 import { specWith } from '../graphSpec/specPath'
-import { GraphSpecType, liftedSpec } from '../graphSpec/specType'
+import { GraphSpecType, declaredOnly } from '../graphSpec/specType'
 import {
   canonicalRegion,
   showTrackInLinearView,
@@ -13,7 +13,6 @@ import {
 
 import type { SubgraphRegion } from '../GetSubgraph'
 import type { SpecPath } from '../graphSpec/specPath'
-import type { RetiredSnapshot } from '../graphSpec/specType'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { AnyTrackConfig } from '@jbrowse/core/configuration'
 import type { FileLocation } from '@jbrowse/core/util/types'
@@ -41,10 +40,9 @@ export default function stateModelFactory() {
     }),
   )
   return base
-    .preProcessSnapshot((snap: SnapshotIn<typeof base> & RetiredSnapshot) => ({
-      ...snap,
-      spec: liftedSpec(snap),
-    }))
+    .preProcessSnapshot((snap: SnapshotIn<typeof base>) =>
+      declaredOnly('GraphGenomeView', Object.keys(base.properties), snap),
+    )
     .views(self => ({
       get hostSpec() {
         return self.spec

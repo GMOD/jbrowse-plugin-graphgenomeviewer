@@ -1,25 +1,28 @@
 import { graphSpecOf } from '@jbrowse/bandage-core/grammar/read'
 import { types } from '@jbrowse/mobx-state-tree'
 
-import { liftRetired } from './retiredSpellings'
-
-import type { RetiredName } from './retiredSpellings'
 import type { GraphSpec } from '@jbrowse/bandage-core/grammar/spec'
 
 // A graph spec held as a model's prop, read through core's reader: a key the
-// grammar does not have, a value outside its table or an older spelling is
-// refused with every problem named, never read quietly as unset
+// grammar does not have or a value outside its table is refused with every
+// problem named, never read quietly as unset
 export const GraphSpecType = types.snapshotProcessor(
   types.frozen<GraphSpec>(),
   { preProcessor: (snap: GraphSpec) => graphSpecOf(snap) },
 )
 
-// What a snapshot written before the grammar may hold beside its spec
-export type RetiredSnapshot = Partial<Record<RetiredName, unknown>> & {
-  spec?: unknown
+// A model's snapshot refusing a key the model does not declare, which MST
+// would drop in silence, naming each
+export function declaredOnly<S extends object>(
+  name: string,
+  declared: readonly string[],
+  snap: S,
+) {
+  const unknown = Object.keys(snap).filter(key => !declared.includes(key))
+  if (unknown.length > 0) {
+    throw new Error(
+      `${name} has no ${unknown.map(key => `"${key}"`).join(', ')}: it takes ${declared.join(', ')}`,
+    )
+  }
+  return snap
 }
-
-// The spec a snapshot holds, with each retired spelling beside it lifted
-// into the member it became, under what the spec states
-export const liftedSpec = (snap: RetiredSnapshot) =>
-  graphSpecOf(liftRetired(snap, snap.spec ?? {}).spec)

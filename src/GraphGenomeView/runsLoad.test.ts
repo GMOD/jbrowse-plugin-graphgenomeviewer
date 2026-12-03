@@ -76,12 +76,11 @@ const asked = () =>
     .filter(([, method]) => method === 'GetSubgraph')
     .map(([, , args]) => !!(args as { opts: SubgraphCutOptions }).opts.foldRuns)
 
-function createView(snapshot: Record<string, unknown> = {}) {
+function createView() {
   return stateModelFactory().create({
     type: 'GraphGenomeView',
-    layoutMode: 'auto',
-    ...snapshot,
-  } as never)
+    spec: { layout: { mode: 'auto' } },
+  })
 }
 
 beforeEach(() => {

@@ -38,12 +38,6 @@ import {
   partOptions,
   shownSchema,
 } from '../graphSpec/partSchemas'
-import {
-  RETIRED_SPELLINGS,
-  rowsEntry,
-  walkEntries,
-} from '../graphSpec/retiredSpellings'
-import { isRecord } from '../isRecord'
 
 // a channel's fields less `lifted`, which only node opacity draws: under a
 // lift the lifted ink draws as lanes and the rest fades
@@ -67,36 +61,6 @@ function readList(snap: Record<string, unknown>, key: 'transform' | 'walks') {
   }
   const { [key]: _refused, ...rest } = snap
   return problems.length > 0 ? rest : snap
-}
-
-// A value an older release wrote in a slot the display still declares:
-// `links: 'walked'`, now the data read's, and `sites: 'open'`, now the fold's
-function liftRetiredValues(snap: Record<string, unknown>) {
-  const { links, sites, ...rest } = snap
-  const transform: unknown[] = Array.isArray(rest.transform)
-    ? rest.transform
-    : [THREADS]
-  return {
-    ...rest,
-    ...(typeof links === 'string'
-      ? { data: { links, ...(isRecord(rest.data) ? rest.data : {}) } }
-      : links === undefined
-        ? {}
-        : { links }),
-    ...(sites === 'open'
-      ? {
-          transform: transform.map(step =>
-            isRecord(step) && step.type === 'fold'
-              ? { ...step, sites: 'open' }
-              : step,
-          ),
-        }
-      : typeof sites === 'string' || sites === undefined
-        ? {}
-        : { sites }),
-    ...(rest.walks === undefined ? {} : { walks: walkEntries(rest.walks) }),
-    ...(rest.rows === undefined ? {} : { rows: rowsEntry(rest.rows) }),
-  }
 }
 
 /**
@@ -694,9 +658,8 @@ export function configSchemaFactory() {
     {
       explicitlyTyped: true,
       explicitIdentifier: 'displayId',
-      retired: RETIRED_SPELLINGS,
       preProcessSnapshot: snap =>
-        readList(readList(liftRetiredValues(snap), 'transform'), 'walks'),
+        readList(readList(snap, 'transform'), 'walks'),
     },
   )
 }
