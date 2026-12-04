@@ -23,39 +23,39 @@ deletion in C4A and another in C4B, so both its C4 copies are short.
 
 ## Quick start
 
-1. Add the plugin to your JBrowse 5.0.0-beta.20 or later config:
+- Add the plugin to your JBrowse 5.0.0-beta.20 or later config:
 
-   ```json
-   {
-     "plugins": [
-       {
-         "name": "GraphGenomeView",
-         "esmUrl": "https://jbrowse.org/plugins/jbrowse-plugin-graphgenomeviewer/latest/dist/jbrowse-plugin-graphgenomeviewer.esm.js"
-       }
-     ]
-   }
-   ```
+  ```json
+  {
+    "plugins": [
+      {
+        "name": "GraphGenomeView",
+        "esmUrl": "https://jbrowse.org/plugins/jbrowse-plugin-graphgenomeviewer/latest/dist/jbrowse-plugin-graphgenomeviewer.esm.js"
+      }
+    ]
+  }
+  ```
 
-2. Write a walk file from a base-level GFA with W or P lines
-   (`vg convert -f graph.gbz` writes one):
+- Write a walk file from a base-level GFA with W or P lines
+  (`vg convert -f graph.gbz` writes one):
 
-   ```console
-   gfa-to-tabix chr22.gfa --walks --refs GRCh38 -o chr22
-   ```
+  ```console
+  gfa-to-tabix chr22.gfa --walks --refs GRCh38 -o chr22
+  ```
 
-3. In an hg38 session, File → **Open track** on the url of
-   `chr22.GRCh38.walks.gz`. The track redraws the graph for the view's window as
-   you pan. [docs/data.md](docs/data.md) covers the other formats and the track
-   config
+- In an hg38 session, File → **Open track** on the url of
+  `chr22.GRCh38.walks.gz`. The track redraws the graph for the view's window as
+  you pan. [docs/data.md](docs/data.md) covers the other formats and the track
+  config
 
-4. Explore:
-   - Pick a layout from the track menu: force-directed, ordered, anchored,
-     sample rows, walk rows or tube map ([docs/layouts.md](docs/layouts.md))
-   - Lift haplotypes or show a panel per haplotype
-     ([docs/haplotypes.md](docs/haplotypes.md))
-   - Launch → **Graph genome view** on a track opens its cut as a view, where
-     hovering a node bands its bp in the linear view
-   - Export SVG from the track or the view
+- Explore:
+  - Pick a layout from the track menu: force-directed, ordered, anchored, sample
+    rows, walk rows or tube map ([docs/layouts.md](docs/layouts.md))
+  - Lift haplotypes or show a panel per haplotype
+    ([docs/haplotypes.md](docs/haplotypes.md))
+  - Launch → **Graph genome view** on a track opens its cut as a view, where
+    hovering a node bands its bp in the linear view
+  - Export SVG from the track or the view
 
 The [JBrowse tutorials](#tutorials) walk through the whole process with commands
 you can run.
