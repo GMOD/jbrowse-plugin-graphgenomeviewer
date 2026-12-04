@@ -164,24 +164,27 @@ JBROWSE_TEST_DIR=$PWD/.test-jbrowse-local RUN_E2E=1 pnpm test:e2e
 
 ### Suites
 
-| suite                        | what only it can prove                                                                                                |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `forceLayout.test.ts`        | the Bandage WASM engine is fetched at runtime as the hashed sibling chunk, and draws                                  |
-| `interaction.test.ts`        | the mouse is wired to hit detection, and a node drag repaints                                                         |
-| `addTrack.test.ts`           | a `.segs.bed.gz` url through File → Open track opens as a drawn `GraphTrack`                                          |
-| `addGbzTrack.test.ts`        | a `.gbz.db` url does the same, finding GRCh38 from `hg38` with no PanSN map                                           |
-| `addWalksTrack.test.ts`      | a `.walks.gz` url does the same, reading `hg38` as the GRCh38 its file name gives                                     |
-| `launchAndHover.test.ts`     | the graph track cuts the window, re-cuts past it, and the graph/linear hover sync paints                              |
-| `tubeMap.test.ts`            | both tube map layouts paint, and a GBZ cut draws as a tube map track of a linear view                                 |
-| `tubeMapReads.test.ts`       | a GBZ track's GAF reads load through the worker and lay out under its tube map                                        |
-| `walkHover.test.ts`          | hovering a node with walks lifted keeps the view still, since only a browser sizes a key                              |
-| `frontDoor.test.ts`          | Add → Graph genome view's form shows a session graph track in a linear view that draws it, and the empty view closes  |
-| `launchOut.test.ts`          | the view menu and a node's context menu open the linear view beside the graph, not on top                             |
-| `pathAnchoredLayout.test.ts` | a graph with no SN/SO/SR tags draws path-anchored, rows by strain, and paints both canvases                           |
-| `walkRows.test.ts`           | the KIV-2 cut draws a bar per haplotype, tiles by a repeat annotation's unit, and reads `<CNV:TR>`                    |
-| `walkRowsGap.test.ts`        | a haplotype the cut returns in two pieces draws as one row whose readout names the gap                                |
-| `walkStrip.test.ts`          | walk rows under a force layout, with bars and nodes linked both ways                                                  |
-| `hostedGestures.test.ts`     | a force-layout track's drag and ctrl+wheel drive the linear view and the graph follows; a node drag stays the graph's |
+| suite                        | what only it can prove                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `forceLayout.test.ts`        | the Bandage WASM engine is fetched at runtime as the hashed sibling chunk, and draws                                                        |
+| `interaction.test.ts`        | the mouse is wired to hit detection, and a node drag repaints                                                                               |
+| `addTrack.test.ts`           | a `.segs.bed.gz` url through File → Open track opens as a drawn `GraphTrack`                                                                |
+| `addGbzTrack.test.ts`        | a `.gbz.db` url does the same, finding GRCh38 from `hg38` with no PanSN map                                                                 |
+| `addWalksTrack.test.ts`      | a `.walks.gz` url does the same, reading `hg38` as the GRCh38 its file name gives                                                           |
+| `launchAndHover.test.ts`     | the graph track cuts the window, re-cuts past it, and the graph/linear hover sync paints                                                    |
+| `tubeMap.test.ts`            | both tube map layouts paint, and a GBZ cut draws as a tube map track of a linear view                                                       |
+| `tubeMapReads.test.ts`       | a GBZ track's GAF reads load through the worker and lay out under its tube map                                                              |
+| `walkHover.test.ts`          | hovering a node with walks lifted keeps the view still, since only a browser sizes a key                                                    |
+| `frontDoor.test.ts`          | Add → Graph genome view's form shows a session graph track in a linear view that draws it, and the empty view closes                        |
+| `launchOut.test.ts`          | the view menu and a node's context menu open the linear view beside the graph, not on top                                                   |
+| `pathAnchoredLayout.test.ts` | a graph with no SN/SO/SR tags draws path-anchored, rows by strain, and paints both canvases                                                 |
+| `walkRows.test.ts`           | the KIV-2 cut draws a bar per haplotype, tiles by a repeat annotation's unit, and reads `<CNV:TR>`                                          |
+| `walkRowsGap.test.ts`        | a haplotype the cut returns in two pieces draws as one row whose readout names the gap                                                      |
+| `walkStrip.test.ts`          | walk rows under a force layout, with bars and nodes linked both ways                                                                        |
+| `hostedGestures.test.ts`     | a force-layout track's drag and ctrl+wheel drive the linear view and the graph follows; a node drag stays the graph's                       |
+| `facetPanels.test.ts`        | a force track split by walk draws its panels, since only a browser sizes the key before the pane is fitted                                  |
+| `launchOnScreen.test.ts`     | a graph view launched from a track opens on screen below it and draws                                                                       |
+| `walkFormsMenu.test.ts`      | the forms track at LPA draws its pinned window as rows, keeps them through a pan, re-pins from its menu and says when a window is too large |
 
 `tubeMapReads.test.ts` serves `test_data/cactus/`, sequenceTubeMap's cactus
 graph with NA12879's reads over nodes 240–280. The whole read set, 51k reads, is
