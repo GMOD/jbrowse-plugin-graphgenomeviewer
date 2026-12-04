@@ -120,6 +120,14 @@ In reading order:
 - [haplotubemap](https://github.com/cmdcolin/haplotubemap): our fork of the tube
   map app
 
+## Citation
+
+If you use this in published work, please cite the JBrowse 2 paper:
+
+Diesh C, Stevens G, Hogue G, Stein L, Holmes I. Scaling interactive genome
+visualization in JBrowse 2. _Frontiers in Bioinformatics_ 6 (2026).
+[doi:10.3389/fbinf.2026.2021678](https://www.frontiersin.org/journals/bioinformatics/articles/10.3389/fbinf.2026.2021678/abstract)
+
 ## License
 
 GPL-3.0-or-later, based on work from Bandage and OGDF, both GPL.
