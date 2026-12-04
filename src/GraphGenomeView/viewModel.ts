@@ -38,6 +38,12 @@ export default function stateModelFactory() {
       gfaLocation: types.maybe(types.frozen<FileLocation>()),
       /**
        * #property
+       * reads aligned to `gfaLocation` as GAF, which the tube map layouts
+       * draw under the paths; read whole, up to 50 MB, with the file
+       */
+      readsLocation: types.maybe(types.frozen<FileLocation>()),
+      /**
+       * #property
        * the reference window the file or the cut was stated beside
        */
       loadedRegion: types.maybe(types.frozen<SubgraphRegion>()),
@@ -145,7 +151,11 @@ export default function stateModelFactory() {
           if (!self.displayName) {
             self.setDisplayName(fileName(self.gfaLocation))
           }
-          return self.loadGFAFromLocation(self.gfaLocation, region)
+          return self.loadGFAFromLocation(
+            self.gfaLocation,
+            region,
+            self.readsLocation,
+          )
         }
         if (!self.loadedTrackId || !region) {
           return undefined
@@ -190,6 +200,7 @@ export default function stateModelFactory() {
             self.displayName = undefined
           }
           self.gfaLocation = undefined
+          self.readsLocation = undefined
           self.loadedRegion = undefined
           self.loadedTrackId = ''
         },
@@ -221,8 +232,9 @@ export default function stateModelFactory() {
       retryLoad() {
         void self.load()
       },
-      setGfaLocation(location: FileLocation) {
+      setGfaLocation(location: FileLocation, reads?: FileLocation) {
         self.gfaLocation = location
+        self.readsLocation = reads
       },
       relayoutFrom(_from: LayoutModeValue) {
         return self.loadedTrackId && self.cutStale
@@ -231,10 +243,10 @@ export default function stateModelFactory() {
       },
       // Stated as the source once it loads, so a saved session reopens it; a
       // URL that fails stays in the import form to be corrected.
-      async openGfaLocation(location: FileLocation) {
-        await self.loadGFAFromLocation(location)
+      async openGfaLocation(location: FileLocation, reads?: FileLocation) {
+        await self.loadGFAFromLocation(location, undefined, reads)
         if (isAlive(self) && self.hasGraph) {
-          this.setGfaLocation(location)
+          this.setGfaLocation(location, reads)
           if (!self.displayName) {
             self.setDisplayName(fileName(location))
           }

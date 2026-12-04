@@ -26,6 +26,7 @@ import { flow, isAlive } from '@jbrowse/mobx-state-tree'
 
 import { namesReads } from '../../GetGraphReads'
 import { adapterTypeName } from '../../adapterNames'
+import { GafFile } from '../../gaf/gafFile'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
 import { DrawLimitError } from '../../nodeLimitError'
 import { foldedRuns } from '../foldedRuns'
@@ -556,12 +557,13 @@ export const withLoadActions = withEngineSettings.actions(self => {
     name: string,
     region: SubgraphRegion | undefined,
     alongside?: () => Promise<unknown>,
+    readsOf?: (graph: Graph) => Promise<GafReads>,
   ) {
     const cut = yield* parsedCut(
       source,
       name,
       region,
-      undefined,
+      readsOf,
       self.statedCutFoldBp ?? 0,
     )
     if (cut) {
@@ -870,11 +872,13 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // shows its loading state instead of the import form. Text already in
   // hand is parsed without yielding first. `region` is the window a
   // declared file was stated beside, which the parse anchors on and the
-  // annotations are read over.
+  // annotations are read over. `reads` is a GAF over the file's segments,
+  // read whole as a track's unindexed one is.
   function* loadWholeGFA(
     name: string,
     source: string | ((signal: AbortSignal) => Promise<string>),
     region?: SubgraphRegion,
+    reads?: FileLocation,
   ) {
     yield* runLoad('loadWholeGFA', function* ({ isLive, signal }) {
       const text =
@@ -887,6 +891,11 @@ export const withLoadActions = withEngineSettings.actions(self => {
         name,
         region,
         region && (() => Promise.all(annotationReads(region, isLive, signal))),
+        reads &&
+          ((graph: Graph) =>
+            new GafFile(
+              openLocation(reads, getEnv(self).pluginManager),
+            ).readsOver(new Set(graph.nodes.map(n => n.name)), { signal })),
       )
     })
   }
@@ -993,15 +1002,23 @@ export const withLoadActions = withEngineSettings.actions(self => {
     }),
     // A file the user picked, read inside the load so the form shows its
     // progress rather than sitting idle through a large read
-    loadGFAFile: flow(function* (file: Blob, name: string) {
+    loadGFAFile: flow(function* (
+      file: Blob,
+      name: string,
+      reads?: FileLocation,
+    ) {
       self.setStatusMessage('Reading file')
-      yield* loadWholeGFA(name, () =>
-        file.arrayBuffer().then(buf => gfaText(new Uint8Array(buf))),
+      yield* loadWholeGFA(
+        name,
+        () => file.arrayBuffer().then(buf => gfaText(new Uint8Array(buf))),
+        undefined,
+        reads,
       )
     }),
     loadGFAFromLocation: flow(function* (
       location: FileLocation,
       region?: SubgraphRegion,
+      reads?: FileLocation,
     ) {
       self.setStatusMessage('Fetching GFA')
       yield* loadWholeGFA(
@@ -1011,6 +1028,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
             .readFile({ signal })
             .then(gfaText),
         region,
+        reads,
       )
     }),
     // One cut of a region, laid out with the annotations over it. Whether

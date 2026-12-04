@@ -1,4 +1,4 @@
-import { ErrorBanner } from '@jbrowse/core/ui'
+import { ErrorBanner, FileSelector } from '@jbrowse/core/ui'
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
 import {
   Alert,
@@ -15,6 +15,7 @@ import { makeStyles } from 'tss-react/mui'
 import GraphTrackPicker from './GraphTrackPicker'
 
 import type { GraphGenomeViewModel } from '../viewModel'
+import type { FileLocation } from '@jbrowse/core/util/types'
 
 const EXAMPLE_GFA = `H\tVN:Z:1.0
 S\t1\tACGT
@@ -50,12 +51,13 @@ const ImportForm = observer(function ImportForm({
   const { classes, cx } = useStyles()
   const [url, setUrl] = useState('')
   const [dragging, setDragging] = useState(false)
+  const [reads, setReads] = useState<FileLocation>()
   const { graphTracks } = model
 
   function handleUrlLoad() {
     const uri = url.trim()
     if (uri) {
-      void model.openGfaLocation({ uri, locationType: 'UriLocation' })
+      void model.openGfaLocation({ uri, locationType: 'UriLocation' }, reads)
     }
   }
 
@@ -64,7 +66,7 @@ const ImportForm = observer(function ImportForm({
     // or picking the same file again fires no change
     event.target.value = ''
     if (file) {
-      void model.loadGFAFile(file, file.name)
+      void model.loadGFAFile(file, file.name, reads)
     }
   }
 
@@ -73,7 +75,7 @@ const ImportForm = observer(function ImportForm({
     setDragging(false)
     const file = event.dataTransfer.files[0]
     if (file) {
-      void model.loadGFAFile(file, file.name)
+      void model.loadGFAFile(file, file.name, reads)
     }
   }
 
@@ -129,6 +131,11 @@ const ImportForm = observer(function ImportForm({
       )}
 
       <div className={classes.column}>
+        <FileSelector
+          location={reads}
+          name="Reads aligned to the graph as GAF (optional; read whole, up to 50 MB)"
+          setLocation={setReads}
+        />
         <div className={classes.rowCenter}>
           <Button variant="outlined" component="label" size="small">
             Choose file

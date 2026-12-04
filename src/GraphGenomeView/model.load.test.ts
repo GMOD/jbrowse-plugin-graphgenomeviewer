@@ -397,6 +397,40 @@ describe('loadGFAFromLocation', () => {
     expect(model.graphRegion).toEqual(TEST_REGION)
   })
 
+  // segments named as a minigraph rGFA names them, and a GAF whose steps
+  // name them so, one read off the graph
+  test('a url opened with reads names them in the saved session and reads the ones over its segments', async () => {
+    rpcRespond()
+    const reads = {
+      uri: 'https://example.com/graphs/small.gaf',
+      locationType: 'UriLocation' as const,
+    }
+    const gaf = [
+      'r1\t6\t0\t6\t+\t>s1>s2\t8\t1\t7\t6\t6\t60',
+      'r2\t3\t0\t3\t-\t>s2\t4\t0\t3\t3\t3\t60',
+      'r3\t4\t0\t4\t+\t>s9\t4\t0\t4\t4\t4\t60',
+    ].join('\n')
+    mockReadFile.mockImplementation(
+      async (_opts: unknown, { uri }: { uri: string }) =>
+        uri === reads.uri
+          ? gaf
+          : 'S\ts1\tACGT\nS\ts2\tGGCC\nL\ts1\t+\ts2\t+\t0M\n',
+    )
+    const model = stateModelFactory().create({ type: 'GraphGenomeView' })
+    await model.openGfaLocation(location, reads)
+    expect(model.nodeCount).toBe(2)
+    expect(model.graph?.reads?.map(r => r.name)).toEqual(['r1', 'r2'])
+    expect(model.readsShown).toEqual({ shown: 2, total: 2 })
+    expect(getSnapshot(model).readsLocation).toEqual(reads)
+
+    const reopened = stateModelFactory().create(getSnapshot(model))
+    await reopened.load()
+    expect(reopened.graph?.reads?.map(r => r.name)).toEqual(['r1', 'r2'])
+
+    model.clearGraph()
+    expect(model.readsLocation).toBeUndefined()
+  })
+
   test('a gene track in tabix shorthand turns genes on', async () => {
     rpcRespond()
     mockReadFile.mockResolvedValue(SIMPLE_GFA)
