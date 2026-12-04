@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-import ImportForm from './ImportForm'
 import { graphTrackChoices } from '../graphTrackChoices'
+import ImportForm from './ImportForm'
 
 import type { GraphGenomeViewModel } from '../viewModel'
 import type { AnyTrackConfig } from '@jbrowse/core/configuration'

@@ -1,5 +1,3 @@
-import { useState } from 'react'
-
 import { ErrorBanner } from '@jbrowse/core/ui'
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
 import {
@@ -11,6 +9,7 @@ import {
   Typography,
 } from '@mui/material'
 import { observer } from 'mobx-react'
+import { useState } from 'react'
 import { makeStyles } from 'tss-react/mui'
 
 import GraphTrackPicker from './GraphTrackPicker'

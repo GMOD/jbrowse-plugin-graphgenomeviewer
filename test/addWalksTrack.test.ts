@@ -101,7 +101,8 @@ describe.skipIf(!runE2E)('a walk file added through Open track', () => {
     const haplotypes = await page.evaluate(
       () =>
         window.JBrowseSession.views[0].tracks[0].displays[0].haplotypeNames as
-          string[] | undefined,
+          | string[]
+          | undefined,
     )
     expect(haplotypes).toEqual(['HG002#1', 'HG002#2', 'HG003#1'])
     await screenshot(page, 'addtrack-walks-00-graph-display')

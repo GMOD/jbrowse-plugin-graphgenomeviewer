@@ -485,8 +485,8 @@ region-queryable. Tempting. The arithmetic says it buys one zoom level:
 
 - Measured locally, HPRC chr6 MHC over the same 1.95 Mb: **565 segments → 131
   bubbles = 4.3×** (mean 6.5 segments/bubble, max 104).
-- Genome-wide, over the release 2 sv graph: **751,237 segments / 130,510 bubbles
-  = 5.8×**. Two independent measurements agreeing on ~4-6×.
+- Genome-wide, over the release 2 sv graph: **751,237 segments / 130,510
+  bubbles = 5.8×**. Two independent measurements agreeing on ~4-6×.
 
 A whole-genome graph coarsened by bubbles is still ~130k glyphs — 65× above the
 comfortable ceiling. pangyplot's `context/multi-resolution-zoom.md` explains why

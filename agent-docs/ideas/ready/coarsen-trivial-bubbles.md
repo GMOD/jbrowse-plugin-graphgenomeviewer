@@ -27,12 +27,12 @@ coarsening has to happen in the view.
 
 **The complaint is arithmetic, not taste.** `ecoli_pggb_is5.gfa` is 20 segments
 / 26 links / 5 paths over 1,414 bp, and twelve of the twenty segments are 1 bp.
-The figure runs `bubbleSpread: 'open'`, whose floor is `2.5 * MEAN_NODE_LENGTH`
-= 100 FMMM units, and `bandageAutoScale` puts this graph at 0.566 units/bp — so
-everything under 177 bp clamps, which is nineteen of the twenty nodes. Drawn
-length is 19 × 100 + 678 for the 1,199 bp IS5 arm = 2,578 units, of which the
-twelve 1 bp alleles hold **47% while carrying 0.8% of the sequence**, and the
-arm the figure is about holds 26% while carrying 85%.
+The figure runs `bubbleSpread: 'open'`, whose floor is
+`2.5 * MEAN_NODE_LENGTH` = 100 FMMM units, and `bandageAutoScale` puts this
+graph at 0.566 units/bp — so everything under 177 bp clamps, which is nineteen
+of the twenty nodes. Drawn length is 19 × 100 + 678 for the 1,199 bp IS5 arm =
+2,578 units, of which the twelve 1 bp alleles hold **47% while carrying 0.8% of
+the sequence**, and the arm the figure is about holds 26% while carrying 85%.
 
 **The shipped levers cannot fix it**, which is why this is a mechanism and not a
 spec edit: `auto` draws the alleles proportionally, as specks with no length for

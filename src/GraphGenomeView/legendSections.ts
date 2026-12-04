@@ -38,10 +38,10 @@ import {
   REVERSE_READ_COLORS,
 } from '@jbrowse/bandage-core/tubeMap/reads'
 
+import { EXPAND_NAMED_MAX } from '../GetSubgraph'
 import { CALL_TOLERANCE } from './repeats/walkCalls'
 import { PANEL_REFERENCE_TUBE } from './tubeMapPanels'
 import { tubeMapNote } from './unloadedWalks'
-import { EXPAND_NAMED_MAX } from '../GetSubgraph'
 
 import type { GraphPaneModel } from './model'
 import type {

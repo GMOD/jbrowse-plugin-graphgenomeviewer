@@ -2,8 +2,6 @@ import { BaseViewModel } from '@jbrowse/core/pluggableElementTypes/models'
 import { getSession, isViewContainer } from '@jbrowse/core/util'
 import { isAlive, types } from '@jbrowse/mobx-state-tree'
 
-import { graphTrackChoices } from './graphTrackChoices'
-import { GraphPane, fileName, formatSpanBp } from './model'
 import { ggvSpec } from '../graphSpec/hostSpec'
 import { specWith } from '../graphSpec/specPath'
 import { GraphSpecType, declaredOnly, specRead } from '../graphSpec/specType'
@@ -11,6 +9,8 @@ import {
   canonicalRegion,
   showTrackInLinearView,
 } from '../launchFromGraph/launchFromGraph'
+import { graphTrackChoices } from './graphTrackChoices'
+import { GraphPane, fileName, formatSpanBp } from './model'
 
 import type { SubgraphRegion } from '../GetSubgraph'
 import type { SpecPath } from '../graphSpec/specPath'

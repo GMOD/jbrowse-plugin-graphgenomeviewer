@@ -92,36 +92,7 @@ export default defineConfig(
       ],
 
       'import-x/no-unresolved': 'off',
-      'import-x/order': [
-        'error',
-        {
-          named: true,
-          'newlines-between': 'always',
-          alphabetize: {
-            order: 'asc',
-          },
-          groups: [
-            'builtin',
-            ['external', 'internal'],
-            ['parent', 'sibling', 'index', 'object'],
-            'type',
-          ],
-          pathGroups: [
-            {
-              group: 'builtin',
-              pattern: 'react',
-              position: 'before',
-            },
-            {
-              group: 'external',
-              pattern: '@mui/icons-material',
-              position: 'after',
-            },
-          ],
-
-          pathGroupsExcludedImportTypes: ['react'],
-        },
-      ],
+      'import-x/order': 'off',
 
       'one-var': ['error', 'never'],
       'react/no-unescaped-entities': 'off',

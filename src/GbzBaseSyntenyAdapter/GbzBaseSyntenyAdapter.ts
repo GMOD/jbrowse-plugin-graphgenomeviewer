@@ -19,7 +19,6 @@ import { getBpDisplayStr, updateStatus } from '@jbrowse/core/util'
 import { openLocation } from '@jbrowse/core/util/io'
 import { ObservableCreate } from '@jbrowse/core/util/rxjs'
 
-import { findCompanion } from './companion.ts'
 import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
 import { GafFile } from '../gaf/gafFile.ts'
 import { locationIsSet } from '../locationName.ts'
@@ -33,11 +32,12 @@ import {
 } from '../synteny/lanePairs.ts'
 import { laneZoomNotice } from '../synteny/laneZoomNotice.ts'
 import { matchFeature } from '../synteny/matchFeature.ts'
+import { findCompanion } from './companion.ts'
 
-import type { GbzBaseSyntenyAdapterConfig } from './configSchema.ts'
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
 import type { GafReads } from '../gaf/gafFile.ts'
 import type { LaneFeatureOptions, LanePair } from '../synteny/lanePairs.ts'
+import type { GbzBaseSyntenyAdapterConfig } from './configSchema.ts'
 import type {
   HaplotypeAlignment,
   HaplotypeRef,

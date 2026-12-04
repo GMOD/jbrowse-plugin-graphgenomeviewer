@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { HPRC_WALKS } from '../scripts/hostedBrowser.mjs'
 import {
   BASE_URL,
   PLUGIN_ESM_URL,
@@ -12,7 +13,6 @@ import {
   waitForAppReady,
   writeServedFile,
 } from './setup'
-import { HPRC_WALKS } from '../scripts/hostedBrowser.mjs'
 
 import type { Browser, ElementHandle, Page } from 'puppeteer'
 

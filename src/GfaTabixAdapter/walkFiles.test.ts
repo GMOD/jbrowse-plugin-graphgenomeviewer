@@ -15,10 +15,10 @@ import { getSnapshot } from '@jbrowse/mobx-state-tree'
 import { firstValueFrom } from 'rxjs'
 import { toArray } from 'rxjs/operators'
 
-import Adapter from './GfaTabixAdapter.ts'
-import configSchema from './configSchema.ts'
 import { foldedRuns } from '../GraphGenomeView/foldedRuns.ts'
 import { isUnzoomableNodeLimitError } from '../nodeLimitError.ts'
+import Adapter from './GfaTabixAdapter.ts'
+import configSchema from './configSchema.ts'
 
 import type { WalkCut } from './walkCut.ts'
 import type { FoldedCut } from '@jbrowse/bandage-core/foldedCut'

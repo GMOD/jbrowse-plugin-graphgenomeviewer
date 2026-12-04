@@ -2,9 +2,9 @@ import { Typography } from '@mui/material'
 import { observer } from 'mobx-react'
 import { makeStyles } from 'tss-react/mui'
 
-import LabelledSelect from './LabelledSelect'
 import { adapterTypeName } from '../../adapterNames'
 import { walkIndexed } from '../../graphTrackConfig'
+import LabelledSelect from './LabelledSelect'
 
 import type { GraphPaneModel } from '../model'
 

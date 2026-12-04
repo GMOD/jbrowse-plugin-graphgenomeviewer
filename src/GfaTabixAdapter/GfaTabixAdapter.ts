@@ -25,13 +25,13 @@ import { sourceRepeatNames } from '../repeatNames/sourceNames.ts'
 import { getLines } from '../tabixRange.ts'
 import { WalkIndex } from './walkReader.ts'
 
-import type { GfaTabixAdapterConfig } from './configSchema.ts'
 import type { SubgraphAdapterOptions, SubgraphTier } from '../GetSubgraph.ts'
-import type { WalkCut } from './walkCut.ts'
 import type {
   CarrierStretch,
   RepeatNameSource,
 } from '../repeatNames/sourceNames.ts'
+import type { GfaTabixAdapterConfig } from './configSchema.ts'
+import type { WalkCut } from './walkCut.ts'
 import type { RgfaSegment } from '@gmod/gfa-tabix'
 import type { TabixIndexedFile } from '@gmod/tabix'
 import type { BaseOptions } from '@jbrowse/core/data_adapters/BaseAdapter'

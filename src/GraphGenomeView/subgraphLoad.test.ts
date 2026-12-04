@@ -3,11 +3,11 @@ import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import { types } from '@jbrowse/mobx-state-tree'
 import { reaction } from 'mobx'
 
-import { fakeRenderer } from './modelTestSupport'
-import stateModelFactory from './viewModel'
 import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
 import { ggvSpec } from '../graphSpec/hostSpec'
 import { hoverInRegion } from '../hoverSync/lgvHover'
+import { fakeRenderer } from './modelTestSupport'
+import stateModelFactory from './viewModel'
 
 import type { GraphTables } from '@jbrowse/bandage-core/gfa/graphTables'
 import type { EngineRequest } from '@jbrowse/bandage-core/pipeline'
@@ -28,7 +28,8 @@ const mockSession = {
     has: (_name: string) => false,
     get: (_name: string) => undefined as MockAssembly | undefined,
     waitForAssembly: undefined as
-      ((name: string) => Promise<MockAssembly | undefined>) | undefined,
+      | ((name: string) => Promise<MockAssembly | undefined>)
+      | undefined,
     assemblyList: [] as { name: string; aliases: string[] }[],
   },
 }

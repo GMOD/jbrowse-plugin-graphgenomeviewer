@@ -5,6 +5,8 @@ import { walkHighlight } from '@jbrowse/bandage-core/walkHighlight'
 import { readConfObject } from '@jbrowse/core/configuration'
 import { applySnapshot, getSnapshot, types } from '@jbrowse/mobx-state-tree'
 
+import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
+import { ggvSpec } from '../graphSpec/hostSpec'
 import { MAX_GRAPH_REGION_BP, formatSpanBp } from './model'
 import { mockReadFile, mockRpcCall, mockSession } from './modelTestMocks'
 import {
@@ -21,8 +23,6 @@ import {
   rpcRespond,
 } from './modelTestSupport'
 import stateModelFactory from './viewModel'
-import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
-import { ggvSpec } from '../graphSpec/hostSpec'
 
 import type { SubgraphCutOptions } from '../GetSubgraph'
 import type { GraphTables } from '@jbrowse/bandage-core/gfa/graphTables'

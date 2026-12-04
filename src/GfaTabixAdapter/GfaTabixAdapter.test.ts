@@ -11,8 +11,8 @@ import {
   parseSegmentLine,
 } from '@gmod/gfa-tabix'
 import { TabixIndexedFile } from '@gmod/tabix'
-import { convertGFAToGraph } from '@jbrowse/bandage-core/gfa/gfaConverter'
 import { parseGFA } from '@jbrowse/bandage-core/gfa-core/index'
+import { convertGFAToGraph } from '@jbrowse/bandage-core/gfa/gfaConverter'
 import PluginManager from '@jbrowse/core/PluginManager'
 import { readConfObject } from '@jbrowse/core/configuration'
 import { firstValueFrom } from 'rxjs'

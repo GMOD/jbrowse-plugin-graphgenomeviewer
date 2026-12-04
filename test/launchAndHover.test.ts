@@ -122,7 +122,8 @@ describe.skipIf(!runE2E)('the graph track and the hover sync', () => {
           type: d.type as string,
           nodeCount: d.nodeCount as number,
           cutRegion: d.cutRegion as
-            { refName: string; start: number; end: number } | undefined,
+            | { refName: string; start: number; end: number }
+            | undefined,
           recuts: d.recuts as number,
           drawnColor: d.drawnColorPreset?.value as string | undefined,
           chosenLayoutMode: d.chosenLayoutMode as string,

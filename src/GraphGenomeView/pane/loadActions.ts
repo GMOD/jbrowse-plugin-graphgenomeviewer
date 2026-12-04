@@ -24,15 +24,6 @@ import { openLocation } from '@jbrowse/core/util/io'
 import { parseSamplesTsv } from '@jbrowse/core/util/samplesTsv'
 import { flow, isAlive } from '@jbrowse/mobx-state-tree'
 
-import { holdReference } from './fitViews'
-import {
-  EMPTY_BATCH,
-  TUBE_MAP_MODES,
-  bubblePrefix,
-  fileName,
-  forceLayouts,
-} from './paneBase'
-import { withSettingActions } from './settingActions'
 import { namesReads } from '../../GetGraphReads'
 import { adapterTypeName } from '../../adapterNames'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
@@ -48,6 +39,15 @@ import {
 } from '../tubeMapPanels'
 import { tubeMapWalksToLoad } from '../unloadedWalks'
 import { walkRowsGraph } from '../walkRowsCut.ts'
+import { holdReference } from './fitViews'
+import {
+  EMPTY_BATCH,
+  TUBE_MAP_MODES,
+  bubblePrefix,
+  fileName,
+  forceLayouts,
+} from './paneBase'
+import { withSettingActions } from './settingActions'
 
 import type { SubgraphCutOptions, SubgraphRegion } from '../../GetSubgraph'
 import type { RunsCut, WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
