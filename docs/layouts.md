@@ -343,6 +343,8 @@ A gbz-base or GFA tabix track, or a GFA opened whole, draws GAF reads under the
 haplotypes in both tube map layouts. [data.md](data.md#reads) sets up the reads
 file.
 
+- Reads are fetched only in a tube map, so naming them changes nothing in
+  another layout
 - The track draws up to 5000 reads a cut. Forward reads are red and reverse
   blue, as JBrowse's alignments track colours strands. Haplotype tubes turn grey
   beside reads

@@ -239,7 +239,7 @@ export default function stateModelFactory() {
       relayoutFrom(_from: LayoutModeValue) {
         return self.loadedTrackId && self.cutStale
           ? self.load()
-          : self.recomputeLayout()
+          : self.readWholeReads().then(() => self.recomputeLayout())
       },
       // Stated as the source once it loads, so a saved session reopens it; a
       // URL that fails stays in the import form to be corrected.

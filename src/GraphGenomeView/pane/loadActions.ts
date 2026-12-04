@@ -28,6 +28,7 @@ import { namesReads } from '../../GetGraphReads'
 import { adapterTypeName } from '../../adapterNames'
 import { GafFile } from '../../gaf/gafFile'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
+import { locationIsSet } from '../../locationName.ts'
 import { DrawLimitError } from '../../nodeLimitError'
 import { foldedRuns } from '../foldedRuns'
 import { geneModelsFrom } from '../genes/geneFeatures'
@@ -880,6 +881,10 @@ export const withLoadActions = withEngineSettings.actions(self => {
     region?: SubgraphRegion,
     reads?: FileLocation,
   ) {
+    wholeGaf =
+      reads && locationIsSet(reads)
+        ? new GafFile(openLocation(reads, getEnv(self).pluginManager))
+        : undefined
     yield* runLoad('loadWholeGFA', function* ({ isLive, signal }) {
       const text =
         typeof source === 'string' ? source : ((yield source(signal)) as string)
@@ -891,13 +896,21 @@ export const withLoadActions = withEngineSettings.actions(self => {
         name,
         region,
         region && (() => Promise.all(annotationReads(region, isLive, signal))),
-        reads &&
-          ((graph: Graph) =>
-            new GafFile(
-              openLocation(reads, getEnv(self).pluginManager),
-            ).readsOver(new Set(graph.nodes.map(n => n.name)), { signal })),
+        wholeReadsOf(signal),
       )
     })
+  }
+
+  // The GAF a whole GFA was opened with, read only for a tube map, the one
+  // layout drawing reads
+  let wholeGaf: GafFile | undefined
+
+  function wholeReadsOf(signal: AbortSignal) {
+    const gaf = wholeGaf
+    return gaf && TUBE_MAP_MODES.has(self.chosenLayoutMode)
+      ? (graph: Graph) =>
+          gaf.readsOver(new Set(graph.nodes.map(n => n.name)), { signal })
+      : undefined
   }
 
   function abortLoad() {
@@ -938,6 +951,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // would otherwise land its graph afterwards
   function dropGraph() {
     abortLoad()
+    wholeGaf = undefined
     self.finishMorph()
     self.morphEntering = undefined
     self.drawnBatch = EMPTY_BATCH
@@ -1044,20 +1058,25 @@ export const withLoadActions = withEngineSettings.actions(self => {
       foldBelowBp?: number,
       keep?: boolean,
     ) {
+      wholeGaf = undefined
       return yield* runLoad('cutSubgraph', function* ({ isLive, signal }) {
-        const readsOf = namesReads(adapterConfig)
-          ? (graph: Graph) =>
-              getSession(self).rpcManager.call(
-                getRpcSessionId(self),
-                'GetGraphReads',
-                // eslint-disable-next-line no-restricted-syntax -- GetGraphReads renames no region and its adapters report no phase, so the pane's own 'Reading alignments' is all there is
-                {
-                  adapterConfig,
-                  nodeNames: graph.nodes.map(n => n.name),
-                  signal,
-                },
-              )
-          : undefined
+        // reads are fetched only for a tube map, the one layout drawing
+        // them, so a track naming reads cuts in any other as one without;
+        // a switch into a tube map changes the cut options and cuts again
+        const readsOf =
+          namesReads(adapterConfig) && TUBE_MAP_MODES.has(self.chosenLayoutMode)
+            ? (graph: Graph) =>
+                getSession(self).rpcManager.call(
+                  getRpcSessionId(self),
+                  'GetGraphReads',
+                  // eslint-disable-next-line no-restricted-syntax -- GetGraphReads renames no region and its adapters report no phase, so the pane's own 'Reading alignments' is all there is
+                  {
+                    adapterConfig,
+                    nodeNames: graph.nodes.map(n => n.name),
+                    signal,
+                  },
+                )
+            : undefined
         // Independent remote reads, each landing as it arrives. A coarse
         // cut reads no bubble index: its nodes are the bubbles, and the
         // index over its window can run to a chromosome's rows.
@@ -1177,6 +1196,18 @@ export const withLoadActions = withEngineSettings.actions(self => {
         }
         return overNodeLimit
       })
+    }),
+    // A whole GFA's reads, read on a switch into a tube map for the layout
+    // that follows to draw
+    readWholeReads: flow(function* () {
+      const graph = self.graph
+      const readsOf = wholeReadsOf(loadController.signal)
+      if (graph && readsOf && graph.reads === undefined) {
+        self.setStatusMessage('Reading alignments')
+        const { records, total } = (yield readsOf(graph)) as GafReads
+        self.graph = { ...graph, reads: records }
+        self.readsShown = { shown: records.length, total }
+      }
     }),
     // A track change re-reads that annotation alone. The graph, its layout
     // and any open bubble stay as they are.

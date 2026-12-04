@@ -749,7 +749,11 @@ describe('reads', () => {
     secondary: false,
   }
 
-  async function cutWithReads(reads: () => Promise<unknown>, gfa = PATHS) {
+  async function cutWithReads(
+    reads: () => Promise<unknown>,
+    gfa = PATHS,
+    mode = 'tubemap',
+  ) {
     mockSession.tracks = [READS_TRACK]
     mockRpcCall.mockImplementation((_sid: unknown, method: string) =>
       method === 'GetSubgraph'
@@ -759,7 +763,7 @@ describe('reads', () => {
           : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = createView({
-      spec: { layout: { mode: 'tubemap' } },
+      spec: { layout: { mode } },
       loadedTrackId: READS_TRACK.trackId,
       loadedRegion: ON_HG38,
     })
@@ -790,6 +794,23 @@ describe('reads', () => {
     expect(model.drawnColorPreset?.value).toBe('uniform')
     expect(model.tubeMapNodeColors).toBeUndefined()
     expect(model.colorSchemeLock?.value).toBe('By strand')
+  })
+
+  test('a track naming reads cuts outside a tube map as one without, and fetches them on a switch into one', async () => {
+    const model = await cutWithReads(
+      () => Promise.resolve({ records: [READ], total: 1 }),
+      PATHS,
+      'force',
+    )
+    const methods = () => mockRpcCall.mock.calls.map(([, m]) => m as string)
+    expect(methods()).not.toContain('GetGraphReads')
+    expect(model.graph?.reads).toBeUndefined()
+    await model.switchLayout('tubemap')
+    await vi.waitFor(() => {
+      expect(model.graph?.reads).toEqual([READ])
+    })
+    expect(methods()).toContain('GetGraphReads')
+    expect(model.layoutResult?.tubeMap?.layout.reads).toHaveLength(1)
   })
 
   // the panels draw no reads, so the boxes take the scheme picked

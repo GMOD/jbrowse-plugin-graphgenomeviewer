@@ -12,7 +12,8 @@ Built: a `GfaTabixAdapter` track (`readsLocation`, or the `reads` shorthand) and
 a GFA opened with **Add → Graph genome view** (the view's `readsLocation`, named
 in the import form) take a GAF read whole, up to 50 MB, through `GafFile`,
 picked by the cut's own segment names (`s1`, `s2`, … on a minigraph rGFA). The
-whole GFA's reads are read on the main thread with the file.
+whole GFA's reads are read on the main thread. Either route fetches reads only
+in a tube map layout.
 
 ## What remains
 
@@ -25,9 +26,6 @@ whole GFA's reads are read on the main thread with the file.
   per stable sequence, its rank-0 segments in `SO` order, for the tube map to
   lay the reads against. The add-track workflow's reads field stays GBZ-only
   until then, since its indexed GFA choice cuts without paths.
-- Fetch reads only for the tube map layouts. A track that names reads fetches
-  them in every layout (`namesReads` in `pane/loadActions.ts`), though only a
-  tube map draws them, so a switch into a tube map then has to fetch.
 - Keep mismatch text visible in a squeezed track; today it shows only once the
   track is dragged taller.
 - Add a hover leader on read marks.

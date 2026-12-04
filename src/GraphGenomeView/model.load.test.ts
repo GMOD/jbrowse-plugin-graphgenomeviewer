@@ -399,12 +399,14 @@ describe('loadGFAFromLocation', () => {
 
   // segments named as a minigraph rGFA names them, and a GAF whose steps
   // name them so, one read off the graph
-  test('a url opened with reads names them in the saved session and reads the ones over its segments', async () => {
-    rpcRespond()
-    const reads = {
-      uri: 'https://example.com/graphs/small.gaf',
-      locationType: 'UriLocation' as const,
-    }
+  const reads = {
+    uri: 'https://example.com/graphs/small.gaf',
+    locationType: 'UriLocation' as const,
+  }
+
+  // segments named as a minigraph rGFA names them, and a GAF whose steps
+  // name them so, one read off the graph
+  function serveGfaAndReads() {
     const gaf = [
       'r1\t6\t0\t6\t+\t>s1>s2\t8\t1\t7\t6\t6\t60',
       'r2\t3\t0\t3\t-\t>s2\t4\t0\t3\t3\t3\t60',
@@ -416,7 +418,18 @@ describe('loadGFAFromLocation', () => {
           ? gaf
           : 'S\ts1\tACGT\nS\ts2\tGGCC\nL\ts1\t+\ts2\t+\t0M\n',
     )
-    const model = stateModelFactory().create({ type: 'GraphGenomeView' })
+  }
+
+  const readsFetched = () =>
+    mockReadFile.mock.calls.some(([, loc]) => loc === reads)
+
+  test('a url opened with reads in a tube map names them in the saved session and reads the ones over its segments', async () => {
+    rpcRespond()
+    serveGfaAndReads()
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: { layout: { mode: 'tubemap' } },
+    })
     await model.openGfaLocation(location, reads)
     expect(model.nodeCount).toBe(2)
     expect(model.graph?.reads?.map(r => r.name)).toEqual(['r1', 'r2'])
@@ -429,6 +442,21 @@ describe('loadGFAFromLocation', () => {
 
     model.clearGraph()
     expect(model.readsLocation).toBeUndefined()
+  })
+
+  test('a url opened with reads outside a tube map reads none until a switch into one', async () => {
+    rpcRespond()
+    serveGfaAndReads()
+    const model = stateModelFactory().create({ type: 'GraphGenomeView' })
+    await model.openGfaLocation(location, reads)
+    expect(model.nodeCount).toBe(2)
+    expect(model.graph?.reads).toBeUndefined()
+    expect(readsFetched()).toBe(false)
+
+    await model.switchLayout('tubemap')
+    expect(readsFetched()).toBe(true)
+    expect(model.graph?.reads?.map(r => r.name)).toEqual(['r1', 'r2'])
+    expect(model.readsShown).toEqual({ shown: 2, total: 2 })
   })
 
   test('a gene track in tabix shorthand turns genes on', async () => {
@@ -1061,12 +1089,14 @@ describe('a path walk cut parsed whole after walk rows', () => {
     expect(model.drawsLoadedReference).toBe(true)
   })
 
-  test('keeps the reads read over the walk-rows cut', async () => {
-    const model = await cutIn('walkrows')
-    expect(model.graph!.reads).toEqual([READ])
-    model.setLayoutMode('auto')
-    await model.recomputeLayout()
-    expect(model.graph!.reads).toEqual([READ])
-    expect(model.readsShown).toEqual({ shown: 1, total: 1 })
+  test('reads no reads for walk rows, which draw none, and reads them for a tube map', async () => {
+    const asked = () =>
+      mockRpcCall.mock.calls.filter(([, m]) => m === 'GetGraphReads').length
+    const rows = await cutIn('walkrows')
+    expect(rows.graph!.reads).toBeUndefined()
+    expect(asked()).toBe(0)
+    const tubes = await cutIn('tubemap')
+    expect(tubes.graph!.reads).toEqual([READ])
+    expect(asked()).toBe(1)
   })
 })
