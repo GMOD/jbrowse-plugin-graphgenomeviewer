@@ -163,7 +163,7 @@ export function withoutRefused(
 ) {
   // a write resetting the object hands no snapshot, whatever the type says
   return (snap: Record<string, unknown>) =>
-    isRecord(snap)
+    isRecord(snap) && !isArray(snap)
       ? Object.fromEntries(
           Object.entries(snap).filter(([key, value]) => {
             const bound = bounds[key]

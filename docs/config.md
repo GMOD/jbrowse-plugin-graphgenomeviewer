@@ -49,8 +49,8 @@ draw in their own coordinates, fitted to the track.
 | `data.reference` | `maybeString` |  | the path the anchored layouts put on x |
 | `data.haplotypes` | `maybeFrozen` |  | the haplotypes cut; unset is the track’s, empty every one |
 | `data.expand` | `stringArray` | `[]` | abridged walks loaded in full |
-| `data.hops` | `maybeNumber` |  | the links an rGFA cut from segment rows follows past the region, a whole number; unset is 1 |
-| `data.context` | `maybeNumber` |  | the bp a GBZ or walk-file cut keeps past the region’s ends, 0 or more; unset is the track’s |
+| `data.hops` | `maybeNumber` |  | the links an rGFA cut from segment rows follows past the region, a whole number of 0 or more; unset is 1 |
+| `data.context` | `maybeNumber` |  | the bp a GBZ or walk-file cut keeps past the region’s ends, a whole number of 0 or more; unset is the track’s |
 | `data.limits.nodes` | `maybeNumber` |  | the most nodes drawn, a whole number; unset is 20,000 |
 | `data.limits.bp` | `maybeNumber` |  | the widest fine cut in bp, a whole number; unset is 5 Mb |
 | `nodes` | an object |  | the nodes' channels: `color` by a field (`node`, `order`, `depth`, `length`, `rank`, `position`, `frequency`, `lifted`) through a scale of core's schemes, or a CSS `value`; unset colours an anchored graph by position. `strokeWidth` by `depth` (linear counts walks, sqrt thickens around the mean) or `frequency`, or a px `value`. `opacity` fades by `lifted` `{ nodes: { encoding: { color: { field: 'depth' } } } }` or `{ nodes: { encoding: { strokeWidth: { field: 'depth', scale: { type: 'sqrt' } } } } }` |

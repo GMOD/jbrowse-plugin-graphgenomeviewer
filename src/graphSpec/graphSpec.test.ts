@@ -393,7 +393,7 @@ test('a display config holding a value core refuses still draws, the value unset
   expect(notices).toEqual(
     [
       'GraphData.hops takes a whole number of 0 or more, not 0.5',
-      'GraphData.context takes a number of 0 or more, not -2',
+      'GraphData.context takes a whole number of 0 or more, not -2',
       'GraphData.haplotypes takes a list of names, not ["HG1#1",""]',
       'GraphDataLimits.nodes takes a whole number of 1 or more, not 2.5',
       'GraphNodeStrokeWidthScale.range takes a list, each a number of 0 or more, not ["-2","4"]',

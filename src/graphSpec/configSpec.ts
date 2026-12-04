@@ -117,8 +117,7 @@ function without(
 }
 
 // Read again less each refused member until the reader takes what is left;
-// a problem at a path already named is the echo of its removal, as a
-// required key's
+// a required key's problem at a path already named is the echo of its removal
 export function readKept(
   stated: unknown,
   samples?: string,
@@ -135,8 +134,10 @@ export function readKept(
         samples,
         [
           ...named,
-          ...read.problems.filter(({ path }) =>
-            named.every(problem => problem.path !== path),
+          ...read.problems.filter(
+            ({ path, message }) =>
+              message !== 'is required' ||
+              named.every(problem => problem.path !== path),
           ),
         ],
       )

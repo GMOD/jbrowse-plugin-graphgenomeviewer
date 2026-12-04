@@ -205,15 +205,15 @@ export function configSchemaFactory() {
             ...boundedSlot(
               'GraphDataHops',
               BOUNDS.whole,
-              'the links an rGFA cut from segment rows follows past the region, a whole number; unset is 1',
+              'the links an rGFA cut from segment rows follows past the region, a whole number of 0 or more; unset is 1',
             ),
             plot: true,
           },
           context: {
             ...boundedSlot(
               'GraphDataContext',
-              BOUNDS.width,
-              'the bp a GBZ or walk-file cut keeps past the region’s ends, 0 or more; unset is the track’s',
+              BOUNDS.whole,
+              'the bp a GBZ or walk-file cut keeps past the region’s ends, a whole number of 0 or more; unset is the track’s',
             ),
             plot: true,
           },
@@ -250,7 +250,7 @@ export function configSchemaFactory() {
           ...partOptions,
           preProcessSnapshot: withoutRefused('GraphData', {
             hops: BOUNDS.whole,
-            context: BOUNDS.width,
+            context: BOUNDS.whole,
             haplotypes: BOUNDS.names,
           }),
         },
