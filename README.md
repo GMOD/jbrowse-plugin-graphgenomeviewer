@@ -91,6 +91,8 @@ In reading order:
   built as a syng graph with impg and drawn with `bandage-figure`
 - [Config reference](docs/config.md): every slot of the display and the
   adapters, and the view's props, generated from the schemas
+- [How it works](docs/how-it-works.md): the libraries and data preparation tools
+  the plugin is built on
 
 [DEVELOPING.md](DEVELOPING.md) covers building, testing and releasing.
 
@@ -110,45 +112,13 @@ In reading order:
 
 ## See also
 
-- [BandageJS](https://github.com/cmdcolin/BandageJS): standalone page with the
-  same layouts
-- [haplotubemap](https://github.com/cmdcolin/haplotubemap): our fork of the tube
-  map app
-
-Supporting utility libraries
-
-- [@jbrowse/bandage-core](https://github.com/GMOD/bandage-core) (npm): bandage
-  layout and drawing engine
-- [@jbrowse/tubemap-core](https://github.com/GMOD/tubemap-core) (npm): tube map
-  layout
-- [@gmod/gfa-tabix](https://github.com/GMOD/gfa-tabix-js) (npm): walk file
-  reader
-- [@gmod/gbz-base](https://github.com/GMOD/gbz-base-js) (npm): `.gbz.db` reader
-
-Supporting graph layout libraries
-
-- [@jbrowse/graph-stress-layout](https://github.com/GMOD/graph-stress-layout)
-- [@jbrowse/graph-fmmm-layout](https://github.com/GMOD/graph-fmmm-layout)
-
-Supporting data preparation toolkits
-
-- [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix): writes walk files and
-  segment indexes from a GFA
-- [gbz-haplotype-index](https://github.com/GMOD/gbz-haplotype-index): names
-  every walk in a gbz-base cut
-- [gfa-to-pairwise-paf](https://github.com/cmdcolin/gfa-to-pairwise-paf-rs):
-  graph to PAF, for synteny views
-
-Standalone R packages
-
+- [BandageJS](https://github.com/GMOD/BandageJS): standalone page with the same
+  layouts
 - [ggbandage](https://github.com/GMOD/ggbandage) (R): Bandage layout as ggplot2
   layers
 - [ggtubemap](https://github.com/GMOD/ggtubemap) (R): tube map as ggplot2 layers
-
-Technical note: the plugin runs the same JavaScript as BandageJS and ggbandage.
-graph-fmmm-layout holds Bandage's own force-directed layout (FMMM), compiled
-from C++ to wasm. bandage-core bundles it next to the reference-anchored layouts
-from bandage-core and graph-stress-layout.
+- [haplotubemap](https://github.com/cmdcolin/haplotubemap): our fork of the tube
+  map app
 
 ## License
 
