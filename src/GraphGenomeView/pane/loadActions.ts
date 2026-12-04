@@ -919,19 +919,30 @@ export const withLoadActions = withEngineSettings.actions(self => {
         : undefined
     yield* runLoad('loadWholeGFA', function* ({ isLive, signal }) {
       // the GAF is fetched beside the GFA, its failure said once the graph
-      // asks for its reads
-      if (gaf && TUBE_MAP_MODES.has(self.chosenLayoutMode)) {
-        gaf.prefetch({ signal }).catch(() => undefined)
-      }
+      // asks for its reads rather than fetched again then, and stopped if
+      // the GFA fails
+      const gfaFailed = new AbortController()
+      const prefetched =
+        gaf && TUBE_MAP_MODES.has(self.chosenLayoutMode)
+          ? gaf.prefetch({
+              signal: AbortSignal.any([signal, gfaFailed.signal]),
+            })
+          : undefined
+      prefetched?.catch(() => undefined)
       const text =
-        typeof source === 'string' ? source : ((yield source(signal)) as string)
+        typeof source === 'string'
+          ? source
+          : ((yield source(signal).catch((e: unknown) => {
+              gfaFailed.abort()
+              throw e
+            })) as string)
       if (!isLive()) {
         return
       }
       // the layout chosen now, since a switch while the GFA downloads has no
       // graph to read reads onto
       wholeGaf = gaf
-      const readsOf = wholeReadsOf(signal)
+      const readsOf = wholeReadsOf(signal, prefetched)
       yield* parseAndLayout(
         text,
         name,
@@ -946,11 +957,15 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // layout drawing reads
   let wholeGaf: GafFile | undefined
 
-  function wholeReadsOf(signal: AbortSignal) {
+  function wholeReadsOf(signal: AbortSignal, prefetched?: Promise<void>) {
     const gaf = wholeGaf
     return gaf && TUBE_MAP_MODES.has(self.chosenLayoutMode)
-      ? (graph: Graph) =>
-          gaf.readsOver(new Set(graph.nodes.map(n => n.name)), { signal })
+      ? async (graph: Graph) => {
+          await prefetched
+          return gaf.readsOver(new Set(graph.nodes.map(n => n.name)), {
+            signal,
+          })
+        }
       : undefined
   }
 

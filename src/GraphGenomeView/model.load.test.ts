@@ -420,8 +420,9 @@ describe('loadGFAFromLocation', () => {
     )
   }
 
-  const readsFetched = () =>
-    mockReadFile.mock.calls.some(([, loc]) => loc === reads)
+  const readsFetches = () =>
+    mockReadFile.mock.calls.filter(([, loc]) => loc === reads).length
+  const readsFetched = () => readsFetches() > 0
 
   test('a url opened with reads in a tube map names them in the saved session and reads the ones over its segments', async () => {
     rpcRespond()
@@ -457,6 +458,29 @@ describe('loadGFAFromLocation', () => {
     expect(readsFetched()).toBe(true)
     expect(model.graph?.reads?.map(r => r.name)).toEqual(['r1', 'r2'])
     expect(model.readsShown).toEqual({ shown: 2, total: 2 })
+  })
+
+  test('a GFA that fails stops fetching its GAF', async () => {
+    rpcRespond()
+    let gafSignal: AbortSignal | undefined
+    mockReadFile.mockImplementation(
+      (opts: { signal?: AbortSignal }, { uri }: { uri: string }) => {
+        if (uri === reads.uri) {
+          gafSignal = opts.signal
+          return new Promise(() => {})
+        }
+        return Promise.reject(new Error('HTTP 404 fetching small.gfa'))
+      },
+    )
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: { layout: { mode: 'tubemap' } },
+    })
+    await model.openGfaLocation(location, reads)
+    expect(model.error).toBeDefined()
+    await vi.waitFor(() => {
+      expect(gafSignal?.aborted).toBe(true)
+    })
   })
 
   test('a switch into a tube map while the GFA downloads draws its reads', async () => {
@@ -548,6 +572,7 @@ describe('loadGFAFromLocation', () => {
     await model.openGfaLocation(location, reads)
     expect(model.nodeCount).toBe(2)
     expect(model.error).toBeUndefined()
+    expect(readsFetches()).toBe(1)
     expect(mockSession.notify).toHaveBeenCalledWith(
       expect.stringMatching(/Reads are not drawn.*404/),
       'warning',
