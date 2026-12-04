@@ -49,8 +49,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(supports-color@7.2.0))
       '@jbrowse/autogen':
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.2.1
+        version: 1.2.1
       '@jbrowse/bandage-core':
         specifier: ^20.1.0
         version: 20.1.0
@@ -610,8 +610,8 @@ packages:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@jbrowse/autogen@1.0.0':
-    resolution: {integrity: sha512-4+JEjViLpn7s5i462s9WdmLxq1qm70/7qKhipNV6138vDO3ZpbQh9vQOOth6HLUoFvTpez30Kw/QHPyXLOVKag==}
+  '@jbrowse/autogen@1.2.1':
+    resolution: {integrity: sha512-pG3TmuHldH/2OCQ75Rfsh4BvX81Q2q4id/U08HIu9OPA9ty5ahXEmDsBdqW4R2Tbpj5OOj0HUqT/IzGKvFxTJw==}
     engines: {node: '>=22.15.0'}
 
   '@jbrowse/bandage-core@20.1.0':
@@ -3724,7 +3724,7 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@jbrowse/autogen@1.0.0': {}
+  '@jbrowse/autogen@1.2.1': {}
 
   '@jbrowse/bandage-core@20.1.0':
     dependencies:
