@@ -436,8 +436,10 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.setStatusMessage('Reading alignments')
     try {
       const { records, total } = (yield readsOf(graph)) as GafReads
-      self.graph = { ...graph, reads: records }
-      self.readsShown = { shown: records.length, total }
+      if (self.graph === graph) {
+        self.graph = { ...graph, reads: records }
+        self.readsShown = { shown: records.length, total }
+      }
       lastReadsFailure = undefined
     } catch (e) {
       if (!loadController.signal.aborted) {

@@ -459,6 +459,34 @@ describe('loadGFAFromLocation', () => {
     expect(model.readsShown).toEqual({ shown: 2, total: 2 })
   })
 
+  test('reads landing after the graph was redrawn leave the redrawn graph in place', async () => {
+    rpcRespond()
+    let respond = (_text: string) => {}
+    mockReadFile.mockImplementation(
+      (_opts: unknown, { uri }: { uri: string }) =>
+        uri === reads.uri
+          ? new Promise<string>(resolve => {
+              respond = resolve
+            })
+          : Promise.resolve(
+              'S\ts1\tACGT\nS\ts2\tGGCC\nL\ts1\t+\ts2\t+\t0M\nP\tA\ts1+,s2+\t*\nP\tB\ts1+,s2+\t*\n',
+            ),
+    )
+    const model = stateModelFactory().create({ type: 'GraphGenomeView' })
+    await model.openGfaLocation(location, reads)
+    const switched = model.switchLayout('tubemap')
+    await vi.waitFor(() => {
+      expect(readsFetched()).toBe(true)
+    })
+    const anchored = model.graph?.referencePath
+    model.setReferencePath(anchored === 'A' ? 'B' : 'A')
+    const redrawn = model.graph
+    expect(redrawn?.referencePath).not.toBe(anchored)
+    respond('r1\t6\t0\t6\t+\t>s1>s2\t8\t1\t7\t6\t6\t60')
+    await switched
+    expect(model.graph).toBe(redrawn)
+  })
+
   test('the GAF is fetched beside the GFA, not after it', async () => {
     rpcRespond()
     let respond = (_text: string) => {}
