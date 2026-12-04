@@ -1,5 +1,7 @@
 import { ConfigurationSchema } from '@jbrowse/core/configuration'
 
+import { countSlot } from '../graphSpec/partSchemas'
+
 /**
  * #config GraphFacet
  * The graph display's `facet`, as the graph grammar's: a `field`, the
@@ -36,13 +38,12 @@ export const graphFacetConfigSchema = ConfigurationSchema(
     },
     /**
      * #slot columns
-     * Panels per row of a node layout's grid; unset fits them to the track.
+     * Panels per row of a node layout's grid, a whole number; unset fits them
+     * to the track.
      */
-    columns: {
-      type: 'maybeNumber',
-      description: "panels per row of a node layout's grid; unset fits them",
-      plot: true,
-    },
+    columns: countSlot(
+      "panels per row of a node layout's grid, a whole number; unset fits them",
+    ),
   },
   {
     writes: { keyedBy: 'field', keyed: ['sort'] },

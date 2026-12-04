@@ -34,16 +34,21 @@ import { THREADS } from '../graphSpec/hostSpec'
 import {
   SHOWN,
   colorChannelSchema,
+  countSlot,
   enumSlot,
   numberChannelSchema,
   partOptions,
   shownSchema,
 } from '../graphSpec/partSchemas'
+import { isArray } from '../isRecord'
 
 // a channel's fields less `lifted`, which only node opacity draws: under a
 // lift the lifted ink draws as lanes and the rest fades
 const drawnFields = <const F extends string>(fields: readonly F[]) =>
   fields.filter(field => field !== 'lifted')
+
+const isNameList = (value: unknown) =>
+  isArray(value) && value.every(name => typeof name === 'string' && name !== '')
 
 const LAYOUT_QUALITY = types.refinement(types.integer, quality =>
   LAYOUT_TABLES.quality.some(q => q === quality),
@@ -179,7 +184,13 @@ export function configSchemaFactory() {
           },
           haplotypes: {
             type: 'maybeFrozen',
-            model: types.maybe(types.frozen<readonly string[]>()),
+            model: types.maybe(
+              types.refinement(
+                'GraphDataHaplotypes',
+                types.frozen<readonly string[]>(),
+                isNameList,
+              ),
+            ),
             description:
               'the haplotypes cut; unset is the track’s, empty every one',
             plot: true,
@@ -192,22 +203,26 @@ export function configSchemaFactory() {
           },
           context: {
             type: 'maybeNumber',
-            description: 'hops the cut follows past the region; unset is 1',
+            model: types.maybe(
+              types.refinement(
+                'GraphDataContext',
+                types.number,
+                hops => hops >= 0,
+              ),
+            ),
+            description:
+              'hops the cut follows past the region, 0 or more; unset is 1',
             plot: true,
           },
           limits: ConfigurationSchema(
             'GraphDataLimits',
             {
-              nodes: {
-                type: 'maybeNumber',
-                description: 'the most nodes drawn; unset is 20,000',
-                plot: true,
-              },
-              bp: {
-                type: 'maybeNumber',
-                description: 'the widest fine cut in bp; unset is 5 Mb',
-                plot: true,
-              },
+              nodes: countSlot(
+                'the most nodes drawn, a whole number; unset is 20,000',
+              ),
+              bp: countSlot(
+                'the widest fine cut in bp, a whole number; unset is 5 Mb',
+              ),
             },
             partOptions,
           ),
@@ -248,6 +263,7 @@ export function configSchemaFactory() {
                 'GraphNodeOpacity',
                 NODE_NUMBER_FIELDS,
                 'the node field the opacity maps',
+                { amount: 'unit' },
               ),
             },
             encodingOptions,
@@ -288,6 +304,7 @@ export function configSchemaFactory() {
                 'GraphLinkOpacity',
                 drawnFields(LINK_NUMBER_FIELDS),
                 'the link field the opacity maps',
+                { amount: 'unit' },
               ),
             },
             encodingOptions,
@@ -468,7 +485,7 @@ export function configSchemaFactory() {
                 'GraphThreadStrokeWidth',
                 THREAD_FIELDS,
                 'count',
-                THREAD_WIDTH_SCALES,
+                { scales: THREAD_WIDTH_SCALES },
               ),
             },
             encodingOptions,

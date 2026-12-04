@@ -112,21 +112,46 @@ export function colorChannelSchema<const F extends string>(
   )
 }
 
+// Core's bounds on a channel's amounts: a width 0 or more, an opacity 0 to 1
+const AMOUNTS = {
+  width: (n: number) => Number.isFinite(n) && n >= 0,
+  unit: (n: number) => Number.isFinite(n) && n >= 0 && n <= 1,
+}
+
+// A count core takes as a whole number of 1 or more
+export const countSlot = (description: string) =>
+  ({
+    type: 'maybeNumber',
+    model: types.maybe(types.integer),
+    exclusiveMinimum: 0,
+    description,
+    plot: true,
+  }) as const
+
 // A width channel on core's fields: a px constant, or a field through a
 // scale whose range is in px
 export function numberChannelSchema<const F extends string>(
   name: string,
   fields: readonly F[],
   description: string,
-  scales: readonly string[] = SCALE_TYPES,
+  {
+    scales = SCALE_TYPES,
+    amount = 'width',
+  }: { scales?: readonly string[]; amount?: keyof typeof AMOUNTS } = {},
 ) {
+  const holds = AMOUNTS[amount]
+  const amountSlot = (description: string) =>
+    ({
+      type: 'maybeNumber',
+      model: types.maybe(
+        types.refinement(`${name}Amount`, types.number, holds),
+      ),
+      description,
+    }) as const
   return ConfigurationSchema(
     name,
     {
-      value: {
-        type: 'maybeNumber',
-        description: 'the px every mark takes while no field is written',
-      },
+      value: amountSlot('the px every mark takes while no field is written'),
       field: enumSlot(`${name}Field`, fields, description),
       scale: ConfigurationSchema(
         `${name}Scale`,
@@ -143,17 +168,18 @@ export function numberChannelSchema<const F extends string>(
           },
           range: {
             type: 'stringArray',
+            model: types.array(
+              types.refinement(
+                `${name}RangeEntry`,
+                types.string,
+                entry => entry !== '' && holds(Number(entry)),
+              ),
+            ),
             defaultValue: [],
             description: 'the px the domain maps to, thinnest first',
           },
-          unknown: {
-            type: 'maybeNumber',
-            description: 'the px of a value outside the domain',
-          },
-          invalid: {
-            type: 'maybeNumber',
-            description: 'the px of a mark the field has no value for',
-          },
+          unknown: amountSlot('the px of a value outside the domain'),
+          invalid: amountSlot('the px of a mark the field has no value for'),
           clamp: {
             type: 'maybeBoolean',
             description: 'holds a value past the domain at its end',

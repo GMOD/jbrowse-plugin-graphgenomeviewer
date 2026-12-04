@@ -1,5 +1,5 @@
 import { THREAD_CONTIG_THICKNESS } from '@jbrowse/bandage-core/nodeWidths'
-import { refusingUndeclaredKeys } from '@jbrowse/core/configuration'
+import { refusingUndeclaredKeys, setConf } from '@jbrowse/core/configuration'
 import { getSnapshot } from '@jbrowse/mobx-state-tree'
 
 import { configSpec, readKept } from './configSpec'
@@ -25,6 +25,7 @@ import {
 } from '../LinearGraphDisplay/displayTestSupport'
 
 import type { LinearGraphDisplayModel } from '../LinearGraphDisplay/model'
+import type { AnyConfigurationModel } from '@jbrowse/core/configuration'
 
 const THREADS = { type: 'fold', threshold: 'auto' }
 
@@ -120,26 +121,75 @@ test('configSpec reads the slots a config states, a facet column beside the samp
   expect(without.problems.map(problem => problem.path)).toEqual(['facet.field'])
 })
 
+const BOUNDARIES = [-1, 0, 0.5, 1, 2, '', 'a', [], ['a'], ['']]
+const bare = (value: unknown) => value
+const ranged = (value: unknown) => ({ range: [value] })
+
+const takes = (write: () => unknown) => {
+  try {
+    write()
+    return true
+  } catch {
+    return false
+  }
+}
+
+test.each([
+  ['data.context', bare],
+  ['data.limits.nodes', bare],
+  ['data.limits.bp', bare],
+  ['data.haplotypes', bare],
+  ['facet.columns', bare],
+  ['nodes.encoding.strokeWidth.value', bare],
+  ['nodes.encoding.strokeWidth.scale.unknown', bare],
+  ['nodes.encoding.strokeWidth.scale.invalid', bare],
+  ['nodes.encoding.strokeWidth.scale', ranged],
+  ['nodes.encoding.opacity.value', bare],
+  ['nodes.encoding.opacity.scale.unknown', bare],
+  ['nodes.encoding.opacity.scale.invalid', bare],
+  ['nodes.encoding.opacity.scale', ranged],
+  ['links.encoding.strokeWidth.value', bare],
+  ['links.encoding.opacity.value', bare],
+  ['links.encoding.opacity.scale.unknown', bare],
+  ['links.encoding.opacity.scale', ranged],
+  ['deletions.encoding.strokeWidth.value', bare],
+  ['threads.encoding.strokeWidth.value', bare],
+  ['threads.encoding.strokeWidth.scale', ranged],
+])('a display config writes at %s what core reads there', (at, written) => {
+  const path = at.split('.')
+  const answers = (write: (value: unknown) => unknown) =>
+    BOUNDARIES.map(value => takes(() => write(written(value))))
+  expect(
+    answers(value => {
+      const conf: AnyConfigurationModel = configSchemaFactory().create({
+        type: 'LinearGraphDisplay',
+        displayId: 'bounds',
+      })
+      setConf(conf, path, value)
+    }),
+  ).toEqual(answers(value => specWith({}, path, value)))
+})
+
 test('configSpec leaves out only the key the reader refuses, keeping the rest of its slot, and names it', () => {
   const read = configSpec(
     configSchemaFactory().create({
       type: 'LinearGraphDisplay',
-      displayId: 'context',
-      data: {
-        context: -1,
-        haplotypes: ['HG002#1'],
-        limits: { nodes: 500 },
-      },
+      displayId: 'invalid',
+      links: { encoding: { strokeWidth: { value: 3, scale: { invalid: 2 } } } },
     }),
   )
-  expect(read.spec.data).toEqual({
-    haplotypes: ['HG002#1'],
-    limits: { nodes: 500 },
-  })
-  expect(read.problems.map(problem => problem.path)).toEqual(['data.context'])
+  expect(read.spec.links?.encoding?.strokeWidth).toEqual({ value: 3 })
+  expect(read.problems.map(problem => problem.path)).toEqual([
+    'links.encoding.strokeWidth.scale.invalid',
+  ])
 })
 
 test.each([
+  [
+    { data: { context: -1, haplotypes: ['HG002#1'], limits: { nodes: 500 } } },
+    ['data.context'],
+    { data: { haplotypes: ['HG002#1'], limits: { nodes: 500 } } },
+  ],
   [{ data: { format: { type: 'bam' } } }, ['data.format.type'], {}],
   [
     {

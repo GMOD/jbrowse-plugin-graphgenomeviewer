@@ -49,9 +49,9 @@ draw in their own coordinates, fitted to the track.
 | `data.reference` | `maybeString` |  | the path the anchored layouts put on x |
 | `data.haplotypes` | `maybeFrozen` |  | the haplotypes cut; unset is the track’s, empty every one |
 | `data.expand` | `stringArray` | `[]` | abridged walks loaded in full |
-| `data.context` | `maybeNumber` |  | hops the cut follows past the region; unset is 1 |
-| `data.limits.nodes` | `maybeNumber` |  | the most nodes drawn; unset is 20,000 |
-| `data.limits.bp` | `maybeNumber` |  | the widest fine cut in bp; unset is 5 Mb |
+| `data.context` | `maybeNumber` |  | hops the cut follows past the region, 0 or more; unset is 1 |
+| `data.limits.nodes` | `maybeNumber` |  | the most nodes drawn, a whole number; unset is 20,000 |
+| `data.limits.bp` | `maybeNumber` |  | the widest fine cut in bp, a whole number; unset is 5 Mb |
 | `nodes` | an object |  | the nodes' channels: `color` by a field (`node`, `order`, `depth`, `length`, `rank`, `position`, `frequency`, `lifted`) through a scale of core's schemes, or a CSS `value`; unset colours an anchored graph by position. `strokeWidth` by `depth` (linear counts walks, sqrt thickens around the mean) or `frequency`, or a px `value`. `opacity` fades by `lifted` `{ nodes: { encoding: { color: { field: 'depth' } } } }` or `{ nodes: { encoding: { strokeWidth: { field: 'depth', scale: { type: 'sqrt' } } } } }` |
 | `nodes.encoding.color` | a channel: `value`, `field`, `scale`, `legend` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `nodes.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
@@ -103,7 +103,7 @@ draw in their own coordinates, fitted to the track.
 | `facet` | an object |  | one section per value of a field: a node layout draws a panel per `walk` or `sample`, and walk rows stack into a section per value of a sample table column, as `{ field, sort, columns }` |
 | `facet.field` | `maybeString` |  | `walk` or `sample` for a panel each under a node layout, or a sample table column walk rows stack a section per value of |
 | `facet.sort` | `stringArray` | `[]` | The values whose sections come first, in order |
-| `facet.columns` | `maybeNumber` |  | Panels per row of a node layout's grid; unset fits them to the track. |
+| `facet.columns` | `maybeNumber` |  | Panels per row of a node layout's grid, a whole number; unset fits them to the track. |
 | `legend` | an object |  | the key: `placement` `column`, a column of its own at the track's right edge, or `overlay`, at its top right with no column; `show: false` draws none |
 | `legend.show` | `boolean` | `true` | draws the key |
 | `legend.placement` | `column`, `overlay` | `column` | column or overlay |
