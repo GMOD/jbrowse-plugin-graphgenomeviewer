@@ -77,9 +77,28 @@ function sample(records: GafRecord[], max: number) {
 const touches = (record: GafRecord, names: ReadonlySet<string>) =>
   record.path.some(step => names.has(step.name))
 
+// The lowest and highest of the names as node ids, or undefined where one is
+// not numeric, such as an rGFA's s1, s2, which a GAF index cannot key
+function nodeIdSpan(names: ReadonlySet<string>) {
+  let lo = Infinity
+  let hi = -Infinity
+  let numeric = true
+  for (const name of names) {
+    const id = Number(name)
+    if (Number.isInteger(id)) {
+      lo = Math.min(lo, id)
+      hi = Math.max(hi, id)
+    } else {
+      numeric = false
+    }
+  }
+  return numeric ? { lo, hi } : undefined
+}
+
 // A GAF over a graph's segments: bgzipped and indexed with `tabix -p gaf`,
-// which keys each line by its lowest and highest node id and so needs numeric
-// segment names, or plain or gzipped and read whole.
+// which keys each line by its lowest and highest node id and so is read by
+// window only over numeric segment names, or plain or gzipped and read whole,
+// as an indexed one is over names that are not numeric.
 export class GafFile {
   // Shared by every window, so the signal is cachedSetup's own, which aborts
   // once no caller is left waiting
@@ -103,18 +122,10 @@ export class GafFile {
 
   private async readIndexed(
     tabix: TabixIndexedFile,
+    { lo, hi }: { lo: number; hi: number },
     names: ReadonlySet<string>,
     signal?: AbortSignal,
   ) {
-    let lo = Infinity
-    let hi = -Infinity
-    for (const name of names) {
-      const id = Number(name)
-      if (Number.isInteger(id)) {
-        lo = Math.min(lo, id)
-        hi = Math.max(hi, id)
-      }
-    }
     const records: GafRecord[] = []
     if (lo <= hi) {
       // a GAF index ignores the refName, and getLines keeps a read whose node
@@ -143,9 +154,11 @@ export class GafFile {
     names: ReadonlySet<string>,
     { signal }: { signal?: AbortSignal } = {},
   ): Promise<GafReads> {
-    const records = this.tabix
-      ? await this.readIndexed(this.tabix, names, signal)
-      : (await this.whole({ signal })).filter(r => touches(r, names))
+    const span = this.tabix ? nodeIdSpan(names) : undefined
+    const records =
+      this.tabix && span
+        ? await this.readIndexed(this.tabix, span, names, signal)
+        : (await this.whole({ signal })).filter(r => touches(r, names))
     return { records: sample(records, MAX_READS), total: records.length }
   }
 }

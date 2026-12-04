@@ -175,6 +175,25 @@ test('reads come from readsLocation over the cut segments, by their rGFA names',
   expect(total).toBe(4)
 })
 
+// test_data/ecoli_rgfa_slice.gaf.gz: the same reads bgzipped and indexed
+// with tabix -p gaf, whose index cannot key the rGFA's s322, s323 names
+test('an indexed GAF over rGFA names is read whole, the same reads as unindexed', async () => {
+  const gz = require.resolve('../../test_data/ecoli_rgfa_slice.gaf.gz')
+  const adapter = makeAdapter({
+    readsLocation: local(gz),
+    readsIndex: { location: local(`${gz}.tbi`) },
+  })
+  const cut = gfaText(await adapter.getSubgraph(k12))
+  const names = convertGFAToGraph(parseGFA(cut)).nodes.map(n => n.name)
+  const { records } = await adapter.getReads(names)
+  expect(records.map(r => r.name).sort()).toEqual([
+    'cft073_s1727_s323',
+    'cft073_s323_s1728_s325',
+    'k12_s322_s323',
+    'k12_s323_s324',
+  ])
+})
+
 test('a reads location that cannot open fails the reads and not the cut', async () => {
   const adapter = makeAdapter({
     readsLocation: {

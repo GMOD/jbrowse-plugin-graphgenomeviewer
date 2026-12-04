@@ -260,9 +260,9 @@ function gfaTabixAdapterSchema(name: string) {
       /**
        * #slot
        * The `tabix -p gaf` index of a bgzipped `readsLocation`, which fetches
-       * the reads over each window's node ids, so it works on numeric ids, as
-       * a walk file's are, and not on an rGFA's `s1`, `s2`. Empty reads the
-       * GAF whole, plain or gzipped, up to 50 MB.
+       * the reads over each window's node ids, so it serves numeric ids, as a
+       * walk file's are; over an rGFA's `s1`, `s2` the GAF is read whole, as
+       * it is when this is empty, plain or gzipped, up to 50 MB.
        */
       readsIndex: tabixIndexSchema('GfaTabixReadsIndex'),
       /**

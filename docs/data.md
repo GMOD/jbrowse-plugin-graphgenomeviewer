@@ -288,6 +288,5 @@ in the form before the GFA.
   `vg giraffe --named-coordinates`
 - A tube map needs the graph's paths or walks, so a graph without them, such as
   a minigraph rGFA, reads its GAF and draws no reads
-- A tabix index needs numeric ids. Without one, as on an rGFA, name a plain
-  `.gaf` (or a `readsLocation` with no `readsIndex`), which the plugin reads
-  whole, plain or gzipped, up to 50 MB
+- A tabix index serves numeric ids. Without one, or over an rGFA's `s1`, `s2`
+  even with one, the plugin reads the GAF whole, plain or gzipped, up to 50 MB
