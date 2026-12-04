@@ -429,6 +429,23 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.clearInteractionState()
   }
 
+  function* wholeReadsOnto(
+    graph: Graph,
+    readsOf: (graph: Graph) => Promise<GafReads>,
+  ) {
+    self.setStatusMessage('Reading alignments')
+    try {
+      const { records, total } = (yield readsOf(graph)) as GafReads
+      self.graph = { ...graph, reads: records }
+      self.readsShown = { shown: records.length, total }
+      lastReadsFailure = undefined
+    } catch (e) {
+      if (!loadController.signal.aborted) {
+        readsFailed(e)
+      }
+    }
+  }
+
   // A read of reads that failed is said once, as a failed samples table is,
   // and not again on every cut while it keeps failing the same way
   let lastReadsFailure: string | undefined
@@ -1218,23 +1235,13 @@ export const withLoadActions = withEngineSettings.actions(self => {
     }),
     // A whole GFA's reads, read on a switch into a tube map for the layout
     // that follows to draw
-    readWholeReads: flow(function* () {
+    readWholeReads() {
       const graph = self.graph
       const readsOf = wholeReadsOf(loadController.signal)
-      if (graph && readsOf && graph.reads === undefined) {
-        self.setStatusMessage('Reading alignments')
-        try {
-          const { records, total } = (yield readsOf(graph)) as GafReads
-          self.graph = { ...graph, reads: records }
-          self.readsShown = { shown: records.length, total }
-          lastReadsFailure = undefined
-        } catch (e) {
-          if (!loadController.signal.aborted) {
-            readsFailed(e)
-          }
-        }
-      }
-    }),
+      return graph && readsOf && graph.reads === undefined
+        ? flow(wholeReadsOnto)(graph, readsOf)
+        : undefined
+    },
     // A track change re-reads that annotation alone. The graph, its layout
     // and any open bubble stay as they are.
     reloadRepeats: flow(function* () {
