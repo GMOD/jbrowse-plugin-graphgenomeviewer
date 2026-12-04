@@ -1,6 +1,6 @@
 import { GRAPH_DEFAULTS } from '@jbrowse/bandage-core/grammar/defaults'
 import { SCALE_TYPES, SCHEMES } from '@jbrowse/bandage-core/grammar/spec'
-import { ConfigurationSchema } from '@jbrowse/core/configuration'
+import { ConfigurationSchema, refuseOnWrite } from '@jbrowse/core/configuration'
 import {
   colorChannelOptions,
   colorDescendingSlot,
@@ -16,6 +16,8 @@ import {
   colorUnknownSlot,
 } from '@jbrowse/display-kit/colorConfigSchema'
 import { types } from '@jbrowse/mobx-state-tree'
+
+import { isArray, isRecord } from '../isRecord'
 
 // What every part of the graph spec takes: a closed object, a plot setting
 export const partOptions = { closed: true, plot: true } as const
@@ -112,20 +114,73 @@ export function colorChannelSchema<const F extends string>(
   )
 }
 
-// Core's bounds on a channel's amounts: a width 0 or more, an opacity 0 to 1
-const AMOUNTS = {
-  width: (n: number) => Number.isFinite(n) && n >= 0,
-  unit: (n: number) => Number.isFinite(n) && n >= 0 && n <= 1,
+const finite = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
+// Core's bound on a value: the test, and what it takes
+interface Bound {
+  holds: (value: unknown) => boolean
+  wants: string
 }
 
-// A count core takes as a whole number of 1 or more
-export const countSlot = (description: string) =>
+export const BOUNDS = {
+  width: {
+    holds: (value: unknown) => finite(value) && value >= 0,
+    wants: 'a number of 0 or more',
+  },
+  unit: {
+    holds: (value: unknown) => finite(value) && value >= 0 && value <= 1,
+    wants: 'a number from 0 to 1',
+  },
+  count: {
+    holds: (value: unknown) =>
+      finite(value) && Number.isInteger(value) && value >= 1,
+    wants: 'a whole number of 1 or more',
+  },
+  names: {
+    holds: (value: unknown) =>
+      isArray(value) &&
+      value.every(name => typeof name === 'string' && name !== ''),
+    wants: 'a list of names',
+  },
+} satisfies Record<string, Bound>
+
+const refused = (notice: string) => {
+  refuseOnWrite(notice)
+  return false
+}
+
+// A config object less each member its bound refuses: a write refuses it,
+// and a config loading names it once and loads it unset
+export function withoutRefused(
+  name: string,
+  bounds: Partial<Record<string, Bound>>,
+) {
+  // a write resetting the object hands no snapshot, whatever the type says
+  return (snap: Record<string, unknown>) =>
+    isRecord(snap)
+      ? Object.fromEntries(
+          Object.entries(snap).filter(([key, value]) => {
+            const bound = bounds[key]
+            return (
+              value === undefined ||
+              !bound ||
+              bound.holds(value) ||
+              refused(
+                `${name}.${key} takes ${bound.wants}, not ${JSON.stringify(value)}`,
+              )
+            )
+          }),
+        )
+      : snap
+}
+
+// A number slot holding what `bound` holds
+export const boundedSlot = (name: string, bound: Bound, description: string) =>
   ({
     type: 'maybeNumber',
-    model: types.maybe(types.integer),
-    exclusiveMinimum: 0,
+    model: types.maybe(types.refinement(name, types.number, bound.holds)),
     description,
-    plot: true,
   }) as const
 
 // A width channel on core's fields: a px constant, or a field through a
@@ -137,17 +192,17 @@ export function numberChannelSchema<const F extends string>(
   {
     scales = SCALE_TYPES,
     amount = 'width',
-  }: { scales?: readonly string[]; amount?: keyof typeof AMOUNTS } = {},
+  }: { scales?: readonly string[]; amount?: 'width' | 'unit' } = {},
 ) {
-  const holds = AMOUNTS[amount]
+  const bound = BOUNDS[amount]
   const amountSlot = (description: string) =>
-    ({
-      type: 'maybeNumber',
-      model: types.maybe(
-        types.refinement(`${name}Amount`, types.number, holds),
-      ),
-      description,
-    }) as const
+    boundedSlot(`${name}Amount`, bound, description)
+  const range = {
+    holds: (value: unknown) =>
+      isArray(value) &&
+      value.every(entry => entry !== '' && bound.holds(Number(entry))),
+    wants: `a list, each ${bound.wants}`,
+  }
   return ConfigurationSchema(
     name,
     {
@@ -172,7 +227,7 @@ export function numberChannelSchema<const F extends string>(
               types.refinement(
                 `${name}RangeEntry`,
                 types.string,
-                entry => entry !== '' && holds(Number(entry)),
+                entry => entry !== '' && bound.holds(Number(entry)),
               ),
             ),
             defaultValue: [],
@@ -194,9 +249,15 @@ export function numberChannelSchema<const F extends string>(
           // a range is written as px numbers, which the slot holds as
           // strings, as a threshold domain holds its cuts
           preProcessSnapshot: (snap: Record<string, unknown>) =>
-            Array.isArray(snap.range)
-              ? { ...snap, range: snap.range.map(String) }
-              : snap,
+            withoutRefused(`${name}Scale`, {
+              range,
+              unknown: bound,
+              invalid: bound,
+            })(
+              isRecord(snap) && isArray(snap.range)
+                ? { ...snap, range: snap.range.map(String) }
+                : snap,
+            ),
         },
       ),
     },
@@ -204,6 +265,7 @@ export function numberChannelSchema<const F extends string>(
       shorthand: ['field', 'value'],
       writes: 'whole',
       plot: true,
+      preProcessSnapshot: withoutRefused(name, { value: bound }),
       closed: true,
     },
   )

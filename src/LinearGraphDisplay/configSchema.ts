@@ -32,23 +32,21 @@ import { types } from '@jbrowse/mobx-state-tree'
 import { graphFacetConfigSchema } from './graphFacetConfigSchema'
 import { THREADS } from '../graphSpec/hostSpec'
 import {
+  BOUNDS,
   SHOWN,
+  boundedSlot,
   colorChannelSchema,
-  countSlot,
   enumSlot,
   numberChannelSchema,
   partOptions,
   shownSchema,
+  withoutRefused,
 } from '../graphSpec/partSchemas'
-import { isArray } from '../isRecord'
 
 // a channel's fields less `lifted`, which only node opacity draws: under a
 // lift the lifted ink draws as lanes and the rest fades
 const drawnFields = <const F extends string>(fields: readonly F[]) =>
   fields.filter(field => field !== 'lifted')
-
-const isNameList = (value: unknown) =>
-  isArray(value) && value.every(name => typeof name === 'string' && name !== '')
 
 const LAYOUT_QUALITY = types.refinement(types.integer, quality =>
   LAYOUT_TABLES.quality.some(q => q === quality),
@@ -188,7 +186,7 @@ export function configSchemaFactory() {
               types.refinement(
                 'GraphDataHaplotypes',
                 types.frozen<readonly string[]>(),
-                isNameList,
+                BOUNDS.names.holds,
               ),
             ),
             description:
@@ -202,32 +200,49 @@ export function configSchemaFactory() {
             plot: true,
           },
           context: {
-            type: 'maybeNumber',
-            model: types.maybe(
-              types.refinement(
-                'GraphDataContext',
-                types.number,
-                hops => hops >= 0,
-              ),
-            ),
-            description:
+            ...boundedSlot(
+              'GraphDataContext',
+              BOUNDS.width,
               'hops the cut follows past the region, 0 or more; unset is 1',
+            ),
             plot: true,
           },
           limits: ConfigurationSchema(
             'GraphDataLimits',
             {
-              nodes: countSlot(
-                'the most nodes drawn, a whole number; unset is 20,000',
-              ),
-              bp: countSlot(
-                'the widest fine cut in bp, a whole number; unset is 5 Mb',
-              ),
+              nodes: {
+                ...boundedSlot(
+                  'GraphDataLimitsNodes',
+                  BOUNDS.count,
+                  'the most nodes drawn, a whole number; unset is 20,000',
+                ),
+                plot: true,
+              },
+              bp: {
+                ...boundedSlot(
+                  'GraphDataLimitsBp',
+                  BOUNDS.count,
+                  'the widest fine cut in bp, a whole number; unset is 5 Mb',
+                ),
+                plot: true,
+              },
             },
-            partOptions,
+            {
+              ...partOptions,
+              preProcessSnapshot: withoutRefused('GraphDataLimits', {
+                nodes: BOUNDS.count,
+                bp: BOUNDS.count,
+              }),
+            },
           ),
         },
-        partOptions,
+        {
+          ...partOptions,
+          preProcessSnapshot: withoutRefused('GraphData', {
+            context: BOUNDS.width,
+            haplotypes: BOUNDS.names,
+          }),
+        },
       ),
       /**
        * #slot

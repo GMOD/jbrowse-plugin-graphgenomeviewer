@@ -269,6 +269,10 @@ export const GENE_FEATURES = [
   { type: 'gene', name: 'insB5', start: 1_010_100, end: 1_010_600 },
 ].map((f, i) => new SimpleFeature({ ...f, uniqueId: `g${i}`, refName: REF }))
 
+// anchored, the layout whose cut margins and genomic x most tests here pin;
+// a track naming no layout opens force-directed
+const ANCHORED: Record<string, unknown> = { layout: { mode: 'auto' } }
+
 export function createEnvironment({
   tiered = true,
   coarse = COARSE_TIER,
@@ -278,6 +282,7 @@ export function createEnvironment({
   loopAtStart = false,
   loopInside = false,
   zigzag = 0,
+  display = ANCHORED,
 } = {}) {
   console.warn = vi.fn()
   // reduced motion, so a re-cut lands without a morph's frames
@@ -334,13 +339,11 @@ export function createEnvironment({
         uri: 'graph',
         ...(tiered ? { coarse } : {}),
       },
-      // anchored, the layout whose cut margins and genomic x most tests here
-      // pin; a track naming no layout opens force-directed
       displays: [
         {
           type: 'LinearGraphDisplay',
           displayId: 'graph-LinearGraphDisplay',
-          layout: { mode: 'auto' },
+          ...display,
         },
       ],
     },

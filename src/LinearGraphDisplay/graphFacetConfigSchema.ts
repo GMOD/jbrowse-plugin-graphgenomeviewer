@@ -1,6 +1,6 @@
 import { ConfigurationSchema } from '@jbrowse/core/configuration'
 
-import { countSlot } from '../graphSpec/partSchemas'
+import { BOUNDS, boundedSlot, withoutRefused } from '../graphSpec/partSchemas'
 
 /**
  * #config GraphFacet
@@ -41,12 +41,20 @@ export const graphFacetConfigSchema = ConfigurationSchema(
      * Panels per row of a node layout's grid, a whole number; unset fits them
      * to the track.
      */
-    columns: countSlot(
-      "panels per row of a node layout's grid, a whole number; unset fits them",
-    ),
+    columns: {
+      ...boundedSlot(
+        'GraphFacetColumns',
+        BOUNDS.count,
+        "panels per row of a node layout's grid, a whole number; unset fits them",
+      ),
+      plot: true,
+    },
   },
   {
     writes: { keyedBy: 'field', keyed: ['sort'] },
+    preProcessSnapshot: withoutRefused('GraphFacet', {
+      columns: BOUNDS.count,
+    }),
     plot: true,
     closed: true,
   },

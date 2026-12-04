@@ -361,3 +361,40 @@ test('rows keep the names listed beside lifted, in order, and the lifted walks w
   expect(view.keptRowSamples).toEqual(['HG2', 'HG1#1'])
   expect(view.walkRowsFollowLift).toBe(true)
 })
+
+test('a display config holding a value core refuses still draws, the value unset and named once', async () => {
+  const { view } = createEnvironment({
+    display: {
+      data: { context: -2, haplotypes: ['HG1#1', ''], limits: { nodes: 2.5 } },
+      facet: { field: 'walk', columns: 1.5 },
+      nodes: {
+        encoding: {
+          opacity: { value: 3 },
+          strokeWidth: { scale: { range: [-2, 4], unknown: -3 } },
+        },
+      },
+    },
+  })
+  const notices = vi
+    .mocked(console.warn)
+    .mock.calls.map(([notice]) => String(notice))
+  view.zoomTo(60_000 / WIDTH_PX)
+  view.scrollTo(1_000_000 / view.bpPerPx)
+  view.showTrack('graph')
+  const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  display.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  expect(notices).toEqual(
+    [
+      'GraphData.context takes a number of 0 or more, not -2',
+      'GraphData.haplotypes takes a list of names, not ["HG1#1",""]',
+      'GraphDataLimits.nodes takes a whole number of 1 or more, not 2.5',
+      'GraphNodeStrokeWidthScale.range takes a list, each a number of 0 or more, not ["-2","4"]',
+      'GraphNodeStrokeWidthScale.unknown takes a number of 0 or more, not -3',
+      'GraphNodeOpacity.value takes a number from 0 to 1, not 3',
+      'GraphFacet.columns takes a whole number of 1 or more, not 1.5',
+    ].map(notice => `${notice}: loading without it`),
+  )
+  expect(display.configSpecRead.spec).toEqual({ facet: { field: 'walk' } })
+  expect(display.graph).toBeDefined()
+})
