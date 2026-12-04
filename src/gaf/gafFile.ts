@@ -102,6 +102,13 @@ export class GafFile {
     return records
   }
 
+  // Starts reading an unindexed GAF whole, for reads asked of it later
+  async prefetch({ signal }: { signal?: AbortSignal } = {}) {
+    if (!this.tabix) {
+      await this.whole({ signal })
+    }
+  }
+
   async readsOver(
     names: ReadonlySet<string>,
     { signal }: { signal?: AbortSignal } = {},

@@ -459,6 +459,30 @@ describe('loadGFAFromLocation', () => {
     expect(model.readsShown).toEqual({ shown: 2, total: 2 })
   })
 
+  test('the GAF is fetched beside the GFA, not after it', async () => {
+    rpcRespond()
+    let respond = (_text: string) => {}
+    mockReadFile.mockImplementation(
+      (_opts: unknown, { uri }: { uri: string }) =>
+        uri === reads.uri
+          ? Promise.resolve('r1\t3\t0\t3\t+\t>s1\t4\t0\t3\t3\t3\t60')
+          : new Promise<string>(resolve => {
+              respond = resolve
+            }),
+    )
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: { layout: { mode: 'tubemap' } },
+    })
+    const opened = model.openGfaLocation(location, reads)
+    await vi.waitFor(() => {
+      expect(readsFetched()).toBe(true)
+    })
+    respond('S\ts1\tACGT\n')
+    await opened
+    expect(model.graph?.reads?.map(r => r.name)).toEqual(['r1'])
+  })
+
   test('reads that fail to load say so once and leave the graph drawn', async () => {
     rpcRespond()
     mockSession.notify.mockReset()

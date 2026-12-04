@@ -899,6 +899,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
         ? new GafFile(openLocation(reads, getEnv(self).pluginManager))
         : undefined
     yield* runLoad('loadWholeGFA', function* ({ isLive, signal }) {
+      // the GAF is fetched beside the GFA, its failure said once the graph
+      // asks for its reads
+      const readsOf = wholeReadsOf(signal)
+      if (readsOf) {
+        wholeGaf?.prefetch({ signal }).catch(() => undefined)
+      }
       const text =
         typeof source === 'string' ? source : ((yield source(signal)) as string)
       if (!isLive()) {
@@ -909,7 +915,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         name,
         region,
         region && (() => Promise.all(annotationReads(region, isLive, signal))),
-        wholeReadsOf(signal),
+        readsOf,
       )
     })
   }
