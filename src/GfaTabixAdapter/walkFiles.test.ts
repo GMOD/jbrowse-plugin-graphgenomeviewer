@@ -7,6 +7,7 @@ import {
   graphTablesGFA,
 } from '@jbrowse/bandage-core/gfa/graphTables'
 import { absentHaplotypesText } from '@jbrowse/bandage-core/graphKey'
+import { tubeMapLayout } from '@jbrowse/bandage-core/layout/tubeMapLayout'
 import { walkRowsOf } from '@jbrowse/bandage-core/layout/walkRowRuns'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { readConfObject } from '@jbrowse/core/configuration'
@@ -228,6 +229,32 @@ test("the haplotypes a walk file's header names", async () => {
   expect(walkNames(gfa)).toEqual(['GRCh38#0#chr1', 'HG002#1#chr1'])
   expect(gfa).toMatch(/^S\t7\t/m)
   expect(gfa).not.toMatch(/^S\t8\t/m)
+})
+
+// header.GRCh38.gaf: reads over the header graph's node ids, HG002#1's
+// allele 7 among them, and one over a node the graph lacks
+test('a walk-indexed cut takes reads from an unindexed GAF, which the tube map lays out with its walks', async () => {
+  const adapter = makeAdapter(headerPrefix, {
+    readsLocation: local(`${headerPrefix}.gaf`),
+  })
+  const cut = await adapter.getSubgraph(chr1(0, 3600))
+  const graph = loadGraph(cut, 'header', { referencePath: 'hg38' })
+  const { records, total } = await adapter.getReads(
+    graph.nodes.map(n => n.name),
+  )
+  expect(records.map(r => r.name)).toEqual([
+    'hg002_allele',
+    'ref_1_2',
+    'reverse_5_4',
+  ])
+  expect(total).toBe(3)
+  graph.reads = records
+  const drawn = tubeMapLayout(graph)?.tubeMap
+  expect(drawn?.layout.reads.map(r => r.name)).toEqual([
+    'hg002_allele',
+    'ref_1_2',
+    'reverse_5_4',
+  ])
 })
 
 test('an unset walksIndex reads the directory beside the walk file', async () => {
