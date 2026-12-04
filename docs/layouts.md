@@ -339,8 +339,9 @@ routes stack, and superpopulation sets the colour:
 
 ### Reads
 
-A gbz-base track draws GAF reads under the haplotypes in both tube map layouts.
-[data.md](data.md#reads) sets up the reads file.
+A gbz-base or GFA tabix track, or a GFA opened whole, draws GAF reads under the
+haplotypes in both tube map layouts. [data.md](data.md#reads) sets up the reads
+file.
 
 - The track draws up to 5000 reads a cut. Forward reads are red and reverse
   blue, as JBrowse's alignments track colours strands. Haplotype tubes turn grey

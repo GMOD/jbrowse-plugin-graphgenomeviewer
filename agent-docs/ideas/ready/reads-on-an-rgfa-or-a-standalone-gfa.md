@@ -1,23 +1,19 @@
 ---
 name: reads-on-an-rgfa-or-a-standalone-gfa
 description:
-  Only gbz-base tracks take reads because no tabix GAF index can key s1, s2
-  segment names; an unindexed GAF read whole would work on rGFA and standalone
-  GFA.
+  GAF reads now reach GfaTabixAdapter tracks and whole GFAs; the reads
+  follow-ups remain, from fetching only for tube maps to genes per haplotype.
 ---
 
 # Reads on an rGFA or a standalone GFA
 
-Only gbz-base tracks take reads. A tabix GAF index keys each read by its lowest
-and highest numeric node id, and Minigraph's rGFA names its segments `s1`, `s2`,
-…, so no index can key them. An unindexed GAF, read whole up to 50 MB, would
-work on `GfaTabixAdapter` and on a GFA opened with **Add → Graph genome view**,
-neither of which has a reads input today.
+Built: a `GfaTabixAdapter` track (`readsLocation`, or the `reads` shorthand) and
+a GFA opened with **Add → Graph genome view** (the view's `readsLocation`, named
+in the import form) take a GAF read whole, up to 50 MB, through `GafFile`,
+picked by the cut's own segment names (`s1`, `s2`, … on a minigraph rGFA). The
+whole GFA's reads are read on the main thread with the file.
 
-The call: take an unindexed GAF, read whole up to 50 MB, on both routes, since
-the GBZ route is deprecated.
-
-The reads follow-ups:
+## The reads follow-ups, which remain
 
 - Fetch reads only for the tube map layouts. A track that names reads fetches
   them in every layout (`namesReads` in `pane/loadActions.ts`), though only a

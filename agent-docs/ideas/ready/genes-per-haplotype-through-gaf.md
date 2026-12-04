@@ -2,17 +2,18 @@
 name: genes-per-haplotype-through-gaf
 description:
   Draw each gene through the nodes a haplotype carries it on, with that
-  haplotype's edits marked, as transcripts in GAF; waits on reads leaving the
-  deprecated GBZ route.
+  haplotype's edits marked, as transcripts in GAF, through the reads pipeline
+  that GBZ, GFA tabix and whole-GFA graphs now feed.
 ---
 
 # Genes per haplotype through GAF
 
-- Comes after
+- Follows
   [reads-on-an-rgfa-or-a-standalone-gfa.md](reads-on-an-rgfa-or-a-standalone-gfa.md):
-  the route draws through the reads pipeline, which only gbz-base tracks feed.
-  Once it can run, the first move is to map one gene through one haplotype's
-  walk by hand and compare with the reference-box lane.
+  the route draws through the reads pipeline, which gbz-base and GFA tabix
+  tracks and a whole GFA now feed, each GAF but the gbz-base one read whole. The
+  first move is to map one gene through one haplotype's walk by hand and compare
+  with the reference-box lane.
 
 - Goal: draw each gene through the nodes a haplotype carries it on, with that
   haplotype's edits marked. The gene lane (`tubeMap/genes.ts`) maps genes

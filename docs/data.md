@@ -11,7 +11,7 @@ can:
 - **Graph index** (`.graph.bed.gz`, or the `.segs.bed.gz` and `.links.bed.gz`
   pair of `gfa-to-tabix --format 1`): gfa-to-tabix's index of an rGFA or plain
   GFA
-- **gbz-base database** (`.gbz.db`): the one source that takes GAF
+- **gbz-base database** (`.gbz.db`): the one source that takes indexed GAF
   [reads](#reads)
 - **GFA** small enough to load whole: opens with **Add → Graph genome view**
 
@@ -30,7 +30,7 @@ syng graph with impg.
 | Alleles with a CIGAR each    | `build` writes `.alleles.bed.gz`; `gfa-to-tabix alleles <prefix>` from a `--layout contig` index         | alignments track                                                  |
 | gbz-base database            | `vg chains`, `gbz-base construct`, `gbz-haplotype-index`                                                 | `GbzBaseSyntenyAdapter`                                           |
 | Structural forms             | a walk file                                                                                              | `GfaWalksFormsAdapter`, see [Structural forms](#structural-forms) |
-| Reads                        | see [Reads](#reads)                                                                                      | `reads` on a gbz-base adapter                                     |
+| Reads                        | see [Reads](#reads)                                                                                      | `reads` on a gbz-base or GFA tabix adapter                        |
 | Minigraph paths per assembly | `minigraph -cxasm --call`, then `gfa-to-tabix paths` (0.9.0+)                                            | one row per bubble and sample                                     |
 
 These adapters were named `RgfaTabixAdapter`, `WalkTabixSyntenyAdapter` and
@@ -250,8 +250,9 @@ largest change ("66% · del 18.4kb"):
 
 ## Reads
 
-A gbz-base adapter's `reads` names a GAF file, which both tube map layouts draw
-under the haplotypes ([layouts.md](layouts.md#reads)):
+An adapter's `reads` names a GAF file, which both tube map layouts draw under
+the haplotypes ([layouts.md](layouts.md#reads)). A gbz-base adapter reads it by
+a tabix index:
 
 ```json
 {
@@ -268,8 +269,25 @@ vg gamsort -G reads.gaf | bgzip > reads.gaf.gz
 tabix -p gaf reads.gaf.gz
 ```
 
-- Only gbz-base tracks take reads
-- Minigraph and GraphAligner GAF work if step names are the cut's segment names
-  (numeric ids, or `vg giraffe --named-coordinates`)
+A `GfaTabixAdapter` reads its GAF whole, plain or gzipped, up to 50 MB:
+
+```json
+{
+  "type": "GfaTabixAdapter",
+  "uri": "out",
+  "reads": "reads.gaf"
+}
+```
+
+```console
+minigraph -cx lr --vc graph.rgfa reads.fq > reads.gaf
+```
+
+A GFA opened with **Add → Graph genome view** takes the same kind of GAF, named
+in the form before the GFA.
+
+- A read is drawn where its step names are the graph's segment names: numeric
+  ids, `s1`, `s2`, … on a minigraph rGFA (`--vc`), or
+  `vg giraffe --named-coordinates`
 - A tabix index needs numeric ids. Without one the plugin reads the whole file,
   up to 50 MB
