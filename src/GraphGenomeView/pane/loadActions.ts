@@ -429,6 +429,18 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.clearInteractionState()
   }
 
+  // A read of reads that failed is said once, as a failed samples table is,
+  // and not again on every cut while it keeps failing the same way
+  let lastReadsFailure: string | undefined
+
+  function readsFailed(e: unknown) {
+    const message = `Reads are not drawn: the GAF did not load (${String(e)})`
+    if (message !== lastReadsFailure) {
+      lastReadsFailure = message
+      getSession(self).notify(message, 'warning')
+    }
+  }
+
   // `readsOf` fetches the reads over the parsed graph before its one
   // layout, since the tube map lays them out with the paths. `foldBelowBp`
   // is what a host's zoom cannot show: variants under it fold into the
@@ -492,11 +504,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
         const { records, total } = (yield readsOf(graph)) as GafReads
         graph.reads = records
         readsShown = { shown: records.length, total }
+        lastReadsFailure = undefined
       } catch (e) {
         if (signal.aborted) {
           return undefined
         }
-        console.warn('[GraphGenomeView] no reads for this graph', e)
+        readsFailed(e)
       }
       if (signal.aborted) {
         return undefined
@@ -1204,9 +1217,16 @@ export const withLoadActions = withEngineSettings.actions(self => {
       const readsOf = wholeReadsOf(loadController.signal)
       if (graph && readsOf && graph.reads === undefined) {
         self.setStatusMessage('Reading alignments')
-        const { records, total } = (yield readsOf(graph)) as GafReads
-        self.graph = { ...graph, reads: records }
-        self.readsShown = { shown: records.length, total }
+        try {
+          const { records, total } = (yield readsOf(graph)) as GafReads
+          self.graph = { ...graph, reads: records }
+          self.readsShown = { shown: records.length, total }
+          lastReadsFailure = undefined
+        } catch (e) {
+          if (!loadController.signal.aborted) {
+            readsFailed(e)
+          }
+        }
       }
     }),
     // A track change re-reads that annotation alone. The graph, its layout

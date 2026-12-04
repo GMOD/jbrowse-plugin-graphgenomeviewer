@@ -24,6 +24,7 @@ const mockRpcCall = vi.fn()
 const mockSession = {
   tracks: [] as Record<string, unknown>[],
   rpcManager: { call: mockRpcCall },
+  notify: vi.fn(),
   assemblyManager: {
     has: (_name: string) => false,
     get: (_name: string) => undefined as MockAssembly | undefined,
@@ -1151,16 +1152,18 @@ describe('reads', () => {
     expect(model.readsShown).toEqual({ shown: 1, total: 3 })
   })
 
-  test('reads that fail to load leave the graph drawn without them', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  test('reads that fail to load say so and leave the graph drawn without them', async () => {
+    mockSession.notify.mockReset()
     const model = await cutWithReads(() =>
       Promise.reject(new Error('no index')),
     )
     expect(model.error).toBeUndefined()
     expect(model.graph?.reads).toBeUndefined()
     expect(model.layoutResult?.tubeMap?.layout.reads).toHaveLength(0)
-    expect(warn).toHaveBeenCalled()
-    warn.mockRestore()
+    expect(mockSession.notify).toHaveBeenCalledWith(
+      expect.stringMatching(/Reads are not drawn.*no index/),
+      'warning',
+    )
   })
 
   test("a GBZ cut and its reads carry the PanSN names the session's assemblies alias", async () => {

@@ -459,6 +459,32 @@ describe('loadGFAFromLocation', () => {
     expect(model.readsShown).toEqual({ shown: 2, total: 2 })
   })
 
+  test('reads that fail to load say so once and leave the graph drawn', async () => {
+    rpcRespond()
+    mockSession.notify.mockReset()
+    mockReadFile.mockImplementation(
+      async (_opts: unknown, { uri }: { uri: string }) => {
+        if (uri === reads.uri) {
+          throw new Error('HTTP 404 fetching small.gaf')
+        }
+        return 'S\ts1\tACGT\nS\ts2\tGGCC\nL\ts1\t+\ts2\t+\t0M\n'
+      },
+    )
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: { layout: { mode: 'tubemap' } },
+    })
+    await model.openGfaLocation(location, reads)
+    expect(model.nodeCount).toBe(2)
+    expect(model.error).toBeUndefined()
+    expect(mockSession.notify).toHaveBeenCalledWith(
+      expect.stringMatching(/Reads are not drawn.*404/),
+      'warning',
+    )
+    await model.load()
+    expect(mockSession.notify).toHaveBeenCalledTimes(1)
+  })
+
   test('a gene track in tabix shorthand turns genes on', async () => {
     rpcRespond()
     mockReadFile.mockResolvedValue(SIMPLE_GFA)
