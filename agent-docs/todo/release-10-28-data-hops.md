@@ -56,12 +56,14 @@ the region's ends, as in bandage-core, and sets that for GBZ and walk-file cuts
 over the track's own `context`. No migration: a config or view spec saved on
 10.27.0 with a hop count under `data.context` reads it as bp.
 
-## Open, for Colin
+## Settled after 10.28.0
 
-- `data.limits.nodes` is the cut's read limit in core and a drawing limit here
-  and in BandageJS. Making it the read limit everywhere removes this plugin's
-  adjustable drawing limit for a fixed 20,000 with "Draw anyway".
-- The select is still labelled "Graph context" while it writes `data.hops`.
+- `data.limits.nodes` stays the cut's read limit in core and a drawing limit
+  here and in BandageJS, so the plugin keeps its adjustable drawing limit.
+- The select that writes `data.hops` is labelled **Hops**. jbrowse-components'
+  user guide (`graph_genome_view.md`) and the `graph_context_*` figure captions
+  in `website/scripts/specs/graph-ecoli.ts` take the new label when the hosted
+  bundle does.
 - Slots that expose sub-keys core does not take (`tubes.encoding.color`'s
   `names` and `legend`, threads' extra scale keys, links' and deletions'
   `scale.invalid`) are left; `readKept` drops them with a named problem.

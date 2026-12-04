@@ -653,17 +653,17 @@ config slot's job here.
 
 ## Graph context: what the cut reaches, and what it can't (2026-07-30)
 
-`graphScopeComboBox`/`nodeDistanceSpinBox` above is now the **Graph context**
-select in Graph settings (`SubgraphContextSelect`), the `data.hops` spec
-setting, and `getSubgraph`'s `hops` option; `data.context` is the bp a GBZ or
-walk-file cut keeps past the region, as in core, and a segment-row cut does not
-read it. Hops exist for correctness before reach: at 0 hops the cut stops at the
-segments the region's own links name, and a detour that leaves the backbone
-_before_ the window and rejoins _after_ it is indexed only under its own stable
-sequence, so its interior never arrives. What draws is the entry and exit
-fragments — two stubs. A reader seeing CFT073's 43 bp fragment at the E. coli
-paa locus would conclude it carries a small insertion, where the truth is it
-bypasses 21 kb of reference.
+`graphScopeComboBox`/`nodeDistanceSpinBox` above is now the **Hops** select in
+Graph settings (`SubgraphContextSelect`), the `data.hops` spec setting, and
+`getSubgraph`'s `hops` option; `data.context` is the bp a GBZ or walk-file cut
+keeps past the region, as in core, and a segment-row cut does not read it. Hops
+exist for correctness before reach: at 0 hops the cut stops at the segments the
+region's own links name, and a detour that leaves the backbone _before_ the
+window and rejoins _after_ it is indexed only under its own stable sequence, so
+its interior never arrives. What draws is the entry and exit fragments — two
+stubs. A reader seeing CFT073's 43 bp fragment at the E. coli paa locus would
+conclude it carries a small insertion, where the truth is it bypasses 21 kb of
+reference.
 
 Measured with `tabix` directly against the two hosted indexes, not estimated:
 

@@ -44,7 +44,7 @@ const SubgraphContextSelect = observer(function SubgraphContextSelect({
     !walkIndexed(adapter) ? (
     <div className={classes.section}>
       <LabelledSelect
-        label="Graph context"
+        label="Hops"
         sx={{ minWidth: 200 }}
         value={String(model.subgraphHops)}
         options={SUBGRAPH_CONTEXTS}
