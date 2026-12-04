@@ -52,6 +52,22 @@ test('reads named in the form open with the graph', () => {
   })
 })
 
+test('a reads field typed in and emptied again names no reads', () => {
+  const { model } = renderForm()
+  fireEvent.change(screen.getByTestId('urlInput'), {
+    target: { value: 'https://example.com/reads.gaf' },
+  })
+  fireEvent.change(screen.getByTestId('urlInput'), { target: { value: '' } })
+  fireEvent.change(screen.getByLabelText('URL'), {
+    target: { value: 'https://example.com/graph.gfa' },
+  })
+  fireEvent.click(screen.getByText('Open'))
+  expect(model.openGfaLocation).toHaveBeenCalledWith(
+    { uri: 'https://example.com/graph.gfa', locationType: 'UriLocation' },
+    undefined,
+  )
+})
+
 test('a file dragged over the form outlines it until it leaves', () => {
   const { form } = renderForm()
   const before = form.className

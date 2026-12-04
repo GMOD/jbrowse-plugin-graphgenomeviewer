@@ -12,6 +12,7 @@ import { observer } from 'mobx-react'
 import { useState } from 'react'
 import { makeStyles } from 'tss-react/mui'
 
+import { locationIsSet } from '../../locationName.ts'
 import GraphTrackPicker from './GraphTrackPicker'
 
 import type { GraphGenomeViewModel } from '../viewModel'
@@ -51,7 +52,8 @@ const ImportForm = observer(function ImportForm({
   const { classes, cx } = useStyles()
   const [url, setUrl] = useState('')
   const [dragging, setDragging] = useState(false)
-  const [reads, setReads] = useState<FileLocation>()
+  const [readsField, setReads] = useState<FileLocation>()
+  const reads = readsField && locationIsSet(readsField) ? readsField : undefined
   const { graphTracks } = model
 
   function handleUrlLoad() {
@@ -132,7 +134,7 @@ const ImportForm = observer(function ImportForm({
 
       <div className={classes.column}>
         <FileSelector
-          location={reads}
+          location={readsField}
           name="Reads aligned to the graph as GAF (optional; read whole, up to 50 MB)"
           setLocation={setReads}
         />
