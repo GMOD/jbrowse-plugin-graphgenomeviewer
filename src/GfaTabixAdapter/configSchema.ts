@@ -81,13 +81,16 @@ function prefixLocations(snap: Record<string, unknown>) {
 }
 
 function normalizeSnapshot(snap: Record<string, unknown>) {
-  const { coarse, baseUri, csi } = snap
+  const { coarse, baseUri, csi, reads } = snap
   return walksLocations(
-    prefixLocations(
-      typeof coarse === 'object' && coarse !== null
+    prefixLocations({
+      ...(typeof coarse === 'object' && coarse !== null
         ? { ...snap, coarse: prefixLocations({ baseUri, csi, ...coarse }) }
-        : snap,
-    ),
+        : snap),
+      ...(typeof reads === 'string'
+        ? { readsLocation: { uri: reads, baseUri } }
+        : {}),
+    }),
   )
 }
 
@@ -247,6 +250,15 @@ function gfaTabixAdapterSchema(name: string) {
       },
       /**
        * #slot
+       * Reads aligned to the graph as GAF, which the tube map layouts draw
+       * under the haplotypes. Its step names have to be the cut's segment
+       * names: `s1`, `s2`, … on a minigraph rGFA (`minigraph --vc`). Read
+       * whole, plain or gzipped, up to 50 MB, since no `tabix -p gaf` index
+       * can key such names. Empty means no reads.
+       */
+      readsLocation: fileLocationSlot(''),
+      /**
+       * #slot
        * A tab-separated table of per-sample metadata, which the graph view's
        * walk rows group by ("Group by..."). Its header row names the columns
        * (`population`, `superpopulation`, ...), and its first column is the
@@ -309,6 +321,10 @@ function gfaTabixAdapterSchema(name: string) {
        * chr22`,
        * ```json
        * { "type": "GfaTabixAdapter", "walksUri": "chr22.GRCh38" }
+       * ```
+       * and `reads` names a GAF as `readsLocation`:
+       * ```json
+       * { "type": "GfaTabixAdapter", "uri": "graph.rgfa", "reads": "reads.gaf" }
        * ```
        */
       preProcessSnapshot: normalizeSnapshot,

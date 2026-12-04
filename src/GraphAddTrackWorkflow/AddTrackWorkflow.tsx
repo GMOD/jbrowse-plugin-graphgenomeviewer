@@ -72,6 +72,7 @@ const GraphAddTrackWidget = observer(function GraphAddTrackWidget({
   const [indexLoc, setIndexLoc] = useState<FileLocation>()
   const [readsLoc, setReadsLoc] = useState<FileLocation>()
   const gbz = choice === 'GbzBaseSyntenyAdapter'
+  const takesReads = gbz || choice === 'GfaTabixAdapter'
   const walks = choice === 'GfaWalksSyntenyAdapter'
   const [sample, setSample] = useState('')
   const [haplotypes, setHaplotypes] = useState('')
@@ -107,7 +108,7 @@ const GraphAddTrackWidget = observer(function GraphAddTrackWidget({
           choice,
           loc,
           indexLoc,
-          readsLoc: gbz ? readsLoc : undefined,
+          readsLoc: takesReads ? readsLoc : undefined,
           manifest,
           assembly: model.assembly,
           sample,
@@ -157,10 +158,14 @@ const GraphAddTrackWidget = observer(function GraphAddTrackWidget({
         rootModel={rootModel}
         setLocation={setIndexLoc}
       />
-      {gbz ? (
+      {takesReads ? (
         <FileSelector
           location={readsLoc}
-          name="Path to reads aligned to the graph as GAF (optional; a .gz is read by the .tbi beside it)"
+          name={
+            gbz
+              ? 'Path to reads aligned to the graph as GAF (optional; a .gz is read by the .tbi beside it)'
+              : 'Path to reads aligned to the graph as GAF (optional; read whole, up to 50 MB)'
+          }
           rootModel={rootModel}
           setLocation={setReadsLoc}
         />

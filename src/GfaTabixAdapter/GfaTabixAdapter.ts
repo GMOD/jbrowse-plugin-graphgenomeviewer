@@ -13,6 +13,7 @@ import { SimpleFeature, updateStatus } from '@jbrowse/core/util'
 import { openLocation } from '@jbrowse/core/util/io'
 import { ObservableCreate } from '@jbrowse/core/util/rxjs'
 
+import { GafFile } from '../gaf/gafFile.ts'
 import { locationIsSet } from '../locationName.ts'
 import {
   PanSNRefNames,
@@ -26,6 +27,7 @@ import { getLines } from '../tabixRange.ts'
 import { WalkIndex } from './walkReader.ts'
 
 import type { SubgraphAdapterOptions, SubgraphTier } from '../GetSubgraph.ts'
+import type { GafReads } from '../gaf/gafFile.ts'
 import type {
   CarrierStretch,
   RepeatNameSource,
@@ -57,6 +59,9 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
   // BedTabixAdapter; none names no haplotype
   protected repeatNameSource: RepeatNameSource | undefined =
     this.assemblyRepeatsSource()
+  // reads aligned to the graph, read whole since no GAF index keys an rGFA's
+  // segment names
+  private readonly gaf: GafFile | undefined = this.openGaf()
 
   private assemblyRepeatsSource() {
     const location: FileLocation = this.getConf('assemblyRepeatsLocation')
@@ -136,6 +141,26 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
    */
   async getHaplotypeNames(opts: BaseOptions = {}) {
     return this.fine.walks?.haplotypeNames(opts)
+  }
+
+  private openGaf() {
+    const location: FileLocation = this.getConf('readsLocation')
+    return locationIsSet(location)
+      ? new GafFile(openLocation(location, this.pluginManager))
+      : undefined
+  }
+
+  /**
+   * The reads over a cut's segments, from `readsLocation` read whole, sampled
+   * down to what the tube map lays out at interactive speed
+   */
+  async getReads(
+    nodeNames: string[],
+    opts: BaseOptions = {},
+  ): Promise<GafReads> {
+    return this.gaf
+      ? this.gaf.readsOver(new Set(nodeNames), opts)
+      : { records: [], total: 0 }
   }
 
   private index(tier: SubgraphTier = 'fine') {

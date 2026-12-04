@@ -138,6 +138,10 @@ function referencePanSN(
   return panSN(assembly, sample.trim() || fromManifest || '')
 }
 
+// an indexed GFA's GAF is read whole, as no GAF index keys an rGFA's names
+const wholeReads = (readsLoc: FileLocation | undefined) =>
+  readsLoc ? { readsLocation: readsLoc } : {}
+
 // a bgzipped GAF is read by its tabix index, a plain one whole
 function readsConfig(readsLoc: FileLocation | undefined) {
   return readsLoc
@@ -164,7 +168,7 @@ export function buildAdapterConfig({
   choice: GraphFileChoice
   loc: FileLocation
   indexLoc: FileLocation | undefined
-  // a GBZ track's GAF reads, which no other choice takes
+  // a GBZ or indexed GFA track's GAF reads, which no other choice takes
   readsLoc?: FileLocation
   // the `.graph.json` beside an rGFA segments file
   manifest?: GraphManifest
@@ -217,6 +221,7 @@ export function buildAdapterConfig({
       graphIndex: tabixIndex(loc, indexLoc),
       ...referencePanSN(assembly, sample, manifest?.reference),
       ...coarseTier(loc, indexLoc, manifest?.tier),
+      ...wholeReads(readsLoc),
     }
   }
   const links = linksLocation(loc)
@@ -228,6 +233,7 @@ export function buildAdapterConfig({
     linksIndex: siblingIndex(links, indexLoc),
     ...referencePanSN(assembly, sample, manifest?.reference),
     ...coarseTier(loc, indexLoc, manifest?.tier),
+    ...wholeReads(readsLoc),
   }
 }
 

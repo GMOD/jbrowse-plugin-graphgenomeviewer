@@ -40,17 +40,19 @@ function gfaText(cut: string | WalkCut) {
   return cut
 }
 
-function makeAdapter() {
-  const local = (path: string) => ({
-    localPath: path,
-    locationType: 'LocalPathLocation',
-  })
+const local = (path: string) => ({
+  localPath: path,
+  locationType: 'LocalPathLocation',
+})
+
+function makeAdapter(extra: Record<string, unknown> = {}) {
   return new Adapter(
     configSchema.create({
       segmentsLocation: local(`${prefix}.segs.bed.gz`),
       segmentsIndex: { location: local(`${prefix}.segs.bed.gz.tbi`) },
       linksLocation: local(`${prefix}.links.bed.gz`),
       linksIndex: { location: local(`${prefix}.links.bed.gz.tbi`) },
+      ...extra,
     }),
   )
 }
@@ -151,6 +153,45 @@ test('getSubgraph reaches off-reference neighbours', async () => {
       'L\ts323\t+\ts324\t+\t0M',
     ].join('\n'),
   )
+})
+
+// test_data/ecoli_rgfa_slice.gaf: reads over the slice's segments, named as
+// the rGFA names them, one of them (k12_s1300) outside the cut
+test('reads come from readsLocation over the cut segments, by their rGFA names', async () => {
+  const adapter = makeAdapter({
+    readsLocation: local(
+      require.resolve('../../test_data/ecoli_rgfa_slice.gaf'),
+    ),
+  })
+  const cut = gfaText(await adapter.getSubgraph(k12))
+  const names = convertGFAToGraph(parseGFA(cut)).nodes.map(n => n.name)
+  const { records, total } = await adapter.getReads(names)
+  expect(records.map(r => r.name).sort()).toEqual([
+    'cft073_s1727_s323',
+    'cft073_s323_s1728_s325',
+    'k12_s322_s323',
+    'k12_s323_s324',
+  ])
+  expect(total).toBe(4)
+})
+
+test('an adapter without readsLocation answers no reads', async () => {
+  expect(await makeAdapter().getReads(['s322'])).toEqual({
+    records: [],
+    total: 0,
+  })
+})
+
+test('the reads shorthand names readsLocation', () => {
+  const config = configSchema.create({
+    uri: 'graph.rgfa',
+    reads: 'reads.gaf.gz',
+    baseUri: 'https://example.com/',
+  })
+  expect(readConfObject(config, 'readsLocation')).toMatchObject({
+    uri: 'reads.gaf.gz',
+    baseUri: 'https://example.com/',
+  })
 })
 
 // node runs the script with type stripping, which refuses a parameter property

@@ -237,6 +237,28 @@ describe('buildTrackConfig', () => {
     })
   })
 
+  it('gives an indexed GFA track its reads, read whole with no index', () => {
+    const uri = (name: string) => ({
+      uri: `https://example.com/${name}`,
+      locationType: 'UriLocation' as const,
+    })
+    const conf = buildTrackConfig({
+      choice: 'GfaTabixAdapter',
+      loc: uri('g.segs.bed.gz'),
+      indexLoc: undefined,
+      readsLoc: uri('reads.gaf.gz'),
+      assembly: 'K12',
+      sample: '',
+      trackId: 'g',
+      name: 'g',
+    })
+    expect(conf.adapter).toMatchObject({
+      type: 'GfaTabixAdapter',
+      readsLocation: uri('reads.gaf.gz'),
+    })
+    expect(conf.adapter).not.toHaveProperty('readsIndex')
+  })
+
   describe('a walk file with no sample typed', () => {
     const walks = (name: string) => ({
       choice: 'GfaWalksSyntenyAdapter' as const,
