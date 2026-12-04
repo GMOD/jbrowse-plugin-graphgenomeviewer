@@ -459,6 +459,25 @@ describe('loadGFAFromLocation', () => {
     expect(model.readsShown).toEqual({ shown: 2, total: 2 })
   })
 
+  test('a switch into a tube map while the GFA downloads draws its reads', async () => {
+    rpcRespond()
+    let respond = (_text: string) => {}
+    mockReadFile.mockImplementation(
+      (_opts: unknown, { uri }: { uri: string }) =>
+        uri === reads.uri
+          ? Promise.resolve('r1\t3\t0\t3\t+\t>s1\t4\t0\t3\t3\t3\t60')
+          : new Promise<string>(resolve => {
+              respond = resolve
+            }),
+    )
+    const model = stateModelFactory().create({ type: 'GraphGenomeView' })
+    const opened = model.openGfaLocation(location, reads)
+    await model.switchLayout('tubemap')
+    respond('S\ts1\tACGT\n')
+    await opened
+    expect(model.graph?.reads?.map(r => r.name)).toEqual(['r1'])
+  })
+
   test('reads landing after the graph was redrawn leave the redrawn graph in place', async () => {
     rpcRespond()
     let respond = (_text: string) => {}

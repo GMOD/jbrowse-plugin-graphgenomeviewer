@@ -913,22 +913,25 @@ export const withLoadActions = withEngineSettings.actions(self => {
     region?: SubgraphRegion,
     reads?: FileLocation,
   ) {
-    wholeGaf =
+    const gaf =
       reads && locationIsSet(reads)
         ? new GafFile(openLocation(reads, getEnv(self).pluginManager))
         : undefined
     yield* runLoad('loadWholeGFA', function* ({ isLive, signal }) {
       // the GAF is fetched beside the GFA, its failure said once the graph
       // asks for its reads
-      const readsOf = wholeReadsOf(signal)
-      if (readsOf) {
-        wholeGaf?.prefetch({ signal }).catch(() => undefined)
+      if (gaf && TUBE_MAP_MODES.has(self.chosenLayoutMode)) {
+        gaf.prefetch({ signal }).catch(() => undefined)
       }
       const text =
         typeof source === 'string' ? source : ((yield source(signal)) as string)
       if (!isLive()) {
         return
       }
+      // the layout chosen now, since a switch while the GFA downloads has no
+      // graph to read reads onto
+      wholeGaf = gaf
+      const readsOf = wholeReadsOf(signal)
       yield* parseAndLayout(
         text,
         name,
