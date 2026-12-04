@@ -2,7 +2,7 @@ import { THREAD_CONTIG_THICKNESS } from '@jbrowse/bandage-core/nodeWidths'
 import { refusingUndeclaredKeys } from '@jbrowse/core/configuration'
 import { getSnapshot } from '@jbrowse/mobx-state-tree'
 
-import { configSpec } from './configSpec'
+import { configSpec, readKept } from './configSpec'
 import { ggvSpec } from './hostSpec'
 import { specWith, withSamples } from './specPath'
 import {
@@ -119,6 +119,52 @@ test('configSpec reads the slots a config states, a facet column beside the samp
   expect(without.spec.facet).toBeUndefined()
   expect(without.problems.map(problem => problem.path)).toEqual(['facet.field'])
 })
+
+test('configSpec leaves out only the key the reader refuses, keeping the rest of its slot, and names it', () => {
+  const read = configSpec(
+    configSchemaFactory().create({
+      type: 'LinearGraphDisplay',
+      displayId: 'context',
+      data: {
+        context: -1,
+        haplotypes: ['HG002#1'],
+        limits: { nodes: 500 },
+      },
+    }),
+  )
+  expect(read.spec.data).toEqual({
+    haplotypes: ['HG002#1'],
+    limits: { nodes: 500 },
+  })
+  expect(read.problems.map(problem => problem.path)).toEqual(['data.context'])
+})
+
+test.each([
+  [{ data: { format: { type: 'bam' } } }, ['data.format.type'], {}],
+  [
+    {
+      nodes: { encoding: { color: { field: 'depth', value: '#ff0000' } } },
+      links: { show: false },
+    },
+    ['nodes.encoding.color'],
+    { links: { show: false } },
+  ],
+  [
+    {
+      data: { haplotypes: ['a', ''], reference: 'GRCh38' },
+      transform: [{ type: 'fold', threshold: -5 }, { type: 'merge' }],
+    },
+    ['data.haplotypes[1]', 'transform[0].threshold'],
+    { data: { reference: 'GRCh38' }, transform: [{ type: 'merge' }] },
+  ],
+])(
+  'a spec stating %j reads less the narrowest member holding each of %j',
+  (stated, paths, spec) => {
+    const read = readKept(stated)
+    expect(read.spec).toEqual(spec)
+    expect(read.problems.map(problem => problem.path)).toEqual(paths)
+  },
+)
 
 test('ggvSpec states GGV defaults where a spec states none: threads folded, Bandage widths under transform [], merge under a tube map, and the view frame', () => {
   const threads = ggvSpec({})
