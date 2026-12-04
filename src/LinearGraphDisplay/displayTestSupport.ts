@@ -161,6 +161,7 @@ export interface Cut {
   region: SubgraphRegion
   snarls?: string
   hops?: number
+  context?: number
 }
 
 // The engine's request laid out where it was seeded: the reference along x
@@ -488,6 +489,7 @@ export function createEnvironment({
           tier?: SubgraphTier
           snarls?: string
           hops?: number
+          context?: number
           forcedByteBudget?: number
           links?: string
           walkRows?: boolean
@@ -557,6 +559,7 @@ export function createEnvironment({
         region: args.region,
         snarls: args.opts?.snarls,
         hops: args.opts?.hops,
+        context: args.opts?.context,
       }
       cuts.push(cut)
       if (args.signal) {

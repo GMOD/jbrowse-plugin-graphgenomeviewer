@@ -481,7 +481,10 @@ export const GraphPane = withLaunchActions
   .views(self => ({
     get cutOptions(): SubgraphCutOptions {
       return {
-        hops: self.subgraphContext,
+        hops: self.subgraphHops,
+        ...(self.subgraphContextBp === undefined
+          ? {}
+          : { context: self.subgraphContextBp }),
         haplotypes: self.cutHaplotypes,
         ...(self.chosenLayoutMode === 'walkrows' ? { walkRows: true } : {}),
         ...(self.modeDrawsNodes ? { links: self.chosenLinks } : {}),

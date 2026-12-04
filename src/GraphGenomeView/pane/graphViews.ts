@@ -479,8 +479,11 @@ export const withGraphViews = paneBase
       // under its own sequence, so one bubble draws as two unrelated
       // insertions. A hop follows alleles only, so it never walks the
       // backbone out of the window.
-      get subgraphContext() {
-        return this.statedSpec.data?.context ?? 1
+      get subgraphHops() {
+        return this.statedSpec.data?.hops ?? 1
+      },
+      get subgraphContextBp() {
+        return this.statedSpec.data?.context
       },
       // the haplotypes a GBZ or walk-indexed cut is for; unset is
       // trackHaplotypes

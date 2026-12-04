@@ -132,6 +132,11 @@ export const BOUNDS = {
     holds: (value: unknown) => finite(value) && value >= 0 && value <= 1,
     wants: 'a number from 0 to 1',
   },
+  whole: {
+    holds: (value: unknown) =>
+      finite(value) && Number.isInteger(value) && value >= 0,
+    wants: 'a whole number of 0 or more',
+  },
   count: {
     holds: (value: unknown) =>
       finite(value) && Number.isInteger(value) && value >= 1,

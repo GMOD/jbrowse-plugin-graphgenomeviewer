@@ -135,6 +135,7 @@ const takes = (write: () => unknown) => {
 }
 
 test.each([
+  ['data.hops', bare],
   ['data.context', bare],
   ['data.limits.nodes', bare],
   ['data.limits.bp', bare],
@@ -365,7 +366,12 @@ test('rows keep the names listed beside lifted, in order, and the lifted walks w
 test('a display config holding a value core refuses still draws, the value unset and named once', async () => {
   const { view } = createEnvironment({
     display: {
-      data: { context: -2, haplotypes: ['HG1#1', ''], limits: { nodes: 2.5 } },
+      data: {
+        hops: 0.5,
+        context: -2,
+        haplotypes: ['HG1#1', ''],
+        limits: { nodes: 2.5 },
+      },
       facet: { field: 'walk', columns: 1.5 },
       nodes: {
         encoding: {
@@ -386,6 +392,7 @@ test('a display config holding a value core refuses still draws, the value unset
   await wait(SETTLE_MS)
   expect(notices).toEqual(
     [
+      'GraphData.hops takes a whole number of 0 or more, not 0.5',
       'GraphData.context takes a number of 0 or more, not -2',
       'GraphData.haplotypes takes a list of names, not ["HG1#1",""]',
       'GraphDataLimits.nodes takes a whole number of 1 or more, not 2.5',

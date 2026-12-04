@@ -654,19 +654,20 @@ config slot's job here.
 ## Graph context: what the cut reaches, and what it can't (2026-07-30)
 
 `graphScopeComboBox`/`nodeDistanceSpinBox` above is now the **Graph context**
-select in Graph settings (`SubgraphContextSelect`), the `data.context` spec
-setting, and `getSubgraph`'s long-unused `context` argument. It exists for
-correctness before reach: at context 0 the cut stops at the segments the
-region's own links name, and a detour that leaves the backbone _before_ the
-window and rejoins _after_ it is indexed only under its own stable sequence, so
-its interior never arrives. What draws is the entry and exit fragments — two
-stubs. A reader seeing CFT073's 43 bp fragment at the E. coli paa locus would
-conclude it carries a small insertion, where the truth is it bypasses 21 kb of
-reference.
+select in Graph settings (`SubgraphContextSelect`), the `data.hops` spec
+setting, and `getSubgraph`'s `hops` option; `data.context` is the bp a GBZ or
+walk-file cut keeps past the region, as in core, and a segment-row cut does not
+read it. Hops exist for correctness before reach: at 0 hops the cut stops at the
+segments the region's own links name, and a detour that leaves the backbone
+_before_ the window and rejoins _after_ it is indexed only under its own stable
+sequence, so its interior never arrives. What draws is the entry and exit
+fragments — two stubs. A reader seeing CFT073's 43 bp fragment at the E. coli
+paa locus would conclude it carries a small insertion, where the truth is it
+bypasses 21 kb of reference.
 
 Measured with `tabix` directly against the two hosted indexes, not estimated:
 
-| cut                                 | context 0     | context 1       |
+| cut                                 | 0 hops        | 1 hop           |
 | ----------------------------------- | ------------- | --------------- |
 | E. coli `K12#1#chr:1445000-1474500` | 14 segs, 2 q  | 22 segs, 10 q   |
 | HPRC chr6 100 kb, densest window    | 352 segs, 2 q | 363 segs, 140 q |
@@ -681,7 +682,7 @@ The limitation to state plainly, because it is why a doc figure still ships a
 `gfatools`-cut file rather than a launch: **hops on a coordinate index do not
 converge to a graph-aware cut**. Each hop's frontier is an interval per reached
 segment, so it also drags in flanking backbone outside the window, and it still
-stops somewhere. At the paa locus context 1 closes all four detours but misses
+stops somewhere. At the paa locus 1 hop closes all four detours but misses
 `s1614`/`s509` while adding five segments `gfatools view -R … -r 1` leaves out.
 Both are legitimate answers to different questions; a figure that has to be an
 exact hop radius on the graph should be cut with the graph tool and loaded as a

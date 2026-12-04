@@ -655,7 +655,7 @@ test('after a refused cut, a context change cuts the window again', async () => 
     expect(display.dense).toBeDefined()
   })
   env.setDenseAbove(Infinity)
-  display.setSubgraphContext(0)
+  display.setSubgraphHops(0)
   expect(cuts).toHaveLength(2)
   await vi.waitFor(() => {
     expect(display.hasGraph).toBe(true)
@@ -669,7 +669,7 @@ test('on a graph with walks, a context change whose cut is refused leaves the wi
     expect(display.hasGraph).toBe(true)
   })
   env.setDenseAbove(500_000)
-  display.setSubgraphContext(0)
+  display.setSubgraphHops(0)
   await vi.waitFor(() => {
     expect(display.dense).toBeDefined()
   })

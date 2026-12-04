@@ -175,7 +175,6 @@ function graphView(spec, props) {
       nodes: { encoding: { color: { field: 'position' } } },
       genes: { data: { track: GENES } },
       ...spec,
-      data: { context: 0, ...spec.data },
     },
   }
 }

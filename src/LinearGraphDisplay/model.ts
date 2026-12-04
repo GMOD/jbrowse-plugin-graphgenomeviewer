@@ -451,7 +451,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
     }))
     .actions(self => {
       const {
-        setSubgraphContext,
+        setSubgraphHops,
         setSubgraphHaplotypes,
         setLinks,
         setSitesOpen,
@@ -461,8 +461,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       } = self
       return {
         // a refused cut may fit under other options
-        setSubgraphContext(hops: number) {
-          setSubgraphContext(hops)
+        setSubgraphHops(hops: number) {
+          setSubgraphHops(hops)
           self.dense = undefined
         },
         setLinks(links: LinksDrawn) {

@@ -418,7 +418,7 @@ export default class GbzBaseSyntenyAdapter extends ComparativeAdapterBase<GbzBas
       throw new NoHaplotypeIndexError(unreadableIndex)
     }
     const cut = await cutWindowTables(db, query, start, end, {
-      context: this.getConf('context'),
+      context: opts.context ?? this.getConf('context'),
       snarls: opts.snarls ?? this.getConf('subgraphSnarls'),
       limit: this.getConf('nodeLimit'),
       signal: opts.signal,

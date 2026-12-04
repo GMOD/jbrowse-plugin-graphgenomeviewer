@@ -165,7 +165,7 @@ test('the track menu opens the window on screen in a graph genome view, drawn as
   const { view, display, addedViews } = await shownGraph()
   display.setLayoutMode('tubemapref')
   display.setLayoutEngine('stress')
-  display.setSubgraphContext(2)
+  display.setSubgraphHops(2)
   display.setLayoutQuality(3)
   display.setBubbleSpread('compress')
   display.setLinearLayout(true)
@@ -189,7 +189,7 @@ test('the track menu opens the window on screen in a graph genome view, drawn as
         linear: true,
       },
       data: {
-        context: 2,
+        hops: 2,
         limits: { nodes: 50_000 },
       },
     },

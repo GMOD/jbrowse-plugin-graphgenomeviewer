@@ -31,6 +31,20 @@ test('showing the track cuts the window with a margin each side, and x is the vi
   }
 })
 
+test.each([
+  [{ hops: 2 }, { hops: 2, context: undefined }],
+  [{ context: 2 }, { hops: 1, context: 2 }],
+])('a display config stating data %j cuts with %j', async (data, cut) => {
+  const { view, cuts } = createEnvironment({ display: { data } })
+  view.zoomTo(60_000 / WIDTH_PX)
+  view.scrollTo(1_000_000 / view.bpPerPx)
+  view.showTrack('graph')
+  const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  display.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  expect(cuts[0]).toMatchObject(cut)
+})
+
 test('a pan inside the cut moves x and fetches nothing; one past it re-cuts once', async () => {
   const { view, pane, cuts } = await shownGraph()
   view.horizontalScroll(100)

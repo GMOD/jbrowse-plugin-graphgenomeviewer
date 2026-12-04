@@ -69,7 +69,7 @@ test("a width that moves an rGFA cut's fold by less than twice holds the cut and
 test('a cut kept under other cut options is fetched again, not shown from the four kept', async () => {
   const { pane, cuts, panTo } = await forceGraph()
   await panTo(2_000_000)
-  pane.setSubgraphContext(3)
+  pane.setSubgraphHops(3)
   await panTo(1_000_000)
   expect(pane.cutRegion).toMatchObject({ start: 950_272 })
   expect(cuts.filter(c => c.region.start === 950_272).map(c => c.hops)).toEqual(
@@ -122,7 +122,7 @@ test('a snapped cut found over the node limit stands for its own region, tier, f
   await wait(SETTLE_MS)
   expect(snappedHere()).toEqual(deep)
   expect(asked(deep.start)).toBe(2)
-  pane.setSubgraphContext(3)
+  pane.setSubgraphHops(3)
   await panTo(1_000_000)
   await panTo(1_620_000)
   expect(asked(deep.start)).toBe(3)

@@ -16,7 +16,8 @@ import type { Region } from '@jbrowse/core/util'
 // the build for a registry entry that declares one. `execute` still receives
 // them, because `RpcExecuteArgs` intersects `RpcCallContext` in.
 // `hops` is how far past the window a cut follows links, which only the rGFA
-// cut reads; the GBZ cut has its own bp `context` slot. `haplotypes` is the
+// cut reads; `context` is the bp a GBZ or walk-file cut keeps past it, over
+// the adapter's own `context` slot or preset. `haplotypes` is the
 // set the cut is for, lane assembly names or PanSN prefixes, which the GBZ cut
 // and a walk-indexed rGFA cut read: they keep those walks, the reference's,
 // and the nodes they visit. Undefined or empty
@@ -26,6 +27,7 @@ export type SubgraphTier = 'fine' | 'coarse'
 
 export interface SubgraphCutOptions {
   hops?: number
+  context?: number
   haplotypes?: readonly string[]
   tier?: SubgraphTier
   // which snarls a GBZ cut follows past the window, over the track's

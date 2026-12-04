@@ -348,8 +348,8 @@ export const withSettingActions = withTubeMapViews
     setSubgraphHaplotypes(haplotypes: readonly string[] | undefined) {
       self.writeSpec(['data', 'haplotypes'], haplotypes)
     },
-    setSubgraphContext(hops: number) {
-      self.writeSpec(['data', 'context'], hops)
+    setSubgraphHops(hops: number) {
+      self.writeSpec(['data', 'hops'], hops)
     },
     setExpandedWalks(walks: readonly string[]) {
       self.writeSpec(['data', 'expand'], walks.length > 0 ? walks : undefined)

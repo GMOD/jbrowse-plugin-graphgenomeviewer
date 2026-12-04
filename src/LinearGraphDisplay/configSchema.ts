@@ -162,8 +162,10 @@ export function configSchemaFactory() {
        * walk) or `between` (also those any other haplotype takes between the
        * nodes shown); `reference`, the path the anchored layouts put on x;
        * `haplotypes`, the haplotypes a GBZ or walk-indexed cut is for;
-       * `expand`, abridged walks loaded in full; `context`, the hops the cut
-       * follows past the region; `limits.nodes` and `limits.bp`, the caps
+       * `expand`, abridged walks loaded in full; `hops`, the links an rGFA
+       * cut from segment rows follows past the region; `context`, the bp a
+       * GBZ or walk-file cut keeps past the region's ends, over the track's
+       * own; `limits.nodes` and `limits.bp`, the caps
        */
       data: ConfigurationSchema(
         'GraphData',
@@ -199,11 +201,19 @@ export function configSchemaFactory() {
             description: 'abridged walks loaded in full',
             plot: true,
           },
+          hops: {
+            ...boundedSlot(
+              'GraphDataHops',
+              BOUNDS.whole,
+              'the links an rGFA cut from segment rows follows past the region, a whole number; unset is 1',
+            ),
+            plot: true,
+          },
           context: {
             ...boundedSlot(
               'GraphDataContext',
               BOUNDS.width,
-              'hops the cut follows past the region, 0 or more; unset is 1',
+              'the bp a GBZ or walk-file cut keeps past the region’s ends, 0 or more; unset is the track’s',
             ),
             plot: true,
           },
@@ -239,6 +249,7 @@ export function configSchemaFactory() {
         {
           ...partOptions,
           preProcessSnapshot: withoutRefused('GraphData', {
+            hops: BOUNDS.whole,
             context: BOUNDS.width,
             haplotypes: BOUNDS.names,
           }),

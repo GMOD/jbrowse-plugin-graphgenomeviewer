@@ -80,21 +80,46 @@ describe('restoring a stated cut', () => {
     expect(model.graphRegion).toEqual(TEST_REGION)
   })
 
-  test('passes the stated context and haplotypes to the cut, and asks for the walked links when told nothing', async () => {
+  test.each([
+    [{ hops: 2 }, { hops: 2 }],
+    [{ context: 2 }, { hops: 1, context: 2 }],
+    [
+      { hops: 0, context: 5000 },
+      { hops: 0, context: 5000 },
+    ],
+  ])(
+    'a spec stating %j cuts with %j, the stated haplotypes and the walked links',
+    async (stated, cut) => {
+      rpcRespond()
+      const model = restoredView({
+        spec: { data: { ...stated, haplotypes: ['HG002#1', 'HG005#2'] } },
+      })
+      await model.load()
+      expect(mockRpcCall).toHaveBeenCalledWith(
+        expect.any(String),
+        'GetSubgraph',
+        expect.objectContaining({
+          opts: {
+            ...cut,
+            haplotypes: ['HG002#1', 'HG005#2'],
+            links: 'walked',
+          },
+        }),
+      )
+    },
+  )
+
+  test('the graph context select writes data.hops, which the next cut follows, and leaves data.context alone', async () => {
     rpcRespond()
-    const model = restoredView({
-      spec: { data: { context: 2, haplotypes: ['HG002#1', 'HG005#2'] } },
-    })
+    const model = restoredView({ spec: { data: { context: 300 } } })
+    model.setSubgraphHops(2)
+    expect(model.statedSpec.data).toEqual({ hops: 2, context: 300 })
     await model.load()
     expect(mockRpcCall).toHaveBeenCalledWith(
       expect.any(String),
       'GetSubgraph',
       expect.objectContaining({
-        opts: {
-          hops: 2,
-          haplotypes: ['HG002#1', 'HG005#2'],
-          links: 'walked',
-        },
+        opts: expect.objectContaining({ hops: 2, context: 300 }),
       }),
     )
   })

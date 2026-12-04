@@ -265,6 +265,18 @@ test("a cut takes graph-walks' browser preset, the cut rules every reader shares
   cut.mockRestore()
 })
 
+test('a cut and a read of runs keep the bp of a stated context, over the preset', async () => {
+  const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
+  const runs = vi.spyOn(WalkFile.prototype, 'getRunsForRange')
+  const adapter = makeAdapter(headerPrefix)
+  await adapter.getSubgraph(chr1(1000, 2600), { context: 0 })
+  await adapter.getSubgraphRuns(chr1(1000, 2600), { context: 0 })
+  expect(cut.mock.calls[0]?.[3]?.context).toBe(0)
+  expect(runs.mock.calls[0]?.[3]?.context).toBe(0)
+  cut.mockRestore()
+  runs.mockRestore()
+})
+
 const linkLines = (gfa: string) =>
   gfa
     .split('\n')

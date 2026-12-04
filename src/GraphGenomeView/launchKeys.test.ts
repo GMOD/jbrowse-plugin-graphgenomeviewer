@@ -37,7 +37,7 @@ const DOCS_SPEC = {
   data: {
     reference: 'GRCh38',
     haplotypes: ['A', 'B'],
-    context: 2,
+    hops: 2,
     limits: { bp: 50000 },
   },
   nodes: { encoding: { color: { field: 'depth' } } },
@@ -93,8 +93,8 @@ test('a cut is expressible without a file', () => {
   expect(acceptedKeys).toContain('spec')
   const view = stateModelFactory().create({
     type: 'GraphGenomeView',
-    spec: { data: { haplotypes: ['A'], context: 1 } },
+    spec: { data: { haplotypes: ['A'], hops: 1 } },
   })
   expect(view.fullSpec.data?.haplotypes).toEqual(['A'])
-  expect(view.fullSpec.data?.context).toBe(1)
+  expect(view.fullSpec.data?.hops).toBe(1)
 })
