@@ -41,6 +41,11 @@ defaults. `pnpm autogen` rewrites them, and `pnpm autogen --check` names a stale
 page without writing; `src/configDoc.test.ts` fails on one. Write a slot's
 description in its `#slot` docstring or its `description`, not in the page.
 
+Two more tests hold the hand-written pages to the code:
+`src/docExamples.test.ts` fails when a graph spec in a page's `json` example is
+one core's reader refuses, and `src/developingDoc.test.ts` when an end-to-end
+suite has no row under [Suites](#suites).
+
 ## Build output
 
 A host has to serve the whole `dist/` directory, because the entry loads chunks
