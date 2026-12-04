@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: If you use this software, please cite the JBrowse 2 paper below.
+title: jbrowse-plugin-graphgenomeviewer
+type: software
+authors:
+  - family-names: Diesh
+    given-names: Colin
+repository-code: https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer
+license: GPL-3.0-or-later
+preferred-citation:
+  type: article
+  title: Scaling interactive genome visualization in JBrowse 2
+  authors:
+    - family-names: Diesh
+      given-names: Colin
+    - family-names: Stevens
+      given-names: Garrett
+    - family-names: Hogue
+      given-names: Greg
+    - family-names: Stein
+      given-names: Lincoln
+    - family-names: Holmes
+      given-names: Ian
+  journal: Frontiers in Bioinformatics
+  volume: 6
+  year: 2026
+  doi: 10.3389/fbinf.2026.2021678
+  url: https://www.frontiersin.org/journals/bioinformatics/articles/10.3389/fbinf.2026.2021678/abstract
