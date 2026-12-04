@@ -35,7 +35,7 @@ initializer):
 
 ## Generated docs
 
-[config.md](config.md)'s tables are generated from the config schemas'
+[config.md](docs/config.md)'s tables are generated from the config schemas'
 `#config`, `#slot` and `#property` docstrings and the live schemas' types and
 defaults. `pnpm autogen` rewrites them, and `pnpm autogen --check` names a stale
 page without writing; `src/configDoc.test.ts` fails on one. Write a slot's

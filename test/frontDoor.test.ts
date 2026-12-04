@@ -20,7 +20,7 @@ import type { Browser, Page } from 'puppeteer'
 
 // Add → Graph genome view in a session with a graph track: the empty view's
 // form shows the track in a linear view, which draws it, and the empty view
-// goes. Same opt-in as the other e2e suites; see docs/developing.md.
+// goes. Same opt-in as the other e2e suites; see DEVELOPING.md.
 const runE2E = process.env.RUN_E2E === '1'
 
 const DISPLAY = '[data-testid="linear-graph-display"]'

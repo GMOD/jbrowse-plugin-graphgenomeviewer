@@ -13,13 +13,13 @@
 - **Out:** a graph track in a linear view, or a separate graph genome view, with
   haplotypes, bubbles and genes marked
 
-[![C4 as a syng graph under RefSeq genes and two haplotypes' callset rows, each walk threaded round the graph once per pass](img/syng_c4_view.png)](docs/syng.md)
+[![C4 as a syng graph under RefSeq genes and two haplotypes' callset rows, each walk threaded round the graph once per pass](img/syng_c4_view.png)](docs/examples.md#syng-graphs-from-impg)
 
-Each walk runs a thread per pass round the [syng graph](docs/syng.md)'s ring, so
-the threads count RCCX modules: GRCh38 (grey) has two and HG01978#2 (blue)
-three. HG01952#1 (orange) cuts across the HERV-K loop, and its callset row above
-shows a 6.4 kb deletion in C4A and another in C4B, so both its C4 copies are
-short.
+Each walk runs a thread per pass round the
+[syng graph](docs/examples.md#syng-graphs-from-impg)'s ring, so the threads
+count RCCX modules: GRCh38 (grey) has two and HG01978#2 (blue) three. HG01952#1
+(orange) cuts across the HERV-K loop, and its callset row above shows a 6.4 kb
+deletion in C4A and another in C4B, so both its C4 copies are short.
 
 ## Quick start
 
@@ -80,27 +80,27 @@ In the [JBrowse 2 docs](https://jbrowse.org/jb2/docs/tutorials/):
 
 In reading order:
 
-1. [Data and track config](docs/data.md): index a graph and write the track
-2. [Layouts, bubbles and genes](docs/layouts.md): the seven layouts, the
-   reference strip, bubble halos, gene outlines, export
-3. [Haplotypes](docs/haplotypes.md): lifting, panels, colouring, walk rows
-4. [Tube maps](docs/tube-maps.md): axes, box colour, panels, routes, reads
-5. [Maize NAM founders](docs/maize.md): MaizeGDB's graph of one gene and a
-   Minigraph-Cactus graph of chr8, with links that open each view
-6. [syng graphs from impg](docs/syng.md): build C4 as a syng graph and draw it
-   with `bandage-figure`
-7. [Developing](docs/developing.md): build, test, release
+- [Data and track config](docs/data.md): index a graph and write the track
+- [Layouts, bubbles and genes](docs/layouts.md): the seven layouts, the
+  reference strip, bubble halos, gene outlines, export, and
+  [tube maps](docs/layouts.md#tube-maps), with their axes, box colour, panels,
+  routes and reads
+- [Haplotypes](docs/haplotypes.md): lifting, panels, colouring, walk rows
+- [Worked examples](docs/examples.md): MaizeGDB's graph of one gene and a
+  Minigraph-Cactus graph of maize chr8, with links that open each view, and C4
+  built as a syng graph with impg and drawn with `bandage-figure`
+- [Config reference](docs/config.md): every slot of the display and the
+  adapters, and the view's props, generated from the schemas
 
-[Config reference](docs/config.md) lists every slot of the display and the
-adapters, and the view's props, generated from the schemas.
+[DEVELOPING.md](DEVELOPING.md) covers building, testing and releasing.
 
 ## Gallery
 
 <table>
 <tr>
 <td><a href="docs/haplotypes.md#facets"><img src="img/force_kiv2_facet.png" width="260" alt="KIV-2, each haplotype's own loops a panel each"></a><br>KIV-2 loops, a panel per haplotype</td>
-<td><a href="docs/tube-maps.md#routes-and-tube-colour"><img src="img/tube_map_c4_routes_by_population.png" width="260" alt="C4, a tube per route by superpopulation"></a><br>C4, a tube per route by superpopulation</td>
-<td><a href="docs/tube-maps.md#panels"><img src="img/tube_map_cfhr_samples.png" width="260" alt="The CFHR3–CFHR1 deletion, a panel per sample"></a><br>The CFHR3–CFHR1 deletion, a panel per sample</td>
+<td><a href="docs/layouts.md#routes-and-tube-colour"><img src="img/tube_map_c4_routes_by_population.png" width="260" alt="C4, a tube per route by superpopulation"></a><br>C4, a tube per route by superpopulation</td>
+<td><a href="docs/layouts.md#panels"><img src="img/tube_map_cfhr_samples.png" width="260" alt="The CFHR3–CFHR1 deletion, a panel per sample"></a><br>The CFHR3–CFHR1 deletion, a panel per sample</td>
 </tr>
 <tr>
 <td><a href="docs/layouts.md#bubbles"><img src="img/force_kiv2_bubbles.png" width="260" alt="KIV-2 bubbles under the HPRC bubbles track"></a><br>KIV-2 bubbles under the HPRC bubbles track</td>

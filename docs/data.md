@@ -19,7 +19,8 @@ Build the graph with [minigraph](https://github.com/lh3/minigraph) (rGFA),
 [pggb](https://github.com/pangenome/pggb) or
 [Minigraph-Cactus](https://github.com/ComparativeGenomicsToolkit/cactus/blob/master/doc/pangenome.md)
 (GFA and GBZ), then index it. [vg](https://github.com/vgteam/vg) 1.69.0 or later
-covers the GBZ steps. [syng.md](syng.md) builds a syng graph with impg.
+covers the GBZ steps. [examples.md](examples.md#syng-graphs-from-impg) builds a
+syng graph with impg.
 
 | Data                         | Commands                                                                                                 | Adapter                                                           |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -250,7 +251,7 @@ largest change ("66% · del 18.4kb"):
 ## Reads
 
 A gbz-base adapter's `reads` names a GAF file, which both tube map layouts draw
-under the haplotypes ([tube-maps.md](tube-maps.md#reads)):
+under the haplotypes ([layouts.md](layouts.md#reads)):
 
 ```json
 {

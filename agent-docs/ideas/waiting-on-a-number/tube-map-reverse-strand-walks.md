@@ -8,7 +8,7 @@ description:
 # Reverse-strand walks in a tube map
 
 - A walk that reads its whole cut against the reference strand runs every box
-  right to left, as `docs/tube-maps.md` says. With the tube map's arrows
+  right to left, as `docs/layouts.md` says. With the tube map's arrows
   (`tubes.arrows`) it carries heads on every node, which is true but heavy.
 - Colin's lean (2026-12-03): such walks are rare, or a sign of a contig never
   oriented to the reference, so probably not this plugin's concern.
