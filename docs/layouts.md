@@ -205,7 +205,10 @@ left, with arrows pointing back along it, keyed "walk runs backwards along the
 node". **Layout → Arrows where a walk runs backwards** turns them off, which a
 spec states as `"tubes": { "arrows": { "show": false } }`.
 
-Pick **Tube map** or **Tube map on reference** from the layout menu.
+Pick **Tube map** or **Tube map on reference** from the layout menu. Under a
+linear view's other tracks, Tube map on reference is the layout that shows an
+off-reference allele's length: it boxes the allele with its bp, where Anchored
+draws it as a line from where its walk leaves the reference to where it returns.
 
 ### Axes
 

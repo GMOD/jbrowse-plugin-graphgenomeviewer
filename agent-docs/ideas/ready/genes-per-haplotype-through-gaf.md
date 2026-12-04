@@ -8,7 +8,7 @@ description:
 
 # Genes per haplotype through GAF
 
-- Waits on
+- Comes after
   [reads-on-an-rgfa-or-a-standalone-gfa.md](reads-on-an-rgfa-or-a-standalone-gfa.md):
   the route draws through the reads pipeline, which only gbz-base tracks feed.
   Once it can run, the first move is to map one gene through one haplotype's

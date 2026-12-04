@@ -17,5 +17,9 @@ donors:
   shifts between windows. An empty row would pin it.
 - The graph labels `HG00642.1` where the callset labels `HG00642 HP0`.
 
+The call: give a requested haplotype with no walk in the window an empty row, so
+the order holds between windows, and keep the graph's own PanSN labels
+(`HG00642.1`), since the row draws what the file names.
+
 A plain segs/links rGFA has no walks, so its rows still come from whoever
 contributed to the window.

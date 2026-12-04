@@ -11,4 +11,4 @@ to maintain. The tier itself shipped as `GfaTabixAdapter`'s `coarse` slot, which
 the graph track switches to by zoom (`reference/GRAPH_TRACK.md`).
 
 A graph loaded through `gfaLocation` has no tier to switch to, so its coarsening
-has to happen in the view: `ideas/waiting-on-a-call/coarsen-trivial-bubbles.md`.
+has to happen in the view: `ideas/ready/coarsen-trivial-bubbles.md`.

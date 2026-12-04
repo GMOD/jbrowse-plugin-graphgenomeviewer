@@ -18,6 +18,8 @@ description:
     means same bp" against other views
   - keep the ramp and draw bp ticks on the key so a reader sees where the layout
     stretches bp
+- The call: keep the ramp in bp, so a hue means the same bp in every layout, and
+  draw bp ticks on the key where Ordered stretches it
 - Repro: a GraphGenomeView over chr6:31,505,950-31,506,500 on the HPRC demo's
   walk lanes, the 30 samples of `POPULATION_SAMPLES` in
   `scripts/shoot-figures.mjs`, layout Ordered.

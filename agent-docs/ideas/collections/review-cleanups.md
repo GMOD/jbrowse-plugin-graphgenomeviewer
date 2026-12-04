@@ -7,8 +7,8 @@ description:
 
 # Review cleanups
 
-The synteny adapters' shared dispatch waits on a call, in
-[synteny-getfeatures-dispatch](../waiting-on-a-call/synteny-getfeatures-dispatch.md).
+The synteny adapters' `getFeatures` dispatch stays in each adapter, for the
+reason `src/synteny/ComparativeAdapterBase.ts` gives.
 
 ## Views and actions
 

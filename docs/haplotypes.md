@@ -7,6 +7,9 @@ A node draws thicker the more walks visit it, and each route through a bubble is
 labelled with its haplotypes and length. **Link width › By walks** in Graph
 settings does the same for links, deletions included, so the common route
 through a bubble reads heavy and a private one thin, without lifting any walk.
+It reads best in Ordered, where each alternate allele hangs on a long link; in a
+force layout links are short connectors beside thick nodes, and a heavy one
+widens little.
 
 A walk file's graph draws the links the haplotypes shown walk. **Links drawn**
 in the track menu adds the links any other haplotype in the file takes between

@@ -17,3 +17,6 @@ description:
   - shade by how many haplotypes share them
   - node-identity colours
 - An encoding that is only a function of x tells the reader nothing new
+- The call: shade off-reference sequence by how many haplotypes share it, from
+  the walks the cut already holds. Homology placement needs an aligner pass and
+  node-identity colours say nothing a reader can compare across rows

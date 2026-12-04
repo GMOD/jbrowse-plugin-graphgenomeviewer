@@ -2,15 +2,13 @@
 name: coarsen-trivial-bubbles
 description:
   Collapse trivial bubbles in a graph loaded as a file so 1 bp alleles stop
-  holding half the drawn length; the open question is what a collapsed unit's
-  path lanes say.
+  holding half the drawn length; a collapsed unit's lanes tick each folded
+  variant, as the tube map does.
 ---
 
 # Coarsen a graph loaded as a file: collapse trivial bubbles
 
-Designed, not built, and the design has an open question at its centre — what a
-collapsed unit's path lanes say — so it is a proposal rather than an action
-item.
+Designed, not built.
 
 **The tube map answered that question on 2026-09-27**
 (`bandage-core/src/tubeMap/coarsen.ts`, **Fold variants**): a merged node's lane
@@ -18,7 +16,8 @@ for each walk carries a tick at the bp of every variant the walk folded there,
 and a detour too large to fold stays one node per distinct route. It cuts from
 each walk's runs over the reference rather than from bubbles, since derived
 bubbles are chain level and a one-node inversion forms none. The force layout
-case below is still open; the same pass could feed it.
+case below takes the same answer: a collapsed unit's lane carries a tick per
+variant the walk folded there, as the tube map draws it.
 
 Tiering does not reach this case (`GfaTabixAdapter`'s `coarse` slot): a tier is
 a hosted segs/links pair, and a figure like `pangenome/pggb_haplotype_paths`
@@ -66,13 +65,13 @@ In build order:
   which must NOT collapse — `maxAlleleBp` handles that on its own.
 - **The floor becomes conditional on there being arms.** A `bubbleSpread` floor
   applied to a collapsed node is the same bug one level down.
-- **Path lanes are the open question, and why this figure is the test case.**
-  Every path traverses a collapsed unit, so lanes drawn the current way say "all
-  five carry it" — the exact opposite of the carriage claim the figure exists
-  for. Worth building: colour the collapsed node's lanes by WHICH allele each
-  path took, which says strictly more than the picture does today. The fallback,
-  suppressing collapsing while `drawPaths` is on, leaves this figure as it is
-  and buys nothing.
+- **Path lanes, and why this figure is the test case.** Every path traverses a
+  collapsed unit, so lanes drawn the current way say "all five carry it" — the
+  exact opposite of the carriage claim the figure exists for. Draw each lane
+  with a tick at every variant its walk folded there, as the tube map does;
+  colouring the lane by which allele it took is the step after, if ticks do not
+  read. Suppressing collapsing while `drawPaths` is on leaves this figure as it
+  is and buys nothing.
 - **Expand on click.** For a file-loaded graph the arms are already in memory,
   so it is view state rather than a fetch — cheaper here than on the tier route.
 

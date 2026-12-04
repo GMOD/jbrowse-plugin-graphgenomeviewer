@@ -14,7 +14,10 @@ and highest numeric node id, and Minigraph's rGFA names its segments `s1`, `s2`,
 work on `GfaTabixAdapter` and on a GFA opened with **Add → Graph genome view**,
 neither of which has a reads input today.
 
-The GBZ route is deprecated, so the reads follow-ups below wait on this call:
+The call: take an unindexed GAF, read whole up to 50 MB, on both routes, since
+the GBZ route is deprecated.
+
+The reads follow-ups:
 
 - Fetch reads only for the tube map layouts. A track that names reads fetches
   them in every layout (`namesReads` in `pane/loadActions.ts`), though only a
