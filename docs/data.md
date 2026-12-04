@@ -250,9 +250,10 @@ largest change ("66% · del 18.4kb"):
 
 ## Reads
 
-An adapter's `reads` names a GAF file, which both tube map layouts draw under
-the haplotypes ([layouts.md](layouts.md#reads)). A gbz-base adapter reads it by
-a tabix index:
+A gbz-base or `GfaTabixAdapter` adapter's `reads` names a GAF file, which both
+tube map layouts draw under the haplotypes ([layouts.md](layouts.md#reads)). A
+`.gz` is taken to be bgzipped with a `tabix -p gaf` index beside it, and `reads`
+stands in for any `readsLocation` given:
 
 ```json
 {
@@ -269,13 +270,13 @@ vg gamsort -G reads.gaf | bgzip > reads.gaf.gz
 tabix -p gaf reads.gaf.gz
 ```
 
-A `GfaTabixAdapter` reads its GAF whole, plain or gzipped, up to 50 MB:
+A walk-file track takes the same indexed GAF, its node ids being numeric:
 
 ```json
 {
   "type": "GfaTabixAdapter",
   "walksUri": "chr22.GRCh38",
-  "reads": "reads.gaf"
+  "reads": "reads.gaf.gz"
 }
 ```
 
@@ -287,5 +288,6 @@ in the form before the GFA.
   `vg giraffe --named-coordinates`
 - A tube map needs the graph's paths or walks, so a graph without them, such as
   a minigraph rGFA, reads its GAF and draws no reads
-- A tabix index needs numeric ids. Without one the plugin reads the whole file,
-  up to 50 MB
+- A tabix index needs numeric ids. Without one, as on an rGFA, name a plain
+  `.gaf` (or a `readsLocation` with no `readsIndex`), which the plugin reads
+  whole, plain or gzipped, up to 50 MB

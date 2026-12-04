@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 
 import { CUT_PRESETS, WalkFile } from '@gmod/gfa-tabix'
+import { TabixIndexedFile } from '@gmod/tabix'
 import { foldedCut } from '@jbrowse/bandage-core/foldedCut'
 import {
   graphFromTables,
@@ -255,6 +256,25 @@ test('a walk-indexed cut takes reads from an unindexed GAF, which the tube map l
     'ref_1_2',
     'reverse_5_4',
   ])
+})
+
+test('a walk-indexed cut takes the same reads by a tabix GAF index as read whole', async () => {
+  const names = (slots: Record<string, unknown>) =>
+    makeAdapter(headerPrefix, slots)
+      .getReads(['1', '2', '3', '4', '5', '6', '7'])
+      .then(({ records }) => records.map(r => r.name).sort())
+  const gz = `${headerPrefix}.gaf.gz`
+  const lines = vi.spyOn(TabixIndexedFile.prototype, 'getLines')
+  const indexed = await names({
+    readsLocation: local(gz),
+    readsIndex: { location: local(`${gz}.tbi`) },
+  })
+  expect(lines).toHaveBeenCalled()
+  lines.mockRestore()
+  expect(indexed).toEqual(
+    await names({ readsLocation: local(`${headerPrefix}.gaf`) }),
+  )
+  expect(indexed).toHaveLength(3)
 })
 
 test('an unset walksIndex reads the directory beside the walk file', async () => {

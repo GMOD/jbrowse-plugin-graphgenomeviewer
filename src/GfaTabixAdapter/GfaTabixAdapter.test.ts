@@ -175,22 +175,35 @@ test('reads come from readsLocation over the cut segments, by their rGFA names',
   expect(total).toBe(4)
 })
 
-test('an adapter without readsLocation answers no reads', async () => {
-  expect(await makeAdapter().getReads(['s322'])).toEqual({
-    records: [],
-    total: 0,
+test('a reads location that cannot open fails the reads and not the cut', async () => {
+  const adapter = makeAdapter({
+    readsLocation: {
+      locationType: 'BlobLocation',
+      blobId: 'gone',
+      name: 'reads.gaf',
+    },
   })
+  expect(await adapter.getSubgraph(k12)).toMatch(/^S\ts322\t/m)
+  await expect(adapter.getReads(['s322'])).rejects.toThrow()
 })
 
-test('the reads shorthand names readsLocation', () => {
+test('the reads shorthand names readsLocation over any given, and a bgzipped one its .tbi', () => {
   const config = configSchema.create({
-    uri: 'graph.rgfa',
-    reads: 'reads.gaf.gz',
+    uri: 'graph',
+    reads: 'reads.gaf.gz?sig=1',
+    readsLocation: { uri: 'other.gaf', locationType: 'UriLocation' },
     baseUri: 'https://example.com/',
   })
   expect(readConfObject(config, 'readsLocation')).toMatchObject({
-    uri: 'reads.gaf.gz',
+    uri: 'reads.gaf.gz?sig=1',
     baseUri: 'https://example.com/',
+  })
+  expect(readConfObject(config, ['readsIndex', 'location'])).toMatchObject({
+    uri: 'reads.gaf.gz.tbi?sig=1',
+  })
+  const plain = configSchema.create({ uri: 'graph', reads: 'reads.gaf' })
+  expect(readConfObject(plain, ['readsIndex', 'location'])).toMatchObject({
+    uri: '',
   })
 })
 

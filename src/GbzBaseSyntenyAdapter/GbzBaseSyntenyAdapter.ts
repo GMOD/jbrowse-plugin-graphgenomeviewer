@@ -20,9 +20,8 @@ import { openLocation } from '@jbrowse/core/util/io'
 import { ObservableCreate } from '@jbrowse/core/util/rxjs'
 
 import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
-import { GafFile } from '../gaf/gafFile.ts'
+import { openGaf } from '../gaf/openGaf.ts'
 import { locationIsSet } from '../locationName.ts'
-import { openTabixSlot } from '../panSNTabix.ts'
 import { ComparativeAdapterBase } from '../synteny/ComparativeAdapterBase.ts'
 import SyntenyFeature from '../synteny/SyntenyFeature.ts'
 import {
@@ -433,18 +432,12 @@ export default class GbzBaseSyntenyAdapter extends ComparativeAdapterBase<GbzBas
 
   private gaf = cachedSetup({
     label: 'Opening reads',
-    setup: async () => {
-      const location: FileLocation = this.getConf('readsLocation')
-      const index: FileLocation = this.getConf(['readsIndex', 'location'])
-      return locationIsSet(location)
-        ? new GafFile(
-            openLocation(location, this.pluginManager),
-            locationIsSet(index)
-              ? openTabixSlot(this, ['readsLocation'], ['readsIndex'])
-              : undefined,
-          )
-        : undefined
-    },
+    setup: async () =>
+      openGaf(
+        this,
+        this.getConf('readsLocation'),
+        this.getConf(['readsIndex', 'location']),
+      ),
   })
 
   /**

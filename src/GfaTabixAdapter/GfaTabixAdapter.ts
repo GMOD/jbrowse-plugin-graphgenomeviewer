@@ -7,13 +7,14 @@ import {
 } from '@gmod/gfa-tabix'
 import {
   BaseFeatureDataAdapter,
+  cachedSetup,
   isFeatureAdapter,
 } from '@jbrowse/core/data_adapters/BaseAdapter'
 import { SimpleFeature, updateStatus } from '@jbrowse/core/util'
 import { openLocation } from '@jbrowse/core/util/io'
 import { ObservableCreate } from '@jbrowse/core/util/rxjs'
 
-import { GafFile } from '../gaf/gafFile.ts'
+import { openGaf } from '../gaf/openGaf.ts'
 import { locationIsSet } from '../locationName.ts'
 import {
   PanSNRefNames,
@@ -59,9 +60,17 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
   // BedTabixAdapter; none names no haplotype
   protected repeatNameSource: RepeatNameSource | undefined =
     this.assemblyRepeatsSource()
-  // reads aligned to the graph, read whole: a GAF index keys numeric node ids
-  // alone, which an rGFA's segment names are not
-  private readonly gaf: GafFile | undefined = this.openGaf()
+  // reads aligned to the graph, opened on the first ask for them, so a bad
+  // reads location fails the reads and not the cut
+  private gaf = cachedSetup({
+    label: 'Opening reads',
+    setup: async () =>
+      openGaf(
+        this,
+        this.getConf('readsLocation'),
+        this.getConf(['readsIndex', 'location']),
+      ),
+  })
 
   private assemblyRepeatsSource() {
     const location: FileLocation = this.getConf('assemblyRepeatsLocation')
@@ -143,23 +152,17 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
     return this.fine.walks?.haplotypeNames(opts)
   }
 
-  private openGaf() {
-    const location: FileLocation = this.getConf('readsLocation')
-    return locationIsSet(location)
-      ? new GafFile(openLocation(location, this.pluginManager))
-      : undefined
-  }
-
   /**
-   * The reads over a cut's segments, from `readsLocation` read whole, sampled
-   * down to what the tube map lays out at interactive speed
+   * The reads over a cut's segments, from `readsLocation`, sampled down to
+   * what the tube map lays out at interactive speed
    */
   async getReads(
     nodeNames: string[],
     opts: BaseOptions = {},
   ): Promise<GafReads> {
-    return this.gaf
-      ? this.gaf.readsOver(new Set(nodeNames), opts)
+    const gaf = await this.gaf(opts)
+    return gaf
+      ? gaf.readsOver(new Set(nodeNames), opts)
       : { records: [], total: 0 }
   }
 
