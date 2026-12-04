@@ -59,8 +59,8 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
   // BedTabixAdapter; none names no haplotype
   protected repeatNameSource: RepeatNameSource | undefined =
     this.assemblyRepeatsSource()
-  // reads aligned to the graph, read whole since no GAF index keys an rGFA's
-  // segment names
+  // reads aligned to the graph, read whole: a GAF index keys numeric node ids
+  // alone, which an rGFA's segment names are not
   private readonly gaf: GafFile | undefined = this.openGaf()
 
   private assemblyRepeatsSource() {

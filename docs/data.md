@@ -274,20 +274,18 @@ A `GfaTabixAdapter` reads its GAF whole, plain or gzipped, up to 50 MB:
 ```json
 {
   "type": "GfaTabixAdapter",
-  "uri": "out",
+  "walksUri": "chr22.GRCh38",
   "reads": "reads.gaf"
 }
-```
-
-```console
-minigraph -cx lr --vc graph.rgfa reads.fq > reads.gaf
 ```
 
 A GFA opened with **Add → Graph genome view** takes the same kind of GAF, named
 in the form before the GFA.
 
 - A read is drawn where its step names are the graph's segment names: numeric
-  ids, `s1`, `s2`, … on a minigraph rGFA (`--vc`), or
+  ids, `s1`, `s2`, … on an rGFA (`minigraph --vc`), or
   `vg giraffe --named-coordinates`
+- A tube map needs the graph's paths or walks, so a graph without them, such as
+  a minigraph rGFA, reads its GAF and draws no reads
 - A tabix index needs numeric ids. Without one the plugin reads the whole file,
   up to 50 MB

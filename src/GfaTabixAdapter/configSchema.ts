@@ -251,10 +251,10 @@ function gfaTabixAdapterSchema(name: string) {
       /**
        * #slot
        * Reads aligned to the graph as GAF, which the tube map layouts draw
-       * under the haplotypes. Its step names have to be the cut's segment
-       * names: `s1`, `s2`, … on a minigraph rGFA (`minigraph --vc`). Read
-       * whole, plain or gzipped, up to 50 MB, since no `tabix -p gaf` index
-       * can key such names. Empty means no reads.
+       * under the haplotypes, so only on a graph with walks or paths. Its step
+       * names have to be the cut's segment names, such as an rGFA's `s1`,
+       * `s2`, … (`minigraph --vc`). Read whole, plain or gzipped, up to 50 MB.
+       * Empty means no reads.
        */
       readsLocation: fileLocationSlot(''),
       /**
@@ -324,7 +324,7 @@ function gfaTabixAdapterSchema(name: string) {
        * ```
        * and `reads` names a GAF as `readsLocation`:
        * ```json
-       * { "type": "GfaTabixAdapter", "uri": "graph.rgfa", "reads": "reads.gaf" }
+       * { "type": "GfaTabixAdapter", "walksUri": "chr22.GRCh38", "reads": "reads.gaf" }
        * ```
        */
       preProcessSnapshot: normalizeSnapshot,
