@@ -95,7 +95,21 @@ test('a gzipped GAF over the cap once unpacked is refused, however small it is s
   expect(packed.length).toBeLessThan(2 ** 20)
   await expect(
     new GafFile(inMemory(packed)).readsOver(names(250)),
-  ).rejects.toThrow(/51 MB, over the 50 MB read whole/)
+  ).rejects.toThrow(/unpacks to more than the 50 MB read whole/)
+})
+
+test('a gzip past the cap stops unpacking there, short of its end', async () => {
+  const line = `${bytes.toString().split('\n')[0]!}\n`
+  const member = zlib.gzipSync(line.repeat(Math.ceil(2 ** 20 / line.length)))
+  const truncated = new Uint8Array(
+    await new Blob([
+      ...Array.from({ length: 60 }, () => member),
+      member.subarray(0, member.length - 8),
+    ]).arrayBuffer(),
+  )
+  await expect(
+    new GafFile(inMemory(truncated)).readsOver(names(250)),
+  ).rejects.toThrow(UnindexedGafTooLargeError)
 })
 
 test('more reads than the tube map lays out are sampled evenly', async () => {
