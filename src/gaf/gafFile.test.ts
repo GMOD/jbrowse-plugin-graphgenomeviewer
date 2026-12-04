@@ -87,6 +87,17 @@ test('a large unindexed GAF asks for an index instead', async () => {
   )
 })
 
+test('a gzipped GAF over the cap once unpacked is refused, however small it is stored', async () => {
+  const line = `${bytes.toString().split('\n')[0]!}\n`
+  const packed = zlib.gzipSync(
+    line.repeat(Math.ceil((51 * 2 ** 20) / line.length)),
+  )
+  expect(packed.length).toBeLessThan(2 ** 20)
+  await expect(
+    new GafFile(inMemory(packed)).readsOver(names(250)),
+  ).rejects.toThrow(/51 MB, over the 50 MB read whole/)
+})
+
 test('more reads than the tube map lays out are sampled evenly', async () => {
   const line = bytes.toString().split('\n')[0]!
   const many = new TextEncoder().encode(

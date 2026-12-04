@@ -19,7 +19,7 @@ export interface GafReads {
 // The tube map lays reads out on the main thread at about 40 ms per thousand
 export const MAX_READS = 5000
 
-// An unindexed GAF is read whole, once, into the worker
+// The most of an unindexed GAF read whole, as stored and once unpacked
 const MAX_UNINDEXED_BYTES = 50 * 2 ** 20
 
 export class UnindexedGafTooLargeError extends Error {
@@ -27,7 +27,7 @@ export class UnindexedGafTooLargeError extends Error {
 
   constructor(size: number) {
     super(
-      `this GAF is ${(size / 2 ** 20).toFixed(0)} MB without an index; bgzip it and index it with tabix -p gaf`,
+      `this GAF is ${(size / 2 ** 20).toFixed(0)} MB, over the ${MAX_UNINDEXED_BYTES / 2 ** 20} MB read whole without an index; on a graph with numeric node ids, a bgzipped copy indexed with tabix -p gaf is read by window`,
     )
   }
 }
@@ -57,10 +57,12 @@ export class GafFile {
         throw new UnindexedGafTooLargeError(size)
       }
       const bytes = await this.file.readFile({ signal })
-      const text = new TextDecoder().decode(
-        bytes[0] === 0x1f && bytes[1] === 0x8b ? await unzip(bytes) : bytes,
-      )
-      return parseGaf(text)
+      const unpacked =
+        bytes[0] === 0x1f && bytes[1] === 0x8b ? await unzip(bytes) : bytes
+      if (unpacked.length > MAX_UNINDEXED_BYTES) {
+        throw new UnindexedGafTooLargeError(unpacked.length)
+      }
+      return parseGaf(new TextDecoder().decode(unpacked))
     },
   })
 
