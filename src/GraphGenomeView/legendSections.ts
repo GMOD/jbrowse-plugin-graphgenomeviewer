@@ -733,6 +733,8 @@ export function legendSections(
   })
   const sections: LegendSection[] = [
     { testid: 'graph-open-bubble-legend', rows: openBubbleRows(model) },
+    // the swatch and range line are the whole ramp key: a ticked bp bar under
+    // them, for Ordered's stretched bp, was declined as too busy
     core('graph-ramp-legend', 'ramp', 'Color'),
     core('graph-link-color-legend', 'link-color', 'Color'),
     core('graph-walk-readout', 'walks', 'Walks'),
