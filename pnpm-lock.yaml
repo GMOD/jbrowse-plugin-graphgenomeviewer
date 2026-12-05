@@ -55,8 +55,8 @@ importers:
         specifier: ^1.2.1
         version: 1.2.1
       '@jbrowse/bandage-core':
-        specifier: ^22.0.0
-        version: 22.0.0
+        specifier: ^22.1.0
+        version: 22.1.0
       '@jbrowse/cli':
         specifier: 5.0.0-beta.20
         version: 5.0.0-beta.20
@@ -617,8 +617,8 @@ packages:
     resolution: {integrity: sha512-pG3TmuHldH/2OCQ75Rfsh4BvX81Q2q4id/U08HIu9OPA9ty5ahXEmDsBdqW4R2Tbpj5OOj0HUqT/IzGKvFxTJw==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@22.0.0':
-    resolution: {integrity: sha512-MNjzPrk57Ke7P9priUiTaqIVcr33CODjkDJ8BVSSG9qwSf03s7xRGfGDS0qh2QrxsSKBgg/AmGjsbdlNRIZfMw==}
+  '@jbrowse/bandage-core@22.1.0':
+    resolution: {integrity: sha512-xCX1MvvMW/n+0hWp8JN4+K009fsYcJCD6k/pf96qOSEO/YSrKyxU4BRgwoswMtJCG3o0AO+q6EVWsRgsud4UqQ==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3867,7 +3867,7 @@ snapshots:
 
   '@jbrowse/autogen@1.2.1': {}
 
-  '@jbrowse/bandage-core@22.0.0':
+  '@jbrowse/bandage-core@22.1.0':
     dependencies:
       '@gmod/gbz-base': 7.4.1
       '@gmod/gfa-tabix': 10.3.0

@@ -738,3 +738,39 @@ test('the node thickness key draws its two bars as wide as the thickest and thin
     ['depth 1', drawnPx('2+')],
   ])
 })
+
+test('nodes coloured by depth key a bar of their colours under Color, named by the field and its range', async () => {
+  mockRpcCall.mockImplementation(
+    (_session: unknown, method: string, request: EngineRequest) =>
+      method === 'GraphComputeLayout'
+        ? layoutEngine(request)
+        : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
+  )
+  const model = createModel()
+  model.setLayoutEngine('stress')
+  model.setNodeColor('depth')
+  await model.loadGFA(
+    [
+      'H\tVN:Z:1.0',
+      'S\t1\tACGTACGTAC',
+      'S\t2\tGGGGGGGGGG',
+      'S\t3\tTTTTTTTTTT',
+      'L\t1\t+\t2\t+\t0M',
+      'L\t2\t+\t3\t+\t0M',
+      'L\t1\t+\t3\t+\t0M',
+      'W\tGRCh38\t0\tchr1\t0\t30\t>1>2>3',
+      'W\tA\t1\tchr1\t0\t20\t>1>3',
+      '',
+    ].join('\n'),
+    'g',
+  )
+  model.startRenderingBackend(fakeRenderer())
+  model.buildDrawing(undefined, false)
+  const section = legendSections(model).find(
+    s => s.testid === 'graph-node-color-legend',
+  )
+  expect(section?.heading).toBe('Color')
+  expect(section?.rows.map(r => [r.label, r.under, r.swatch?.kind])).toEqual([
+    ['nodes by depth', '1 to 2', 'fill'],
+  ])
+})
