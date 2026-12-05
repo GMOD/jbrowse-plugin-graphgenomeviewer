@@ -198,6 +198,7 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       ...summary(f),
       strand: f.get('strand'),
       matches: f.get('numMatches'),
+      pairing: f.get('pairing'),
     })),
   ).toEqual([
     {
@@ -209,6 +210,7 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       cigar: '2000=1500I1500D2000=',
       strand: 1,
       matches: 4000,
+      pairing: 'primary',
     },
     {
       lane: 'HG002#2',
@@ -219,6 +221,7 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       cigar: '1500=',
       strand: -1,
       matches: 1500,
+      pairing: 'secondary',
     },
     {
       lane: 'HG00097#1',
@@ -229,6 +232,7 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       cigar: '2500=1060I3000=',
       strand: 1,
       matches: 5500,
+      pairing: 'primary',
     },
   ])
 })
@@ -589,6 +593,70 @@ test('a haplotype with further copies of a collapsed node aligns one pass agains
   expect(
     chain!.edits.reduce((sum, [op, n]) => sum + (op === 'I' ? n : 0), 0),
   ).toBe(1060)
+})
+
+// 20 kb flanks 1 and 3 around a 12 kb node 2 and a 5 kb node 4, which a
+// haplotype passes reversed
+const copyNodes = new Map(
+  [
+    [1, 20_000],
+    [2, 12_000],
+    [3, 20_000],
+    [4, 5_000],
+  ].map(([id, length]) => [
+    id!,
+    {
+      refName: 'ref',
+      start: 0,
+      end: length!,
+      rank: 0,
+      passes: 1,
+      onWindow: true,
+    },
+  ]),
+)
+
+test('the anchor window offers a reversed copy of 10 kb or more beside the first record, and none shorter', () => {
+  const align = anchorAligner(copyNodes)
+  const strands = (steps: [number, number][], target: [number, number][]) =>
+    align(fragment('hap', steps), fragment('ref', target)).map(
+      ({ strand, sharedBases }) => [strand, sharedBases],
+    )
+  expect(
+    strands(
+      [
+        [1, 0],
+        [2, 1],
+        [4, 0],
+        [3, 0],
+      ],
+      [
+        [1, 0],
+        [4, 0],
+        [2, 0],
+        [3, 0],
+      ],
+    ),
+  ).toEqual([
+    ['+', 45_000],
+    ['-', 12_000],
+  ])
+  expect(
+    strands(
+      [
+        [1, 0],
+        [4, 1],
+        [2, 0],
+        [3, 0],
+      ],
+      [
+        [1, 0],
+        [4, 0],
+        [2, 0],
+        [3, 0],
+      ],
+    ),
+  ).toEqual([['+', 52_000]])
 })
 
 test('a haplotype running against the reference is a reverse-strand record', () => {

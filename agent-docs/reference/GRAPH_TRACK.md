@@ -571,32 +571,28 @@ carries both displays with no gbz-base database:
 ```
 
 A lane fetch reads the walk and node files over the window and leaves the link
-file and its index unread. The walk files hold no bases (`--sequences` adds
-them, and nothing reads them), so both alignments work on shared nodes and node
-lengths alone:
+file and its index unread. Under `laneRibbons: reference`, the default, a lane
+is placed from where the walk file places each step (`placedLanes`) and no lane
+pair is read. Under `neighbours` the lanes are aligned, and since the walk files
+hold no bases (`--sequences` adds them, and nothing reads them), the alignments
+work on shared nodes and node lengths alone:
 
-- **A haplotype against the reference** (`anchorAligner`) is the heaviest common
-  subsequence of the two walks' steps, each node weighing its length, in
-  whichever direction shares more (`referenceAligner`): gbz-base's
-  `weightedLcs`, the step under its own reference alignment. It matches one pass
-  over a node the haplotype passes several times, so at a collapsed copy-number
-  array a lane aligns one copy and the others are insertions, as gbz-base's
-  lanes have it. A walk sharing 10 kb or more of singly visited nodes in each
-  direction is chained too (`walkAligner`, below), and the chained records on
-  the strand the subsequence did not take are added beside its record, so an
-  inversion against the reference draws as a reverse-strand record the multi-way
-  display names. Taking only those keeps an array matching one pass alike in
-  every lane. 10 kb is the display's `SPLIT_AT_GAP_BP`, under which it names no
-  inversion.
-- **A lane pair** (`lanePairAligner`) takes the same subsequence, unless the two
-  walks share 100 bp or more of singly visited nodes in each direction: an
-  inversion between them, which a subsequence read in one direction draws as an
-  insertion beside a deletion. Such a pair goes to gbz-base's `pairAlignments`
-  with `bases: false` (`walkAligner`): runs of nodes both walks visit, chained,
-  leaving out every node either walk passes twice. It returns an inverted run as
-  a reverse-strand record of its own. Lanes were first aligned to the reference
-  by chaining too, and at amylase a 3-copy haplotype matched its flanks alone
-  (39 kb of 340 kb, against 86 kb by subsequence).
+- **The aligner** (`sharedNodeAligner` in `sharedNodePairs.ts`) pairs each pass
+  of a node by one walk with at most one pass of it by the other. It takes the
+  heaviest co-linear chain of shared passes first, in whichever direction shares
+  more, then the heaviest chain of the passes still unpaired, either way, until
+  none holds 100 bp (`MIN_SHARED_BP`). A node either walk passes more than once
+  pairs like any other, so the copies of a collapsed copy-number array pair off
+  while both walks have one left, and the passes left over are insertions. The
+  bases no record pairs are its `droppedBases`.
+- **A haplotype against the reference** (`anchorAligner`) keeps the first record
+  and each further record on the other strand holding 10 kb or more, the
+  display's `SPLIT_AT_GAP_BP`, under which it names no inversion. The display
+  places each lane from these records, so a further copy running the same way as
+  the first is left out.
+- **A lane pair** (`lanePairAligner`) keeps every record, the first marked
+  `pairing: 'primary'` and the rest `secondary`, so an inversion between the two
+  lanes is a reverse-strand record of its own.
 
 Between two shared runs the CIGAR is an insertion and a deletion, and
 `bubblesAsMismatches` rewrites one of equal length up to 50 bp as `X`, which
@@ -609,17 +605,14 @@ contigs alone, and a window on a lane answers nothing: lane pairs are read
 inside the anchor's window (`lanePairsOnAnchor`, `lanePairBatches`). Records
 come back in the order the fetch names its lanes.
 
-Checked 2026-10-08 against `GbzBaseSyntenyAdapter` on chr22 of HPRC v2.1 (local
-gbz-base database, gfa-to-tabix 0.5.0 GRCh38 files, eight haplotypes, 60 windows
-of 1 bp to 300 kb). In 56 windows both routes answer the same lanes and pairs,
-and a coordinate mapped through either CIGAR lands within 50 bp on the
-haplotype; the records' ends differ where gbz-base's cut runs on to a snarl's
-end and the walk cut stops 1 kb past the window. At 22.2–22.7 Mb (two windows,
-the immunoglobulin lambda locus) the walk route answers the eight full-length
-records gbz-base answers and none of its 41 to 72 records of 1 to 2 bp, checked
-by eye on one haplotype. At 18.50 and 18.76 Mb in the 22q11 repeats the routes
-differ, as the graph cuts do: a walk is filed where the reference places its
-nodes. `gbzParity.test.ts` keeps the chr22:20.0–20.1 Mb case.
+`pairCoverage.test.ts` checks the aligner on a cut of AMY1
+(`test_data/amy1-cut.json.gz`): every adjacent pair's ribbons cover each node
+both walks pass, as many times as the walk passing it fewer times passes it, but
+for runs under 100 bp, and every ribbon base sits on the same node, direction
+and offset in both walks. Planted breaks in the records fail it. Its first
+record against GRCh38 is the record gbz-base's `weightedLcs` gave for all nine
+AMY1 haplotypes, and at AMY1 adjacent pairs that shared 26–67% of their nodes
+under ribbons now share all of them.
 
 Measured in Chrome on jbrowse-web `main` from the hosted whole-genome files,
 cold cache, eight haplotypes at chr1:196.64–196.90 Mb (CFH to CFHR4), from the

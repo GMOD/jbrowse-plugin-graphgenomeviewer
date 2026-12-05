@@ -66,8 +66,9 @@ const TURNED_MIN_BP = 10_000
 /**
  * Aligns a haplotype's walk fragment to the reference's for the anchor
  * window: the shared-node pairing's first record, and each further one the
- * other way holding TURNED_MIN_BP. The display places each lane from these
- * records, so no other copy is offered there.
+ * other way holding TURNED_MIN_BP, which the display draws as an inversion.
+ * The display places each lane from these records, so a further copy running
+ * the same way as the first is left out.
  */
 export function anchorAligner(nodes: Map<number, WalkNode>) {
   const align = sharedNodeAligner(nodes)

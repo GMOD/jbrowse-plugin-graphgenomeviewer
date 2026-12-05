@@ -79,3 +79,25 @@ test('walks sharing no node draw nothing and drop nothing', () => {
     droppedBases: 0,
   })
 })
+
+test('a node one walk passes more often pairs off one pass to one pass while the other walk has a pass left', () => {
+  const thrice = fragment('HG002#1#chr1', [
+    [1, 0],
+    [2, 0],
+    [2, 0],
+    [2, 0],
+    [3, 0],
+  ])
+  const twice = fragment('HG002#2#chr1', [
+    [1, 0],
+    [2, 0],
+    [2, 0],
+    [3, 0],
+  ])
+  const { records, droppedBases } = sharedNodeAligner(nodes)(thrice, twice)
+  expect(
+    records.map(({ strand, sharedBases }) => [strand, sharedBases]),
+  ).toEqual([['+', 5000]])
+  expect(droppedBases).toBe(0)
+  expect(records[0]!.edits.filter(([op]) => op === 'I')).toEqual([['I', 500]])
+})
