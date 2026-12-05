@@ -1,5 +1,5 @@
-import { abridgedText } from '@gmod/gfa-tabix'
-import { regionLabel } from '@jbrowse/bandage-core/hoverText'
+import { abridgedText, loadInFullText } from '@gmod/gfa-tabix'
+import { placeholderWalk, regionLabel } from '@jbrowse/bandage-core/hoverText'
 import { ContextMenu } from '@jbrowse/core/ui'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import FilterListOffIcon from '@mui/icons-material/FilterListOff'
@@ -21,7 +21,7 @@ export type PaneContextAt = ContextMenuAnchor &
 
 const AT_POINTER = { x: 0, y: 0 }
 
-const loadStepsItems = (
+const loadInFullItems = (
   model: GraphPaneModel,
   abridged: AbridgedWalk | undefined,
   label: string,
@@ -29,10 +29,10 @@ const loadStepsItems = (
   abridged
     ? [
         {
-          label: 'Load its steps',
+          label: loadInFullText(label),
           subLabel: abridgedText(abridged, label),
           onClick: () => {
-            model.expandWalk(abridged.name)
+            model.loadInFull(abridged.name)
           },
         },
       ]
@@ -43,9 +43,7 @@ const loadStepsItems = (
 function nodeMenuItems(model: GraphPaneModel, nodeId: string): MenuItem[] {
   const { own, reference, highlight } = model.nodeLaunchTargets(nodeId)
   const node = model.nodeById?.get(nodeId)
-  const walk = node?.placeholder
-    ? (node.stable?.refName ?? node.name)
-    : undefined
+  const walk = node && placeholderWalk(node)
   return [
     {
       label: 'Node details',
@@ -56,7 +54,7 @@ function nodeMenuItems(model: GraphPaneModel, nodeId: string): MenuItem[] {
     },
     ...(walk === undefined
       ? []
-      : loadStepsItems(
+      : loadInFullItems(
           model,
           model.abridged.find(a => a.name === walk),
           model.walkLabel(walk),
@@ -112,7 +110,7 @@ function walkRowMenuItems(
             : 'This walk states no contig coordinates',
           onClick: () => {},
         },
-    ...(bars && walk ? loadStepsItems(model, abridged, walk.label) : []),
+    ...(bars && walk ? loadInFullItems(model, abridged, walk.label) : []),
     ...(walk && model.liftsWalks && model.modeDrawsNodes
       ? [
           {

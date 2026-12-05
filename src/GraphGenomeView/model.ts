@@ -498,9 +498,8 @@ export const GraphPane = withLaunchActions
             }
           : {}),
         ...(self.cutsWholeWalks ? { snarls: 'overlapping' as const } : {}),
-        ...(self.expandedWalks.length > 0
-          ? { expand: self.expandedWalks }
-          : {}),
+        unabridged: self.unabridged,
+        ...(self.walksWanted.length > 0 ? { expand: self.walksWanted } : {}),
         ...(self.forcedByteBudget
           ? { forcedByteBudget: self.forcedByteBudget }
           : {}),

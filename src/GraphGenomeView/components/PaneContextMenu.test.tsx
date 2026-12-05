@@ -1,3 +1,4 @@
+import { loadInFullText } from '@gmod/gfa-tabix'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import PaneContextMenu from './PaneContextMenu'
@@ -68,26 +69,26 @@ const strip = {
 }
 
 test.each([
-  [6, 'HG1#1#c: 6 bp off the reference not loaded'],
-  [12_400, 'HG1#1#c: 12 kb off the reference not loaded'],
+  [6, 'HG1#1#c: 6 bp not read yet'],
+  [12_400, 'HG1#1#c: 12 kb not read yet'],
 ])(
-  "a strip row whose walk the cut abridged offers to load its steps, saying graph-walks' not-loaded text: %i bp",
+  "a strip row whose walk the cut abridged offers to load it in full, in graph-walks' words: %i bp",
   (bp, text) => {
-    const expandWalk = vi.fn()
+    const loadInFull = vi.fn()
     render(
       <PaneContextMenu
         model={{
           ...model,
           abridged: [{ name: 'HG1#1#c', bp }],
-          expandWalk,
+          loadInFull,
         }}
         at={{ clientX: 10, clientY: 10, row: 1, bars: strip }}
         onClose={() => {}}
       />,
     )
     expect(screen.getByText(text)).toBeTruthy()
-    fireEvent.click(screen.getByText('Load its steps'))
-    expect(expandWalk).toHaveBeenCalledWith('HG1#1#c')
+    fireEvent.click(screen.getByText(loadInFullText('HG1#1#c')))
+    expect(loadInFull).toHaveBeenCalledWith('HG1#1#c')
   },
 )
 
@@ -106,10 +107,10 @@ const withNodes = (nodes: GraphNode[], abridged: AbridgedWalk[]) => ({
   nodeById: new Map(nodes.map(node => [node.id, node])),
   walkLabel: (name: string) => name.split('#').slice(0, 2).join('#'),
   abridged,
-  expandWalk: vi.fn(),
+  loadInFull: vi.fn(),
 })
 
-test("a hollow node offers to load its walk's steps, as its strip row does", () => {
+test('a hollow node offers to load its walk in full, as its strip row does', () => {
   const pane = withNodes([hollow], [{ name: 'HG1#1#c', bp: 12_400 }])
   render(
     <PaneContextMenu
@@ -119,11 +120,9 @@ test("a hollow node offers to load its walk's steps, as its strip row does", () 
     />,
   )
   expect(screen.getByText('Node details')).toBeTruthy()
-  expect(
-    screen.getByText('HG1#1: 12 kb off the reference not loaded'),
-  ).toBeTruthy()
-  fireEvent.click(screen.getByText('Load its steps'))
-  expect(pane.expandWalk).toHaveBeenCalledWith('HG1#1#c')
+  expect(screen.getByText('HG1#1: 12 kb not read yet')).toBeTruthy()
+  fireEvent.click(screen.getByText('Load HG1#1 in full'))
+  expect(pane.loadInFull).toHaveBeenCalledWith('HG1#1#c')
 })
 
 test.each([
@@ -138,7 +137,7 @@ test.each([
     />,
   )
   expect(screen.getByText('Node details')).toBeTruthy()
-  expect(screen.queryByText('Load its steps')).toBeNull()
+  expect(screen.queryByText(/^Load .* in full$/)).toBeNull()
 })
 
 test('a walk row offers no fetch, since its bar would look the same', () => {
@@ -155,7 +154,7 @@ test('a walk row offers no fetch, since its bar would look the same', () => {
     />,
   )
   expect(screen.getByText('Linear genome view')).toBeTruthy()
-  expect(screen.queryByText('Load its steps')).toBeNull()
+  expect(screen.queryByText(/^Load .* in full$/)).toBeNull()
 })
 
 test('a strip row with every node fetched offers no fetch', () => {
@@ -166,5 +165,5 @@ test('a strip row with every node fetched offers no fetch', () => {
       onClose={() => {}}
     />,
   )
-  expect(screen.queryByText('Load its steps')).toBeNull()
+  expect(screen.queryByText(/^Load .* in full$/)).toBeNull()
 })

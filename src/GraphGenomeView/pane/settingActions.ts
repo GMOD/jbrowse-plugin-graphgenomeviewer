@@ -58,6 +58,7 @@ import type { FacetSetting } from '@jbrowse/bandage-core/facetGrid'
 import type { FoldedCut } from '@jbrowse/bandage-core/foldedCut'
 import type {
   FoldStep,
+  GraphData,
   SiteSpan,
   TransformStep,
   WalkColorField,
@@ -351,8 +352,8 @@ export const withSettingActions = withTubeMapViews
     setSubgraphHops(hops: number) {
       self.writeSpec(['data', 'hops'], hops)
     },
-    setExpandedWalks(walks: readonly string[]) {
-      self.writeSpec(['data', 'expand'], walks.length > 0 ? walks : undefined)
+    setUnabridged(unabridged: GraphData['unabridged']) {
+      self.writeSpec(['data', 'unabridged'], unabridged)
     },
     // A width preset, at the thickness the spec states, or where it states
     // none the thick threads' that core draws walks folded to threads at

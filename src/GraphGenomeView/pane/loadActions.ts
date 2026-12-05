@@ -25,6 +25,7 @@ import { parseSamplesTsv } from '@jbrowse/core/util/samplesTsv'
 import { flow, isAlive } from '@jbrowse/mobx-state-tree'
 
 import { namesReads } from '../../GetGraphReads'
+import { namesWalks } from '../../GfaTabixAdapter/walkCut.ts'
 import { adapterTypeName } from '../../adapterNames'
 import { GafFile } from '../../gaf/gafFile'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
@@ -39,7 +40,6 @@ import {
   tubeMapPanelGroups,
   withTubeMapPanels,
 } from '../tubeMapPanels'
-import { tubeMapWalksToLoad } from '../unloadedWalks'
 import { walkRowsGraph } from '../walkRowsCut.ts'
 import { holdReference } from './fitViews'
 import {
@@ -52,7 +52,11 @@ import {
 import { withSettingActions } from './settingActions'
 
 import type { SubgraphCutOptions, SubgraphRegion } from '../../GetSubgraph'
-import type { RunsCut, WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
+import type {
+  NotInFull,
+  RunsCut,
+  WalkCut,
+} from '../../GfaTabixAdapter/walkCut.ts'
 import type { GafReads } from '../../gaf/gafFile'
 import type { PaneLayout } from '../tubeMapPanels'
 import type { AbridgedWalk } from '@gmod/gfa-tabix'
@@ -80,6 +84,7 @@ interface ParsedCut {
   graph: Graph
   walkCut: WalkCut | undefined
   abridged: AbridgedWalk[]
+  notInFull: NotInFull | undefined
   region: SubgraphRegion | undefined
   loadedReferencePath: string | undefined
   foldedBelowBp: number | undefined
@@ -408,6 +413,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.graph = cut && self.stepped(cut.graph)
     self.walkCut = cut?.walkCut
     self.abridged = cut?.abridged ?? []
+    self.notInFull = cut?.notInFull
     self.graphRegion = cut?.region
     self.graphHaplotypes = cut?.haplotypes
     self.loadedReferencePath = cut?.loadedReferencePath
@@ -451,6 +457,18 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // A read of reads that failed is said once, as a failed samples table is,
   // and not again on every cut while it keeps failing the same way
   let lastReadsFailure: string | undefined
+
+  // A load in full that did not fit is said once too, and again when it next
+  // fails after a cut that held it
+  let lastNotInFull: string | undefined
+
+  function sayNotInFull() {
+    const note = self.notInFullNote
+    if (note && note !== lastNotInFull) {
+      getSession(self).notify(note, 'warning')
+    }
+    lastNotInFull = note
+  }
 
   function readsFailed(e: unknown) {
     const message = `Reads are not drawn: the GAF did not load (${String(e)})`
@@ -538,6 +556,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       graph,
       walkCut,
       abridged: tables?.abridged ?? [],
+      notInFull: tables?.notInFull,
       region,
       loadedReferencePath,
       foldedBelowBp,
@@ -564,6 +583,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     const { graph } = cut
     const selected = keepSelection ? self.selectedNode : null
     resetCut(cut)
+    sayNotInFull()
     // a re-cut keeps the bubbles still in it open
     const names = new Set(graph.nodes.map(n => n.name))
     self.openBubbles = self.openBubbles.filter(b =>
@@ -1039,8 +1059,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
     },
     clearGraph() {
       dropGraph()
-      if (self.expandedWalks.length > 0) {
-        self.setExpandedWalks([])
+      self.walksWanted = []
+      if (typeof self.unabridged === 'object') {
+        self.setUnabridged(undefined)
       }
     },
     // The user's stop before anything is drawn. The source stays, so a
@@ -1183,14 +1204,14 @@ export const withLoadActions = withEngineSettings.actions(self => {
               },
             )
           // A fold to threads of the walks on the file's own reference reads
-          // them as runs, unless the view asked for the nodes of some walks;
+          // them as runs, unless the nodes of some walks are asked for;
           // where graph-fold refuses the runs, the window is cut so it is
           // drawn whole with the reason, as a refused cut is
           const asRuns =
             !readsOf &&
             !self.referencePath &&
             !opts.walkRows &&
-            !opts.expand?.length &&
+            !namesWalks(opts) &&
             foldsThreads(foldBelowBp ?? 0, self.foldsToThreads)
           const fetched = (yield fetchCut(
             asRuns ? { ...opts, foldRuns: true } : opts,
@@ -1232,18 +1253,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
           !!cut &&
           self.modeDrawsNodes &&
           cut.graph.nodes.length > self.maxGraphNodes
-        // A tube map draws the nodes of the walks this cut abridges, so the
-        // cut is made again with them, through the cut options, rather than
-        // laid out without them first
-        const unfetched =
-          cut && TUBE_MAP_MODES.has(self.chosenLayoutMode)
-            ? tubeMapWalksToLoad(cut.graph, cut.abridged).filter(
-                name => !self.expandedWalks.includes(name),
-              )
-            : []
-        if (unfetched.length > 0) {
-          self.setExpandedWalks([...self.expandedWalks, ...unfetched])
-        } else if (cut && !overNodeLimit) {
+        if (cut && !overNodeLimit) {
           yield* showCut(
             keep && !readsOf ? keepCut(key, cut) : cut,
             true,

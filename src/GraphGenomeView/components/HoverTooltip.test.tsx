@@ -1,5 +1,5 @@
 import { deletionEdges } from '@jbrowse/bandage-core/deletionEdges'
-import { NOT_LOADED_REASON_TEXT } from '@jbrowse/bandage-core/gfa/departures'
+import { NOT_READ_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { render, screen } from '@testing-library/react'
 
@@ -135,7 +135,7 @@ test('a node and a folded node both list the genes over them, a copy off the ref
     placeholder: true,
     stable: { refName: 'HG00097#1#CM1', start: 500, rank: 1 },
   })
-  expect(folded).toContain(NOT_LOADED_REASON_TEXT)
+  expect(folded).toContain(`HG00097#1: 1.2 kb here, ${NOT_READ_TEXT}`)
   expect(folded).toContain(genes)
 })
 

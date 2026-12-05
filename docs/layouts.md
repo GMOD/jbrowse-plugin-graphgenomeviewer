@@ -56,10 +56,9 @@
   [sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap). See
   [Tube maps](#tube-maps)
 - **Show › Show node lengths** (off by default) writes each node's length on it
-  where the node is long enough to hold it. A hollow placeholder, which stands
-  for a stretch of one haplotype
-  [skipped so the region opens quickly](haplotypes.md#walk-rows), states its
-  length either way. Placeholders on one spot share one length, the longest,
+  where the node is long enough to hold it. A hollow loop, which stands for a
+  stretch of one haplotype [not read yet](haplotypes.md#walk-rows), states its
+  length either way. Hollow loops on one spot share one length, the longest,
   whether or not their loops could hold it, two lengths that read the same stand
   at least a line apart, and the key counts the rest as unlabelled, as it counts
   a length with no room on the pane
@@ -256,9 +255,10 @@ Hovering a genotype cell of a callset or MAF row lifts that haplotype's walk
   linear view's segments share, charcoal off the reference, and the tubes turn
   grey
 - A walk file keeps a long detour in a short form without its nodes, which
-  opening a region skips so the region opens quickly. A tube map showing up to
-  64 haplotypes fetches those nodes; past that, such a detour is a dashed,
-  untinted box captioned "skipped for speed", and the key says why
+  opening a region reads in full only where every such detour fits the track's
+  budgets. Where they do not, a detour is a dashed, untinted box captioned
+  "length only", and
+  [its haplotype can be loaded in full](haplotypes.md#walk-rows)
 
 ### Fold variants
 

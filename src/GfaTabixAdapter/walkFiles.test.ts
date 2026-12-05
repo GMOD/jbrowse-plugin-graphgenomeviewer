@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 
-import { CUT_PRESETS, WalkFile } from '@gmod/gfa-tabix'
+import { CUT_PRESETS, RegionTooLargeError, WalkFile } from '@gmod/gfa-tabix'
 import { TabixIndexedFile } from '@gmod/tabix'
 import { foldedCut } from '@jbrowse/bandage-core/foldedCut'
 import {
@@ -291,16 +291,38 @@ test('an unset walksIndex reads the directory beside the walk file', async () =>
   ])
 })
 
-test('a cut asked to expand walks hands the reader their names', async () => {
+test('a cut hands the reader the walks it is asked for in full, and the walks the view wants beside them', async () => {
   const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
   await makeAdapter(headerPrefix).getSubgraph(chr1(1000, 2600), {
-    expand: ['HG002#1#chr1'],
+    unabridged: ['HG002#1'],
+    expand: ['HG002#2#chr1'],
   })
-  const expand = cut.mock.calls[0]?.[3]?.expand
-  const asks = (name: string) =>
-    typeof expand === 'function' ? expand(name) : expand?.includes(name)
-  expect(asks('HG002#1#chr1')).toBe(true)
-  expect(asks('HG002#2#chr1')).toBe(false)
+  expect(cut.mock.calls[0]?.[3]).toMatchObject({
+    unabridged: ['HG002#1'],
+    expand: ['HG002#2#chr1'],
+  })
+  cut.mockRestore()
+})
+
+test('a cut over its budget with the walks asked for in full is made again with none, and says what would fit', async () => {
+  const tooLarge = new RegionTooLargeError('too many steps', 10, 1600, 400)
+  const read = WalkFile.prototype.getCutForRange
+  const cut = vi
+    .spyOn(WalkFile.prototype, 'getCutForRange')
+    .mockImplementation(function (this: WalkFile, refName, start, end, opts) {
+      return opts?.unabridged === false
+        ? read.call(this, refName, start, end, opts)
+        : Promise.reject(tooLarge)
+    })
+  const adapter = makeAdapter(headerPrefix)
+  expect(
+    await adapter.getSubgraph(chr1(1000, 2600), { unabridged: ['HG002#1'] }),
+  ).toMatchObject({ notInFull: { fitsBp: 400, zoomHelps: true } })
+  expect(cut.mock.calls.map(c => c[3]?.unabridged)).toEqual([
+    ['HG002#1'],
+    false,
+  ])
+  await expect(adapter.getSubgraph(chr1(1000, 2600))).rejects.toBe(tooLarge)
   cut.mockRestore()
 })
 
@@ -370,7 +392,7 @@ test("a walk-rows cut asks for 'walked' whatever links it is handed", async () =
   cut.mockRestore()
 })
 
-test('walk rows fetch every node of no walk unless asked', async () => {
+test('a cut told nothing reads every abridged walk in full where that fits, walk rows too', async () => {
   const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
   const adapter = makeAdapter(headerPrefix)
   await adapter.getSubgraph(chr1(1000, 2600), { haplotypes: ['HG002#1'] })
@@ -383,11 +405,11 @@ test('walk rows fetch every node of no walk unless asked', async () => {
     walkRows: true,
   })
   await adapter.getSubgraph(chr1(1000, 2600), { walkRows: true })
-  expect(cut.mock.calls.map(c => c[3]?.expand)).toEqual([
-    undefined,
-    undefined,
-    undefined,
-    undefined,
+  expect(cut.mock.calls.map(c => c[3]?.unabridged)).toEqual([
+    'auto',
+    'auto',
+    'auto',
+    'auto',
   ])
   cut.mockRestore()
 })

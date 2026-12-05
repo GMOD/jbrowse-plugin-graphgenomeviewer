@@ -2,34 +2,7 @@ import { rowsNeedingRoutes } from '@jbrowse/bandage-core/layout/walkRowLinks'
 
 import { EXPAND_NAMED_MAX } from '../GetSubgraph'
 
-import type { AbridgedWalk } from '@gmod/gfa-tabix'
 import type { WalkRow } from '@jbrowse/bandage-core/layout/walkRows'
-import type { Graph } from '@jbrowse/bandage-core/types'
-
-// The walks a tube map fetches the nodes of: every one holding steps not
-// fetched, while it shows few enough haplotypes to fetch them all
-export function tubeMapWalksToLoad(
-  graph: Graph | undefined,
-  abridged: AbridgedWalk[],
-) {
-  const haplotypes = new Set(
-    (graph?.paths ?? []).map(p => `${p.sample}#${p.haplotype}`),
-  )
-  return haplotypes.size <= EXPAND_NAMED_MAX
-    ? abridged.map(walk => walk.name)
-    : []
-}
-
-// Why a tube map's boxes stay "skipped for speed": it shows more haplotypes
-// than it fetches the nodes of
-export function tubeMapNote(
-  graph: Graph | undefined,
-  abridged: AbridgedWalk[],
-) {
-  return abridged.length > 0 && tubeMapWalksToLoad(graph, abridged).length === 0
-    ? `Node-level detail is fetched for at most ${EXPAND_NAMED_MAX} haplotypes at a time. Choose ${EXPAND_NAMED_MAX} or fewer under Load in the track menu, or in Graph settings, to see it.`
-    : undefined
-}
 
 // The walks of the rows that ribbons, shared blocks and the shared order
 // leave out, while few enough to fetch whole as a short list of names is

@@ -653,14 +653,15 @@ const FIGURES = {
       },
       [VNTR_TRACK],
     ),
-    // Fetches every node of each walk the file keeps in short form, then the
-    // Repeat picker lists the arrays the repeat track has over the cut
+    // Reads in full each walk the cut left abridged, where reading every walk
+    // in full did not fit, then the Repeat picker lists the arrays the repeat
+    // track has over the cut
     act: async page => {
       await page.evaluate(() => {
         const display = window.JBrowseSession.views[0].tracks
           .map(t => t.displays[0])
           .find(d => d.type === 'LinearGraphDisplay')
-        display.expandWalks(
+        display.wantWalks(
           display.walkRowBars.rows
             .filter(row => row.abridgedSteps || row.unloadedBp)
             .map(row => row.name),

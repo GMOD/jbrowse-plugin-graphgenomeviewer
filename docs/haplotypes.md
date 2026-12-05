@@ -152,8 +152,8 @@ lengths:
 "layout": { "spread": "compress" }
 ```
 
-A lifted walk the walk file abridged loads in full, so its key states its whole
-length. ggbandage's `kiv2_overlay` draws the same walks.
+A lifted walk is read in full where opening the region did not read it, so its
+key states its whole length. ggbandage's `kiv2_overlay` draws the same walks.
 
 ## Walk rows
 
@@ -178,14 +178,17 @@ Walk rows draw one bar per haplotype. Under the reference-position ramp:
   keeps for where its walk leaves the reference and rejoins it
 - A walk file keeps a long detour, such as one through a satellite array, in a
   short form that gives its length and its place on the reference but not its
-  nodes, and opening a region skips those nodes so the region opens quickly.
-  Walk rows draw its bar the same either way and fetch nothing for it. A node
-  layout draws such a stretch as a hollow grey loop, which its key calls "a
-  haplotype's sequence, skipped so the region opens quickly", and the strip
-  under it marks the stretch hollow too. **Load its steps**, in the right-click
-  menu of the hollow loop or of the strip row, fetches the nodes, under its bp
-  off the reference not loaded in the words every reader gives it. A tube map
-  showing up to 64 haplotypes fetches them on its own
+  nodes. Opening a region reads every such detour in full where the region then
+  keeps to the track's budgets, and where it does not, reads none, so the region
+  still opens. A node layout draws a detour it did not read as a hollow grey
+  loop, which its key calls "length only: sequence not read yet", and the strip
+  under it marks the stretch hollow too. **Load HG002#1 in full**, in the
+  right-click menu of the hollow loop or of the strip row, reads that
+  haplotype's nodes, and says under it how much is not read yet. Where one
+  haplotype in full does not fit either, the drawing stays as it is and a notice
+  and the key say how far to zoom in. `data.unabridged` in the
+  [display's config](config.md) states it instead: `auto`, `true`, `false` or a
+  list of samples, haplotypes or walks
 - Right-click a bar to open its span in a linear view on that haplotype's
   assembly
 - Node lengths are not labelled while walks are lifted

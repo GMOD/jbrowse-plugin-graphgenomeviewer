@@ -11,6 +11,7 @@ import {
 import { facetSettingOf } from '@jbrowse/bandage-core/facetGrid'
 import { exonStretches } from '@jbrowse/bandage-core/genes/exonOutline'
 import { genePins } from '@jbrowse/bandage-core/genes/genePins'
+import { LENGTH_ONLY_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import {
   isDepthLinear,
   nodeThickness,
@@ -27,7 +28,11 @@ import {
   walkLayerOf,
   walkSpecOf,
 } from '@jbrowse/bandage-core/grammar/resolve'
-import { labelledNodeLengths } from '@jbrowse/bandage-core/graphLabels'
+import { unabridgedOf } from '@jbrowse/bandage-core/grammar/spec'
+import {
+  formatBp,
+  labelledNodeLengths,
+} from '@jbrowse/bandage-core/graphLabels'
 import { transformedGraph } from '@jbrowse/bandage-core/graphTransform'
 import { walkNamesRow } from '@jbrowse/bandage-core/layout/rowInks'
 import {
@@ -182,8 +187,6 @@ function walkRowsFromCut(
 }
 
 const NO_PINS: GenePin[] = []
-
-const NO_NAMES: readonly string[] = []
 
 // the rows' `kept` entry that follows the lifted walks
 export const LIFTED = 'lifted'
@@ -490,9 +493,10 @@ export const withGraphViews = paneBase
       get subgraphHaplotypes() {
         return this.statedSpec.data?.haplotypes
       },
-      // abridged walks the user asked to load in full
-      get expandedWalks() {
-        return this.statedSpec.data?.expand ?? NO_NAMES
+      // the abridged walks a cut reads in full, `auto` unless the spec states
+      // otherwise
+      get unabridged() {
+        return unabridgedOf(this.statedSpec.data ?? {})
       },
       get legendShown() {
         return this.fullSpec.legend?.show !== false
@@ -1125,6 +1129,24 @@ export const withGraphViews = paneBase
       const stepless = self.graph?.threadFold?.stepless ?? 0
       return stepless > 0
         ? `${stepless.toLocaleString()} ${stepless === 1 ? 'walk' : 'walks'} with no steps here not drawn`
+        : undefined
+    },
+    // what the key and a notice say where the walks the spec asks for in
+    // full do not fit the cut's budget, which drew them abridged instead
+    get notInFullNote() {
+      const stated = self.unabridged
+      const names = typeof stated === 'object' ? stated : []
+      const one = names.length === 1
+      const refused = self.notInFull
+      return refused && (stated === true || names.length > 0)
+        ? [
+            one
+              ? `${self.walkLabel(names[0]!)} does not fit in full here, so it stays ${LENGTH_ONLY_TEXT}.`
+              : `${names.length > 0 ? `${names.length} haplotypes` : 'The haplotypes'} do not fit in full here, so they stay ${LENGTH_ONLY_TEXT}.`,
+            refused.zoomHelps
+              ? `Zoom in to about ${formatBp(refused.fitsBp)}, or open a smaller region, to load ${one ? 'it' : 'them'}.`
+              : `Choose fewer haplotypes to load ${one ? 'it' : 'them'}.`,
+          ].join(' ')
         : undefined
     },
     // the stretches the cut a fold was made of did not load, by node name,

@@ -1,14 +1,16 @@
+import { LENGTH_ONLY_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import { gfaTables } from '@jbrowse/bandage-core/gfa/gfaTables'
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import { types } from '@jbrowse/mobx-state-tree'
-import { reaction } from 'mobx'
 
 import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
 import { ggvSpec } from '../graphSpec/hostSpec'
 import { hoverInRegion } from '../hoverSync/lgvHover'
+import { legendSections } from './legendSections'
 import { fakeRenderer } from './modelTestSupport'
 import stateModelFactory from './viewModel'
 
+import type { SubgraphCutOptions } from '../GetSubgraph'
 import type { GraphTables } from '@jbrowse/bandage-core/gfa/graphTables'
 import type { EngineRequest } from '@jbrowse/bandage-core/pipeline'
 import type { readConfObject } from '@jbrowse/core/configuration'
@@ -438,22 +440,86 @@ describe('canceling and retrying', () => {
     })
   })
 
-  test('expanding a walk cuts again with its name', async () => {
+  test('loading a walk in full cuts again with its name on the list the spec states', async () => {
     answerCutsWith(GFA)
     const model = attachedView()
     await vi.waitFor(() => {
       expect(model.hasGraph).toBe(true)
     })
+    expect(mockRpcCall.mock.calls.at(-1)?.[2]).toMatchObject({
+      opts: { unabridged: 'auto' },
+    })
     mockRpcCall.mockClear()
-    model.expandWalk('HG002#1#chr1')
-    model.expandWalk('HG002#1#chr1')
-    expect(model.expandedWalks).toEqual(['HG002#1#chr1'])
+    model.loadInFull('HG002#1#chr1')
+    model.loadInFull('HG002#1#chr1')
+    expect(model.unabridged).toEqual(['HG002#1#chr1'])
     await vi.waitFor(() => {
       expect(mockRpcCall).toHaveBeenCalledTimes(1)
     })
     expect(mockRpcCall.mock.calls[0]?.[2]).toMatchObject({
-      opts: { expand: ['HG002#1#chr1'] },
+      opts: { unabridged: ['HG002#1#chr1'] },
     })
+    model.loadInFull('HG002#2#chr1')
+    expect(model.unabridged).toEqual(['HG002#1#chr1', 'HG002#2#chr1'])
+  })
+
+  test('a spec that reads every walk in full, or none, keeps its word: one more is nothing to add to every one, and a list of its own after none', async () => {
+    answerCutsWith(GFA)
+    const every = attachedView({ spec: { data: { unabridged: true } } })
+    await vi.waitFor(() => {
+      expect(every.hasGraph).toBe(true)
+    })
+    every.loadInFull('HG002#1#chr1')
+    expect(every.unabridged).toBe(true)
+    const none = attachedView({ spec: { data: { unabridged: false } } })
+    await vi.waitFor(() => {
+      expect(none.hasGraph).toBe(true)
+    })
+    expect(
+      mockRpcCall.mock.calls.findLast(
+        ([, method]) => method === 'GetSubgraph',
+      )?.[2],
+    ).toMatchObject({ opts: { unabridged: false } })
+    none.loadInFull('HG002#1#chr1')
+    expect(none.unabridged).toEqual(['HG002#1#chr1'])
+  })
+
+  test('a walk asked for in full that does not fit keeps the drawing, and a notice and the key say what would', async () => {
+    const tables = gfaTables(GFA)!
+    mockRpcCall.mockImplementation(
+      (_sid: unknown, method: string, args: { opts: SubgraphCutOptions }) =>
+        method === 'GetSubgraph'
+          ? Promise.resolve(
+              typeof args.opts.unabridged === 'object'
+                ? {
+                    ...cutOf(tables),
+                    notInFull: { fitsBp: 12_000, zoomHelps: true },
+                  }
+                : cutOf(tables),
+            )
+          : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
+    )
+    const model = attachedView()
+    await vi.waitFor(() => {
+      expect(model.hasGraph).toBe(true)
+    })
+    expect(model.notInFullNote).toBeUndefined()
+    mockSession.notify.mockClear()
+    model.loadInFull('HG002#1#chr1')
+    const note = `HG002#1#chr1 does not fit in full here, so it stays ${LENGTH_ONLY_TEXT}. Zoom in to about 12 kb, or open a smaller region, to load it.`
+    await vi.waitFor(() => {
+      expect(model.notInFullNote).toBe(note)
+    })
+    expect(model.hasGraph).toBe(true)
+    expect(model.error).toBeUndefined()
+    expect(model.unabridged).toEqual(['HG002#1#chr1'])
+    expect(mockSession.notify).toHaveBeenCalledTimes(1)
+    expect(mockSession.notify).toHaveBeenCalledWith(note, 'warning')
+    expect(
+      legendSections(model)
+        .flatMap(section => section.rows)
+        .map(row => row.label),
+    ).toContain(note)
   })
 
   test('lifting a walk through a run not fetched cuts again with its name', async () => {
@@ -477,15 +543,16 @@ describe('canceling and retrying', () => {
       expect(model.hasGraph).toBe(true)
     })
     model.liftWalks(['GRCh38#0#chr6'])
-    expect(model.expandedWalks).toEqual([])
+    expect(model.walksWanted).toEqual([])
     mockRpcCall.mockClear()
     model.liftWalks(['GRCh38#0#chr6', 'NA20809#2#CM094351.1'])
-    expect(model.expandedWalks).toEqual(['NA20809#2#CM094351.1'])
+    expect(model.walksWanted).toEqual(['NA20809#2#CM094351.1'])
+    expect(model.statedSpec.data?.unabridged).toBeUndefined()
     await vi.waitFor(() => {
       expect(mockRpcCall).toHaveBeenCalledTimes(1)
     })
     expect(mockRpcCall.mock.calls[0]?.[2]).toMatchObject({
-      opts: { expand: ['NA20809#2#CM094351.1'] },
+      opts: { unabridged: 'auto', expand: ['NA20809#2#CM094351.1'] },
     })
   })
 
@@ -509,7 +576,7 @@ describe('canceling and retrying', () => {
     })
     mockRpcCall.mockClear()
     model.liftWalks(['GRCh38#0#chr6', 'NA20809#2#CM094351.1'])
-    expect(model.expandedWalks).toEqual([])
+    expect(model.walksWanted).toEqual([])
     expect(mockRpcCall).not.toHaveBeenCalled()
   })
 
@@ -533,11 +600,11 @@ describe('canceling and retrying', () => {
     })
     mockRpcCall.mockClear()
     model.setWalkRowSamples(['NA20809'])
-    expect(model.expandedWalks).toEqual([])
+    expect(model.walksWanted).toEqual([])
     expect(mockRpcCall).not.toHaveBeenCalled()
   })
 
-  test('a tube map of few haplotypes fetches the nodes of the walks it shows', async () => {
+  test('a tube map over walks a cut left abridged draws that cut: the cut already read every walk in full where that fits, and the spec is left as it was', async () => {
     const tables = gfaTables(
       [
         GFA,
@@ -554,46 +621,18 @@ describe('canceling and retrying', () => {
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
     const model = attachedView({ spec: { layout: { mode: 'tubemap' } } })
-    await vi.waitFor(() => {
-      expect(model.expandedWalks).toEqual(['NA20809#2#CM094351.1'])
-    })
-  })
-
-  test('a tube map lays out only the cut that fetched the nodes of its walks', async () => {
-    const tables = gfaTables(
-      [
-        GFA,
-        'W\tGRCh38\t0\tchr6\t32000000\t32001900\t>s1>s3',
-        'W\tNA20809\t2\tCM094351.1\t31900800\t31903000\t>s1>h1>s3',
-      ].join('\n'),
-    )!
-    tables.nodes.placeholders = Uint8Array.from(tables.nodes.names, name =>
-      name === 'h1' ? 1 : 0,
-    )
-    mockRpcCall.mockImplementation((_sid: unknown, method: string) =>
-      method === 'GetSubgraph'
-        ? Promise.resolve(cutOf(tables))
-        : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
-    )
-    const model = attachedView({ spec: { layout: { mode: 'tubemap' } } })
-    const layouts: unknown[] = []
-    reaction(
-      () => model.layoutResult,
-      result => {
-        if (result) {
-          layouts.push(result)
-        }
-      },
-    )
     await vi.waitFor(() => {
       expect(model.hasGraph).toBe(true)
       expect(model.isLoading).toBe(false)
     })
-    expect(model.expandedWalks).toEqual(['NA20809#2#CM094351.1'])
-    expect(mockRpcCall.mock.calls.at(-1)?.[2]).toMatchObject({
-      opts: { expand: ['NA20809#2#CM094351.1'] },
-    })
-    expect(layouts).toHaveLength(1)
+    const cuts = mockRpcCall.mock.calls.filter(
+      ([, method]) => method === 'GetSubgraph',
+    )
+    expect(cuts).toHaveLength(1)
+    expect(cuts[0]?.[2]).toMatchObject({ opts: { unabridged: 'auto' } })
+    expect(model.abridged).toEqual([{ name: 'NA20809#2#CM094351.1', bp: 200 }])
+    expect(model.walksWanted).toEqual([])
+    expect(model.statedSpec.data?.unabridged).toBeUndefined()
   })
 
   test('turning on ribbons in walk rows reads the routes of the rows they would leave out', async () => {
@@ -617,9 +656,10 @@ describe('canceling and retrying', () => {
     await vi.waitFor(() => {
       expect(model.hasGraph).toBe(true)
     })
-    expect(model.expandedWalks).toEqual([])
+    expect(model.walksWanted).toEqual([])
     model.setShown(['rows', 'ribbons'], true)
-    expect(model.expandedWalks).toEqual(['NA20809#2#CM094351.1'])
+    expect(model.walksWanted).toEqual(['NA20809#2#CM094351.1'])
+    expect(model.statedSpec.data?.unabridged).toBeUndefined()
   })
 
   test('a cut option changed on a drawn view cuts again with it', async () => {
@@ -670,15 +710,15 @@ describe('canceling and retrying', () => {
     })
   })
 
-  test('closing the graph forgets the walks it expanded', async () => {
+  test('closing the graph forgets the walks it read in full by name', async () => {
     answerCutsWith(GFA)
     const model = attachedView()
     await vi.waitFor(() => {
       expect(model.hasGraph).toBe(true)
     })
-    model.expandWalk('HG002#1#chr1')
+    model.loadInFull('HG002#1#chr1')
     model.clearGraph()
-    expect(model.expandedWalks).toEqual([])
+    expect(model.unabridged).toBe('auto')
   })
 
   test('a newer cut aborts the one it replaces', () => {

@@ -41,7 +41,6 @@ import {
 import { EXPAND_NAMED_MAX } from '../GetSubgraph'
 import { CALL_TOLERANCE } from './repeats/walkCalls'
 import { PANEL_REFERENCE_TUBE } from './tubeMapPanels'
-import { tubeMapNote } from './unloadedWalks'
 
 import type { GraphPaneModel } from './model'
 import type {
@@ -448,11 +447,9 @@ function stripRows(model: GraphPaneModel): LegendRow[] {
   ]
 }
 
-function tubeMapNoteRows(model: GraphPaneModel): LegendRow[] {
-  const note = model.layoutResult?.tubeMap
-    ? tubeMapNote(model.graph, model.abridged)
-    : undefined
-  return note ? [{ key: 'tube-not-shown', label: note }] : []
+function notInFullRows(model: GraphPaneModel): LegendRow[] {
+  const note = model.notInFullNote
+  return note ? [{ key: 'not-in-full', label: note }] : []
 }
 
 function foldRows(model: GraphPaneModel): LegendRow[] {
@@ -753,7 +750,7 @@ export function legendSections(
     { testid: 'graph-path-legend', rows: pathRows(model), group: 'Paths' },
     {
       testid: 'graph-tube-map-legend',
-      rows: [...tubeMapRows(model), ...tubeMapNoteRows(model)],
+      rows: tubeMapRows(model),
       group: 'Tube map',
     },
     {
@@ -768,6 +765,7 @@ export function legendSections(
     },
     core('graph-compressed-legend', 'compressed'),
     { testid: 'graph-fold-legend', rows: foldRows(model) },
+    { testid: 'graph-not-in-full-legend', rows: notInFullRows(model) },
   ].filter(section => section.rows.length > 0)
   const groups = new Set(sections.flatMap(section => section.group ?? []))
   if (groups.size < 2) {

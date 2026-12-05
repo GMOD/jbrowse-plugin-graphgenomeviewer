@@ -1,4 +1,5 @@
 import { BUBBLE_HALO_COLOR } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
+import { NOT_READ_KEY_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import { LABEL_DEFAULTS } from '@jbrowse/bandage-core/graphLabels'
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import {
@@ -535,7 +536,7 @@ test("the graph writes a placeholder's length with node lengths off, and every n
   ])
 })
 
-test("the key's skipped-sequence entry counts the placeholders the labels left without a length", async () => {
+test("the key's length-only entry counts the placeholders the labels left without a length", async () => {
   mockRpcCall.mockImplementation(
     (_session: unknown, method: string, request: EngineRequest) =>
       method === 'GraphComputeLayout'
@@ -581,7 +582,7 @@ test("the key's skipped-sequence entry counts the placeholders the labels left w
   expect(drawn?.title).toBe('84 unlabelled, 98 bp or less each')
   const filled = exported()
   expect(filled).toMatch(
-    /a haplotype&#x27;s sequence, skipped so the region opens quickly<tspan> · 84 unlabelled<\/tspan><\/text>/,
+    new RegExp(`${NOT_READ_KEY_TEXT}<tspan> · 84 unlabelled</tspan></text>`),
   )
   expect(filled).toContain('<title>84 unlabelled, 98 bp or less each</title>')
   expect(blank).not.toContain('unlabelled')

@@ -12,7 +12,7 @@ import {
 import { EMPTY_LEDGER } from '../../repeatNames/repeatNames'
 
 import type { SubgraphRegion } from '../../GetSubgraph'
-import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
+import type { NotInFull, WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
 import type { NamedHaplotype } from '../../repeatNames/sourceNames'
 import type { RepeatArray } from '../repeats/repeatFeatures'
 import type { PaneLayout } from '../tubeMapPanels'
@@ -303,6 +303,11 @@ export const paneBase = types
     walkCut: undefined as WalkCut | undefined,
     // the walks the cut left steps of unloaded, each with its counts
     abridged: [] as AbridgedWalk[],
+    // why that cut read no walk in full, where it was asked to
+    notInFull: undefined as NotInFull | undefined,
+    // the walks the view itself draws the nodes of, which a cut reads in full
+    // beside those the spec states: never written to the spec
+    walksWanted: [] as readonly string[],
     // the reference window the graph on screen was cut for, set with it
     graphRegion: undefined as SubgraphRegion | undefined,
     // the haplotypes the graph on screen was cut for, set with it

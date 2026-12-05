@@ -1,5 +1,6 @@
 import {
   CUT_PRESETS,
+  RegionTooLargeError,
   RunsRefusedError,
   checkRange,
   walksKept,
@@ -7,11 +8,11 @@ import {
 import { resolvePanSNPrefix } from '@jbrowse/bandage-core/pansn'
 
 import { DEFAULT_LINKS_DRAWN } from '../linksDrawn.ts'
-import { walkCutFor } from './walkCut.ts'
+import { namesWalks, walkCutFor } from './walkCut.ts'
 
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
 import type { RefNameSource } from '../panSNTabix.ts'
-import type { WalkFile } from '@gmod/gfa-tabix'
+import type { WalkCutOptions, WalkFile } from '@gmod/gfa-tabix'
 import type {
   BaseFeatureDataAdapter,
   BaseOptions,
@@ -73,8 +74,11 @@ export class WalkIndex {
    * those walks take, with `links: 'between'` also the links any other walk
    * takes between those nodes, and every departure from the reference over
    * the window, which walk rows draw.
-   * Walk rows draw runs, so the step budget spares them. Only the walks named
-   * in `expand` come back with every node.
+   * Walk rows draw runs, so the step budget spares them. The reader reads the
+   * abridged walks `unabridged` states in full, `auto` falling back to the
+   * walks `expand` names; a cut that names walks, or asks for every one, and
+   * is over its budget with them is made again with none, and says so in
+   * `notInFull`.
    */
   async subgraph(
     refName: string,
@@ -85,6 +89,7 @@ export class WalkIndex {
       context,
       walkRows,
       links = DEFAULT_LINKS_DRAWN,
+      unabridged = 'auto',
       expand,
       forcedByteBudget = 0,
     }: SubgraphAdapterOptions,
@@ -94,25 +99,44 @@ export class WalkIndex {
       haplotypes?.map(lane => resolvePanSNPrefix(this.adapter, lane)),
       refName,
     )
-    const asked = expand?.length
-      ? (name: string) => expand.includes(name)
-      : undefined
-    const { graph, kept, fragments, departures } =
-      await this.reader.getCutForRange(refName, region.start, region.end, {
-        ...options,
-        context: context ?? options.context,
-        byteBudget: Math.max(options.byteBudget, forcedByteBudget),
-        stepBudget: walkRows ? Infinity : options.stepBudget,
-        links: walkRows ? 'walked' : links,
-        signal,
-        keep,
-        ...(asked ? { expand: asked } : {}),
+    const cutWith = async (
+      inFull: Pick<WalkCutOptions, 'unabridged' | 'expand'>,
+    ) => {
+      const { graph, kept, fragments, departures } =
+        await this.reader.getCutForRange(refName, region.start, region.end, {
+          ...options,
+          context: context ?? options.context,
+          byteBudget: Math.max(options.byteBudget, forcedByteBudget),
+          stepBudget: walkRows ? Infinity : options.stepBudget,
+          links: walkRows ? 'walked' : links,
+          signal,
+          keep,
+          ...inFull,
+        })
+      return walkCutFor(
+        graph.tables(kept, fragments, departures),
+        region,
+        walkRows,
+      )
+    }
+    try {
+      return await cutWith({
+        unabridged,
+        ...(expand?.length ? { expand: [...expand] } : {}),
       })
-    return walkCutFor(
-      graph.tables(kept, fragments, departures),
-      region,
-      walkRows,
-    )
+    } catch (error) {
+      if (
+        namesWalks({ unabridged, expand }) &&
+        error instanceof RegionTooLargeError
+      ) {
+        const { fitsBp, zoomHelps } = error
+        return {
+          ...(await cutWith({ unabridged: false })),
+          notInFull: { fitsBp, zoomHelps },
+        }
+      }
+      throw error
+    }
   }
 
   /**

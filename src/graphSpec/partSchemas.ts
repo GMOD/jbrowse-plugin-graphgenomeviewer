@@ -148,6 +148,14 @@ export const BOUNDS = {
       value.every(name => typeof name === 'string' && name !== ''),
     wants: 'a list of names',
   },
+  unabridged: {
+    holds: (value: unknown) =>
+      value === 'auto' ||
+      typeof value === 'boolean' ||
+      (isArray(value) &&
+        value.every(name => typeof name === 'string' && name !== '')),
+    wants: '`auto`, true, false or a list of names',
+  },
 } satisfies Record<string, Bound>
 
 const refused = (notice: string) => {

@@ -307,23 +307,34 @@ other format at open with a `WalkFormatError` naming the gfa-to-tabix version to
 rebuild with, and the track shows that error.
 
 - A piece the file abridged is built from its tile's `blocks` row, each run off
-  the reference one placeholder step of known bp. Walk rows draw it exactly as a
-  fetched run (the owner's call: a "not loaded" bar told the user nothing they
-  could use); the strip under a node layout marks it (`markUnloaded`), as node
-  layouts do, and its row's right-click menu offers "Load its steps", as a
-  hollow node's does, which cuts again with the walk named in `expand`; the tube
-  map dashes its box and captions it "skipped for speed". The words are
-  bandage-core's and say why: `NOT_LOADED_KEY_TEXT` in a graph's key,
-  `NOT_LOADED_REASON_TEXT` in a hover and a walk row's key, `NOT_LOADED_TEXT`
-  where room is short
-- What fetches nodes on its own (`renderingActions.ts`, all capped at
-  `EXPAND_NAMED_MAX`): a lifted walk; every walk a tube map shows, while it
-  shows that many haplotypes or fewer (`tubeMapWalksToLoad`); and, with ribbons,
-  shared blocks or the shared order on, the rows they would leave out
-  (bandage-core's `rowsNeedingRoutes`, `routesToLoad`). Past the cap the key and
-  the three checkboxes' `helpText` say how many rows are left out
-  (`routesLeftOut`). Walk rows fetch nothing else, since they draw a walk the
-  same either way
+  the reference one placeholder step of known bp. The strip under a node layout
+  marks it (`markUnloaded`), as node layouts do, and the tube map dashes its
+  box. The words are bandage-core's and graph-walks': `NOT_READ_KEY_TEXT` in a
+  graph's key and a walk row's, `placeholderHoverText` in a hover,
+  `LENGTH_ONLY_TEXT` where room is short, `loadInFullText` on the menu item and
+  `abridgedText` under it. "abridged" is the word in code and here, never on
+  screen
+- `data.unabridged` (`auto`, `true`, `false` or names; `auto` unset) goes to the
+  reader as the cut's `unabridged`, and the reader does `auto`'s fall-back:
+  every walk in full where the cut keeps to its budget, else none. The
+  right-click item on a hollow node or its strip row (`loadInFull`) writes the
+  walk's name to that list: appended to a list, alone after `auto` or `false`
+  (under `auto` a walk still abridged is one that did not fit with every other),
+  and nothing under `true`. `clearGraph` unsets a list
+- A cut that names walks, or states `true`, and is over its budget with them is
+  made again with none read in full (`WalkIndex.subgraph`) and returns
+  `notInFull`, the width that would fit. The drawing stays, the names stay in
+  the spec so a narrower window loads them, and `notInFullNote` is a session
+  notice, said once, and a row of the key
+- What reads walks in full on its own (`renderingActions.ts`, capped at
+  `EXPAND_NAMED_MAX`): a lifted walk, and, with ribbons, shared blocks or the
+  shared order on, the rows they would leave out (bandage-core's
+  `rowsNeedingRoutes`, `routesToLoad`). These are few beside every walk, so they
+  can fit where `auto` did not. They are held in the pane's volatile
+  `walksWanted` and go to the reader as `expand`, never into the spec. Past the
+  cap the key and the three checkboxes' `helpText` say how many rows are left
+  out (`routesLeftOut`). A tube map reads nothing on its own: its walks are the
+  cut's, which `auto` already tried
 
 - A cut reads the tiles and departure blocks overlapping the window and its
   context, and nothing before them. `getFeatures` reads the reference rows the

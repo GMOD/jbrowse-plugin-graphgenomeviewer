@@ -14,7 +14,7 @@ import {
 import { walksForRow } from '../../hoverSync/rowWalks'
 import { liveViewIds } from '../../launchFromGraph/linearViewTarget'
 import { trackedDpr } from '../trackedDpr'
-import { routesToLoad, tubeMapWalksToLoad } from '../unloadedWalks'
+import { routesToLoad } from '../unloadedWalks'
 import { withLoadActions } from './loadActions'
 import { EMPTY_BATCH, TUBE_MAP_MODES, dependOn } from './paneBase'
 
@@ -607,22 +607,28 @@ export const withRenderingActions = withLoadActions
     },
   }))
   .actions(self => ({
-    expandWalks(names: string[]) {
-      const more = names.filter(name => !self.expandedWalks.includes(name))
+    wantWalks(names: string[]) {
+      const more = names.filter(name => !self.walksWanted.includes(name))
       if (more.length > 0) {
-        self.setExpandedWalks([...self.expandedWalks, ...more])
+        self.walksWanted = [...self.walksWanted, ...more]
+      }
+    },
+    // The user's own ask for one walk in full, which the spec keeps: a name
+    // more on the list it states, or a list of that name alone where it
+    // states `auto` or false, under which a walk still abridged is one the
+    // cut could not read in full with every other
+    loadInFull(name: string) {
+      const stated = self.unabridged
+      const names = typeof stated === 'object' ? stated : []
+      if (stated !== true && !names.includes(name)) {
+        self.setUnabridged([...names, name])
       }
     },
   }))
   .actions(self => ({
-    expandWalk(name: string) {
-      self.expandWalks([name])
-    },
-    // A lifted walk's key states its length, a tube map draws the nodes of
-    // the walks it shows while they are few enough, and ribbons, shared blocks
-    // and the shared order compare nodes, so the cut fetches the steps of such
-    // walks it left out. Walk rows draw a walk the same either way, so they
-    // fetch only what a comparison needs.
+    // A lifted walk's key states its length, and ribbons, shared blocks and
+    // the shared order compare nodes, so where a cut left such walks abridged
+    // the next reads them in full, few as they are beside every walk
     afterAttach() {
       addDisposer(
         self,
@@ -631,15 +637,12 @@ export const withRenderingActions = withLoadActions
             const lifted = self.abridged
               .map(walk => walk.name)
               .filter(name => self.walkLayers.some(l => l.walk === name))
-            const tubeMap = TUBE_MAP_MODES.has(self.chosenLayoutMode)
-              ? tubeMapWalksToLoad(self.graph, self.abridged)
-              : []
             return Array.from(
-              new Set(lifted.concat(tubeMap, routesToLoad(self.comparedRows))),
+              new Set(lifted.concat(routesToLoad(self.comparedRows))),
             )
           },
           names => {
-            self.expandWalks(names)
+            self.wantWalks(names)
           },
           {
             fireImmediately: true,

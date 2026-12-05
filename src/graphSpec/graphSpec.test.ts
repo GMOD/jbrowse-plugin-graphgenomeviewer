@@ -121,7 +121,21 @@ test('configSpec reads the slots a config states, a facet column beside the samp
   expect(without.problems.map(problem => problem.path)).toEqual(['facet.field'])
 })
 
-const BOUNDARIES = [-1, 0, 0.5, 1, 2, '', 'a', [], ['a'], ['']]
+const BOUNDARIES = [
+  -1,
+  0,
+  0.5,
+  1,
+  2,
+  '',
+  'a',
+  'auto',
+  true,
+  false,
+  [],
+  ['a'],
+  [''],
+]
 const bare = (value: unknown) => value
 const ranged = (value: unknown) => ({ range: [value] })
 
@@ -140,6 +154,7 @@ test.each([
   ['data.limits.nodes', bare],
   ['data.limits.bp', bare],
   ['data.haplotypes', bare],
+  ['data.unabridged', bare],
   ['facet.columns', bare],
   ['nodes.encoding.strokeWidth.value', bare],
   ['nodes.encoding.strokeWidth.scale.unknown', bare],

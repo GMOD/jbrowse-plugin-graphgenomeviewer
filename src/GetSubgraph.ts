@@ -6,6 +6,7 @@ import { adapterImplementing } from './adapterImplementing'
 
 import type { RunsCut, WalkCut } from './GfaTabixAdapter/walkCut.ts'
 import type { LinksDrawn } from './linksDrawn.ts'
+import type { WalkCutOptions } from '@gmod/gfa-tabix'
 import type { FoldStep } from '@jbrowse/bandage-core/grammar/spec'
 import type { SiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
 import type { RpcExecuteArgs } from '@jbrowse/core/rpc/RpcRegistry'
@@ -42,7 +43,11 @@ export interface SubgraphCutOptions {
   sites?: FoldStep['sites']
   // how a collapsed site's band is drawn, less its ticks, which fold nothing
   site?: SiteEncoding
-  // walks, `sample#haplotype#contig`, a walk-file cut fetches every node of
+  // the abridged walks a walk-file cut reads in full: `auto`, every one where
+  // the cut then keeps to its budget
+  unabridged?: WalkCutOptions['unabridged']
+  // walks, `sample#haplotype#contig`, the view itself draws the nodes of,
+  // read in full beside those
   expand?: readonly string[]
   forcedByteBudget?: number
   // a cut for a fold to threads: a walk-indexed adapter hands back the
@@ -51,8 +56,8 @@ export interface SubgraphCutOptions {
   foldRuns?: boolean
 }
 
-// The most walks a view fetches every node of on its own: those a tube map
-// shows, or the rows a comparison of walk rows would leave out
+// The most walks a view fetches every node of on its own: the rows a
+// comparison of walk rows would leave out
 export const EXPAND_NAMED_MAX = 64
 
 // What an adapter's cut is handed: the payload, plus the call's own signal so
