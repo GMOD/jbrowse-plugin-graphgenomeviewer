@@ -515,7 +515,7 @@ describe('opening a bubble', () => {
   })
 })
 
-// amylase's "nodes not shown" loops lost their 75 kb and 116 kb with node
+// amylase's hollow loops lost their 75 kb and 116 kb with node
 // lengths turned off, the only cue to how much sequence each one holds
 test("the graph writes a placeholder's length with node lengths off, and every node's with them on", async () => {
   rpcRespond()
@@ -535,7 +535,7 @@ test("the graph writes a placeholder's length with node lengths off, and every n
   ])
 })
 
-test("the key's nodes not shown entry counts the placeholders the labels left without a length", async () => {
+test("the key's skipped-sequence entry counts the placeholders the labels left without a length", async () => {
   mockRpcCall.mockImplementation(
     (_session: unknown, method: string, request: EngineRequest) =>
       method === 'GraphComputeLayout'
@@ -581,7 +581,7 @@ test("the key's nodes not shown entry counts the placeholders the labels left wi
   expect(drawn?.title).toBe('84 unlabelled, 98 bp or less each')
   const filled = exported()
   expect(filled).toMatch(
-    /nodes not shown<tspan> · 84 unlabelled<\/tspan><\/text>/,
+    /a haplotype&#x27;s sequence, skipped so the region opens quickly<tspan> · 84 unlabelled<\/tspan><\/text>/,
   )
   expect(filled).toContain('<title>84 unlabelled, 98 bp or less each</title>')
   expect(blank).not.toContain('unlabelled')

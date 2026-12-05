@@ -20,7 +20,7 @@ export function tubeMapWalksToLoad(
     : []
 }
 
-// Why a tube map's boxes stay "nodes not shown": it shows more haplotypes
+// Why a tube map's boxes stay "skipped for speed": it shows more haplotypes
 // than it fetches the nodes of
 export function tubeMapNote(
   graph: Graph | undefined,

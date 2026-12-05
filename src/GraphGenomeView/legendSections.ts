@@ -338,7 +338,7 @@ export function widestUnlabelledCount(model: GraphPaneModel) {
 }
 
 // The rows of one section of bandage-core's key. The line core keeps under
-// "nodes not shown" for the unlabelled count rides that row instead, blank
+// its skipped-sequence row for the unlabelled count rides that row instead, blank
 // and sized by the widest it can come to
 function keyRowsOf(
   model: GraphPaneModel,

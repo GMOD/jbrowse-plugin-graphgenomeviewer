@@ -10,6 +10,7 @@ import { observer } from 'mobx-react'
 import { nodeLaunchMenuItems } from '../../launchFromGraph/graphMenuItems'
 
 import type { GraphPaneModel } from '../model'
+import type { AbridgedWalk } from '@gmod/gfa-tabix'
 import type { WalkRows } from '@jbrowse/bandage-core/layout/walkRows'
 import type { ContextMenuAnchor, MenuItem } from '@jbrowse/core/ui'
 
@@ -20,10 +21,31 @@ export type PaneContextAt = ContextMenuAnchor &
 
 const AT_POINTER = { x: 0, y: 0 }
 
+const loadStepsItems = (
+  model: GraphPaneModel,
+  abridged: AbridgedWalk | undefined,
+  label: string,
+) =>
+  abridged
+    ? [
+        {
+          label: 'Load its steps',
+          subLabel: abridgedText(abridged, label),
+          onClick: () => {
+            model.expandWalk(abridged.name)
+          },
+        },
+      ]
+    : []
+
 // Flat rather than under a "Launch view" submenu, since its two or three items
 // are all about the node just clicked
 function nodeMenuItems(model: GraphPaneModel, nodeId: string): MenuItem[] {
   const { own, reference, highlight } = model.nodeLaunchTargets(nodeId)
+  const node = model.nodeById?.get(nodeId)
+  const walk = node?.placeholder
+    ? (node.stable?.refName ?? node.name)
+    : undefined
   return [
     {
       label: 'Node details',
@@ -32,6 +54,13 @@ function nodeMenuItems(model: GraphPaneModel, nodeId: string): MenuItem[] {
         model.showNodeDetails(nodeId)
       },
     },
+    ...(walk === undefined
+      ? []
+      : loadStepsItems(
+          model,
+          model.abridged.find(a => a.name === walk),
+          model.walkLabel(walk),
+        )),
     ...nodeLaunchMenuItems({
       own,
       reference,
@@ -83,17 +112,7 @@ function walkRowMenuItems(
             : 'This walk states no contig coordinates',
           onClick: () => {},
         },
-    ...(bars && walk && abridged
-      ? [
-          {
-            label: 'Load its steps',
-            subLabel: abridgedText(abridged, walk.label),
-            onClick: () => {
-              model.expandWalk(walk.name)
-            },
-          },
-        ]
-      : []),
+    ...(bars && walk ? loadStepsItems(model, abridged, walk.label) : []),
     ...(walk && model.liftsWalks && model.modeDrawsNodes
       ? [
           {

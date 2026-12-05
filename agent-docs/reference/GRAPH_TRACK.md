@@ -310,9 +310,12 @@ rebuild with, and the track shows that error.
   the reference one placeholder step of known bp. Walk rows draw it exactly as a
   fetched run (the owner's call: a "not loaded" bar told the user nothing they
   could use); the strip under a node layout marks it (`markUnloaded`), as node
-  layouts do, and offers "Show the nodes of this haplotype's detours (N steps)",
-  which cuts again with the walk named in `expand`; the tube map dashes its box
-  and captions it "nodes not shown"
+  layouts do, and its row's right-click menu offers "Load its steps", as a
+  hollow node's does, which cuts again with the walk named in `expand`; the tube
+  map dashes its box and captions it "skipped for speed". The words are
+  bandage-core's and say why: `NOT_LOADED_KEY_TEXT` in a graph's key,
+  `NOT_LOADED_REASON_TEXT` in a hover and a walk row's key, `NOT_LOADED_TEXT`
+  where room is short
 - What fetches nodes on its own (`renderingActions.ts`, all capped at
   `EXPAND_NAMED_MAX`): a lifted walk; every walk a tube map shows, while it
   shows that many haplotypes or fewer (`tubeMapWalksToLoad`); and, with ribbons,

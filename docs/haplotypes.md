@@ -178,12 +178,14 @@ Walk rows draw one bar per haplotype. Under the reference-position ramp:
   keeps for where its walk leaves the reference and rejoins it
 - A walk file keeps a long detour, such as one through a satellite array, in a
   short form that gives its length and its place on the reference but not its
-  nodes. Walk rows draw its bar the same either way and fetch nothing for it.
-  Under a node layout the strip marks such a stretch "nodes not shown", as the
-  graph above it does, and **Load its steps** in a strip row's right-click menu
-  fetches them, under its bp off the reference not loaded in the words every
-  reader gives it. A tube map showing up to 64 haplotypes fetches them on its
-  own
+  nodes, and opening a region skips those nodes so the region opens quickly.
+  Walk rows draw its bar the same either way and fetch nothing for it. A node
+  layout draws such a stretch as a hollow grey loop, which its key calls "a
+  haplotype's sequence, skipped so the region opens quickly", and the strip
+  under it marks the stretch hollow too. **Load its steps**, in the right-click
+  menu of the hollow loop or of the strip row, fetches the nodes, under its bp
+  off the reference not loaded in the words every reader gives it. A tube map
+  showing up to 64 haplotypes fetches them on its own
 - Right-click a bar to open its span in a linear view on that haplotype's
   assembly
 - Node lengths are not labelled while walks are lifted

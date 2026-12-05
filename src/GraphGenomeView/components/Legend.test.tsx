@@ -1,4 +1,7 @@
-import { PLACEMENT_CHOICE_TEXT } from '@jbrowse/bandage-core/gfa/departures'
+import {
+  NOT_LOADED_KEY_TEXT,
+  PLACEMENT_CHOICE_TEXT,
+} from '@jbrowse/bandage-core/gfa/departures'
 import { render, screen } from '@testing-library/react'
 
 import { LegendRowView } from './Legend'
@@ -22,7 +25,7 @@ test('a long note wraps at its width, so the key is no wider than that', () => {
 })
 
 // The review's clipped count lines: every placeholder unlabelled, some, and
-// none. The count rides the row of "nodes not shown", after its words, and
+// none. The count rides the skipped-sequence row, after its words, and
 // is sized by the widest it can come to, unseen, whether or not the labels
 // have filled it; nothing is kept for it under the row, which read as an
 // empty line where every placeholder was labelled. Their lengths are the
@@ -41,7 +44,7 @@ test('the unlabelled count rides its row after the words, sized unseen by the wi
       <LegendRowView
         row={{
           key: 'not-shown',
-          label: 'nodes not shown',
+          label: NOT_LOADED_KEY_TEXT,
           swatch: { kind: 'fill', stops: [{ offset: 0, color: '#fff' }] },
           count,
           sizer,
@@ -61,7 +64,7 @@ test('the unlabelled count rides its row after the words, sized unseen by the wi
     expect(container.firstElementChild!.children).toHaveLength(1)
     expect(shown.parentElement).toBe(sized.parentElement)
     expect(shown.parentElement!.previousElementSibling!.textContent).toBe(
-      'nodes not shown',
+      NOT_LOADED_KEY_TEXT,
     )
     // no wider than the sizer makes the key, clipped past it
     expect(shown.style.width).toBe('0px')

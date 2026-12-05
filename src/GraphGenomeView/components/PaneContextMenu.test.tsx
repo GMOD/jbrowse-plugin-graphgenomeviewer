@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import PaneContextMenu from './PaneContextMenu'
 
 import type { GraphPaneModel } from '../model'
+import type { AbridgedWalk } from '@gmod/gfa-tabix'
+import type { GraphNode } from '@jbrowse/bandage-core/types'
 
 const model = {
   nodeLaunchTargets: () => ({}),
@@ -88,6 +90,56 @@ test.each([
     expect(expandWalk).toHaveBeenCalledWith('HG1#1#c')
   },
 )
+
+const solid: GraphNode = {
+  id: 'p+',
+  name: 'HG1#1#c:500-12900',
+  length: 12_400,
+  depth: 1,
+  stable: { refName: 'HG1#1#c', start: 500, rank: 1 },
+}
+
+const hollow: GraphNode = { ...solid, placeholder: true }
+
+const withNodes = (nodes: GraphNode[], abridged: AbridgedWalk[]) => ({
+  ...model,
+  nodeById: new Map(nodes.map(node => [node.id, node])),
+  walkLabel: (name: string) => name.split('#').slice(0, 2).join('#'),
+  abridged,
+  expandWalk: vi.fn(),
+})
+
+test("a hollow node offers to load its walk's steps, as its strip row does", () => {
+  const pane = withNodes([hollow], [{ name: 'HG1#1#c', bp: 12_400 }])
+  render(
+    <PaneContextMenu
+      model={pane}
+      at={{ clientX: 10, clientY: 10, nodeId: 'p+' }}
+      onClose={() => {}}
+    />,
+  )
+  expect(screen.getByText('Node details')).toBeTruthy()
+  expect(
+    screen.getByText('HG1#1: 12 kb off the reference not loaded'),
+  ).toBeTruthy()
+  fireEvent.click(screen.getByText('Load its steps'))
+  expect(pane.expandWalk).toHaveBeenCalledWith('HG1#1#c')
+})
+
+test.each([
+  ['a node drawn in full', solid, [{ name: 'HG1#1#c', bp: 12_400 }]],
+  ['a hollow node of a walk the cut abridged nothing of', hollow, []],
+])('%s offers no fetch', (_, node, abridged) => {
+  render(
+    <PaneContextMenu
+      model={withNodes([node], abridged)}
+      at={{ clientX: 10, clientY: 10, nodeId: 'p+' }}
+      onClose={() => {}}
+    />,
+  )
+  expect(screen.getByText('Node details')).toBeTruthy()
+  expect(screen.queryByText('Load its steps')).toBeNull()
+})
 
 test('a walk row offers no fetch, since its bar would look the same', () => {
   const withRow = {

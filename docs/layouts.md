@@ -56,11 +56,13 @@
   [sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap). See
   [Tube maps](#tube-maps)
 - **Show › Show node lengths** (off by default) writes each node's length on it
-  where the node is long enough to hold it. A "nodes not shown" placeholder
-  states its length either way. Placeholders on one spot share one length, the
-  longest, whether or not their loops could hold it, two lengths that read the
-  same stand at least a line apart, and the key counts the rest as unlabelled,
-  as it counts a length with no room on the pane
+  where the node is long enough to hold it. A hollow placeholder, which stands
+  for a stretch of one haplotype
+  [skipped so the region opens quickly](haplotypes.md#walk-rows), states its
+  length either way. Placeholders on one spot share one length, the longest,
+  whether or not their loops could hold it, two lengths that read the same stand
+  at least a line apart, and the key counts the rest as unlabelled, as it counts
+  a length with no room on the pane
 - The key lists what the pane shows, the drawing under the key included, and
   nothing else: an exon, a node thickness or a mark that lies on the cut past
   the window is not keyed. A pan or zoom never moves the pane's height; a key
@@ -253,9 +255,10 @@ Hovering a genotype cell of a callset or MAF row lifts that haplotype's walk
   give its node. Under **Reference position** that is its hue on the ramp the
   linear view's segments share, charcoal off the reference, and the tubes turn
   grey
-- A walk file keeps a long detour in a short form without its nodes. A tube map
-  showing up to 64 haplotypes fetches those nodes; past that, such a detour is a
-  dashed, untinted box captioned "nodes not shown", and the key says why
+- A walk file keeps a long detour in a short form without its nodes, which
+  opening a region skips so the region opens quickly. A tube map showing up to
+  64 haplotypes fetches those nodes; past that, such a detour is a dashed,
+  untinted box captioned "skipped for speed", and the key says why
 
 ### Fold variants
 
