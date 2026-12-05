@@ -268,7 +268,7 @@ off while reads are shown. A config states it as a `transform` fold with a
 `threshold` in bp, then the `merge` a tube map states for itself,
 `"transform": [{ "type": "fold", "threshold": 1000 }, { "type": "merge" }]`. A
 spec that states no `transform` under a tube map layout draws `merge` alone in
-GGV, and a spec for BandageJS or bandage-figure states it too.
+GGV, and a spec for panbandage or bandage-figure states it too.
 
 ### Panels
 

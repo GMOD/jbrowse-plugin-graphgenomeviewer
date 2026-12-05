@@ -59,7 +59,7 @@ over the track's own `context`. No migration: a config or view spec saved on
 ## Settled after 10.28.0
 
 - `data.limits.nodes` stays the cut's read limit in core and a drawing limit
-  here and in BandageJS, so the plugin keeps its adjustable drawing limit.
+  here and in panbandage, so the plugin keeps its adjustable drawing limit.
 - The select that writes `data.hops` is labelled **Hops**. jbrowse-components'
   user guide (`graph_genome_view.md`) and the `graph_context_*` figure captions
   in `website/scripts/specs/graph-ecoli.ts` take the new label when the hosted
@@ -67,12 +67,12 @@ over the track's own `context`. No migration: a config or view spec saved on
 - Slots that expose sub-keys core does not take (`tubes.encoding.color`'s
   `names` and `legend`, threads' extra scale keys, links' and deletions'
   `scale.invalid`) are left; `readKept` drops them with a named problem.
-- BandageJS keeps `data.context` and reads nothing from it; passing it to its
+- panbandage keeps `data.context` and reads nothing from it; passing it to its
   cut is about one line (`gbzOfData` in `src/query.ts`).
 
 ## Already out
 
 - bandage-core 21.0.0 and 21.0.1 on npm.
-- BandageJS on core 21.0.0 with a 0-based `data.region`, deployed.
+- panbandage on core 21.0.0 with a 0-based `data.region`, deployed.
 - ggbandage's bundle on core 21.0.0, pushed. Neither has taken 21.0.1; both
   state `^21.0.0`, so the next install does.

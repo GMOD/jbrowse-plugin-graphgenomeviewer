@@ -11,8 +11,8 @@ summary:
 ## Status
 
 Accepted (2026-10-11). Amends ADR-044 for `@jbrowse/graph-stress-layout`.
-Measured on the four HPRC release 2 example cuts in BandageJS's `examples/`, the
-eight-haplotype KIV-2 GBZ cut, and bandage-core's zoom-continuity harness
+Measured on the four HPRC release 2 example cuts in panbandage's `examples/`,
+the eight-haplotype KIV-2 GBZ cut, and bandage-core's zoom-continuity harness
 (`scripts/layout-lab/continuity.ts`) at MHC class II and KIR.
 
 ## Context

@@ -232,7 +232,7 @@ and the key-by-key map in its `agent-docs/graph-grammar.md`.
   config states: under a node layout the threads fold and thick thread width, or
   with `transform: []` Bandage's 12 px nodes and 2 px links; under a tube map
   `merge`; `frame` `view`. The spec a view keeps and a track shares thus states
-  what it draws, and draws the same in BandageJS or bandage-figure.
+  what it draws, and draws the same in panbandage or bandage-figure.
 - A numeric fold `threshold` folds a cut at that bp under a node layout
   (`statedCutFoldBp`), view and track, and the display's `wantedFoldBp` returns
   it in place of the zoom's.
@@ -300,7 +300,7 @@ and the track names the file for its assembly's reference:
 ```
 
 [@jbrowse/graph-walks](https://github.com/GMOD/graph-walks) 7 reads and cuts the
-file, for this plugin, BandageJS and the sequenceTubeMap fork. It reads walk
+file, for this plugin, panbandage and the sequenceTubeMap fork. It reads walk
 format 8 only (gfa-to-tabix's ADR 0012, `docs/walks-format.md`): gzip units with
 a unit table per sequence and a directory, not a Tabix file. It refuses any
 other format at open with a `WalkFormatError` naming the gfa-to-tabix version to

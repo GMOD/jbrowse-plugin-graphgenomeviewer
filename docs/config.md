@@ -128,7 +128,7 @@ The display has no slot for these keys of the spec, which a view's `spec` takes:
 ## GGV's defaults
 
 A track or view writes GGV's defaults into the spec it keeps and shares, where
-the spec leaves them unset, so the spec draws the same in BandageJS or
+the spec leaves them unset, so the spec draws the same in panbandage or
 `bandage-figure`. A spec that states a `transform` with no fold step draws as
 Bandage does, with thick nodes and thin links. Everything else unset takes the
 grammar's defaults.

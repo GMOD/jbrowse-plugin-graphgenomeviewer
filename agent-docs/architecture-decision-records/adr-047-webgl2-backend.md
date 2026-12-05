@@ -34,7 +34,7 @@ anti-aliased edges and in the order of overlapping strokes.
 - bandage-core gains a `WebGL2Renderer` implementing the `Renderer` interface on
   the same `RenderBatch`: a capsule instance per node segment and a ribbon
   instance per link cubic, in raw WebGL2 with GLSL source in the module.
-- The plugin's `createGraphRenderer` and BandageJS return it where a WebGL2
+- The plugin's `createGraphRenderer` and panbandage return it where a WebGL2
   context is available, and `Canvas2DRenderer` where it is not or the context is
   lost.
 - `Canvas2DRenderer` stays for SVG export and figures, and `HoverLayer` stays on

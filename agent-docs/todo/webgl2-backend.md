@@ -17,7 +17,7 @@ metadata:
 # WebGL2 backend
 
 ADR-047 records the decision and `reference/GPU_RENDERING.md` the measurements.
-Work in bandage-core unless a step names the plugin or BandageJS.
+Work in bandage-core unless a step names the plugin or panbandage.
 
 ## Steps
 
@@ -46,7 +46,7 @@ Work in bandage-core unless a step names the plugin or BandageJS.
 - **Add lab scenes for the marks** a whole-graph view lacks: a lifted walk, a
   highlight, skip links and arrowheads, so the diff covers each.
 - **Wire it.** The plugin's `createGraphRenderer`
-  (`src/GraphGenomeView/renderer/GraphRenderer.ts`) and BandageJS's
+  (`src/GraphGenomeView/renderer/GraphRenderer.ts`) and panbandage's
   `src/view.ts` create a `WebGL2Renderer` where `getContext('webgl2')` succeeds
   and a `Canvas2DRenderer` otherwise. SVG export and `HoverLayer` stay on
   Canvas2D.

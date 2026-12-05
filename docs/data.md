@@ -150,14 +150,14 @@ grammar lacks is refused, naming it.
 [config.md](config.md#lineargraphdisplay) lists every slot with its type,
 default and what it does, and the keys of the grammar a display has no slot for.
 
-A spec states what it draws, so it draws the same in BandageJS or bandage-figure
-as in GGV: a spec that names a node layout and no `transform` and no node width
-is drawn without a fold and at the grammar's default width there. A
-`GraphGenomeView` created with a `spec` keeps it as written, so one that leaves
-out the fold, the width or `frame` draws without them; a view created with no
-`spec` takes GGV's defaults, `frame` `view` among them. Slots a part does not
-set take the grammar's defaults. `getConf` and `setConf` in a script take the
-slot's path, as in `['nodes', 'encoding', 'color']`.
+A spec states what it draws, so it draws the same in panbandage or
+bandage-figure as in GGV: a spec that names a node layout and no `transform` and
+no node width is drawn without a fold and at the grammar's default width there.
+A `GraphGenomeView` created with a `spec` keeps it as written, so one that
+leaves out the fold, the width or `frame` draws without them; a view created
+with no `spec` takes GGV's defaults, `frame` `view` among them. Slots a part
+does not set take the grammar's defaults. `getConf` and `setConf` in a script
+take the slot's path, as in `['nodes', 'encoding', 'color']`.
 
 ## Structural forms
 

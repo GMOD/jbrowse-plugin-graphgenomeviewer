@@ -1,7 +1,7 @@
 # How it works
 
 The plugin runs the same JavaScript as
-[BandageJS](https://github.com/GMOD/BandageJS) and
+[panbandage](https://github.com/GMOD/panbandage) and
 [ggbandage](https://github.com/GMOD/ggbandage).
 [graph-fmmm-layout](https://github.com/GMOD/graph-fmmm-layout) holds Bandage's
 own force-directed layout (FMMM), compiled from C++ to wasm, and bandage-core

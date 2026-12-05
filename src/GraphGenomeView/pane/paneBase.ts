@@ -243,7 +243,7 @@ export function paneViewportOf(model: {
 // picking a reference path calls `recomputeLayout` whether or not the current
 // mode reads it, which in force mode was a multi-second re-run of an identical
 // layout.
-// Both are hits. The cache itself is core's, which BandageJS keeps too.
+// Both are hits. The cache itself is core's, which panbandage keeps too.
 export const forceLayouts = createForceLayoutCache()
 
 export const paneBase = types

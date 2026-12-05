@@ -28,8 +28,8 @@ metadata:
 ## Test data
 
 - No real circular reference graph was found on the development machine. The
-  HPRC chrM GBZ in BandageJS's e2e data has every assembly rotated to rCRS, with
-  no closing link and no walk across the origin, and the loops in Bandage's
+  HPRC chrM GBZ in panbandage's e2e data has every assembly rotated to rCRS,
+  with no closing link and no walk across the origin, and the loops in Bandage's
   assembly-graph sample are self-loops on one node.
 - The five fixtures, as a generator:
 
@@ -208,7 +208,7 @@ export const RGFA_RING = [
   highlight (`hoverSync/lgvHover.ts`, `hoverSync/graphViewHighlights.ts`) would
   draw one rectangle per interval, so two intervals are the recommendation.
 - **Whether circularity is detected or stated.** The recommendation is to detect
-  it at load and let the load option above override it, because BandageJS and
+  it at load and let the load option above override it, because panbandage and
   the figure CLI then need no change to draw a ring as a ring.
 - **How the closing link and a linear contig's back-links are drawn.** The
   options are an arc over the drawing, as a skip is drawn, or a short stub at

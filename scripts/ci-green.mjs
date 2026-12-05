@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 //
 // Refuses a release unless the Push workflow passed on the commit being
-// released. preversion runs neither the browser suites nor BandageJS on the
+// released. preversion runs neither the browser suites nor panbandage on the
 // packed core: 4.0.25 to 4.0.27 went out with both red. Push the commit, let
 // CI finish, then version.
 import { execFileSync } from 'node:child_process'

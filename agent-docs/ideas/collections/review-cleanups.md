@@ -49,10 +49,10 @@ reason `src/synteny/ComparativeAdapterBase.ts` gives.
 - `wholeBp` (`GbzBaseSyntenyAdapter.ts` 227) floors and ceils a region; the walk
   adapter passes fractional coordinates into its cut and status text
 
-## Ports from BandageJS
+## Ports from panbandage
 
 - Spacing and component-separation controls: core's `engineSettingsOf` takes
   both, and `loadActions.ts` 57-67 passes neither
 - Node thickness, Rerun layout, the node details panel and genes in the node
-  hover. BandageJS `agent-docs/ideas/collections/share-with-bandage-core.md`
+  hover. panbandage `agent-docs/ideas/collections/share-with-bandage-core.md`
   lists what both apps could share through core

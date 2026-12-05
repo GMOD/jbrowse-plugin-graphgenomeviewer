@@ -87,12 +87,12 @@ In reading order:
 
 ## See also
 
-- [BandageJS](https://github.com/GMOD/BandageJS): the same layouts on a page of
-  their own
+- [panbandage](https://github.com/GMOD/panbandage): the same layouts on a page
+  of their own
 - [ggbandage](https://github.com/GMOD/ggbandage) (R): Bandage layout in ggplot2
 - [ggtubemap](https://github.com/GMOD/ggtubemap) (R): tube maps in ggplot2
-- [haplotubemap](https://github.com/cmdcolin/haplotubemap): our fork of the tube
-  map app
+- [pantubemap](https://github.com/cmdcolin/pantubemap): our fork of the tube map
+  app
 
 ## Citation
 
