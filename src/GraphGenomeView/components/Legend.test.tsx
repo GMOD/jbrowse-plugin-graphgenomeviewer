@@ -101,12 +101,14 @@ test('the haplotypes asked for in full are listed after their heading, a missed 
   expect(
     screen.getAllByTestId('graph-asked-in-full').map(chip => chip.textContent),
   ).toEqual([' HG002#1×', ' HG003#2 (too large here)×'])
-  const remove = screen.getByTitle('Show HG003#2 as length only again')
+  const remove = screen.getByRole('button', {
+    name: 'Show HG003#2 as length only again',
+  })
   fireEvent.click(remove)
   expect(onRemoveAsked).toHaveBeenCalledWith('HG003#2')
 })
 
-test('every haplotype asked for in full is one entry, whose × goes back to as many as fit', () => {
+test('every haplotype asked for in full is one entry, whose × goes back to as many as fit and says so in its tooltip', async () => {
   const onRemoveAsked = vi.fn()
   render(
     <LegendRowView
@@ -128,9 +130,15 @@ test('every haplotype asked for in full is one entry, whose × goes back to as m
       name: 'Read as many haplotypes in full as fit',
     }),
   )
-  expect(
-    screen.getByTitle('Read as many haplotypes in full as fit'),
-  ).toBeTruthy()
+  expect(onRemoveAsked).toHaveBeenCalledWith(undefined)
+  fireEvent.mouseOver(
+    screen.getByRole('button', {
+      name: 'Read as many haplotypes in full as fit',
+    }),
+  )
+  expect((await screen.findByRole('tooltip')).textContent).toBe(
+    'Read as many haplotypes in full as fit',
+  )
   expect(onRemoveAsked).toHaveBeenCalledWith(undefined)
 })
 

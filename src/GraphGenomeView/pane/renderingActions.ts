@@ -431,10 +431,13 @@ export const withRenderingActions = withLoadActions
             // A key that changed is measured, the fit beside it made and the
             // build window settled on it before the drawing is built, as the
             // key's column moves the fit the build is made at
+            // and a graph that replaced the one laid out keeps the drawing on
+            // screen whole until its own layout lands
             if (
               self.keyAwaitsMeasure ||
               self.fitPending ||
-              self.buildViewPending
+              self.buildViewPending ||
+              self.awaitsLayout
             ) {
               return false
             }

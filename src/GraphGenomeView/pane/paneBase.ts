@@ -14,7 +14,7 @@ import { EMPTY_LEDGER } from '../../repeatNames/repeatNames'
 
 import type { SubgraphRegion } from '../../GetSubgraph'
 import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
-import type { AbridgedCut } from '../../hollowWalks'
+import type { AbridgedCut, AbridgedWalk } from '../../hollowWalks'
 import type { NamedHaplotype } from '../../repeatNames/sourceNames'
 import type { RepeatArray } from '../repeats/repeatFeatures'
 import type { PaneLayout } from '../tubeMapPanels'
@@ -311,6 +311,11 @@ export const paneBase = types
     // what a walk file's cut left hollow, and which of the walks asked for
     // by name it missed
     abridged: undefined as AbridgedCut | undefined,
+    // the walk the sentence on naming a haplotype takes its examples from,
+    // kept from cut to cut
+    namingExample: undefined as AbridgedWalk | undefined,
+    // the graph the layout on screen was computed for
+    laidOutGraph: undefined as Graph | undefined,
     // the haplotype a Load is reading in full, until its cut lands
     loadingInFull: undefined as string | undefined,
     // the walks the view itself draws the nodes of, which a cut reads in full

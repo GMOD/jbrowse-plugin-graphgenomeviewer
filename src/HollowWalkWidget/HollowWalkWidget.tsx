@@ -23,9 +23,11 @@ const useStyles = makeStyles()({
   },
 })
 
-// What a click on a hollow stretch opens: the plain sentence, where the
-// stretch sits, and Load for its haplotype, or why it cannot be read here
-// in Load's place. Once the haplotype is read in full it says so.
+// What a click on a hollow stretch opens: for a haplotype a Load can read,
+// that only its length was read to keep the region quick, where the stretch
+// sits and Load; for any other, where it sits and why it cannot be read
+// here, with no claim that it was left out for speed. Once the haplotype is
+// read in full it says so, once the drawing that reads it has landed.
 const HollowWalkWidget = observer(function HollowWalkWidget({
   model,
 }: {
@@ -44,7 +46,9 @@ const HollowWalkWidget = observer(function HollowWalkWidget({
   return (
     <Paper className={classes.paper} data-testid="graph-hollow-details">
       {pane?.hollowKnown && !held ? (
-        <Typography>{loadedInFullText(haplotype)}</Typography>
+        <Typography>
+          {loading ? loadingText(haplotype) : loadedInFullText(haplotype)}
+        </Typography>
       ) : (
         <>
           {held ? (
@@ -52,7 +56,9 @@ const HollowWalkWidget = observer(function HollowWalkWidget({
               {hollowTitle(held, bp)}
             </Typography>
           ) : null}
-          <Typography variant="body2">{HOLLOW_DETAILS_BODY_TEXT}</Typography>
+          {held?.status === 'loadable' ? (
+            <Typography variant="body2">{HOLLOW_DETAILS_BODY_TEXT}</Typography>
+          ) : null}
           {place ? <Typography variant="body2">{place}</Typography> : null}
           {reason ? (
             <div data-testid="graph-hollow-reason">

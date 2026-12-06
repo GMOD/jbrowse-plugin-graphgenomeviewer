@@ -7,11 +7,11 @@ import {
   MIN_REGION_BP,
   REMOVE_ALL_ASKED_TEXT,
   askedForText,
+  bpReadout,
   displacedSince,
   hollowByHaplotype as byHaplotype,
   hollowDetailsTitleText,
   hollowHoverActionText,
-  hollowHoverText,
   hollowWalkOf,
   hollowWalks,
   loadInFullText,
@@ -35,6 +35,7 @@ import { panSNHaplotype } from '@jbrowse/bandage-core/pansn'
 
 import type {
   AbridgedCut,
+  AbridgedWalk,
   FitAdvice,
   HollowStatus,
   Unabridged,
@@ -43,7 +44,7 @@ import type {
 import type { GraphNode } from '@jbrowse/bandage-core/types'
 
 // Whether a Load can read a hollow haplotype here, or why it cannot
-export type { AbridgedCut, HollowStatus, Unabridged, WalkApp }
+export type { AbridgedCut, AbridgedWalk, HollowStatus, Unabridged, WalkApp }
 
 // The one name a hollow walk goes by: its haplotype, which a Load reads
 export const hollowLabel = (name: string) => panSNHaplotype(name) ?? name
@@ -82,11 +83,16 @@ export const hollowByHaplotype = (
     }),
   )
 
+// A haplotype's length-only bp summed over its stretches in the region, said
+// so that it is not read as the length of one stretch, which a hover and
+// the details state
+const acrossRegion = (text: string) => `${text} across the region`
+
 // What a drawing with no Load says of each haplotype it drew as length only
 export const lengthOnlyNotes = (abridged: AbridgedCut) =>
-  byHaplotype(abridged).map(({ haplotype, bp, status }) => ({
+  byHaplotype(abridged).map(({ haplotype, bp }) => ({
     haplotype,
-    note: hollowHoverText(haplotype, bp, status, 'print'),
+    note: acrossRegion(`${haplotype}: ${bpReadout(bp)} not read`),
   }))
 
 // the walks a cut left hollow, by name
@@ -169,7 +175,7 @@ export const cannotLoad = (
 // Load for a haplotype, and the line under it
 export const canLoad = ({ haplotype, bp }: HollowHaplotype) => ({
   label: loadInFullText(haplotype),
-  under: notReadYetText(bp),
+  under: acrossRegion(notReadYetText(bp)),
 })
 
 // what a spec's data states to read in full, `auto` where it states nothing
@@ -284,14 +290,23 @@ function missedAs(missed: ReturnType<typeof missedWalks>, name: string) {
 export const unmatchedNote = (
   unabridged: Unabridged,
   abridged: AbridgedCut | undefined,
+  example?: AbridgedWalk,
 ) =>
   abridged &&
   unmatchedText({
-    ...abridged,
+    walks: example ? [example] : abridged.walks,
     unmatched: abridged.unmatched.filter(name =>
       askedNames(unabridged).includes(name),
     ),
   })
+
+// The walk the sentence on naming a haplotype takes its examples from: the
+// one a view already shows, so the examples do not change from cut to cut
+export const namingExample = (
+  abridged: AbridgedCut | undefined,
+  held?: AbridgedWalk,
+) =>
+  held ?? abridged?.walks.find(({ name }) => panSNHaplotype(name) !== undefined)
 
 // A cut refused as too large to read, worded for the app it is shown in: the
 // reader's own message says to zoom in, which a view of one region cannot.

@@ -1,4 +1,5 @@
 import { ALWAYS_IN_FULL_TEXT } from '@jbrowse/bandage-core/abridgedKey'
+import { Tooltip } from '@mui/material'
 import { observer } from 'mobx-react'
 import { Fragment } from 'react'
 
@@ -90,17 +91,18 @@ export const LegendRowView = observer(function LegendRowView({
         <span key={text} style={askedStyle} data-testid="graph-asked-in-full">
           {' '}
           {text}
-          <button
-            type="button"
-            style={removeStyle}
-            title={remove}
-            aria-label={remove}
-            onClick={() => {
-              onRemoveAsked?.(name)
-            }}
-          >
-            ×
-          </button>
+          <Tooltip title={remove}>
+            <button
+              type="button"
+              style={removeStyle}
+              aria-label={remove}
+              onClick={() => {
+                onRemoveAsked?.(name)
+              }}
+            >
+              ×
+            </button>
+          </Tooltip>
         </span>
       ))}
     </div>

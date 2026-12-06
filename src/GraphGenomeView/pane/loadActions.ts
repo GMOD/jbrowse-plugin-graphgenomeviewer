@@ -32,6 +32,7 @@ import { trackAdapterSnapshot } from '../../graphTrackConfig'
 import {
   displacedCount,
   hollowByHaplotype,
+  namingExample,
   regionTooLargeFor,
 } from '../../hollowWalks'
 import { locationIsSet } from '../../locationName.ts'
@@ -292,8 +293,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
   let liveRequestPending = false
   // the error the last failed layout raised, which the next one to land clears
   let layoutError: unknown
-  // the graph the layout on screen was computed for
-  let laidOutGraph: Graph | undefined
   // a haplotype's genes by track and contig span
   const walkGeneCache = new Map<string, GeneModel[]>()
   // the reads of other tracks in flight, each aborted when the next of its
@@ -318,8 +317,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
   }
 
   function dropLayoutOfReplacedGraph() {
-    if (self.graph !== laidOutGraph) {
-      laidOutGraph = undefined
+    if (self.graph !== self.laidOutGraph) {
+      self.laidOutGraph = undefined
       self.layoutResult = undefined
       self.drawnLayoutMode = undefined
     }
@@ -370,7 +369,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       if (self.snapsHostCut) {
         holdReference(graph, computed.result, self.graphRegion)
       }
-      laidOutGraph = graph
+      self.laidOutGraph = graph
       self.layoutResult = computed.result
       self.drawnLayoutMode = computed.mode
       self.setLayoutMs(computed.duration)
@@ -429,6 +428,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.graph = cut && self.stepped(cut.graph)
     self.walkCut = cut?.walkCut
     self.abridged = cut?.abridged
+    self.namingExample = cut
+      ? namingExample(cut.abridged, self.namingExample)
+      : undefined
     self.graphRegion = cut?.region
     self.graphHaplotypes = cut?.haplotypes
     self.loadedReferencePath = cut?.loadedReferencePath
@@ -458,7 +460,11 @@ export const withLoadActions = withEngineSettings.actions(self => {
     try {
       const { records, total } = (yield readsOf(graph)) as GafReads
       if (self.graph === graph) {
-        self.graph = { ...graph, reads: records }
+        const read = { ...graph, reads: records }
+        if (self.laidOutGraph === graph) {
+          self.laidOutGraph = read
+        }
+        self.graph = read
         self.readsShown = { shown: records.length, total }
       }
       lastReadsFailure = undefined
@@ -1064,7 +1070,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.paintedViewport = undefined
     resetCut()
     self.cutKeyOnRecord = undefined
-    laidOutGraph = undefined
+    self.laidOutGraph = undefined
     layoutError = undefined
     self.layoutResult = undefined
     self.drawnLayoutMode = undefined

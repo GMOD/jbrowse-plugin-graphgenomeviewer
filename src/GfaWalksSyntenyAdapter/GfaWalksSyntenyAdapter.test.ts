@@ -94,7 +94,7 @@ test('the anchor window answers one record per haplotype, on the reference with 
   ])
 })
 
-test('a lane whose walk the cut left as length only says so in the description of its records, and the other lanes say nothing', async () => {
+test('a lane whose walk the cut left as length only says so in the description of its records, which state no identity, and the other lanes say nothing and keep theirs', async () => {
   const read = WalkFile.prototype.getCutForRange
   const cut = vi
     .spyOn(WalkFile.prototype, 'getCutForRange')
@@ -124,8 +124,22 @@ test('a lane whose walk the cut left as length only says so in the description o
     ),
   ).toEqual({
     'HG00097#1': undefined,
-    'HG002#1': 'HG002#1: 550 bp here, not read',
+    'HG002#1': 'HG002#1: 550 bp not read across the region',
     'HG002#2': undefined,
+  })
+  expect(
+    Object.fromEntries(
+      found.map(f => [
+        mateOf(f).assemblyName,
+        ['identity', 'numMatches', 'blockLen'].map(
+          key => f.get(key) !== undefined,
+        ),
+      ]),
+    ),
+  ).toEqual({
+    'HG00097#1': [true, true, true],
+    'HG002#1': [false, false, false],
+    'HG002#2': [true, true, true],
   })
   expect(found.map(summary)).toEqual((await feats(makeAdapter())).map(summary))
 })

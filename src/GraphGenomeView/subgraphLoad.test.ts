@@ -627,6 +627,72 @@ describe('canceling and retrying', () => {
     expect(model.unabridged).toEqual(['NA20809'])
   })
 
+  test('the sentence on a name that matches no haplotype keeps its examples from one cut to the next, whichever walk the next cut lists first', async () => {
+    const cutListing = (...names: string[]) =>
+      cutOf(
+        gfaTables(GFA)!,
+        abridgedOf(
+          names.map(name => hollowWalk(name)),
+          { requested: ['Nope'], unmatched: ['Nope'] },
+        ),
+      )
+    answerCutsWith(cutListing(NA20809, 'HG002#1#chr1'))
+    const model = attachedView({ spec: { data: { unabridged: ['Nope'] } } })
+    await vi.waitFor(() => {
+      expect(model.unmatchedNote).toMatch(/such as NA20809#2#CM094351.1\.$/)
+    })
+    const first = model.unmatchedNote
+    answerCutsWith(cutListing('HG002#1#chr1', NA20809))
+    const drawn = model.abridged
+    model.loadInFull('HG002#1')
+    await vi.waitFor(() => {
+      expect(model.abridged).not.toBe(drawn)
+      expect(model.isLoading).toBe(false)
+    })
+    expect(model.unmatchedNote).toBe(first)
+  })
+
+  test('a graph that replaces the one laid out waits for its own layout, so the drawing on screen stays whole until then', async () => {
+    const tables = gfaTables(GFA)!
+    const layouts: (() => void)[] = []
+    mockRpcCall.mockImplementation(
+      (_sid: unknown, method: string, request: EngineRequest) =>
+        method === 'GetSubgraph'
+          ? Promise.resolve(
+              cutOf(tables, abridgedOf([hollowWalk('HG002#1#chr1')])),
+            )
+          : method === 'GraphComputeLayout'
+            ? new Promise(resolve => {
+                layouts.push(() => {
+                  resolve(layoutEngine(request))
+                })
+              })
+            : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
+    )
+    const model = attachedView({ spec: { layout: { mode: 'force' } } })
+    await vi.waitFor(() => {
+      expect(layouts).toHaveLength(1)
+    })
+    expect(model.awaitsLayout).toBe(false)
+    layouts[0]!()
+    await vi.waitFor(() => {
+      expect(model.isLoading).toBe(false)
+    })
+    const drawn = model.graph
+    model.loadInFull('HG002#1')
+    await vi.waitFor(() => {
+      expect(layouts).toHaveLength(2)
+    })
+    expect(model.graph).not.toBe(drawn)
+    expect(model.laidOutGraph).toBe(drawn)
+    expect(model.awaitsLayout).toBe(true)
+    layouts[1]!()
+    await vi.waitFor(() => {
+      expect(model.isLoading).toBe(false)
+    })
+    expect(model.awaitsLayout).toBe(false)
+  })
+
   test('a cut refused as too large says to open a smaller region in a view of its own, which no zoom cuts again', async () => {
     mockRpcCall.mockImplementation((_sid: unknown, method: string) =>
       method === 'GetSubgraph'

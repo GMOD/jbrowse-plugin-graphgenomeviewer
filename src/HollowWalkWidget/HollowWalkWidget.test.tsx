@@ -50,7 +50,7 @@ test("a hollow stretch's details lead with what it is and why, where it sits, an
   expect(pane.loadInFull).toHaveBeenCalledWith('HG1#1')
 })
 
-test('while its haplotype loads the button says so and takes no click, and once it is read in full the details say that alone', () => {
+test('while its haplotype loads the button says so and takes no click, the details go on saying Loading once its cut is read and its drawing is still to land, and once it is drawn in full they say that alone', () => {
   hollowPanes.set(
     'p',
     paneWith(
@@ -63,6 +63,10 @@ test('while its haplotype loads the button says so and takes no click, and once 
   expect(button.textContent).toBe('Loading HG1#1…')
   expect(button).toHaveProperty('disabled', true)
   unmount()
+  hollowPanes.set('p', paneWith(undefined, { loadingInFull: 'HG1#1' }))
+  const fetched = render(<HollowWalkWidget model={model} />)
+  expect(lines()).toEqual(['Loading HG1#1…'])
+  fetched.unmount()
   hollowPanes.set('p', paneWith(undefined))
   render(<HollowWalkWidget model={model} />)
   expect(lines()).toEqual(['Loaded HG1#1 in full'])
@@ -87,7 +91,7 @@ test.each([
     "HG1#1's sequence could not be readnetwork down",
   ],
 ])(
-  'a haplotype %s has the reason in place of Load',
+  'a haplotype %s has the reason in place of Load, and is not said to have been left unread to keep the region quick',
   (_, held, more, title, reason) => {
     hollowPanes.set(
       'p',
@@ -95,6 +99,10 @@ test.each([
     )
     render(<HollowWalkWidget model={model} />)
     expect(lines()[0]).toBe(title)
+    expect(lines()).not.toContain(
+      'Only the length of this stretch was read, to keep the region quick to open.',
+    )
+    expect(lines()[1]).toBe('c:501-12,900')
     expect(screen.getByTestId('graph-hollow-reason').textContent).toBe(reason)
     expect(screen.queryByRole('button')).toBeNull()
   },
@@ -106,13 +114,13 @@ test.each([
     'whose pane has no cut yet, as in a session opened again,',
     paneWith(undefined, { hollowKnown: false }),
   ],
-])('details %s keep the sentence and offer nothing', (_, pane) => {
-  if (pane) {
-    hollowPanes.set('p', pane)
-  }
-  render(<HollowWalkWidget model={model} />)
-  expect(lines()).toEqual([
-    'Only the length of this stretch was read, to keep the region quick to open.',
-    'c:501-12,900',
-  ])
-})
+])(
+  'details %s say where the stretch sits, give no reason they cannot know and offer nothing',
+  (_, pane) => {
+    if (pane) {
+      hollowPanes.set('p', pane)
+    }
+    render(<HollowWalkWidget model={model} />)
+    expect(lines()).toEqual(['c:501-12,900'])
+  },
+)

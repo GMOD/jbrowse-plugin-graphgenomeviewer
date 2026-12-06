@@ -218,7 +218,7 @@ export const withHostViews = withWalkRowViews
       return missedNote(self.abridged, self.walkApp)
     },
     get unmatchedNote() {
-      return unmatchedNote(self.unabridged, self.abridged)
+      return unmatchedNote(self.unabridged, self.abridged, self.namingExample)
     },
     // whether a cut has said which walks it left hollow
     get hollowKnown() {

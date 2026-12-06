@@ -93,10 +93,10 @@ const strip = {
 }
 
 test.each([
-  [6, '6 bp not read yet'],
-  [12_400, '12 kb not read yet'],
+  [6, '6 bp not read yet across the region'],
+  [12_400, '12 kb not read yet across the region'],
 ])(
-  "a strip row whose walk the cut left hollow offers to load its haplotype in full, in the reader's words: %i bp",
+  'a strip row whose walk the cut left hollow offers to load its haplotype in full, with how much of it is not read across the region: %i bp',
   (bp, text) => {
     const pane = paneWith([held('HG1#1', bp)])
     render(
@@ -149,7 +149,7 @@ test('a hollow node leads its menu with Load for its haplotype, as its strip row
     />,
   )
   expect(menuLabels().slice(0, 3)).toEqual([
-    'Load HG1#1 in full12 kb not read yet',
+    'Load HG1#1 in full12 kb not read yet across the region',
     'Load all 3 in full',
     'Node details',
   ])

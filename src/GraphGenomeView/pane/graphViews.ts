@@ -592,8 +592,17 @@ export const withGraphViews = paneBase
     // The graph the drawing's node ids address: a tube map's, which is the
     // window it drew with each merged run one node, the cut otherwise. Hover,
     // details and labels read it, so a box reports its own span and length.
+    // While a graph that replaced the one laid out waits for its own
+    // layout, that is still the one laid out.
     get drawnGraph() {
-      return self.layoutResult?.tubeMap?.graph ?? self.graph
+      return (
+        self.layoutResult?.tubeMap?.graph ??
+        (this.awaitsLayout ? self.laidOutGraph : self.graph)
+      )
+    },
+    // whether the layout on screen is of a graph another has replaced
+    get awaitsLayout() {
+      return self.laidOutGraph !== undefined && self.laidOutGraph !== self.graph
     },
   }))
   .views(self => {

@@ -48,12 +48,15 @@ import type { Region } from '@jbrowse/core/util/types'
 
 const haplotypeOf = ({ name }: { name: string }) => panSNHaplotype(name) ?? name
 
-// A lane's record with what its lane says of itself, where it says anything
+// A record of a lane whose haplotype was read as length only says so, and
+// states no identity: part of the sequence it would be measured over was
+// never read
 function describedBy(feature: SyntenyFeature, notes: Map<string, string>) {
   const description = notes.get(mateAssemblyOf(feature))
+  const { identity, numMatches, blockLen, ...record } = feature.toJSON()
   return description === undefined
     ? feature
-    : new SyntenyFeature({ ...feature.toJSON(), description })
+    : new SyntenyFeature({ ...record, description })
 }
 
 function mateAssemblyOf(feature: Feature) {
