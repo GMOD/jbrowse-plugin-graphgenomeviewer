@@ -142,9 +142,13 @@ test.each([
   },
 )
 
-test('the default laneRibbons is reference', async () => {
-  const { header } = await inversion({}, { readsLanesAgainstAnchor: true })
-  expect(header.lanesReadAgainstAnchor).toBe(true)
+test('the default laneRibbons is neighbours', async () => {
+  const { header, turned } = await inversion(
+    {},
+    { readsLanesAgainstAnchor: true },
+  )
+  expect(header).not.toHaveProperty('lanesReadAgainstAnchor')
+  expect(turned).toEqual(READ_FROM_PLACEMENT)
 })
 
 const GOLDEN = require.resolve('./test_data/neighbours-10.5.1.json')
