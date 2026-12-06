@@ -291,38 +291,77 @@ test('an unset walksIndex reads the directory beside the walk file', async () =>
   ])
 })
 
-test('a cut hands the reader the walks it is asked for in full, and the walks the view wants beside them', async () => {
+test('a cut hands the reader the walks it is asked for in full and the most nodes the view draws, and a read of runs the same walks', async () => {
   const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
-  await makeAdapter(headerPrefix).getSubgraph(chr1(1000, 2600), {
+  const runs = vi.spyOn(WalkFile.prototype, 'getRunsForRange')
+  const adapter = makeAdapter(headerPrefix)
+  await adapter.getSubgraph(chr1(1000, 2600), {
     unabridged: ['HG002#1'],
-    expand: ['HG002#2#chr1'],
+    nodeLimit: 500,
   })
+  await adapter.getSubgraphRuns(chr1(1000, 2600), { unabridged: ['HG002#1'] })
   expect(cut.mock.calls[0]?.[3]).toMatchObject({
     unabridged: ['HG002#1'],
-    expand: ['HG002#2#chr1'],
+    nodeLimit: 500,
+    onMissed: 'report',
   })
+  expect(runs.mock.calls[0]?.[3]).toMatchObject({
+    unabridged: ['HG002#1'],
+    onMissed: 'report',
+  })
+  cut.mockRestore()
+  runs.mockRestore()
+})
+
+test('a cut and a read of runs state what they left hollow, which is nothing where no walk is abridged', async () => {
+  const adapter = makeAdapter(headerPrefix)
+  const nothing = { hollow: [], hollowHaplotypes: 0, unread: [] }
+  expect(await adapter.getSubgraph(chr1(1000, 2600))).toMatchObject({
+    abridged: nothing,
+  })
+  expect(await adapter.getSubgraphRuns(chr1(1000, 2600))).toMatchObject({
+    abridged: nothing,
+  })
+})
+
+test('a cut the reader refuses over its budget is not made again with no walk in full', async () => {
+  const tooLarge = new RegionTooLargeError('too many steps', 10, 1600, 400)
+  const cut = vi
+    .spyOn(WalkFile.prototype, 'getCutForRange')
+    .mockRejectedValue(tooLarge)
+  await expect(
+    makeAdapter(headerPrefix).getSubgraph(chr1(1000, 2600), {
+      unabridged: ['HG002#1'],
+      nodeLimit: 500,
+    }),
+  ).rejects.toBe(tooLarge)
+  expect(cut).toHaveBeenCalledTimes(1)
   cut.mockRestore()
 })
 
-test('a cut over its budget with the walks asked for in full is made again with none, and says what would fit', async () => {
-  const tooLarge = new RegionTooLargeError('too many steps', 10, 1600, 400)
+test('a window of more nodes than the view draws is cut without the limit, for the view to fold or refuse: with no walk in full under auto, and the walks named under a list', async () => {
   const read = WalkFile.prototype.getCutForRange
   const cut = vi
     .spyOn(WalkFile.prototype, 'getCutForRange')
     .mockImplementation(function (this: WalkFile, refName, start, end, opts) {
-      return opts?.unabridged === false
+      return opts?.nodeLimit === undefined
         ? read.call(this, refName, start, end, opts)
-        : Promise.reject(tooLarge)
+        : Promise.reject(
+            new RegionTooLargeError('too many nodes', 3, 1600, 400),
+          )
     })
   const adapter = makeAdapter(headerPrefix)
-  expect(
-    await adapter.getSubgraph(chr1(1000, 2600), { unabridged: ['HG002#1'] }),
-  ).toMatchObject({ notInFull: { fitsBp: 400, zoomHelps: true } })
-  expect(cut.mock.calls.map(c => c[3]?.unabridged)).toEqual([
-    ['HG002#1'],
-    false,
+  await adapter.getSubgraph(chr1(1000, 2600), { nodeLimit: 3 })
+  await adapter.getSubgraph(chr1(1000, 2600), {
+    nodeLimit: 3,
+    unabridged: ['HG002#1'],
+  })
+  expect(cut.mock.calls.map(c => [c[3]?.nodeLimit, c[3]?.unabridged])).toEqual([
+    [3, undefined],
+    [undefined, false],
+    [3, ['HG002#1']],
+    [undefined, ['HG002#1']],
   ])
-  await expect(adapter.getSubgraph(chr1(1000, 2600))).rejects.toBe(tooLarge)
   cut.mockRestore()
 })
 
@@ -330,7 +369,7 @@ test("a cut takes graph-walks' browser preset, the cut rules every reader shares
   const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
   const tables = await makeAdapter(headerPrefix).getSubgraph(chr1(1000, 2600))
   expect(cut.mock.calls[0]?.[3]).toMatchObject(CUT_PRESETS.browser)
-  expect(tables).toMatchObject({ abridged: [] })
+  expect(tables).toMatchObject({ nodes: expect.anything() })
   cut.mockRestore()
 })
 
@@ -392,7 +431,7 @@ test("a walk-rows cut asks for 'walked' whatever links it is handed", async () =
   cut.mockRestore()
 })
 
-test('a cut told nothing reads every abridged walk in full where that fits, walk rows too', async () => {
+test('a cut told nothing leaves the walks it reads in full to the reader, which reads as many as fit, walk rows too', async () => {
   const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
   const adapter = makeAdapter(headerPrefix)
   await adapter.getSubgraph(chr1(1000, 2600), { haplotypes: ['HG002#1'] })
@@ -400,16 +439,11 @@ test('a cut told nothing reads every abridged walk in full where that fits, walk
     haplotypes: ['HG002#1'],
     walkRows: true,
   })
-  await adapter.getSubgraph(chr1(1000, 2600), {
-    haplotypes: [],
-    walkRows: true,
-  })
   await adapter.getSubgraph(chr1(1000, 2600), { walkRows: true })
   expect(cut.mock.calls.map(c => c[3]?.unabridged)).toEqual([
-    'auto',
-    'auto',
-    'auto',
-    'auto',
+    undefined,
+    undefined,
+    undefined,
   ])
   cut.mockRestore()
 })

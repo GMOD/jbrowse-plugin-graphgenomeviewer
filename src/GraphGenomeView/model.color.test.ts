@@ -1,5 +1,5 @@
+import { abridgedKeyText } from '@jbrowse/bandage-core/abridgedKey'
 import { BUBBLE_HALO_COLOR } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
-import { NOT_READ_KEY_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import { LABEL_DEFAULTS } from '@jbrowse/bandage-core/graphLabels'
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import {
@@ -582,7 +582,7 @@ test("the key's length-only entry counts the placeholders the labels left withou
   expect(drawn?.title).toBe('84 unlabelled, 98 bp or less each')
   const filled = exported()
   expect(filled).toMatch(
-    new RegExp(`${NOT_READ_KEY_TEXT}<tspan> · 84 unlabelled</tspan></text>`),
+    new RegExp(`${abridgedKeyText()}<tspan> · 84 unlabelled</tspan></text>`),
   )
   expect(filled).toContain('<title>84 unlabelled, 98 bp or less each</title>')
   expect(blank).not.toContain('unlabelled')

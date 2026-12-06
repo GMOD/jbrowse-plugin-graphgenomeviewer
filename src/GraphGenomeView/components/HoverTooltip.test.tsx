@@ -1,5 +1,4 @@
 import { deletionEdges } from '@jbrowse/bandage-core/deletionEdges'
-import { NOT_READ_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { render, screen } from '@testing-library/react'
 
@@ -106,8 +105,9 @@ const pinOver = (
 })
 
 test('a node and a folded node both list the genes over them, a copy off the reference with its haplotype', () => {
-  const tipOf = (node: Record<string, unknown>) => {
+  const tipOf = (node: Record<string, unknown>, abridged?: unknown) => {
     const model = {
+      abridged,
       hoveredNode: '7',
       hoveredEdge: null,
       hoveredWalkRowText: undefined,
@@ -135,8 +135,66 @@ test('a node and a folded node both list the genes over them, a copy off the ref
     placeholder: true,
     stable: { refName: 'HG00097#1#CM1', start: 500, rank: 1 },
   })
-  expect(folded).toContain(`HG00097#1: 1.2 kb here, ${NOT_READ_TEXT}`)
+  expect(folded).toContain(`HG00097#1: 1.2 kb here, not read yet`)
+  expect(folded).not.toContain('Right-click')
   expect(folded).toContain(genes)
+})
+
+test.each([
+  [
+    'can load says where the action is',
+    true,
+    'size',
+    'HG00097#1: 1.2 kb here, not read yetRight-click to load HG00097#1 in full',
+  ],
+  [
+    'is too large to read here says so, and offers nothing',
+    false,
+    'size',
+    'HG00097#1: 1.2 kb here, too large to read in this region',
+  ],
+  [
+    'could not be read says so, and offers nothing',
+    false,
+    'unread',
+    'HG00097#1: 1.2 kb here, sequence could not be read',
+  ],
+])('a hollow node whose walk the cut %s', (_, loadable, reason, text) => {
+  const model = {
+    abridged: {
+      hollow: [
+        {
+          name: 'HG00097#1#CM1',
+          haplotype: 'HG00097#1',
+          bp: 1200,
+          loadable,
+          reason,
+        },
+      ],
+    },
+    hoveredNode: '7',
+    hoveredEdge: null,
+    hoveredWalkRowText: undefined,
+    hoveredTubeText: undefined,
+    tooltipRightPx: 8,
+    deletions: [],
+    genePins: [],
+    hoverNodeById: new Map([
+      [
+        '7',
+        {
+          id: '7',
+          name: 'HG00097#1#CM1:500-1700',
+          length: 1200,
+          depth: 1,
+          placeholder: true,
+          stable: { refName: 'HG00097#1#CM1', start: 500, rank: 1 },
+        },
+      ],
+    ]),
+  } as unknown as GraphPaneModel
+  const { container } = render(<HoverTooltip model={model} chip={undefined} />)
+  expect(container.textContent).toBe(text)
 })
 
 // HG002 takes the 1 to 3 link past node 2, 50 bp of GRCh38 chr1

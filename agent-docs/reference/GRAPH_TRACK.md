@@ -308,33 +308,48 @@ rebuild with, and the track shows that error.
 
 - A piece the file abridged is built from its tile's `blocks` row, each run off
   the reference one placeholder step of known bp. The strip under a node layout
-  marks it (`markUnloaded`), as node layouts do, and the tube map dashes its
-  box. The words are bandage-core's and graph-walks': `NOT_READ_KEY_TEXT` in a
-  graph's key and a walk row's, `placeholderHoverText` in a hover,
-  `LENGTH_ONLY_TEXT` where room is short, `loadInFullText` on the menu item and
-  `abridgedText` under it. "abridged" is the word in code and here, never on
-  screen
+  marks it (`markUnloaded`), as node layouts do, and the tube map draws its box
+  pale grey with a solid rim. Every word is gfa-tabix's, by way of
+  `@jbrowse/bandage-core/abridgedKey`. "abridged" is the word in code and here,
+  never on screen
+- `src/hollowWalks.ts` is the one module that reads the reader's `abridged`
+  result and an `unabridged` value. The pane, the menu, the hover, the key and
+  the details read its `HollowHaplotype` (`status`: `loadable`, `tooLarge` or
+  `failed`), `missedNote`, `askedChips` and `cutUnabridged`, so a change to the
+  reader's result is made there
 - `data.unabridged` (`auto`, `true`, `false` or names; `auto` unset) goes to the
-  reader as the cut's `unabridged`, and the reader does `auto`'s fall-back:
-  every walk in full where the cut keeps to its budget, else none. The
-  right-click item on a hollow node or its strip row (`loadInFull`) writes the
-  walk's name to that list: appended to a list, alone after `auto` or `false`
-  (under `auto` a walk still abridged is one that did not fit with every other),
-  and nothing under `true`. `clearGraph` unsets a list
-- A cut that names walks, or states `true`, and is over its budget with them is
-  made again with none read in full (`WalkIndex.subgraph`) and returns
-  `notInFull`, the width that would fit. The drawing stays, the names stay in
-  the spec so a narrower window loads them, and `notInFullNote` is a session
-  notice, said once, and a row of the key
+  reader as the cut's `unabridged`, with the pane's node limit as `nodeLimit`:
+  `auto` reads as many walks in full as fit, a list reads those for certain and
+  then as many others as fit, `true` every one. A read of runs for a fold to
+  threads takes the same value, so a Load keeps a view on the read it had
+- **Load** (the right-click item on a hollow node or its strip row, and the
+  button in its details, `loadInFull`) appends the haplotype, `sample#hap`, to
+  the list in the spec, in the order asked. The key lists them under "Always
+  read in full:", each with a × (`showLengthOnly`); **Load all N in full**
+  states `true`, listed as "every haplotype". `clearGraph` unsets a list
+- A walk asked for that does not fit is in the cut's `abridged.missed`. The
+  drawing is that cut's, the key's `missedNote` says so with the reader's
+  advice, and a Load that just missed says it once as a session notice. No cut
+  is made again with fewer walks in full. `WalkIndex.subgraph` cuts again only
+  where the window with none in full holds more nodes than `nodeLimit`, which
+  the view may still fold: without the limit, and with none in full under
+  `auto`. `cutSubgraph` reads again with none where `auto`'s walks took a window
+  past the node limit that draws without them
+- Zooming a linear view reads again: a snapped cut that missed for its size
+  gives way to the window's own cut (`narrowForAsked`, `windowForAsked`), and a
+  held cut that missed does not hold once the window's cut is narrower
+  (`narrowerWouldRead`). A view of its own draws one region, so its advice is to
+  open a smaller one (`walkApp`)
 - What reads walks in full on its own (`renderingActions.ts`, capped at
-  `EXPAND_NAMED_MAX`): a lifted walk, and, with ribbons, shared blocks or the
+  `WALKS_WANTED_MAX`): a lifted walk, and, with ribbons, shared blocks or the
   shared order on, the rows they would leave out (bandage-core's
-  `rowsNeedingRoutes`, `routesToLoad`). These are few beside every walk, so they
-  can fit where `auto` did not. They are held in the pane's volatile
-  `walksWanted` and go to the reader as `expand`, never into the spec. Past the
-  cap the key and the three checkboxes' `helpText` say how many rows are left
-  out (`routesLeftOut`). A tube map reads nothing on its own: its walks are the
-  cut's, which `auto` already tried
+  `rowsNeedingRoutes`, `routesToLoad`). They are held in the pane's volatile
+  `walksWanted` and go first on the list the reader takes (`cutUnabridged`),
+  never into the spec. Past the cap the key and the three checkboxes' `helpText`
+  say how many rows are left out (`routesLeftOut`). A tube map reads nothing on
+  its own: its walks are the cut's
+- `GfaWalksSyntenyAdapter` reads its lanes under `auto`. A lane too large to
+  read in full draws that stretch as sequence of its length the reference lacks
 
 - A cut reads the tiles and departure blocks overlapping the window and its
   context, and nothing before them. `getFeatures` reads the reference rows the

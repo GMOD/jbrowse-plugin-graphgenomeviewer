@@ -4,6 +4,12 @@ import { addDisposer, isAlive } from '@jbrowse/mobx-state-tree'
 import { autorun, computed, reaction } from 'mobx'
 
 import {
+  READ_EVERY,
+  hollowWalkNames,
+  withAsked,
+  withoutAsked,
+} from '../../hollowWalks'
+import {
   bubbleForLgvHover,
   hoverFromPair,
   hoverInRegion,
@@ -613,16 +619,22 @@ export const withRenderingActions = withLoadActions
         self.walksWanted = [...self.walksWanted, ...more]
       }
     },
-    // The user's own ask for one walk in full, which the spec keeps: a name
-    // more on the list it states, or a list of that name alone where it
-    // states `auto` or false, under which a walk still abridged is one the
-    // cut could not read in full with every other
-    loadInFull(name: string) {
-      const stated = self.unabridged
-      const names = typeof stated === 'object' ? stated : []
-      if (stated !== true && !names.includes(name)) {
-        self.setUnabridged([...names, name])
+    // The user's own ask for one haplotype in full, which the spec keeps
+    // after those asked for before it; the cut reads them for certain and
+    // then as many others as fit
+    loadInFull(haplotype: string) {
+      const asked = withAsked(self.unabridged, haplotype)
+      if (asked !== self.unabridged) {
+        self.loadingInFull = haplotype
+        self.setUnabridged(asked)
       }
+    },
+    loadAllInFull() {
+      self.setUnabridged(READ_EVERY)
+    },
+    // Back to as many as fit, less one haplotype asked for or with none
+    showLengthOnly(haplotype?: string) {
+      self.setUnabridged(withoutAsked(self.unabridged, haplotype))
     },
   }))
   .actions(self => ({
@@ -634,9 +646,9 @@ export const withRenderingActions = withLoadActions
         self,
         reaction(
           () => {
-            const lifted = self.abridged
-              .map(walk => walk.name)
-              .filter(name => self.walkLayers.some(l => l.walk === name))
+            const lifted = hollowWalkNames(self.abridged).filter(name =>
+              self.walkLayers.some(l => l.walk === name),
+            )
             return Array.from(
               new Set(lifted.concat(routesToLoad(self.comparedRows))),
             )

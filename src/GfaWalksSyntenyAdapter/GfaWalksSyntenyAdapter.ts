@@ -255,9 +255,10 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
 
   // The window's walks for the haplotypes named and the reference, with
   // every departure from the reference over it and no link read; a window
-  // past a budget fails as a zoom-in notice for lanes. Named lanes come back
-  // in full where the walk file abridged them, so a lane draws the nodes its
-  // haplotype walks rather than runs of steps not fetched.
+  // past a budget fails as a zoom-in notice for lanes. Where the walk file
+  // abridged a lane's walk the reader reads it in full if it fits, as a cut
+  // for the graph display does by default, and a lane too large for that
+  // draws the stretch as sequence of its length the reference lacks.
   private async laneWalks(
     refName: string,
     region: Region,
@@ -272,7 +273,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
           ...this.walks.cutOptions(),
           signal: opts.signal,
           keep,
-          expand: keep,
+          unabridged: 'auto',
           links: 'none',
         })
         .catch((error: unknown) => {

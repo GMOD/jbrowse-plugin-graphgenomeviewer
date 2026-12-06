@@ -1,3 +1,7 @@
+import {
+  ALWAYS_IN_FULL_TEXT,
+  removeAskedText,
+} from '@jbrowse/bandage-core/abridgedKey'
 import { observer } from 'mobx-react'
 import { Fragment } from 'react'
 
@@ -27,6 +31,7 @@ export const LegendRowView = observer(function LegendRowView({
   after,
   column,
   bare = false,
+  onRemoveAsked,
 }: {
   row: LegendRow
   at?: string
@@ -34,6 +39,7 @@ export const LegendRowView = observer(function LegendRowView({
   after?: ReactNode
   column?: number
   bare?: boolean
+  onRemoveAsked?: (haplotype?: string) => void
 }) {
   const indent = column === undefined ? undefined : { paddingLeft: column + 5 }
   return row.swatch ? (
@@ -80,10 +86,43 @@ export const LegendRowView = observer(function LegendRowView({
         <div style={indent}>{row.under}</div>
       ) : null}
     </div>
+  ) : row.asked && !bare ? (
+    <div style={legendNoteStyle}>
+      {ALWAYS_IN_FULL_TEXT}
+      {row.asked.map(({ name, text }) => (
+        <span key={text} style={askedStyle} data-testid="graph-asked-in-full">
+          {' '}
+          {text}
+          <button
+            type="button"
+            style={removeStyle}
+            title={name === undefined ? undefined : removeAskedText(name)}
+            aria-label={name === undefined ? text : removeAskedText(name)}
+            onClick={() => {
+              onRemoveAsked?.(name)
+            }}
+          >
+            ×
+          </button>
+        </span>
+      ))}
+    </div>
   ) : (
     <div style={legendNoteStyle}>{row.label}</div>
   )
 })
+
+// One asked-for haplotype and its ×, kept on one line
+const askedStyle = { whiteSpace: 'pre' as const }
+
+const removeStyle = {
+  pointerEvents: 'auto' as const,
+  cursor: 'pointer',
+  border: 'none',
+  background: 'none',
+  padding: '0 2px',
+  font: 'inherit',
+}
 
 // The count and its sizer share one cell, which the sizer's words make as
 // wide as the count can come to, so the count widens the key as much with
@@ -150,6 +189,7 @@ export const LegendPanel = observer(function LegendPanel({
                 row={row}
                 column={column}
                 bare={bare}
+                onRemoveAsked={model.showLengthOnly}
                 at={row.walk && !bare ? model.hoveredOn(row.walk) : undefined}
                 after={
                   row.closesBubble && bare ? (

@@ -152,8 +152,9 @@ lengths:
 "layout": { "spread": "compress" }
 ```
 
-A lifted walk is read in full where opening the region did not read it, so its
-key states its whole length. ggbandage's `kiv2_overlay` draws the same walks.
+A lifted walk is read in full where opening the region left it
+[length only](#walk-rows), so its key states its whole length. ggbandage's
+`kiv2_overlay` draws the same walks.
 
 ## Walk rows
 
@@ -176,19 +177,25 @@ Walk rows draw one bar per haplotype. Under the reference-position ramp:
 - A haplotype with no step on the reference across the whole window is a row
   reading "no step on the reference", from the departure record the walk file
   keeps for where its walk leaves the reference and rejoins it
-- A walk file keeps a long detour, such as one through a satellite array, in a
-  short form that gives its length and its place on the reference but not its
-  nodes. Opening a region reads every such detour in full where the region then
-  keeps to the track's budgets, and where it does not, reads none, so the region
-  still opens. A node layout draws a detour it did not read as a hollow grey
-  loop, which its key calls "length only: sequence not read yet", and the strip
-  under it marks the stretch hollow too. **Load HG002#1 in full**, in the
-  right-click menu of the hollow loop or of the strip row, reads that
-  haplotype's nodes, and says under it how much is not read yet. Where one
-  haplotype in full does not fit either, the drawing stays as it is and a notice
-  and the key say how far to zoom in. `data.unabridged` in the
-  [display's config](config.md) states it instead: `auto`, `true`, `false` or a
-  list of samples, haplotypes or walks
+- Where haplotypes carry long extra sequence, such as a repeat array, a region
+  can be too large to read whole. The viewer reads as many haplotypes in full as
+  it can and draws the rest of that sequence as hollow marks that show only its
+  length: a hollow grey loop in a node layout, a hollow stretch of the strip
+  under it, and a pale grey box in a tube map
+  - The key calls the mark "length only: sequence not read yet" and counts the
+    haplotypes that have one, such as "2 of 8 haplotypes". Where everything was
+    read, the key says nothing
+  - **Load HG002#1 in full**, in the right-click menu of a hollow loop or of its
+    strip row, reads that haplotype. A click on the loop opens its details,
+    which have the same button. **Load all 2 in full** reads every haplotype
+  - A haplotype loaded this way is read first in every region from then on. The
+    key lists it under "Always read in full:", and its × takes it off the list
+  - Where a haplotype on the list is too large to read in a region, its mark
+    stays hollow, the rest of the drawing stays as it is, and the key says so
+    with what to do: zoom in, which reads the narrower region, or show fewer
+    haplotypes
+  - `data.unabridged` in the [display's config](config.md) states the list:
+    `auto`, `true`, `false` or a list of samples, haplotypes or walks
 - Right-click a bar to open its span in a linear view on that haplotype's
   assembly
 - Node lengths are not labelled while walks are lifted

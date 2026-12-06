@@ -12,13 +12,13 @@ import {
 import { EMPTY_LEDGER } from '../../repeatNames/repeatNames'
 
 import type { SubgraphRegion } from '../../GetSubgraph'
-import type { NotInFull, WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
+import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
+import type { AbridgedCut } from '../../hollowWalks'
 import type { NamedHaplotype } from '../../repeatNames/sourceNames'
 import type { RepeatArray } from '../repeats/repeatFeatures'
 import type { PaneLayout } from '../tubeMapPanels'
 import type { SampleRow } from '../walkRowGroups'
 import type { MorphEntering } from './morph'
-import type { AbridgedWalk } from '@gmod/gfa-tabix'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import type { GeneModel } from '@jbrowse/bandage-core/genes/genePins'
 import type { TransformStep } from '@jbrowse/bandage-core/grammar/spec'
@@ -301,10 +301,13 @@ export const paneBase = types
     // a walk-rows cut's tables and runs, which draw the rows in place of the
     // graph's walks
     walkCut: undefined as WalkCut | undefined,
-    // the walks the cut left steps of unloaded, each with its counts
-    abridged: [] as AbridgedWalk[],
-    // why that cut read no walk in full, where it was asked to
-    notInFull: undefined as NotInFull | undefined,
+    // what a walk file's cut left hollow, and which of the walks asked for
+    // by name it missed
+    abridged: undefined as AbridgedCut | undefined,
+    // the haplotype a Load is reading in full, until its cut lands
+    loadingInFull: undefined as string | undefined,
+    // what a hollow stretch's details find this pane by
+    detailsKey: crypto.randomUUID(),
     // the walks the view itself draws the nodes of, which a cut reads in full
     // beside those the spec states: never written to the spec
     walksWanted: [] as readonly string[],

@@ -1,3 +1,4 @@
+import { ALWAYS_IN_FULL_TEXT } from '@jbrowse/bandage-core/abridgedKey'
 import { BUBBLE_HALO_COLOR } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { sameBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import { unlabelledText, walkKeyEntry } from '@jbrowse/bandage-core/graphKey'
@@ -38,7 +39,7 @@ import {
   REVERSE_READ_COLORS,
 } from '@jbrowse/bandage-core/tubeMap/reads'
 
-import { EXPAND_NAMED_MAX } from '../GetSubgraph'
+import { WALKS_WANTED_MAX } from '../GetSubgraph'
 import { CALL_TOLERANCE } from './repeats/walkCalls'
 import { PANEL_REFERENCE_TUBE } from './tubeMapPanels'
 
@@ -132,6 +133,9 @@ export interface LegendRow {
   title?: string
   walk?: LiftedWalk
   closesBubble?: true
+  // the haplotypes asked for in full, each of which its × takes off the
+  // list; one with no name is every haplotype
+  asked?: readonly { name?: string; text: string }[]
 }
 
 interface LegendSection {
@@ -316,7 +320,7 @@ export function keyRow(entry: GraphKeyEntry): LegendRow {
     label: entry.text,
     ...(entry.swatch ? { swatch: legendSwatch(entry.swatch) } : {}),
     ...(entry.strong === undefined ? {} : { strong: entry.strong }),
-    ...(entry.under === undefined ? {} : { under: entry.under }),
+    ...(entry.under ? { under: entry.under } : {}),
     ...(entry.hover === undefined ? {} : { title: entry.hover }),
     ...(entry.walk ? { walk: entry.walk } : {}),
   }
@@ -336,9 +340,10 @@ export function widestUnlabelledCount(model: GraphPaneModel) {
   )
 }
 
-// The rows of one section of bandage-core's key. The line core keeps under
-// its skipped-sequence row for the unlabelled count rides that row instead, blank
-// and sized by the widest it can come to
+// The rows of one section of bandage-core's key. The unlabelled count core
+// reserves a line for under its length-only row rides that row instead, blank
+// and sized by the widest it can come to, so the line under is the count of
+// haplotypes alone
 function keyRowsOf(
   model: GraphPaneModel,
   id: GraphKeySectionId,
@@ -347,10 +352,10 @@ function keyRowsOf(
   return (
     key
       .find(section => section.id === id)
-      ?.entries.map(({ under, ...entry }) =>
-        under === ''
+      ?.entries.map(({ reserved, ...entry }) =>
+        reserved
           ? { ...keyRow(entry), count: '', sizer: widestUnlabelledCount(model) }
-          : keyRow(under === undefined ? entry : { ...entry, under }),
+          : keyRow(entry),
       ) ?? []
   )
 }
@@ -447,9 +452,24 @@ function stripRows(model: GraphPaneModel): LegendRow[] {
   ]
 }
 
-function notInFullRows(model: GraphPaneModel): LegendRow[] {
-  const note = model.notInFullNote
-  return note ? [{ key: 'not-in-full', label: note }] : []
+// The haplotypes the spec asks for in full, which hold across regions, each
+// to be taken off the list
+function askedRows(model: GraphPaneModel): LegendRow[] {
+  const asked = model.askedInFullChips
+  return asked.length > 0
+    ? [
+        {
+          key: 'asked',
+          label: `${ALWAYS_IN_FULL_TEXT} ${asked.map(chip => chip.text).join(', ')}`,
+          asked,
+        },
+      ]
+    : []
+}
+
+function missedRows(model: GraphPaneModel): LegendRow[] {
+  const note = model.missedNote
+  return note ? [{ key: 'missed', label: note }] : []
 }
 
 function foldRows(model: GraphPaneModel): LegendRow[] {
@@ -668,8 +688,9 @@ function walkRowsRows(model: GraphPaneModel): LegendRow[] {
       ramp: model.referenceRampDomain,
       genes: model.walkRowGeneKey,
       annotation: model.walkRowAnnotation,
+      abridged: model.abridged,
       ...(model.rowVisitsNeeded
-        ? { comparing: { fetchLimit: EXPAND_NAMED_MAX } }
+        ? { comparing: { fetchLimit: WALKS_WANTED_MAX } }
         : {}),
     }).map(entry => ({
       key: `rows-${entry.label}`,
@@ -766,7 +787,8 @@ export function legendSections(
     },
     core('graph-compressed-legend', 'compressed'),
     { testid: 'graph-fold-legend', rows: foldRows(model) },
-    { testid: 'graph-not-in-full-legend', rows: notInFullRows(model) },
+    { testid: 'graph-asked-legend', rows: askedRows(model) },
+    { testid: 'graph-missed-legend', rows: missedRows(model) },
   ].filter(section => section.rows.length > 0)
   const groups = new Set(sections.flatMap(section => section.group ?? []))
   if (groups.size < 2) {

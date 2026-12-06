@@ -1,3 +1,7 @@
+import {
+  loadedInFullText,
+  loadingText,
+} from '@jbrowse/bandage-core/abridgedKey'
 import { bubbleSegmentIds } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { sameBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import { foldedCut, foldsThreads } from '@jbrowse/bandage-core/foldedCut'
@@ -25,10 +29,16 @@ import { parseSamplesTsv } from '@jbrowse/core/util/samplesTsv'
 import { flow, isAlive } from '@jbrowse/mobx-state-tree'
 
 import { namesReads } from '../../GetGraphReads'
-import { namesWalks } from '../../GfaTabixAdapter/walkCut.ts'
 import { adapterTypeName } from '../../adapterNames'
 import { GafFile } from '../../gaf/gafFile'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
+import {
+  READ_NONE,
+  displacedCount,
+  hollowByHaplotype,
+  namesWalks,
+  readsAnyInFull,
+} from '../../hollowWalks'
 import { locationIsSet } from '../../locationName.ts'
 import { DrawLimitError } from '../../nodeLimitError'
 import { foldedRuns } from '../foldedRuns'
@@ -52,14 +62,10 @@ import {
 import { withSettingActions } from './settingActions'
 
 import type { SubgraphCutOptions, SubgraphRegion } from '../../GetSubgraph'
-import type {
-  NotInFull,
-  RunsCut,
-  WalkCut,
-} from '../../GfaTabixAdapter/walkCut.ts'
+import type { RunsCut, WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
 import type { GafReads } from '../../gaf/gafFile'
+import type { AbridgedCut } from '../../hollowWalks'
 import type { PaneLayout } from '../tubeMapPanels'
-import type { AbridgedWalk } from '@gmod/gfa-tabix'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import type { FoldedCut } from '@jbrowse/bandage-core/foldedCut'
 import type { GeneModel } from '@jbrowse/bandage-core/genes/genePins'
@@ -80,11 +86,18 @@ import type { FileLocation } from '@jbrowse/core/util/types'
 // a host panning back and forth over a few snapped cuts
 const KEPT_CUTS = 4
 
+// A window's runs folded to threads, with what their read left hollow
+type FoldedRuns = FoldedCut & { abridged?: AbridgedCut }
+
+const withAbridged = (
+  folded: ReturnType<typeof foldedRuns>,
+  abridged: AbridgedCut,
+) => ('refusal' in folded ? folded : { ...folded, abridged })
+
 interface ParsedCut {
   graph: Graph
   walkCut: WalkCut | undefined
-  abridged: AbridgedWalk[]
-  notInFull: NotInFull | undefined
+  abridged: AbridgedCut | undefined
   region: SubgraphRegion | undefined
   loadedReferencePath: string | undefined
   foldedBelowBp: number | undefined
@@ -97,12 +110,20 @@ interface ParsedCut {
   haplotypes?: readonly string[]
 }
 
-const withEngineSettings = withSettingActions.views(self => ({
-  get engineSettings() {
-    const { layout, deletions } = self.fullSpec
-    return { layout, deletions }
-  },
-}))
+const withEngineSettings = withSettingActions
+  .views(self => ({
+    get engineSettings() {
+      const { layout, deletions } = self.fullSpec
+      return { layout, deletions }
+    },
+  }))
+  .actions(() => ({
+    // Whether the cut on screen, which left a walk asked for hollow, is about
+    // to give way to a narrower one that may read it: a host's to say
+    narrowsMissedCut() {
+      return false
+    },
+  }))
 
 export const withLoadActions = withEngineSettings.actions(self => {
   let loadController = new AbortController()
@@ -412,8 +433,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
   function resetCut(cut?: ParsedCut) {
     self.graph = cut && self.stepped(cut.graph)
     self.walkCut = cut?.walkCut
-    self.abridged = cut?.abridged ?? []
-    self.notInFull = cut?.notInFull
+    self.abridged = cut?.abridged
     self.graphRegion = cut?.region
     self.graphHaplotypes = cut?.haplotypes
     self.loadedReferencePath = cut?.loadedReferencePath
@@ -458,16 +478,28 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // and not again on every cut while it keeps failing the same way
   let lastReadsFailure: string | undefined
 
-  // A load in full that did not fit is said once too, and again when it next
-  // fails after a cut that held it
-  let lastNotInFull: string | undefined
-
-  function sayNotInFull() {
-    const note = self.notInFullNote
-    if (note && note !== lastNotInFull) {
-      getSession(self).notify(note, 'warning')
+  // What a Load just did, said once as its cut lands over the cut `before`
+  // it: the haplotype read in full, with how many it pushed out, or why it
+  // stays hollow, which the key goes on saying. A host about to cut a
+  // narrower region for it says nothing yet.
+  function sayLoaded(before: AbridgedCut | undefined, narrows: boolean) {
+    const haplotype = self.loadingInFull
+    const { abridged } = self
+    if (haplotype !== undefined && abridged && !narrows) {
+      const hollow = hollowByHaplotype(abridged).some(
+        held => held.haplotype === haplotype,
+      )
+      const session = getSession(self)
+      self.loadingInFull = undefined
+      if (!hollow) {
+        session.notify(
+          loadedInFullText(haplotype, displacedCount(before, abridged)),
+          'success',
+        )
+      } else if (self.missedNote) {
+        session.notify(self.missedNote, 'warning')
+      }
     }
-    lastNotInFull = note
   }
 
   function readsFailed(e: unknown) {
@@ -511,7 +543,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
 
   // `source` is a cut, or the fold of a cut read as runs
   function* parsedCut(
-    source: string | WalkCut | FoldedCut,
+    source: string | WalkCut | FoldedRuns,
     name: string,
     region: SubgraphRegion | undefined,
     readsOf?: (graph: Graph) => Promise<GafReads>,
@@ -555,8 +587,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     return {
       graph,
       walkCut,
-      abridged: tables?.abridged ?? [],
-      notInFull: tables?.notInFull,
+      abridged: typeof source === 'string' ? undefined : source.abridged,
       region,
       loadedReferencePath,
       foldedBelowBp,
@@ -582,8 +613,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
     const { signal } = loadController
     const { graph } = cut
     const selected = keepSelection ? self.selectedNode : null
+    const before = self.abridged
     resetCut(cut)
-    sayNotInFull()
+    sayLoaded(before, self.narrowsMissedCut())
     // a re-cut keeps the bubbles still in it open
     const names = new Set(graph.nodes.map(n => n.name))
     self.openBubbles = self.openBubbles.filter(b =>
@@ -698,6 +730,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       if (load.isLive()) {
         console.error(`[GraphGenomeView.${label}]`, e)
         self.error = e
+        self.loadingInFull = undefined
       }
     } finally {
       if (load.isLive()) {
@@ -1060,7 +1093,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     clearGraph() {
       dropGraph()
       self.walksWanted = []
-      if (typeof self.unabridged === 'object') {
+      if (self.askedInFull.length > 0) {
         self.setUnabridged(undefined)
       }
     },
@@ -1179,15 +1212,20 @@ export const withLoadActions = withEngineSettings.actions(self => {
           self.modeDrawsNodes,
           self.foldsToThreads,
         ])
+        const overNodeLimit = (parsed: ParsedCut) =>
+          self.modeDrawsNodes && parsed.graph.nodes.length > self.maxGraphNodes
         let cut = keep && !readsOf ? keptCuts.get(key) : undefined
         if (!cut) {
-          self.setStatusMessage('Fetching subgraph')
-          const fetchStart = performance.now()
-          const fetchCut = (cutOpts: SubgraphCutOptions) =>
-            getSession(self).rpcManager.call(
-              getRpcSessionId(self),
-              'GetSubgraph',
-              {
+          const fetching =
+            self.loadingInFull === undefined
+              ? 'Fetching subgraph'
+              : loadingText(self.loadingInFull)
+          self.setStatusMessage(fetching)
+          let fetchMs = 0
+          const fetchCut = (cutOpts: SubgraphCutOptions) => {
+            const fetchStart = performance.now()
+            return getSession(self)
+              .rpcManager.call(getRpcSessionId(self), 'GetSubgraph', {
                 adapterConfig,
                 region,
                 opts: cutOpts,
@@ -1197,70 +1235,88 @@ export const withLoadActions = withEngineSettings.actions(self => {
                 statusCallback: status => {
                   if (isLive()) {
                     self.setStatusMessage(
-                      statusMessageText(status) ?? 'Fetching subgraph',
+                      self.loadingInFull === undefined
+                        ? (statusMessageText(status) ?? fetching)
+                        : fetching,
                     )
                   }
                 },
-              },
-            )
+              })
+              .finally(() => {
+                fetchMs += performance.now() - fetchStart
+              })
+          }
           // A fold to threads of the walks on the file's own reference reads
-          // them as runs, unless the nodes of some walks are asked for;
-          // where graph-fold refuses the runs, the window is cut so it is
-          // drawn whole with the reason, as a refused cut is
+          // them as runs, whichever of them it reads in full; where
+          // graph-fold refuses the runs, the window is cut so it is drawn
+          // whole with the reason, as a refused cut is
           const asRuns =
             !readsOf &&
             !self.referencePath &&
             !opts.walkRows &&
-            !namesWalks(opts) &&
             foldsThreads(foldBelowBp ?? 0, self.foldsToThreads)
-          const fetched = (yield fetchCut(
-            asRuns ? { ...opts, foldRuns: true } : opts,
-          )) as string | WalkCut | RunsCut
-          const fetchMs = performance.now() - fetchStart
-          const read =
-            typeof fetched === 'string' || !('runs' in fetched)
-              ? fetched
-              : foldedRuns(
-                  fetched.runs,
-                  foldBelowBp ?? 0,
-                  regionLabel(region),
-                  self.foldSites,
-                  self.chosenSite,
-                )
-          const source =
-            typeof read !== 'string' && 'refusal' in read
-              ? ((yield fetchCut(opts)) as string | WalkCut)
-              : read
-          if (isLive()) {
-            self.setFetchMs(fetchMs)
-            if (!source) {
+          const readCut = function* (cutOpts: SubgraphCutOptions) {
+            const fetched = (yield fetchCut(
+              asRuns ? { ...cutOpts, foldRuns: true } : cutOpts,
+            )) as string | WalkCut | RunsCut
+            const read =
+              typeof fetched === 'string' || !('runs' in fetched)
+                ? fetched
+                : withAbridged(
+                    foldedRuns(
+                      fetched.runs,
+                      foldBelowBp ?? 0,
+                      regionLabel(region),
+                      self.foldSites,
+                      self.chosenSite,
+                    ),
+                    fetched.abridged,
+                  )
+            const source =
+              typeof read !== 'string' && 'refusal' in read
+                ? ((yield fetchCut(cutOpts)) as string | WalkCut)
+                : read
+            if (isLive() && !source) {
               throw new Error(
                 'Adapter returned no GFA — region may be outside indexed data or the adapter does not implement getSubgraph',
               )
             }
-            cut = yield* parsedCut(
-              source,
-              regionLabel(region),
-              region,
-              readsOf,
-              foldBelowBp,
-              opts.haplotypes,
-            )
+            return isLive()
+              ? yield* parsedCut(
+                  source,
+                  regionLabel(region),
+                  region,
+                  readsOf,
+                  foldBelowBp,
+                  cutOpts.haplotypes,
+                )
+              : undefined
+          }
+          const filled = yield* readCut(opts)
+          // The walks `auto` read in full must not make a window too large
+          // to draw that draws with none: one over the node limit is read
+          // again with none, and drawn so where that fits
+          const bare =
+            filled &&
+            overNodeLimit(filled) &&
+            !namesWalks(opts.unabridged) &&
+            readsAnyInFull(filled.abridged)
+              ? yield* readCut({ ...opts, unabridged: READ_NONE })
+              : undefined
+          cut = bare && !overNodeLimit(bare) ? bare : filled
+          if (isLive()) {
+            self.setFetchMs(fetchMs)
           }
         }
-        const overNodeLimit =
-          keep === true &&
-          !!cut &&
-          self.modeDrawsNodes &&
-          cut.graph.nodes.length > self.maxGraphNodes
-        if (cut && !overNodeLimit) {
+        const refused = keep === true && !!cut && overNodeLimit(cut)
+        if (cut && !refused) {
           yield* showCut(
             keep && !readsOf ? keepCut(key, cut) : cut,
             true,
             alongside,
           )
         }
-        return overNodeLimit
+        return refused
       })
     }),
     // A whole GFA's reads, read on a switch into a tube map for the layout

@@ -57,11 +57,11 @@
   [Tube maps](#tube-maps)
 - **Show › Show node lengths** (off by default) writes each node's length on it
   where the node is long enough to hold it. A hollow loop, which stands for a
-  stretch of one haplotype [not read yet](haplotypes.md#walk-rows), states its
-  length either way. Hollow loops on one spot share one length, the longest,
-  whether or not their loops could hold it, two lengths that read the same stand
-  at least a line apart, and the key counts the rest as unlabelled, as it counts
-  a length with no room on the pane
+  stretch of one haplotype [drawn as its length only](haplotypes.md#walk-rows),
+  states its length either way. Hollow loops on one spot share one length, the
+  longest, whether or not their loops could hold it, two lengths that read the
+  same stand at least a line apart, and the key counts the rest as unlabelled,
+  as it counts a length with no room on the pane
 - The key lists what the pane shows, the drawing under the key included, and
   nothing else: an exon, a node thickness or a mark that lies on the cut past
   the window is not keyed. A pan or zoom never moves the pane's height; a key
@@ -254,10 +254,9 @@ Hovering a genotype cell of a callset or MAF row lifts that haplotype's walk
   give its node. Under **Reference position** that is its hue on the ramp the
   linear view's segments share, charcoal off the reference, and the tubes turn
   grey
-- A walk file keeps a long detour in a short form without its nodes, which
-  opening a region reads in full only where every such detour fits the track's
-  budgets. Where they do not, a detour is a dashed, untinted box captioned
-  "length only", and
+- Where a region is too large to read every haplotype in full, a stretch of a
+  haplotype that was not read is a pale grey box with a solid rim, captioned
+  with its length and "length only", and
   [its haplotype can be loaded in full](haplotypes.md#walk-rows)
 
 ### Fold variants

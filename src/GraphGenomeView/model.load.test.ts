@@ -88,7 +88,7 @@ describe('restoring a stated cut', () => {
       { hops: 0, context: 5000 },
     ],
   ])(
-    'a spec stating %j cuts with %j, the stated haplotypes, the walked links and every abridged walk in full where that fits',
+    'a spec stating %j cuts with %j, the stated haplotypes, the walked links and as many walks in full as fit within the node limit',
     async (stated, cut) => {
       rpcRespond()
       const model = restoredView({
@@ -104,6 +104,7 @@ describe('restoring a stated cut', () => {
             haplotypes: ['HG002#1', 'HG005#2'],
             links: 'walked',
             unabridged: 'auto',
+            nodeLimit: 20_000,
           },
         }),
       )

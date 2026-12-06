@@ -162,7 +162,7 @@ export function configSchemaFactory() {
        * walk) or `between` (also those any other haplotype takes between the
        * nodes shown); `reference`, the path the anchored layouts put on x;
        * `haplotypes`, the haplotypes a GBZ or walk-indexed cut is for;
-       * `unabridged`, the abridged walks read in full; `hops`, the links an
+       * `unabridged`, the haplotypes a walk file reads in full; `hops`, the links an
        * rGFA cut from segment rows follows past the region; `context`, the bp
        * a GBZ or walk-file cut keeps past the region's ends, over the track's
        * own; `limits.nodes` and `limits.bp`, the caps
@@ -204,7 +204,7 @@ export function configSchemaFactory() {
             ),
             defaultValue: 'auto',
             description:
-              'the abridged walks a walk-file cut reads in full: auto, every one where the cut then keeps to its budget; true, every one; false, none; or a list of samples (HG002), haplotypes (HG002#1) or walks (HG002#1#chr6)',
+              'the haplotypes a walk file reads in full where they carry long extra sequence: auto, as many as fit; true, every one; false, none; or a list of samples (HG002), haplotypes (HG002#1) or walks (HG002#1#chr6), read first and then as many others as fit',
             plot: true,
           },
           hops: {

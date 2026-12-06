@@ -5,8 +5,8 @@ import { rpcResultWithArrayBuffers } from '@jbrowse/core/util/librpc'
 import { adapterImplementing } from './adapterImplementing'
 
 import type { RunsCut, WalkCut } from './GfaTabixAdapter/walkCut.ts'
+import type { Unabridged } from './hollowWalks.ts'
 import type { LinksDrawn } from './linksDrawn.ts'
-import type { WalkCutOptions } from '@gmod/gfa-tabix'
 import type { FoldStep } from '@jbrowse/bandage-core/grammar/spec'
 import type { SiteEncoding } from '@jbrowse/bandage-core/siteEncoding'
 import type { RpcExecuteArgs } from '@jbrowse/core/rpc/RpcRegistry'
@@ -43,12 +43,12 @@ export interface SubgraphCutOptions {
   sites?: FoldStep['sites']
   // how a collapsed site's band is drawn, less its ticks, which fold nothing
   site?: SiteEncoding
-  // the abridged walks a walk-file cut reads in full: `auto`, every one where
-  // the cut then keeps to its budget
-  unabridged?: WalkCutOptions['unabridged']
-  // walks, `sample#haplotype#contig`, the view itself draws the nodes of,
-  // read in full beside those
-  expand?: readonly string[]
+  // the abridged walks a walk-file cut reads in full: `auto`, as many as fit;
+  // a list, those for certain and then as many others as fit
+  unabridged?: Unabridged
+  // the most nodes the view draws, which bounds the walks a walk-file cut
+  // reads in full
+  nodeLimit?: number
   forcedByteBudget?: number
   // a cut for a fold to threads: a walk-indexed adapter hands back the
   // window's walks as runs, bounded by `walkByteBudget` alone, unless the file
@@ -58,7 +58,7 @@ export interface SubgraphCutOptions {
 
 // The most walks a view fetches every node of on its own: the rows a
 // comparison of walk rows would leave out
-export const EXPAND_NAMED_MAX = 64
+export const WALKS_WANTED_MAX = 64
 
 // What an adapter's cut is handed: the payload, plus the call's own signal so
 // a cut the view has moved on from stops reading.

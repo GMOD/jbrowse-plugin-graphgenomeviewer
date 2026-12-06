@@ -7,8 +7,9 @@ import {
 } from '@gmod/gfa-tabix'
 import { resolvePanSNPrefix } from '@jbrowse/bandage-core/pansn'
 
+import { READ_NONE, namesWalks, sentAbridged } from '../hollowWalks.ts'
 import { DEFAULT_LINKS_DRAWN } from '../linksDrawn.ts'
-import { namesWalks, walkCutFor } from './walkCut.ts'
+import { walkCutFor } from './walkCut.ts'
 
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
 import type { RefNameSource } from '../panSNTabix.ts'
@@ -74,11 +75,13 @@ export class WalkIndex {
    * those walks take, with `links: 'between'` also the links any other walk
    * takes between those nodes, and every departure from the reference over
    * the window, which walk rows draw.
-   * Walk rows draw runs, so the step budget spares them. The reader reads the
-   * abridged walks `unabridged` states in full, `auto` falling back to the
-   * walks `expand` names; a cut that names walks, or asks for every one, and
-   * is over its budget with them is made again with none, and says so in
-   * `notInFull`.
+   * Walk rows draw runs, so the step budget spares them. The reader reads in
+   * full the abridged walks `unabridged` states, as many as keep the cut
+   * within `nodeLimit`, and the cut's `abridged` states what it left hollow
+   * and which of the walks asked for by name it missed. A window that holds
+   * more nodes than `nodeLimit` with none read in full is the view's to fold
+   * or refuse, so it is cut without the limit, and reads in full only the
+   * walks asked for by name.
    */
   async subgraph(
     refName: string,
@@ -89,8 +92,8 @@ export class WalkIndex {
       context,
       walkRows,
       links = DEFAULT_LINKS_DRAWN,
-      unabridged = 'auto',
-      expand,
+      unabridged,
+      nodeLimit,
       forcedByteBudget = 0,
     }: SubgraphAdapterOptions,
   ) {
@@ -99,54 +102,52 @@ export class WalkIndex {
       haplotypes?.map(lane => resolvePanSNPrefix(this.adapter, lane)),
       refName,
     )
-    const cutWith = async (
-      inFull: Pick<WalkCutOptions, 'unabridged' | 'expand'>,
-    ) => {
-      const { graph, kept, fragments, departures } =
-        await this.reader.getCutForRange(refName, region.start, region.end, {
-          ...options,
-          context: context ?? options.context,
-          byteBudget: Math.max(options.byteBudget, forcedByteBudget),
-          stepBudget: walkRows ? Infinity : options.stepBudget,
-          links: walkRows ? 'walked' : links,
-          signal,
-          keep,
-          ...inFull,
-        })
-      return walkCutFor(
-        graph.tables(kept, fragments, departures),
-        region,
-        walkRows,
-      )
-    }
-    try {
-      return await cutWith({
-        unabridged,
-        ...(expand?.length ? { expand: [...expand] } : {}),
+    const cutWith = (
+      inFull: Pick<WalkCutOptions, 'unabridged' | 'nodeLimit'>,
+    ) =>
+      this.reader.getCutForRange(refName, region.start, region.end, {
+        ...options,
+        context: context ?? options.context,
+        byteBudget: Math.max(options.byteBudget, forcedByteBudget),
+        stepBudget: walkRows ? Infinity : options.stepBudget,
+        links: walkRows ? 'walked' : links,
+        signal,
+        keep,
+        ...inFull,
       })
-    } catch (error) {
+    const { graph, kept, fragments, departures, abridged } = await cutWith({
+      unabridged,
+      nodeLimit,
+    }).catch((error: unknown) => {
       if (
-        namesWalks({ unabridged, expand }) &&
-        error instanceof RegionTooLargeError
+        nodeLimit === undefined ||
+        !(error instanceof RegionTooLargeError) ||
+        error.limit !== nodeLimit
       ) {
-        const { fitsBp, zoomHelps } = error
-        return {
-          ...(await cutWith({ unabridged: false })),
-          notInFull: { fitsBp, zoomHelps },
-        }
+        throw error
       }
-      throw error
-    }
+      return cutWith({
+        unabridged: namesWalks(unabridged) ? unabridged : READ_NONE,
+      })
+    })
+    return walkCutFor(
+      graph.tables(kept, fragments, departures),
+      region,
+      walkRows,
+      abridged,
+    )
   }
 
   /**
    * The walks the graph display's cut of a window holds, as runs, for a fold
    * to threads: no step is decoded and no node made, so the step budget does
-   * not apply and the byte budget alone bounds it. Read contained: a walk
-   * that leaves the window and steps the reference elsewhere in the tiles read
-   * would otherwise keep that stretch, which graph-fold refuses as off the
-   * reference nodes it folds. Undefined for a file that does not state that
-   * its reference passes no node twice, whose window is cut instead.
+   * not apply and the byte budget alone bounds it. It reads in full the
+   * abridged walks `unabridged` states, as the cut does. Read contained: a
+   * walk that leaves the window and steps the reference elsewhere in the
+   * tiles read would otherwise keep that stretch, which graph-fold refuses as
+   * off the reference nodes it folds. Undefined for a file that does not
+   * state that its reference passes no node twice, whose window is cut
+   * instead.
    */
   async runs(
     refName: string,
@@ -155,13 +156,14 @@ export class WalkIndex {
       signal,
       haplotypes,
       context,
+      unabridged,
       forcedByteBudget = 0,
     }: SubgraphAdapterOptions,
   ) {
     const options = this.cutOptions()
-    const { byteBudget, departureByteBudget, budgetNames } = options
+    const { byteBudget, departureByteBudget, budgetNames, onMissed } = options
     try {
-      const runs = await this.reader.getRunsForRange(
+      const { abridged, ...runs } = await this.reader.getRunsForRange(
         refName,
         region.start,
         region.end,
@@ -171,13 +173,15 @@ export class WalkIndex {
           byteBudget: Math.max(byteBudget, forcedByteBudget),
           departureByteBudget,
           budgetNames,
+          onMissed,
           signal,
+          unabridged,
           haplotypes: haplotypes?.map(lane =>
             resolvePanSNPrefix(this.adapter, lane),
           ),
         },
       )
-      return { runs }
+      return { runs, abridged: sentAbridged(abridged) }
     } catch (e) {
       if (!(e instanceof RunsRefusedError)) {
         throw e

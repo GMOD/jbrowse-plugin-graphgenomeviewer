@@ -1,10 +1,9 @@
-import { loadInFullText } from '@gmod/gfa-tabix'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import PaneContextMenu from './PaneContextMenu'
 
+import type { HollowHaplotype, HollowStatus } from '../../hollowWalks'
 import type { GraphPaneModel } from '../model'
-import type { AbridgedWalk } from '@gmod/gfa-tabix'
 import type { GraphNode } from '@jbrowse/bandage-core/types'
 
 const model = {
@@ -17,8 +16,31 @@ const model = {
   liftsWalks: false,
   modeDrawsNodes: false,
   walkLayers: [],
-  abridged: [],
+  hollowHaplotypes: [],
+  hollowHaplotype: () => undefined,
 } as unknown as GraphPaneModel
+
+type Held = HollowHaplotype
+
+const held = (
+  haplotype: string,
+  bp: number,
+  status: HollowStatus = 'loadable',
+): Held => ({ haplotype, bp, status })
+
+// a pane whose cut left these haplotypes hollow
+const paneWith = (hollow: Held[], more: Record<string, unknown> = {}) =>
+  ({
+    ...model,
+    hollowHaplotypes: hollow,
+    hollowHaplotype: (walk: string) =>
+      hollow.find(h => walk.startsWith(`${h.haplotype}#`)),
+    missedAdvice: '',
+    unreadError: () => '',
+    loadInFull: vi.fn(),
+    loadAllInFull: vi.fn(),
+    ...more,
+  }) as unknown as GraphPaneModel
 
 test('a right-click on a node offers its details', () => {
   const onClose = vi.fn()
@@ -69,26 +91,23 @@ const strip = {
 }
 
 test.each([
-  [6, 'HG1#1#c: 6 bp not read yet'],
-  [12_400, 'HG1#1#c: 12 kb not read yet'],
+  [6, '6 bp not read yet'],
+  [12_400, '12 kb not read yet'],
 ])(
-  "a strip row whose walk the cut abridged offers to load it in full, in graph-walks' words: %i bp",
+  "a strip row whose walk the cut left hollow offers to load its haplotype in full, in the reader's words: %i bp",
   (bp, text) => {
-    const loadInFull = vi.fn()
+    const pane = paneWith([held('HG1#1', bp)])
     render(
       <PaneContextMenu
-        model={{
-          ...model,
-          abridged: [{ name: 'HG1#1#c', bp }],
-          loadInFull,
-        }}
+        model={pane}
         at={{ clientX: 10, clientY: 10, row: 1, bars: strip }}
         onClose={() => {}}
       />,
     )
     expect(screen.getByText(text)).toBeTruthy()
-    fireEvent.click(screen.getByText(loadInFullText('HG1#1#c')))
-    expect(loadInFull).toHaveBeenCalledWith('HG1#1#c')
+    expect(screen.queryByText(/^Load all/)).toBeNull()
+    fireEvent.click(screen.getByText('Load HG1#1 in full'))
+    expect(pane.loadInFull).toHaveBeenCalledWith('HG1#1')
   },
 )
 
@@ -102,16 +121,24 @@ const solid: GraphNode = {
 
 const hollow: GraphNode = { ...solid, placeholder: true }
 
-const withNodes = (nodes: GraphNode[], abridged: AbridgedWalk[]) => ({
-  ...model,
-  nodeById: new Map(nodes.map(node => [node.id, node])),
-  walkLabel: (name: string) => name.split('#').slice(0, 2).join('#'),
-  abridged,
-  loadInFull: vi.fn(),
-})
+const withNodes = (
+  nodes: GraphNode[],
+  hollow: Held[],
+  more: Record<string, unknown> = {},
+) =>
+  paneWith(hollow, {
+    nodeById: new Map(nodes.map(node => [node.id, node])),
+    ...more,
+  })
 
-test('a hollow node offers to load its walk in full, as its strip row does', () => {
-  const pane = withNodes([hollow], [{ name: 'HG1#1#c', bp: 12_400 }])
+const menuLabels = () =>
+  screen.getAllByRole('menuitem').map(item => item.textContent)
+
+test('a hollow node leads its menu with Load for its haplotype, as its strip row does, and with more than one hollow offers them all', () => {
+  const pane = withNodes(
+    [hollow],
+    [held('HG1#1', 12_400), held('HG2#1', 300), held('HG3#2', 40, 'tooLarge')],
+  )
   render(
     <PaneContextMenu
       model={pane}
@@ -119,19 +146,68 @@ test('a hollow node offers to load its walk in full, as its strip row does', () 
       onClose={() => {}}
     />,
   )
-  expect(screen.getByText('Node details')).toBeTruthy()
-  expect(screen.getByText('HG1#1: 12 kb not read yet')).toBeTruthy()
+  expect(menuLabels().slice(0, 3)).toEqual([
+    'Load HG1#1 in full12 kb not read yet',
+    'Load all 3 in full',
+    'Node details',
+  ])
   fireEvent.click(screen.getByText('Load HG1#1 in full'))
-  expect(pane.loadInFull).toHaveBeenCalledWith('HG1#1#c')
+  expect(pane.loadInFull).toHaveBeenCalledWith('HG1#1')
+})
+
+test('Load all asks for every haplotype', () => {
+  const pane = withNodes([hollow], [held('HG1#1', 12_400), held('HG2#1', 300)])
+  render(
+    <PaneContextMenu
+      model={pane}
+      at={{ clientX: 10, clientY: 10, nodeId: 'p+' }}
+      onClose={() => {}}
+    />,
+  )
+  fireEvent.click(screen.getByText('Load all 2 in full'))
+  expect(pane.loadAllInFull).toHaveBeenCalled()
 })
 
 test.each([
-  ['a node drawn in full', solid, [{ name: 'HG1#1#c', bp: 12_400 }]],
-  ['a hollow node of a walk the cut abridged nothing of', hollow, []],
-])('%s offers no fetch', (_, node, abridged) => {
+  [
+    'too large to read here',
+    held('HG1#1', 12_400, 'tooLarge'),
+    { missedAdvice: 'Zoom in to about 12 kb to read it.' },
+    'HG1#1 is too large to read here',
+    'Zoom in to about 12 kb to read it.',
+  ],
+  [
+    'whose sequence could not be read',
+    held('HG1#1', 12_400, 'failed'),
+    { unreadError: () => 'network down' },
+    "HG1#1's sequence could not be read",
+    'network down',
+  ],
+])(
+  'a hollow node of a haplotype %s says so in place of Load, with why under it',
+  (_, hollowHaplotype, more, label, under) => {
+    const pane = withNodes([hollow], [hollowHaplotype], more)
+    render(
+      <PaneContextMenu
+        model={pane}
+        at={{ clientX: 10, clientY: 10, nodeId: 'p+' }}
+        onClose={() => {}}
+      />,
+    )
+    const item = screen.getByText(label).closest('[role="menuitem"]')
+    expect(item?.getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByText(under)).toBeTruthy()
+    expect(screen.queryByText(/^Load /)).toBeNull()
+  },
+)
+
+test.each([
+  ['a node drawn in full', solid, [held('HG1#1', 12_400)]],
+  ['a hollow node of a walk the cut left nothing hollow of', hollow, []],
+])('%s offers no load', (_, node, hollowHaplotypes) => {
   render(
     <PaneContextMenu
-      model={withNodes([node], abridged)}
+      model={withNodes([node], hollowHaplotypes)}
       at={{ clientX: 10, clientY: 10, nodeId: 'p+' }}
       onClose={() => {}}
     />,
@@ -140,15 +216,10 @@ test.each([
   expect(screen.queryByText(/^Load .* in full$/)).toBeNull()
 })
 
-test('a walk row offers no fetch, since its bar would look the same', () => {
-  const withRow = {
-    ...model,
-    walkRowBars: strip,
-    abridged: [{ name: 'HG1#1#c', bp: 6 }],
-  } as unknown as GraphPaneModel
+test('a walk row offers no load, since its bar would look the same', () => {
   render(
     <PaneContextMenu
-      model={withRow}
+      model={paneWith([held('HG1#1', 6)], { walkRowBars: strip })}
       at={{ clientX: 10, clientY: 10, row: 1 }}
       onClose={() => {}}
     />,
@@ -157,7 +228,7 @@ test('a walk row offers no fetch, since its bar would look the same', () => {
   expect(screen.queryByText(/^Load .* in full$/)).toBeNull()
 })
 
-test('a strip row with every node fetched offers no fetch', () => {
+test('a strip row with every node read offers no load', () => {
   render(
     <PaneContextMenu
       model={model}

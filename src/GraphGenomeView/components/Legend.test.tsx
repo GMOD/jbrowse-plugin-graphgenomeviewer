@@ -1,8 +1,6 @@
-import {
-  NOT_READ_KEY_TEXT,
-  PLACEMENT_CHOICE_TEXT,
-} from '@jbrowse/bandage-core/gfa/departures'
-import { render, screen } from '@testing-library/react'
+import { abridgedKeyText } from '@jbrowse/bandage-core/abridgedKey'
+import { PLACEMENT_CHOICE_TEXT } from '@jbrowse/bandage-core/gfa/departures'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import { LegendRowView } from './Legend'
 import { NOTE_MAX_WIDTH_PX } from './legendStyles'
@@ -44,7 +42,7 @@ test('the unlabelled count rides its row after the words, sized unseen by the wi
       <LegendRowView
         row={{
           key: 'not-shown',
-          label: NOT_READ_KEY_TEXT,
+          label: abridgedKeyText(),
           swatch: { kind: 'fill', stops: [{ offset: 0, color: '#fff' }] },
           count,
           sizer,
@@ -64,7 +62,7 @@ test('the unlabelled count rides its row after the words, sized unseen by the wi
     expect(container.firstElementChild!.children).toHaveLength(1)
     expect(shown.parentElement).toBe(sized.parentElement)
     expect(shown.parentElement!.previousElementSibling!.textContent).toBe(
-      NOT_READ_KEY_TEXT,
+      abridgedKeyText(),
     )
     // no wider than the sizer makes the key, clipped past it
     expect(shown.style.width).toBe('0px')
@@ -73,4 +71,51 @@ test('the unlabelled count rides its row after the words, sized unseen by the wi
     expect(shown.style.textOverflow).toBe('ellipsis')
     unmount()
   }
+})
+
+const ASKED = {
+  key: 'asked',
+  label: 'Always read in full: HG002#1, HG003#2 (too large here)',
+  asked: [
+    { name: 'HG002#1', text: 'HG002#1' },
+    { name: 'HG003#2', text: 'HG003#2 (too large here)' },
+  ],
+}
+
+test('the haplotypes asked for in full are listed after their heading, a missed one with why, each with a × that takes it off the list', () => {
+  const onRemoveAsked = vi.fn()
+  const { container } = render(
+    <LegendRowView row={ASKED} onRemoveAsked={onRemoveAsked} />,
+  )
+  expect(container.textContent).toBe(
+    'Always read in full: HG002#1× HG003#2 (too large here)×',
+  )
+  expect(
+    screen.getAllByTestId('graph-asked-in-full').map(chip => chip.textContent),
+  ).toEqual([' HG002#1×', ' HG003#2 (too large here)×'])
+  const remove = screen.getByTitle('Show HG003#2 as length only again')
+  fireEvent.click(remove)
+  expect(onRemoveAsked).toHaveBeenCalledWith('HG003#2')
+})
+
+test('every haplotype asked for in full is one entry, whose × goes back to as many as fit', () => {
+  const onRemoveAsked = vi.fn()
+  render(
+    <LegendRowView
+      row={{
+        key: 'asked',
+        label: 'Always read in full: every haplotype',
+        asked: [{ text: 'every haplotype' }],
+      }}
+      onRemoveAsked={onRemoveAsked}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'every haplotype' }))
+  expect(onRemoveAsked).toHaveBeenCalledWith(undefined)
+})
+
+test('a key that only takes room writes the asked-for list as one line of words, with nothing to click', () => {
+  const { container } = render(<LegendRowView row={ASKED} bare />)
+  expect(container.textContent).toBe(ASKED.label)
+  expect(screen.queryByRole('button')).toBeNull()
 })

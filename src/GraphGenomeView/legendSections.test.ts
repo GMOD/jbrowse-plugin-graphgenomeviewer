@@ -79,6 +79,7 @@ function keyModel(
     walkLift: undefined,
     bubbleHalos: [],
     pathLegend: [],
+    askedInFullChips: [],
     tubeMapKeys: {},
     drawnGraph: graph,
     graphKey: graphKey(graph, layout, {

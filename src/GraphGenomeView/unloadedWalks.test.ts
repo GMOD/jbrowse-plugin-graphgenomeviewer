@@ -1,4 +1,4 @@
-import { EXPAND_NAMED_MAX } from '../GetSubgraph'
+import { WALKS_WANTED_MAX } from '../GetSubgraph'
 import { routesNote, routesToLoad } from './unloadedWalks'
 
 import type { WalkRow } from '@jbrowse/bandage-core/layout/walkRows'
@@ -28,17 +28,17 @@ test('a few compared rows with steps not fetched are fetched whole, and the note
 })
 
 test('as many as the limit are still fetched whole', () => {
-  expect(routesToLoad(rows(EXPAND_NAMED_MAX))).toHaveLength(EXPAND_NAMED_MAX)
-  expect(routesNote(rows(EXPAND_NAMED_MAX))).toBe(
-    `Fetching node-level detail for ${EXPAND_NAMED_MAX} rows`,
+  expect(routesToLoad(rows(WALKS_WANTED_MAX))).toHaveLength(WALKS_WANTED_MAX)
+  expect(routesNote(rows(WALKS_WANTED_MAX))).toBe(
+    `Fetching node-level detail for ${WALKS_WANTED_MAX} rows`,
   )
 })
 
 test('more than that are left out, and the note says how many and why', () => {
-  const many = rows(EXPAND_NAMED_MAX + 1)
+  const many = rows(WALKS_WANTED_MAX + 1)
   expect(routesToLoad(many)).toEqual([])
   expect(routesNote(many)).toBe(
-    `Leaves out ${EXPAND_NAMED_MAX + 1} rows: node-level detail is fetched for at most ${EXPAND_NAMED_MAX} at a time. Choose up to ${EXPAND_NAMED_MAX} samples under Samples to include them.`,
+    `Leaves out ${WALKS_WANTED_MAX + 1} rows: node-level detail is fetched for at most ${WALKS_WANTED_MAX} at a time. Choose up to ${WALKS_WANTED_MAX} samples under Samples to include them.`,
   )
 })
 

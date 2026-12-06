@@ -6,7 +6,11 @@ import {
   NODE_WIDTH_PRESETS,
 } from '@jbrowse/bandage-core/grammar/presets'
 import { walkSpecOf } from '@jbrowse/bandage-core/grammar/resolve'
-import { nodeHoverName } from '@jbrowse/bandage-core/hoverText'
+import {
+  nodeHoverName,
+  placeholderWalk,
+  regionLabel,
+} from '@jbrowse/bandage-core/hoverText'
 import { segmentAt } from '@jbrowse/bandage-core/layout/walkStrip'
 import { THREAD_CONTIG_THICKNESS } from '@jbrowse/bandage-core/nodeWidths'
 import { anchorFromPaths } from '@jbrowse/bandage-core/pathAnchoring'
@@ -661,7 +665,18 @@ export const withSettingActions = withTubeMapViews
         // highlights on hover.
         const span = region ? self.nodeSpan(nodeId) : undefined
         const name = nodeHoverName(self.graph, node)
-        if (isSessionModelWithWidgets(session)) {
+        const walk = placeholderWalk(node)
+        const own = nodeOwnLocation(node)
+        if (isSessionModelWithWidgets(session) && walk !== undefined) {
+          session.showWidget(
+            session.addWidget('HollowWalkWidget', 'hollowWalk', {
+              pane: self.detailsKey,
+              walk,
+              bp: node.length,
+              place: own && regionLabel(own),
+            }),
+          )
+        } else if (isSessionModelWithWidgets(session)) {
           session.showWidget(
             session.addWidget('BaseFeatureWidget', 'baseFeature', {
               featureData: {

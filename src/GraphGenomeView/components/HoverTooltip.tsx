@@ -9,7 +9,6 @@ import {
   edgeHoverText,
   nodeEndLabel,
   nodeHoverName,
-  placeholderHoverText,
   regionLabel,
   replacedStretchText,
   skipAt,
@@ -18,6 +17,7 @@ import { referenceLabel } from '@jbrowse/bandage-core/reference'
 import { observer } from 'mobx-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
+import { hollowHover, hollowHoverAction } from '../../hollowWalks'
 import { nodeOwnLocation } from '../../launchFromGraph/contributors'
 import { TOOLTIP_INSET_PX } from '../pane/fitViews'
 
@@ -94,7 +94,8 @@ function hoverTip(
     ? model.hoverNodeById?.get(model.hoveredNode)
     : undefined
   if (node) {
-    const placeholder = placeholderHoverText(node)
+    const placeholder = hollowHover(node, model.abridged)
+    const hollowAction = hollowHoverAction(node, model.abridged)
     const name = nodeHoverName(model.graph, node)
     const merged = model.hoverDrawing?.members.get(node.id)
     const own = nodeOwnLocation(node)
@@ -129,6 +130,12 @@ function hoverTip(
           body: (
             <>
               {placeholder}
+              {hollowAction ? (
+                <>
+                  <br />
+                  {hollowAction}
+                </>
+              ) : null}
               {genesLine}
             </>
           ),
