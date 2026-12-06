@@ -61,7 +61,8 @@ VCF from `vg deconstruct -a` or `pggb -V`.
 - A lane draws its haplotype's genes from a session assembly named
   `sample.haplotype` (`HG00097.1`) or aliased by its PanSN name (`HG00097#1`),
   with a gene track on that assembly. The track's own assembly is never read as
-  a haplotype
+  a haplotype. JBrowse picks the lane's track, by the display's `laneGeneTracks`
+  or by track type ([Haplotype assemblies](genes.md#haplotype-assemblies))
 - Genes on the graph come from a gene track on the reference assembly, which
   [Genes on the graph](genes.md) shows how to add
 

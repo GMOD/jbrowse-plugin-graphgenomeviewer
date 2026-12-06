@@ -88,6 +88,10 @@ graph's assembly:
   picked only by name, because a BED file is as often peaks or repeats
 - A track with `repeat`, `tandem`, `vntr`, `trf` or a similar word in its name
   is passed over, so "RepeatMasker annotation" is not read as genes
+- JBrowse lists a session's added tracks before the config's. A gene track added
+  in the session, by **Add track** or by a launch link, is therefore picked
+  ahead of the config's gene track when both names match. Choose the track by
+  name, as below, to keep the config's
 
 To choose a track yourself:
 
@@ -122,6 +126,20 @@ haplotype as an assembly with a gene track.
   haplotype gets that haplotype's genes, named with it: `LPA · HG02391#1`
 - **A track of TEs.** Where the chosen track's name contains `TE` or `transpos`,
   the walk rows' key labels the boxes as TEs
+- **Which track a walk row reads.** The plugin picks each haplotype's track with
+  the rules under [Which track is read](#which-track-is-read), from the tracks
+  on that haplotype's assembly, and reads tracks of the same kind as the
+  reference's: genes beside genes, TEs beside TEs. The Gene track setting names
+  the reference's track, and a haplotype's track is always picked automatically,
+  so give it a name with `gene` or `annotation` in it
+- **Which track a synteny lane reads.** The haplotype lanes of a graph track's
+  `MultiWaySyntenyDisplay` are drawn by JBrowse, which picks each lane's gene
+  track by other rules. It reads the track named for that assembly in the
+  display's `laneGeneTracks`. With none named, it reads a track that is on that
+  assembly alone, a GFF3 track before a GTF track and a GTF track before a
+  BigBed or BED track, and the first listed among tracks of one type. Added
+  session tracks are listed first, so a GFF3 added in the session is read ahead
+  of the config's GFF3 unless `laneGeneTracks` names the config's
 
 In the maize example only B73 has a gene track, so B73's row is boxed and the
 key reads "no gene track for 25 rows":
@@ -131,6 +149,33 @@ key reads "no gene track for 25 rows":
 [Haplotypes](haplotypes.md#walk-rows) covers walk rows, and
 [Which assembly](layouts.md#which-assembly) covers how a walk is matched to an
 assembly.
+
+### Making a gene track for a haplotype
+
+A haplotype with no annotation can get one by projecting the reference's genes
+onto its assembly with [Liftoff](https://github.com/agshumate/Liftoff). The
+[C. elegans pangenome tutorial](https://jbrowse.org/jb2/docs/tutorials/pangenome_celegans/#lane-genes)
+in the JBrowse docs does this for 39 strains. For the strain DL238 and the ce11
+reference:
+
+```sh
+liftoff -g ce11.ncbiRefSeq.gff -o DL238.liftoff.gff3 -u DL238.unmapped.txt DL238.fa ce11.fa
+jbrowse sort-gff DL238.liftoff.gff3 | bgzip > DL238.liftoff.gff3.gz
+tabix -C DL238.liftoff.gff3.gz
+```
+
+- Declare the strain as an assembly, from its FASTA or its `chrom.sizes`, and
+  add the lifted GFF3 as a `FeatureTrack` on that assembly, as in
+  [Add a gene track](#add-a-gene-track). `tabix -C` writes a CSI index, so the
+  adapter also takes `"csi": true`
+- A lifted gene is the reference's gene model placed on the strain's sequence.
+  The strain was not annotated from its own evidence, so a gene the reference
+  lacks is absent, and a lifted gene may be broken in the strain
+- Liftoff writes how well each gene mapped: `coverage` and `sequence_ID` as
+  fractions, `extra_copy_number`, and the flags `partial_mapping=True` and
+  `low_identity=True`. JBrowse reads attribute names in lower case, so
+  `sequence_ID` is `sequence_id` in a filter or a colour rule. The tutorial
+  colours the lane's genes red where `sequence_id` is under 0.95
 
 ## The repeat track
 
@@ -159,7 +204,9 @@ The KIV-2 array tiled by its 5.5 kb unit, from the curated VNTR track:
   node's position, depth, length or walks, and none of them takes a gene
 - **The reference's genes stay on the reference.** The plugin projects no gene
   from one assembly onto another haplotype's sequence. A haplotype is annotated
-  from a gene track on that haplotype's assembly
+  from a gene track on that haplotype's assembly, which
+  [Liftoff can make](#making-a-gene-track-for-a-haplotype) from the reference's
+  genes
 - **Gene files by URL.** The graph grammar the plugin shares with panbandage and
   bandage-figure has `genes.data.url`, `index`, `format.type`, `names`, `hubs`,
   `assembly` and `contigs`, which load a gene file directly. Those tools have no
