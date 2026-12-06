@@ -154,6 +154,7 @@ const cutOf = (tables: GraphTables, abridged?: AbridgedCut) =>
 const hollowWalk = (name: string, loadable = true): AbridgedWalk => ({
   name,
   bp: 200,
+  fragmentBp: 200,
   haplotype: name.split('#').slice(0, 2).join('#'),
   status: loadable ? 'loadable' : 'tooLarge',
 })
@@ -719,7 +720,7 @@ describe('canceling and retrying', () => {
     })
   })
 
-  test('a load says Loading while the drawing stays, and as it lands that the haplotype is read in full and how many it pushed out', async () => {
+  test('a load says Loading while the drawing stays, through every stage of the load, and as it lands that the haplotype is read in full and how many it pushed out', async () => {
     const landed: (() => void)[] = []
     answerCutsBy(
       tables =>
@@ -752,6 +753,8 @@ describe('canceling and retrying', () => {
     })
     expect(model.statusMessage).toBe('Loading HG002#1…')
     expect(model.graph).toBe(drawn)
+    model.setStatusMessage('Computing layout')
+    expect(model.statusMessage).toBe('Loading HG002#1…')
     landed[0]!()
     await vi.waitFor(() => {
       expect(mockSession.notify).toHaveBeenCalledWith(

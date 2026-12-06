@@ -65,7 +65,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@eslint/js": "^10.0.1",
-    "@gmod/gfa-tabix": "^12.1.0",
+    "@gmod/gfa-tabix": "^12.2.0",
     "@jbrowse/autogen": "^1.2.1",
     "@jbrowse/bandage-core": "^24.0.1",
     "@jbrowse/cli": "5.0.0-beta.20",

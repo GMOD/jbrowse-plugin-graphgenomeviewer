@@ -1,7 +1,4 @@
-import {
-  loadedInFullText,
-  loadingText,
-} from '@jbrowse/bandage-core/abridgedKey'
+import { loadedInFullText } from '@jbrowse/bandage-core/abridgedKey'
 import { bubbleSegmentIds } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { sameBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import { foldedCut, foldsThreads } from '@jbrowse/bandage-core/foldedCut'
@@ -476,8 +473,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // and not again on every cut while it keeps failing the same way
   let lastReadsFailure: string | undefined
 
-  // What a Load just did, said once as its cut lands over the cut `before`
-  // it: the haplotype read in full, with how many it pushed out, or why it
+  // What a Load just did, said once as its drawing lands over the cut
+  // `before` it: the haplotype read in full, with how many it pushed out, or why it
   // stays hollow, which the key goes on saying. A host about to cut a
   // narrower region for it says nothing yet.
   function sayLoaded(before: AbridgedCut | undefined, narrows: boolean) {
@@ -613,7 +610,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
     const selected = keepSelection ? self.selectedNode : null
     const before = self.abridged
     resetCut(cut)
-    sayLoaded(before, self.narrowsMissedCut())
     // a re-cut keeps the bubbles still in it open
     const names = new Set(graph.nodes.map(n => n.name))
     self.openBubbles = self.openBubbles.filter(b =>
@@ -627,7 +623,10 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.setStatusMessage('Computing layout')
     const reads = alongside?.()
     reads?.catch(() => undefined)
-    yield* layoutInto(graph)
+    const landed = yield* layoutInto(graph)
+    if (landed) {
+      sayLoaded(before, self.narrowsMissedCut())
+    }
     // a load superseded mid-layout leaves the status to the one replacing it
     if (reads && !signal.aborted) {
       self.setStatusMessage('Reading annotations')
@@ -1214,10 +1213,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
           self.modeDrawsNodes && parsed.graph.nodes.length > self.maxGraphNodes
         let cut = keep && !readsOf ? keptCuts.get(key) : undefined
         if (!cut) {
-          const fetching =
-            self.loadingInFull === undefined
-              ? 'Fetching subgraph'
-              : loadingText(self.loadingInFull)
+          const fetching = 'Fetching subgraph'
           self.setStatusMessage(fetching)
           let fetchMs = 0
           const fetchCut = (cutOpts: SubgraphCutOptions) => {
@@ -1232,11 +1228,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                 // first can download the adapter's refName index
                 statusCallback: status => {
                   if (isLive()) {
-                    self.setStatusMessage(
-                      self.loadingInFull === undefined
-                        ? (statusMessageText(status) ?? fetching)
-                        : fetching,
-                    )
+                    self.setStatusMessage(statusMessageText(status) ?? fetching)
                   }
                 },
               })

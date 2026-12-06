@@ -109,6 +109,7 @@ test('a lane whose walk the cut left as length only says so in the description o
               name: 'HG002#1#chr1',
               haplotype: 'HG002#1',
               bp: 550,
+              fragmentBp: 550,
               status: 'tooLarge' as const,
             },
           ],

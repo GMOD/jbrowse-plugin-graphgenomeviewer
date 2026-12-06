@@ -1,3 +1,4 @@
+import { loadingText } from '@jbrowse/bandage-core/abridgedKey'
 import { foldedCut } from '@jbrowse/bandage-core/foldedCut'
 import { widthAt } from '@jbrowse/bandage-core/grammar/channels'
 import {
@@ -148,8 +149,13 @@ export const withSettingActions = withTubeMapViews
       self.isLoading = false
       self.statusMessage = ''
     },
+    // A Load says it is loading its haplotype until its drawing lands,
+    // whatever stage of the load is running
     setStatusMessage(message: string) {
-      self.statusMessage = message
+      self.statusMessage =
+        message === '' || self.loadingInFull === undefined
+          ? message
+          : loadingText(self.loadingInFull)
     },
     setFetchMs(ms: number) {
       self.lastFetchMs = ms

@@ -605,6 +605,7 @@ export function createEnvironment({
               name: `${name}#c`,
               haplotype: name,
               bp: 500,
+              fragmentBp: 500,
               status: 'tooLarge',
               requestedAs: name,
             })),
