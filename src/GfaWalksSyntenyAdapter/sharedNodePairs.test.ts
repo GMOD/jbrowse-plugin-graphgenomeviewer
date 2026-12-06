@@ -1,4 +1,9 @@
-import { sharedNodeAligner } from './sharedNodePairs.ts'
+import {
+  ANCHOR_BUDGET,
+  anchorsOf,
+  sharedNodeAligner,
+  walkOf,
+} from './sharedNodePairs.ts'
 
 import type { WalkNode } from '@gmod/gfa-tabix'
 
@@ -182,4 +187,42 @@ test('a run ends at a gap of 10 kb, however much is shared on either side of it'
     ['0-30000', 30_000],
     ['50000-80000', 30_000],
   ])
+})
+
+// 7 is a 5 bp tandem unit the query passes `copies` times between 5 and 1, and
+// the target passes once more on each side: every pass with every pass costs
+// copies × (copies + 2) anchors
+const tandem = (copies: number) => {
+  const unit = Array.from({ length: copies }, () => 7)
+  return drawn([5, ...unit, 1], [7, 5, ...unit, 1, 7])
+}
+
+test('just under the anchor budget, every copy of a tandem unit pairs with its partner one place along', () => {
+  expect(998 * 1000).toBeLessThanOrEqual(ANCHOR_BUDGET)
+  const found = tandem(998)
+  expect(spans(found)).toEqual([['0-11990', 11_990]])
+  expect(found.droppedBases).toBe(0)
+})
+
+test('over the anchor budget, copies pair in order from each end of the walks, so one copy is left out of the record', () => {
+  expect(1000 * 1002).toBeGreaterThan(ANCHOR_BUDGET)
+  const found = tandem(1000)
+  expect(found.records[0]!.sharedBases).toBe(11_995)
+  expect(found.droppedBases).toBe(5)
+})
+
+test('a node 3,000 query passes and 2,500 target passes walk yields at most four anchors a query pass', () => {
+  const loops = (name: string, count: number) =>
+    walkOf(
+      runNodes,
+      forward(
+        name,
+        Array.from({ length: count }, () => 7),
+      ),
+    )
+  const anchors = anchorsOf(
+    loops('HG002#1#chr1', 3000),
+    loops('HG002#2#chr1', 2500),
+  )
+  expect(anchors.query.length).toBeLessThanOrEqual(4 * 3000)
 })

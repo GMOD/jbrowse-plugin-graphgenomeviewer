@@ -50,7 +50,10 @@ function nodeLength(nodes: Map<number, WalkNode>, id: number) {
   return node === undefined ? 0 : node.end - node.start
 }
 
-function walkOf(nodes: Map<number, WalkNode>, { ids, rev }: WalkFragment) {
+export function walkOf(
+  nodes: Map<number, WalkNode>,
+  { ids, rev }: WalkFragment,
+) {
   const at = new Float64Array(ids.length + 1)
   for (let i = 0; i < ids.length; i++) {
     at[i + 1] = at[i]! + nodeLength(nodes, ids[i]!)
@@ -58,9 +61,19 @@ function walkOf(nodes: Map<number, WalkNode>, { ids, rev }: WalkFragment) {
   return { ids, rev, at }
 }
 
+/**
+ * Above this many query passes times target passes, summed over nodes, the
+ * nodes with the most pair their passes in order from each end
+ */
+export const ANCHOR_BUDGET = 1_000_000
+
+const IN_ORDER_PAIRS = 4
+
 // Every pair of a query step and a target step on one node, in query order
 // and target order within a query step: `turned` where they pass it in
-// opposite directions
+// opposite directions. A node `nodesPairedInOrder` names pairs a query pass
+// only with the target passes in its place counted from either end of either
+// walk.
 interface Anchors {
   query: Int32Array
   target: Int32Array
@@ -68,7 +81,55 @@ interface Anchors {
   turned: Uint8Array
 }
 
-function anchorsOf(query: Walk, target: Walk) {
+function passCounts(ids: Int32Array) {
+  const passes = new Map<number, number>()
+  for (const id of ids) {
+    passes.set(id, (passes.get(id) ?? 0) + 1)
+  }
+  return passes
+}
+
+function nodesPairedInOrder(
+  queryPasses: Map<number, number>,
+  stepsOn: Map<number, number[]>,
+) {
+  const products: { id: number; product: number; inOrder: number }[] = []
+  let total = 0
+  for (const [id, passes] of queryPasses) {
+    const targetPasses = stepsOn.get(id)?.length ?? 0
+    const product = passes * targetPasses
+    total += product
+    products.push({
+      id,
+      product,
+      inOrder: passes * Math.min(IN_ORDER_PAIRS, targetPasses),
+    })
+  }
+  const inOrder = new Set<number>()
+  if (total > ANCHOR_BUDGET) {
+    products.sort((a, b) => b.product - a.product)
+    for (let n = 0; n < products.length && total > ANCHOR_BUDGET; n++) {
+      const { id, product, inOrder: count } = products[n]!
+      inOrder.add(id)
+      total -= product - count
+    }
+  }
+  return inOrder
+}
+
+function endRanks(rank: number, passes: number, targetPasses: number) {
+  return [
+    rank,
+    rank + targetPasses - passes,
+    targetPasses - 1 - rank,
+    passes - 1 - rank,
+  ]
+    .filter(r => r >= 0 && r < targetPasses)
+    .sort((a, b) => a - b)
+    .filter((r, n, ranks) => n === 0 || r !== ranks[n - 1])
+}
+
+export function anchorsOf(query: Walk, target: Walk) {
   const stepsOn = new Map<number, number[]>()
   target.ids.forEach((id, j) => {
     const steps = stepsOn.get(id)
@@ -78,12 +139,21 @@ function anchorsOf(query: Walk, target: Walk) {
       steps.push(j)
     }
   })
+  const queryPasses = passCounts(query.ids)
+  const inOrder = nodesPairedInOrder(queryPasses, stepsOn)
+  const ranks = new Map<number, number>()
   const q: number[] = []
   const t: number[] = []
   query.ids.forEach((id, i) => {
+    const rank = ranks.get(id) ?? 0
+    ranks.set(id, rank + 1)
     const weight = query.at[i + 1]! - query.at[i]!
+    const steps = stepsOn.get(id) ?? []
     if (weight > 0) {
-      for (const j of stepsOn.get(id) ?? []) {
+      const paired = inOrder.has(id)
+        ? endRanks(rank, queryPasses.get(id)!, steps.length).map(r => steps[r]!)
+        : steps
+      for (const j of paired) {
         q.push(i)
         t.push(j)
       }
