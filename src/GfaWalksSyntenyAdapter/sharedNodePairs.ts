@@ -293,6 +293,42 @@ function recordOf(
   }
 }
 
+/** How many times a lane's fragments pass each node */
+export function lanePasses(fragments: WalkFragment[]) {
+  const passes = new Map<number, number>()
+  for (const { ids } of fragments) {
+    for (const id of ids) {
+      passes.set(id, (passes.get(id) ?? 0) + 1)
+    }
+  }
+  return passes
+}
+
+/**
+ * A fragment's bases under no ribbon on nodes both lanes pass and either
+ * passes more than once: `paired` marks the steps some record pairs
+ */
+export function repeatBasesWithoutRibbon(
+  nodes: Map<number, WalkNode>,
+  { ids }: WalkFragment,
+  paired: Uint8Array,
+  own: Map<number, number>,
+  other: Map<number, number>,
+) {
+  let bases = 0
+  ids.forEach((id, i) => {
+    const otherPasses = other.get(id) ?? 0
+    if (
+      !paired[i] &&
+      otherPasses > 0 &&
+      ((own.get(id) ?? 0) > 1 || otherPasses > 1)
+    ) {
+      bases += nodeLength(nodes, id)
+    }
+  })
+  return bases
+}
+
 function unpairedBases(
   nodes: Map<number, WalkNode>,
   query: Walk,
@@ -390,6 +426,8 @@ export function sharedNodeAligner(
     return {
       records,
       droppedBases: unpairedBases(nodes, query, target, usedQuery, usedTarget),
+      queryPaired: usedQuery,
+      targetPaired: usedTarget,
     }
   }
 }

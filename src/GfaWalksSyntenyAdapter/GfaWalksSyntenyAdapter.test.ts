@@ -179,7 +179,7 @@ test('a batch of lane pairs answers each pair what it answers alone', async () =
 //   W HG002   1 chr1 >1>2>3>4>5
 //   W HG002   2 chr1 >1<4<3<2>5           the middle three inverted
 //   W HG00097 1 chr1 >1>2>6>2>6>2>3>4>5   2 three times, 6 a 30 bp spacer
-test('a lane pair matches through a copy-number array, and draws an inversion between the lanes as a reverse-strand record', async () => {
+test('a lane pair matches through a copy-number array, states the copies no record pairs, and draws an inversion between the lanes as a reverse-strand record', async () => {
   const found = await firstValueFrom(
     makeAdapter({}, 'lanepairs')
       .getFeatures(
@@ -230,7 +230,25 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       strand: 1,
       matches: 5500,
     },
+    {
+      lane: 'HG00097#1',
+      refName: 'chr1',
+      start: 0,
+      end: 0,
+      mate: 'chr1:0-0',
+      cigar: undefined,
+      strand: undefined,
+      matches: undefined,
+    },
   ])
+  expect(
+    found
+      .filter(f => f.get('type') === 'withoutRibbon')
+      .map(f => [
+        f.get('repeatBpWithoutRibbon'),
+        f.get('mateRepeatBpWithoutRibbon'),
+      ]),
+  ).toEqual([[0, 1000]])
 })
 
 test('a lane pair without its target lane is refused', async () => {

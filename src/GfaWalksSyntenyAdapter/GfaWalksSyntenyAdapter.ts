@@ -30,8 +30,9 @@ import {
   chainFeature,
   departureFeature,
   departureSpans,
-  lanePairAligner,
+  lanePairReading,
   stepsInWindow,
+  withoutRibbonFeature,
 } from './walkLanes.ts'
 
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
@@ -54,6 +55,7 @@ interface LaneReading {
   rank: (walk: { name: string }) => number
   laneOf: (walk: { name: string }) => string
   walking: Set<string>
+  statesRead: boolean
 }
 
 function alignedLanes({
@@ -93,8 +95,11 @@ function placedLanes({
   rank,
   laneOf,
   walking,
+  statesRead,
 }: LaneReading) {
   const readLane = laneRecords(nodes)
+  const readOf = ({ hapStart, hapEnd }: WalkFragment) =>
+    statesRead ? { readStart: hapStart, readEnd: hapEnd } : undefined
   const lanes = new Map<string, WalkFragment[]>()
   for (const fragment of fragments) {
     const haplotype = haplotypeOf(fragment)
@@ -123,6 +128,7 @@ function placedLanes({
             assemblyName: region.assemblyName,
             refName: region.refName,
             mateAssemblyName: laneOf(fragment),
+            attributes: readOf(fragment),
           }),
         )
         .concat(
@@ -134,6 +140,7 @@ function placedLanes({
               refName: region.refName,
               targetName: refName,
               mateAssemblyName: laneOf(fragment),
+              attributes: readOf(fragment),
             }),
           ),
         ),
@@ -358,6 +365,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       rank,
       laneOf,
       walking,
+      statesRead: !this.readsAgainstReference(opts),
     }
     const walked =
       opts.readsLanesAgainstAnchor === true
@@ -411,25 +419,44 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       opts,
       lanePairsStatus(pairs),
     )
-    const align = lanePairAligner(graph.nodes)
     const walksOf = (prefix: string) =>
       fragments.filter(f => panSNMatchesPrefix(f.name, prefix))
-    return sides.flatMap(({ pair, featurePrefix, matePrefix }) =>
-      walksOf(featurePrefix).flatMap(target =>
-        walksOf(matePrefix).flatMap(query =>
-          align(query, target).map(chain =>
-            chainFeature({
-              chain,
-              target,
-              query,
-              assemblyName: pair.queryAssemblyName,
-              refName: panSNContig(target.name),
-              mateAssemblyName: pair.targetAssemblyName,
-            }),
-          ),
-        ),
-      ),
-    )
+    return sides.flatMap(({ pair, featurePrefix, matePrefix }) => {
+      const queries = walksOf(matePrefix)
+      const targets = walksOf(featurePrefix)
+      const { records, queryBp, targetBp } = lanePairReading(
+        graph.nodes,
+        queries,
+        targets,
+      )
+      const [firstTarget] = targets
+      const [firstQuery] = queries
+      return records
+        .map(({ chain, query, target }) =>
+          chainFeature({
+            chain,
+            target,
+            query,
+            assemblyName: pair.queryAssemblyName,
+            refName: panSNContig(target.name),
+            mateAssemblyName: pair.targetAssemblyName,
+          }),
+        )
+        .concat(
+          firstTarget && firstQuery && queryBp + targetBp > 0
+            ? [
+                withoutRibbonFeature({
+                  target: firstTarget,
+                  query: firstQuery,
+                  assemblyName: pair.queryAssemblyName,
+                  mateAssemblyName: pair.targetAssemblyName,
+                  targetBp,
+                  queryBp,
+                }),
+              ]
+            : [],
+        )
+    })
   }
 
   // The files are filed under the reference alone, so a window on a

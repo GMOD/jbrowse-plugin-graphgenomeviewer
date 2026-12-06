@@ -79,6 +79,8 @@ test('walks sharing no node draw nothing and drop nothing', () => {
   expect(sharedNodeAligner(nodes)(elsewhere, fragment('x', [[1, 0]]))).toEqual({
     records: [],
     droppedBases: 0,
+    queryPaired: new Uint8Array(1),
+    targetPaired: new Uint8Array(1),
   })
 })
 

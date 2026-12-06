@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 
 import { sharedNodeAligner } from './sharedNodePairs.ts'
-import { lanePairAligner } from './walkLanes.ts'
+import { lanePairAligner, lanePairReading } from './walkLanes.ts'
 
 import type { WalkFragment, WalkNode } from '@gmod/gfa-tabix'
 
@@ -320,4 +320,28 @@ test('a turned copy of a stretch both walks pass twice is a reverse-strand recor
     { query: '5500-7000', target: '5500-7000', strand: '-' },
   ])
   expect(breaches(duplicationNodes, turnedCopy, tandem, records)).toEqual([])
+})
+
+test('a lane pair states each lane’s bases on nodes both lanes walk, either more than once, that no record pairs', () => {
+  const lone = fragmentOf('HG002#2#chr1', [1, 2, 3, 4, 5], [0, 0, 0, 0, 0])
+  const { records, queryBp, targetBp } = lanePairReading(
+    duplicationNodes,
+    [lone],
+    [tandem],
+  )
+  expect(records.map(({ chain }) => drawn([chain])[0])).toEqual([
+    { query: '0-5500', target: '0-5500', strand: '+' },
+  ])
+  expect({ queryBp, targetBp }).toEqual({ queryBp: 0, targetBp: 1500 })
+})
+
+test('a lane pair with no record still states its bases on nodes either lane walks twice', () => {
+  const short = nodesOf([[1, 50]])
+  const { records, queryBp, targetBp } = lanePairReading(
+    short,
+    [fragmentOf('HG002#2#chr1', [1], [0])],
+    [fragmentOf('HG002#1#chr1', [1, 1], [0, 0])],
+  )
+  expect(records).toEqual([])
+  expect({ queryBp, targetBp }).toEqual({ queryBp: 50, targetBp: 100 })
 })

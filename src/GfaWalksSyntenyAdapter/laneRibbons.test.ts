@@ -160,12 +160,21 @@ const recordsOf = (reading: Record<string, unknown>) =>
     Object.entries(reading).filter(([key]) => !key.endsWith(' header')),
   )
 
-test("a display that reads lanes against the reference gets every fixture's records the same under laneRibbons neighbours as under reference", async () => {
+const withoutRead = (reading: Record<string, unknown>) =>
+  JSON.parse(
+    JSON.stringify(reading, (key, value: unknown) =>
+      key === 'readStart' || key === 'readEnd' ? undefined : value,
+    ),
+  ) as unknown
+
+test("a display that reads lanes against the reference gets every fixture's records the same under laneRibbons neighbours as under reference, but for the read stretch neighbours states", async () => {
   expect(
-    recordsOf(
-      await everyReading(
-        { laneRibbons: 'neighbours' },
-        { readsLanesAgainstAnchor: true },
+    withoutRead(
+      recordsOf(
+        await everyReading(
+          { laneRibbons: 'neighbours' },
+          { readsLanesAgainstAnchor: true },
+        ),
       ),
     ),
   ).toEqual(
@@ -176,4 +185,26 @@ test("a display that reads lanes against the reference gets every fixture's reco
       ),
     ),
   )
+})
+
+test("under laneRibbons neighbours each record states the stretch of its haplotype's walk the read holds, and under reference none does", async () => {
+  const read = async (laneRibbons: string) =>
+    (
+      await records(makeAdapter('inversion', { laneRibbons }), [0, 55_000], {
+        readsLanesAgainstAnchor: true,
+      })
+    ).map(f => [f.get('readStart'), f.get('readEnd')])
+  const neighbours = await read('neighbours')
+  expect(neighbours.length).toBeGreaterThan(0)
+  expect(
+    neighbours.every(
+      ([start, end]) =>
+        typeof start === 'number' && typeof end === 'number' && end > start,
+    ),
+  ).toBe(true)
+  expect(
+    (await read('reference')).every(
+      ([start, end]) => start === undefined && end === undefined,
+    ),
+  ).toBe(true)
 })

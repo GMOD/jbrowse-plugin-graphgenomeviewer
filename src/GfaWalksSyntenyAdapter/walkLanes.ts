@@ -2,7 +2,12 @@ import { panSNContig } from '@jbrowse/bandage-core/pansn'
 
 import SyntenyFeature from '../synteny/SyntenyFeature.ts'
 import { matchFeature } from '../synteny/matchFeature.ts'
-import { pairCigar, sharedNodeAligner } from './sharedNodePairs.ts'
+import {
+  lanePasses,
+  pairCigar,
+  repeatBasesWithoutRibbon,
+  sharedNodeAligner,
+} from './sharedNodePairs.ts'
 
 import type { ArrayRecord } from './placementRecords.ts'
 import type { PairChain, PairEdit } from './sharedNodePairs.ts'
@@ -58,6 +63,67 @@ export function lanePairAligner(nodes: Map<number, WalkNode>) {
     align(query, target).records
 }
 
+/**
+ * One lane pair's records, every walk of the query lane aligned to every walk
+ * of the target lane, with each lane's bases on nodes both lanes pass and
+ * either passes more than once that no record pairs: `targetBp` on the
+ * target lane, `queryBp` on the query lane
+ */
+export function lanePairReading(
+  nodes: Map<number, WalkNode>,
+  queries: WalkFragment[],
+  targets: WalkFragment[],
+) {
+  const align = sharedNodeAligner(nodes)
+  const paired = new Map<WalkFragment, Uint8Array>()
+  const pairedOf = (fragment: WalkFragment) => {
+    let steps = paired.get(fragment)
+    if (steps === undefined) {
+      steps = new Uint8Array(fragment.ids.length)
+      paired.set(fragment, steps)
+    }
+    return steps
+  }
+  const records = targets.flatMap(target =>
+    queries.flatMap(query => {
+      const read = align(query, target)
+      const queryPaired = pairedOf(query)
+      const targetPaired = pairedOf(target)
+      read.queryPaired.forEach((used, i) => {
+        queryPaired[i] ||= used
+      })
+      read.targetPaired.forEach((used, j) => {
+        targetPaired[j] ||= used
+      })
+      return read.records.map(chain => ({ chain, query, target }))
+    }),
+  )
+  const queryPasses = lanePasses(queries)
+  const targetPasses = lanePasses(targets)
+  const withoutRibbon = (
+    fragments: WalkFragment[],
+    own: Map<number, number>,
+    other: Map<number, number>,
+  ) =>
+    fragments.reduce(
+      (sum, fragment) =>
+        sum +
+        repeatBasesWithoutRibbon(
+          nodes,
+          fragment,
+          pairedOf(fragment),
+          own,
+          other,
+        ),
+      0,
+    )
+  return {
+    records,
+    queryBp: withoutRibbon(queries, queryPasses, targetPasses),
+    targetBp: withoutRibbon(targets, targetPasses, queryPasses),
+  }
+}
+
 // The multi-way display's SPLIT_AT_GAP_BP, under which a turned stretch names
 // no inversion there
 const TURNED_MIN_BP = 10_000
@@ -97,6 +163,7 @@ export function chainFeature({
   assemblyName,
   refName,
   mateAssemblyName,
+  attributes,
 }: {
   chain: PairChain
   target: Pick<WalkFragment, 'name' | 'hapStart'>
@@ -104,6 +171,7 @@ export function chainFeature({
   assemblyName: string
   refName: string
   mateAssemblyName: string
+  attributes?: Record<string, number>
 }) {
   const edits = bubblesAsMismatches(chain.edits)
   return matchFeature({
@@ -125,6 +193,7 @@ export function chainFeature({
     cigar: pairCigar(edits),
     matches: edits.reduce((sum, [op, n]) => sum + (op === '=' ? n : 0), 0),
     columns: edits.reduce((sum, [, n]) => sum + n, 0),
+    attributes,
   })
 }
 
@@ -141,6 +210,7 @@ export function arrayFeature({
   refName,
   targetName,
   mateAssemblyName,
+  attributes = {},
 }: {
   record: ArrayRecord
   query: WalkFragment
@@ -148,6 +218,7 @@ export function arrayFeature({
   refName: string
   targetName: string
   mateAssemblyName: string
+  attributes?: Record<string, number>
 }) {
   const { queryStart, queryEnd, targetStart, targetEnd, strand } = record
   const mateStart = query.hapStart + queryStart
@@ -166,10 +237,52 @@ export function arrayFeature({
     againstBp: record.againstBp,
     hapWalks: record.hapWalks,
     refWalks: record.refWalks,
+    ...attributes,
     mate: {
       refName: panSNContig(query.name),
       start: mateStart,
       end: mateEnd,
+      assemblyName: mateAssemblyName,
+    },
+  })
+}
+
+/**
+ * A lane pair's bases on nodes both lanes pass, either more than once, that
+ * no record pairs, as a record of their own: on the target lane's first walk
+ * with the query lane's first walk as its mate, both points, so it draws
+ * nothing and reaches the display whether or not the pair has a ribbon
+ */
+export function withoutRibbonFeature({
+  target,
+  query,
+  assemblyName,
+  mateAssemblyName,
+  targetBp,
+  queryBp,
+}: {
+  target: Pick<WalkFragment, 'name' | 'hapStart'>
+  query: Pick<WalkFragment, 'name' | 'hapStart'>
+  assemblyName: string
+  mateAssemblyName: string
+  targetBp: number
+  queryBp: number
+}) {
+  const id = `${target.name}|${query.name}:withoutRibbon`
+  return new SyntenyFeature({
+    uniqueId: id,
+    assemblyName,
+    refName: panSNContig(target.name),
+    start: target.hapStart,
+    end: target.hapStart,
+    type: 'withoutRibbon',
+    syntenyId: id,
+    repeatBpWithoutRibbon: targetBp,
+    mateRepeatBpWithoutRibbon: queryBp,
+    mate: {
+      refName: panSNContig(query.name),
+      start: query.hapStart,
+      end: query.hapStart,
       assemblyName: mateAssemblyName,
     },
   })

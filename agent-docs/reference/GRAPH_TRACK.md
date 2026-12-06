@@ -608,6 +608,17 @@ nothing reads them), the alignments work on shared nodes and node lengths alone:
   inversion between the two lanes is a reverse-strand record of its own. Each
   pass pairs once, so a lane's further copy of a stretch has no record though
   the other lane walks the same nodes.
+- **Repeated sequence without a ribbon** (`lanePairReading` in `walkLanes.ts`):
+  each lane's bases on nodes both lanes walk, either more than once, that no
+  record pairs ride on one `withoutRibbon` record of the pair, a point on each
+  lane that draws nothing, so a pair with no ribbon states them too. The display
+  shows one warning line beside its key where one side of a shown pair reaches 1
+  kb. A display without that line draws the point as nothing.
+- **The stretch read** (`readStart`, `readEnd`): under `neighbours` each placed
+  record carries the stretch of its haplotype's walk the read holds, and the
+  display draws a row's line, genes and gene names over those stretches alone.
+  The read is cut by the window's reference range, so a row whose walk leaves it
+  draws nothing past where the read stops.
 - **A haplotype against the reference** (`anchorAligner`) serves a display that
   does not say it reads lanes against the reference, as JBrowse releases before
   the statement. It keeps the first chain whole and each further chain on the
