@@ -1,5 +1,10 @@
 ## [11.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.29.0...v11.0.0) (2026-12-06)
 
+### Known issues
+
+- Under `unabridged: none`, a haplotype can be called "too large to read here" when a Load would read it, because the reader estimates the size; a coming reader release and plugin 11.0.1 fix it.
+- Under `none`, a hollow loop's details can say "to keep the region quick to open" where the user's setting is the reason.
+
 ### Other Changes
 
 - BandageJS is panbandage, at GMOD/panbandage, and haplotubemap is pantubemap, at cmdcolin/pantubemap, in the README, the docs, the agent notes and three comments. The changelog keeps the names its entries were written under ([d8c1d0c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d8c1d0c1e22cb0faef9bd45c105b3e0720b9227c))
