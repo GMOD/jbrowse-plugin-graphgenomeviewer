@@ -691,7 +691,7 @@ function walkRowsRows(model: GraphPaneModel): LegendRow[] {
       ramp: model.referenceRampDomain,
       genes: model.walkRowGeneKey,
       annotation: model.walkRowAnnotation,
-      abridged: model.abridged,
+      abridged: model.drawnAbridged,
       ...(model.rowVisitsNeeded
         ? { comparing: { fetchLimit: WALKS_WANTED_MAX } }
         : {}),

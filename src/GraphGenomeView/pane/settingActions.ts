@@ -150,12 +150,13 @@ export const withSettingActions = withTubeMapViews
       self.statusMessage = ''
     },
     // A Load says it is loading its haplotype until its drawing lands,
-    // whatever stage of the load is running
+    // whatever stage of the load is running, less the ellipsis the status
+    // line draws after every message
     setStatusMessage(message: string) {
       self.statusMessage =
         message === '' || self.loadingInFull === undefined
           ? message
-          : loadingText(self.loadingInFull)
+          : loadingText(self.loadingInFull).replace(/…$/, '')
     },
     setFetchMs(ms: number) {
       self.lastFetchMs = ms

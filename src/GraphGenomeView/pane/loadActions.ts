@@ -370,6 +370,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         holdReference(graph, computed.result, self.graphRegion)
       }
       self.laidOutGraph = graph
+      self.laidOutAbridged = self.abridged
       self.layoutResult = computed.result
       self.drawnLayoutMode = computed.mode
       self.setLayoutMs(computed.duration)

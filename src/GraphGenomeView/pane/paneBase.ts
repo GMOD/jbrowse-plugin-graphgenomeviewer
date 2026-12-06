@@ -316,6 +316,8 @@ export const paneBase = types
     namingExample: undefined as AbridgedWalk | undefined,
     // the graph the layout on screen was computed for
     laidOutGraph: undefined as Graph | undefined,
+    // what that graph's cut left hollow
+    laidOutAbridged: undefined as AbridgedCut | undefined,
     // the haplotype a Load is reading in full, until its cut lands
     loadingInFull: undefined as string | undefined,
     // the walks the view itself draws the nodes of, which a cut reads in full

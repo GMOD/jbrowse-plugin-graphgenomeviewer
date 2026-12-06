@@ -86,24 +86,26 @@ export const LegendRowView = observer(function LegendRowView({
     </div>
   ) : row.asked && !bare ? (
     <div style={legendNoteStyle}>
-      {ALWAYS_IN_FULL_TEXT}
+      <span style={askedStyle}>{ALWAYS_IN_FULL_TEXT}</span>
       {row.asked.map(({ name, text, remove }) => (
-        <span key={text} style={askedStyle} data-testid="graph-asked-in-full">
+        <Fragment key={text}>
           {' '}
-          {text}
-          <Tooltip title={remove}>
-            <button
-              type="button"
-              style={removeStyle}
-              aria-label={remove}
-              onClick={() => {
-                onRemoveAsked?.(name)
-              }}
-            >
-              ×
-            </button>
-          </Tooltip>
-        </span>
+          <span style={askedStyle} data-testid="graph-asked-in-full">
+            {text}
+            <Tooltip title={remove}>
+              <button
+                type="button"
+                style={removeStyle}
+                aria-label={remove}
+                onClick={() => {
+                  onRemoveAsked?.(name)
+                }}
+              >
+                ×
+              </button>
+            </Tooltip>
+          </span>
+        </Fragment>
       ))}
     </div>
   ) : (
@@ -111,7 +113,8 @@ export const LegendRowView = observer(function LegendRowView({
   )
 })
 
-// One asked-for haplotype and its ×, kept on one line
+// The list's heading, and each asked-for haplotype with its ×, kept on one
+// line, so the list breaks between them
 const askedStyle = { whiteSpace: 'pre' as const }
 
 const removeStyle = {

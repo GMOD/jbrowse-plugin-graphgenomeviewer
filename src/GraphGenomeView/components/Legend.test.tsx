@@ -100,7 +100,13 @@ test('the haplotypes asked for in full are listed after their heading, a missed 
   )
   expect(
     screen.getAllByTestId('graph-asked-in-full').map(chip => chip.textContent),
-  ).toEqual([' HG002#1×', ' HG003#2 (too large here)×'])
+  ).toEqual(['HG002#1×', 'HG003#2 (too large here)×'])
+  // the heading and each haplotype keep to one line, with the breaks between
+  const [chip] = screen.getAllByTestId('graph-asked-in-full')
+  expect(chip!.style.whiteSpace).toBe('pre')
+  expect(chip!.previousSibling?.textContent).toBe(' ')
+  const heading = screen.getByText('Always read in full:')
+  expect(heading.style.whiteSpace).toBe('pre')
   const remove = screen.getByRole('button', {
     name: 'Show HG003#2 as length only again',
   })

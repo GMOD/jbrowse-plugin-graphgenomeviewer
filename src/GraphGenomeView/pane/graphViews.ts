@@ -600,6 +600,11 @@ export const withGraphViews = paneBase
         (this.awaitsLayout ? self.laidOutGraph : self.graph)
       )
     },
+    // What the cut of the drawing on screen left hollow, which the key
+    // counts: the cut laid out, until one that replaced it is laid out too
+    get drawnAbridged() {
+      return this.awaitsLayout ? self.laidOutAbridged : self.abridged
+    },
     // whether the layout on screen is of a graph another has replaced
     get awaitsLayout() {
       return self.laidOutGraph !== undefined && self.laidOutGraph !== self.graph

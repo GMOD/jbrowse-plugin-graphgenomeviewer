@@ -652,14 +652,23 @@ describe('canceling and retrying', () => {
     expect(model.unmatchedNote).toBe(first)
   })
 
-  test('a graph that replaces the one laid out waits for its own layout, so the drawing on screen stays whole until then', async () => {
+  test('a graph that replaces the one laid out waits for its own layout, so the drawing on screen stays whole until then and the key goes on counting the cut it draws', async () => {
     const tables = gfaTables(GFA)!
     const layouts: (() => void)[] = []
     mockRpcCall.mockImplementation(
-      (_sid: unknown, method: string, request: EngineRequest) =>
+      (
+        _sid: unknown,
+        method: string,
+        request: EngineRequest & { opts?: SubgraphCutOptions },
+      ) =>
         method === 'GetSubgraph'
           ? Promise.resolve(
-              cutOf(tables, abridgedOf([hollowWalk('HG002#1#chr1')])),
+              cutOf(
+                tables,
+                typeof request.opts?.unabridged === 'object'
+                  ? abridgedOf([], { read: ['HG002#1#chr1'] })
+                  : abridgedOf([hollowWalk('HG002#1#chr1')]),
+              ),
             )
           : method === 'GraphComputeLayout'
             ? new Promise(resolve => {
@@ -686,11 +695,14 @@ describe('canceling and retrying', () => {
     expect(model.graph).not.toBe(drawn)
     expect(model.laidOutGraph).toBe(drawn)
     expect(model.awaitsLayout).toBe(true)
+    expect(model.abridged?.replay.read).toEqual(['HG002#1#chr1'])
+    expect(model.drawnAbridged?.replay.read).toEqual([])
     layouts[1]!()
     await vi.waitFor(() => {
       expect(model.isLoading).toBe(false)
     })
     expect(model.awaitsLayout).toBe(false)
+    expect(model.drawnAbridged).toBe(model.abridged)
   })
 
   test('a cut refused as too large says to open a smaller region in a view of its own, which no zoom cuts again', async () => {
@@ -786,7 +798,7 @@ describe('canceling and retrying', () => {
     })
   })
 
-  test('a load says Loading while the drawing stays, through every stage of the load, and as it lands that the haplotype is read in full and how many it pushed out', async () => {
+  test('a load says Loading while the drawing stays, through every stage of the load and with no ellipsis of its own before the one the status line draws, and as it lands that the haplotype is read in full and how many it pushed out', async () => {
     const landed: (() => void)[] = []
     answerCutsBy(
       tables =>
@@ -817,10 +829,10 @@ describe('canceling and retrying', () => {
     await vi.waitFor(() => {
       expect(landed).toHaveLength(1)
     })
-    expect(model.statusMessage).toBe('Loading HG002#1…')
+    expect(model.statusMessage).toBe('Loading HG002#1')
     expect(model.graph).toBe(drawn)
     model.setStatusMessage('Computing layout')
-    expect(model.statusMessage).toBe('Loading HG002#1…')
+    expect(model.statusMessage).toBe('Loading HG002#1')
     landed[0]!()
     await vi.waitFor(() => {
       expect(mockSession.notify).toHaveBeenCalledWith(
