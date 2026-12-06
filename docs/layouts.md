@@ -146,6 +146,10 @@ Opened, the KIV-2 array takes the whole ramp:
 
 The view draws each of the session's exons as a goldenrod outline around the
 stretch of node it sits on, and pins the gene's name under its midpoint.
+[Genes on the graph](genes.md) covers where the genes come from: how to add a
+gene track, which track the plugin reads, and how to choose another under
+**Graph settings... → Gene track**. **Show → Show genes on the backbone** turns
+the marks off and on.
 
 - The view draws exons on the backbone's nodes and on a coarse tier's bubble
   nodes

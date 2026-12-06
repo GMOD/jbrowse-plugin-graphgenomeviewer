@@ -125,6 +125,11 @@ The display has no slot for these keys of the spec, which a view's `spec` takes:
 <!-- prettier-ignore-end -->
 <!-- end generated: unslotted -->
 
+The `genes.data` keys in that list load a gene file by URL in panbandage and
+bandage-figure. The plugin reads genes from a track in the session, named by
+`genes.data.track`, and the other `genes.data` keys have no effect in it
+([Genes on the graph](genes.md#limitations)).
+
 ## GGV's defaults
 
 A track or view writes GGV's defaults into the spec it keeps and shares, where

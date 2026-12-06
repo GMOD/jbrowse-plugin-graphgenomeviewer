@@ -263,6 +263,35 @@ const kiv2Lanes = {
 }
 const forceKiv2Track = trackView(KIV2_LOC, kiv2Force, [VNTR_TRACK])
 
+// GSTM1 and its neighbours in a graph view of its own, under the gene track
+// the graph reads
+function gstm1View(spec) {
+  return linearView(
+    GSTM1_LOC,
+    [GENE_TRACK],
+    [
+      graphView(
+        {
+          ...THREADS,
+          data: { haplotypes: HAPLOTYPES },
+          layout: { mode: 'force' },
+          height: 380,
+          ...spec,
+        },
+        {
+          loadedTrackId: LANES,
+          loadedRegion: {
+            refName: 'chr1',
+            assemblyName: 'hg38',
+            start: 109_670_000,
+            end: 109_705_000,
+          },
+        },
+      ),
+    ],
+  )
+}
+
 // Points at the graph track's longest allele through its drawn midpoint, as a
 // reader would, so the strip boxes its span between its flanks
 async function hoverLongestAllele(page) {
@@ -616,6 +645,11 @@ const FIGURES = {
       ],
     ),
   },
+  // one cut of GSTM1 with the session's genes and without: the gold outlines
+  // and names are the RefSeq track's exons, placed on the nodes that carry
+  // them, and the hover's gene line goes with them
+  genes_gstm1: { session: gstm1View({ genes: { data: { track: GENES } } }) },
+  genes_gstm1_off: { session: gstm1View({ genes: { show: false } }) },
   // ggbandage's kiv2_overlay: three walks lifted together, each shaded along
   // itself, in a view of the array and 30 kb of flank either side, so the
   // reference runs in straight before the loops. Compressed node lengths keep

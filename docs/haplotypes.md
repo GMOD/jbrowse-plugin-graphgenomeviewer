@@ -173,7 +173,9 @@ Walk rows draw one bar per haplotype. Under the reference-position ramp:
   GRCh38 gene across the graph. In the HPRC config every release 2 haplotype has
   one: HPRC's CAT annotation, or for HG002 RefSeq via JHU's Liftoff. CAT names
   each copy of a duplicated gene after the GRCh38 copy it projected, so
-  HG00232#1's seven AMY1 copies read AMY1C five times
+  HG00232#1's seven AMY1 copies read AMY1C five times.
+  [Haplotype assemblies](genes.md#haplotype-assemblies) shows how to name the
+  assembly
 - A haplotype with no step on the reference across the whole window is a row
   reading "no step on the reference", from the departure record the walk file
   keeps for where its walk leaves the reference and rejoins it

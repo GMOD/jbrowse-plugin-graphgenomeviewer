@@ -31,7 +31,10 @@ https://jbrowse.org/demos/maize_nam/Zm00001eb332160.gfa.
 We built B73 and the founders over the first 450 kb of chr8 with
 `scripts/build_maize_nam_graph.sh`, the recipe the paper uses chromosome-wide.
 The figures draw the graph as a track under B73's genes and TEs and a variant
-track:
+track. The genes and TEs are two `Gff3TabixAdapter` feature tracks on the `B73`
+assembly in [the example's config](maize/config.json), and the graph track reads
+its genes from the one with genes in its name
+([Genes on the graph](genes.md#add-a-gene-track)):
 
 - **The variant track** puts each founder's insertions and deletions at B73's
   bp, one row per founder. `vg deconstruct` writes it from the graph, and the

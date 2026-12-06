@@ -62,6 +62,8 @@ VCF from `vg deconstruct -a` or `pggb -V`.
   `sample.haplotype` (`HG00097.1`) or aliased by its PanSN name (`HG00097#1`),
   with a gene track on that assembly. The track's own assembly is never read as
   a haplotype
+- Genes on the graph come from a gene track on the reference assembly, which
+  [Genes on the graph](genes.md) shows how to add
 
 ## Track config
 
