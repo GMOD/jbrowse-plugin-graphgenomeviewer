@@ -210,6 +210,9 @@ Walk rows draw one bar per haplotype. Under the reference-position ramp:
   - A haplotype too large to read in a region says so in its menu and its
     details in place of Load, with the same advice under it, whether or not it
     is on the list
+  - A haplotype is called too large only once a read has tried it. Until then it
+    is offered a Load, and a Load that finds it too large leaves its mark hollow
+    and says so with the advice
   - A name on the list that matches no haplotype in the region, such as a
     misspelt sample, is listed as "(no match here)", and the key says how to
     name a sample, a haplotype or a sequence
