@@ -391,12 +391,11 @@ export function configSchemaFactory() {
       paths: shownSchema('GraphPaths', 'draws a ribbon per walk', SHOWN.paths),
       /**
        * #slot
-       * a small tip where a line's sequence goes on outside the loaded
-       * region
+       * a small tip where a line's sequence continues outside the region
        */
       ends: shownSchema(
         'GraphEnds',
-        'draws a tip where the sequence goes on outside the loaded region',
+        'draws a tip where the sequence continues outside the region',
         SHOWN.ends,
       ),
       /**

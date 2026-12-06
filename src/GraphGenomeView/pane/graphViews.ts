@@ -372,7 +372,7 @@ export const withGraphViews = paneBase
       get chosenHover(): HoverHighlight {
         return this.fullSpec.hover ?? 'nodes'
       },
-      // a tip where a line's sequence goes on outside the loaded region
+      // a tip where a line's sequence continues outside the region
       get showEnds() {
         return this.fullSpec.ends?.show !== false
       },

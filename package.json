@@ -67,7 +67,7 @@
     "@eslint/js": "^10.0.1",
     "@gmod/gfa-tabix": "^12.2.0",
     "@jbrowse/autogen": "^1.2.1",
-    "@jbrowse/bandage-core": "^24.0.2",
+    "@jbrowse/bandage-core": "^25.0.0",
     "@jbrowse/cli": "5.0.0-beta.20",
     "@jbrowse/mobx-state-tree": "^6.10.1",
     "@jbrowse/plugin-linear-genome-view": "5.0.0-beta.20",

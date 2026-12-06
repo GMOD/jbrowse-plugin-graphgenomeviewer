@@ -20,6 +20,7 @@ import { RAMP_GRADIENT_STOPS } from '@jbrowse/bandage-core/referenceRampCss'
 import { arrowheadOutline } from '@jbrowse/bandage-core/renderer/Canvas2DRenderer'
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { abgrToCssRgba } from '@jbrowse/bandage-core/renderer/colorBits'
+import { keyMotif } from '@jbrowse/bandage-core/renderer/keyMotifs'
 import {
   LANE_HEADS_AGAINST_KEY,
   LANE_HEAD_HALO_PX,
@@ -27,10 +28,6 @@ import {
   LANE_HEAD_MIN_PX,
   laneHeadInk,
 } from '@jbrowse/bandage-core/renderer/laneHeads'
-import {
-  LINE_END_SWATCH_HALF_WIDTH,
-  lineEndSwatch,
-} from '@jbrowse/bandage-core/renderer/looseEnds'
 import { THREAD_PX } from '@jbrowse/bandage-core/renderer/walkLanes'
 import { deviationInk } from '@jbrowse/bandage-core/tubeMap/deviations'
 import { backwardsHeadInk } from '@jbrowse/bandage-core/tubeMap/draw'
@@ -53,12 +50,14 @@ import type {
   KeyStop,
 } from '@jbrowse/bandage-core/graphKey'
 import type { KeySwatch } from '@jbrowse/bandage-core/layout/walkRowDraw'
+import type { KeyMotif } from '@jbrowse/bandage-core/renderer/keyMotifs'
 import type { LiftedWalk } from '@jbrowse/bandage-core/walkHighlight'
 
 // The legend as data, so the screen's panel and the exported figure's key
 // draw the same rows from one place
 
 export const SWATCH_PX = 18
+const MOTIF_HEIGHT_PX = 14
 const BAR_PX = 32
 
 const STRIP_SAMPLES = 6
@@ -90,8 +89,11 @@ export type LegendSwatch =
     }
   // the reference strip, a band per lifted walk
   | { kind: 'bands'; bands: Stop[][] }
-  // a link's stroke; `short`, a plain stroke; `arch`, a skip's arch
-  | { kind: 'line'; color: string; dashed?: true; short?: true; arch?: true }
+  // a link's stroke; `short`, a plain stroke inside the swatch
+  | { kind: 'line'; color: string; short?: true }
+  // a skip over grey reference nodes, or a line end leaving one, as core's
+  // keyMotif draws it
+  | { kind: 'motif'; motif: KeyMotif }
   | { kind: 'halo'; color: string }
   | {
       kind: 'outline'
@@ -100,7 +102,6 @@ export type LegendSwatch =
       radius: number
       height: number
     }
-  | { kind: 'lineEnd'; color: string }
   | { kind: 'glyph'; char: string }
   | { kind: 'tick'; color: string; height: number; backing?: string }
   | { kind: 'bracket' }
@@ -152,8 +153,8 @@ interface LegendSection {
 export function swatchWidth(swatch: LegendSwatch) {
   return swatch.kind === 'fill'
     ? (swatch.width ?? SWATCH_PX)
-    : swatch.kind === 'lineEnd'
-      ? Math.max(SWATCH_PX, lineEndSwatch(LINE_END_SWATCH_HALF_WIDTH).width)
+    : swatch.kind === 'motif'
+      ? Math.max(SWATCH_PX, swatch.motif.width)
       : SWATCH_PX
 }
 
@@ -168,8 +169,9 @@ export function swatchHeight(swatch: LegendSwatch) {
     case 'line':
       return 3
     case 'halo':
-    case 'lineEnd':
       return 10
+    case 'motif':
+      return MOTIF_HEIGHT_PX
     case 'outline':
     case 'tick':
       return swatch.height
@@ -291,11 +293,10 @@ function legendSwatch(swatch: GraphKeySwatch): LegendSwatch {
         rim: css(swatch.rim),
       }
     case 'line':
-      return swatch.arch
-        ? { kind: 'line', color: css(swatch.ink), arch: true }
-        : swatch.dashed
-          ? { kind: 'line', color: css(swatch.ink), dashed: true }
-          : { kind: 'line', color: css(swatch.ink), short: true }
+      return { kind: 'line', color: css(swatch.ink), short: true }
+    case 'skip':
+    case 'lineEnd':
+      return { kind: 'motif', motif: keyMotif(swatch) }
     case 'outline':
       return {
         kind: 'outline',
@@ -308,8 +309,6 @@ function legendSwatch(swatch: GraphKeySwatch): LegendSwatch {
       return { kind: 'halo', color: css(swatch.ink) }
     case 'threads':
       return { kind: 'threads' }
-    case 'lineEnd':
-      return { kind: 'lineEnd', color: css(swatch.ink) }
     case 'heads':
       return headsSwatch(swatch.ink, swatch.haloed)
   }
@@ -764,9 +763,6 @@ export function legendSections(
     core('graph-link-width-legend', 'link-width', 'Link thickness'),
     core('graph-opacity-legend', 'opacity', 'Opacity'),
     core('graph-halo-legend', 'halo', 'Marks'),
-    ...(model.drawnGraph?.paths?.length
-      ? [core('graph-link-legend', 'links', 'Marks')]
-      : []),
     core('graph-deletion-legend', 'skips', 'Marks'),
     core('graph-line-end-legend', 'line-ends', 'Marks'),
     core('graph-not-shown-legend', 'not-shown', 'Marks'),

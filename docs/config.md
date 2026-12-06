@@ -69,8 +69,8 @@ draw in their own coordinates, fitted to the track.
 | `bubbles.show` | `boolean` | `false` | draws a halo and a label on each bubble |
 | `paths` | an object |  | a ribbon per walk along the nodes it visits |
 | `paths.show` | `boolean` | `false` | draws a ribbon per walk |
-| `ends` | an object |  | a small tip where a line's sequence goes on outside the loaded region |
-| `ends.show` | `boolean` | `true` | draws a tip where the sequence goes on outside the loaded region |
+| `ends` | an object |  | a small tip where a line's sequence continues outside the region |
+| `ends.show` | `boolean` | `true` | draws a tip where the sequence continues outside the region |
 | `strip` | an object |  | reference segments at their bp, over a drawing in its own coordinates |
 | `strip.show` | `boolean` | `true` | draws the reference strip over a drawing in its own coordinates |
 | `genes` | an object |  | the session's genes, exons along the nodes that carry them, read from `data.track`, or the assembly's annotation track where unset |

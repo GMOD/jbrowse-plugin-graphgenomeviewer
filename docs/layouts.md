@@ -71,18 +71,23 @@
   graph with walks the arch is a solid line in link grey at its walks' width;
   without walks it is dashed. Where the span it jumps on screen is short it
   arches low between its ends, and where too short to arch it is a plain line
-  with no arrowhead
+  with no arrowhead. The key's row is the skip's arch, solid or dashed, from one
+  reference node over a second to a third, "deletion from GRCh38 chr6", the
+  nodes in the position colours where the key has them; with both drawn it is
+  the dashed arch, "deletion from GRCh38 chr6, solid where too short to dash". A
+  skip's hover says "deletion of 1,839 bp from GRCh38 chr5". A plain link has no
+  key row
 - **Show › Show small sites** (off by default) draws every node at any zoom.
   Off, a site too small to see at the current zoom, a stretch off the reference
   or a skip only a few pixels long, is left out: the reference runs straight
   through it, and zooming in draws each site again. Either way, in a graph with
   walks, a skip too short on screen to arch is drawn as its plain line
-- **Show › Show a tip where sequence goes on outside the loaded region** (on by
-  default, `ends.show`): a line whose sequence goes on outside the loaded region
-  ends in a small arrow tip in its own colour, keyed "leads to sequence outside
-  the loaded region". The tip is drawn only where the loaded data shows the
-  sequence goes on, such as a haplotype that rejoins the reference past the
-  region's edge; other line ends just stop. Turn it off to draw no tips
+- **Show › Show a tip where sequence continues outside the region** (on by
+  default, `ends.show`): a line whose sequence continues outside the region ends
+  in a small arrow tip in its own colour, keyed as the tip leaving a node,
+  "continues outside the region". The tip is drawn only where the loaded data
+  shows the sequence goes on, such as a haplotype that rejoins the reference
+  past the region's edge; other line ends just stop. Turn it off to draw no tips
 
 ## Reference strip
 
