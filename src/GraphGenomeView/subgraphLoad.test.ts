@@ -1,4 +1,4 @@
-import { LENGTH_ONLY_TEXT } from '@jbrowse/bandage-core/abridgedKey'
+import { LENGTH_ONLY_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import { gfaTables } from '@jbrowse/bandage-core/gfa/gfaTables'
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import { types } from '@jbrowse/mobx-state-tree'

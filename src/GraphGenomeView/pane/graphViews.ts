@@ -1,4 +1,3 @@
-import { LENGTH_ONLY_TEXT } from '@jbrowse/bandage-core/abridgedKey'
 import { isBackbone } from '@jbrowse/bandage-core/anchoredNodes'
 import { bubbleHalos } from '@jbrowse/bandage-core/bubbles/bubbleHalos'
 import { bubbleSegmentIds } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
@@ -12,6 +11,7 @@ import {
 import { facetSettingOf } from '@jbrowse/bandage-core/facetGrid'
 import { exonStretches } from '@jbrowse/bandage-core/genes/exonOutline'
 import { genePins } from '@jbrowse/bandage-core/genes/genePins'
+import { LENGTH_ONLY_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import {
   isDepthLinear,
   nodeThickness,
