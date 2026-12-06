@@ -32,7 +32,6 @@ import { trackAdapterSnapshot } from '../../graphTrackConfig'
 import {
   displacedCount,
   hollowByHaplotype,
-  namingExample,
   regionTooLargeFor,
 } from '../../hollowWalks'
 import { locationIsSet } from '../../locationName.ts'
@@ -429,9 +428,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.graph = cut && self.stepped(cut.graph)
     self.walkCut = cut?.walkCut
     self.abridged = cut?.abridged
-    self.namingExample = cut
-      ? namingExample(cut.abridged, self.namingExample)
-      : undefined
     self.graphRegion = cut?.region
     self.graphHaplotypes = cut?.haplotypes
     self.loadedReferencePath = cut?.loadedReferencePath

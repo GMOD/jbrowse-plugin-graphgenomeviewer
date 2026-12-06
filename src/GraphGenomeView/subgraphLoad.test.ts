@@ -564,14 +564,14 @@ describe('canceling and retrying', () => {
     expect(model.unabridged).toBe('auto')
   })
 
-  test('a spec that reads every walk in full, or none, keeps its word: one more is nothing to add to every one, and after none is read with no others, until it is taken off again', async () => {
+  test('a Load under every haplotype asks for that haplotype in their place, and one under none reads it with no others, until it is taken off again', async () => {
     answerCutsWith(GFA)
     const every = attachedView({ spec: { data: { unabridged: 'all' } } })
     await vi.waitFor(() => {
       expect(every.hasGraph).toBe(true)
     })
     every.loadInFull('HG002#1')
-    expect(every.unabridged).toBe('all')
+    expect(every.unabridged).toEqual(['HG002#1'])
     const none = attachedView({ spec: { data: { unabridged: 'none' } } })
     await vi.waitFor(() => {
       expect(none.hasGraph).toBe(true)
@@ -586,6 +586,41 @@ describe('canceling and retrying', () => {
     none.showLengthOnly('HG002#1')
     expect(none.unabridged).toBe('none')
   })
+
+  test.each([
+    ['a list', ['NA20809'], ['HG002#1', 'NA20809'], ['NA20809', 'HG002#1']],
+    [
+      'a list read with no others',
+      { only: ['NA20809'] },
+      { only: ['HG002#1', 'NA20809'] },
+      { only: ['NA20809', 'HG002#1'] },
+    ],
+  ])(
+    'a Load of a haplotype the others left no room for puts it first in %s, where one after the names that fill the room is missed, and a Load of one not read yet puts it last',
+    async (_, unabridged, first, last) => {
+      const cutLeaving = (status: 'crowded' | 'loadable') =>
+        cutOf(
+          gfaTables(GFA)!,
+          abridgedOf([{ ...hollowWalk('HG002#1#chr1'), status }], {
+            requested: ['NA20809'],
+          }),
+        )
+      for (const [status, asked] of [
+        ['crowded', first],
+        ['loadable', last],
+      ] as const) {
+        answerCutsWith(cutLeaving(status))
+        const model = attachedView({ spec: { data: { unabridged } } })
+        await vi.waitFor(() => {
+          expect(model.hollowHaplotypes).toMatchObject([
+            { haplotype: 'HG002#1', status, named: false },
+          ])
+        })
+        model.loadInFull('HG002#1')
+        expect(model.unabridged).toEqual(asked)
+      }
+    },
+  )
 
   test('a name asked for in full that matches no haplotype of the cut is listed as not matching, with a × and one sentence on how to name one', async () => {
     answerCutsWith(
@@ -639,7 +674,7 @@ describe('canceling and retrying', () => {
     answerCutsWith(cutListing(NA20809, 'HG002#1#chr1'))
     const model = attachedView({ spec: { data: { unabridged: ['Nope'] } } })
     await vi.waitFor(() => {
-      expect(model.unmatchedNote).toMatch(/such as NA20809#2#CM094351.1\.$/)
+      expect(model.unmatchedNote).toMatch(/such as HG002#1#chr1\.$/)
     })
     const first = model.unmatchedNote
     answerCutsWith(cutListing('HG002#1#chr1', NA20809))

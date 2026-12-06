@@ -7,7 +7,7 @@ import InfoIcon from '@mui/icons-material/Info'
 import LineStyleIcon from '@mui/icons-material/LineStyle'
 import { observer } from 'mobx-react'
 
-import { canLoad, cannotLoad } from '../../hollowWalks'
+import { canLoad, cannotLoad, loadsHere } from '../../hollowWalks'
 import { nodeLaunchMenuItems } from '../../launchFromGraph/graphMenuItems'
 
 import type { GraphPaneModel } from '../model'
@@ -33,7 +33,7 @@ function hollowItems(
   const held = walk === undefined ? undefined : model.hollowHaplotype(walk)
   const hollow = model.hollowHaplotypes
   const refused =
-    walk !== undefined && held && held.status !== 'loadable'
+    walk !== undefined && held && !loadsHere(held)
       ? cannotLoad(held, model.walkApp, model.unreadError(walk))
       : undefined
   return held === undefined

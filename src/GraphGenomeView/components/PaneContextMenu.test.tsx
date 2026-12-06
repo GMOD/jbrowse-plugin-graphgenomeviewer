@@ -26,7 +26,8 @@ const held = (
   haplotype: string,
   bp: number,
   status: HollowStatus = 'loadable',
-): Held => ({ haplotype, bp, status })
+  named = false,
+): Held => ({ haplotype, bp, status, named })
 
 const ADVICE = { fitsBp: 12_000, zoomHelps: true }
 
@@ -155,6 +156,44 @@ test('a hollow node leads its menu with Load for its haplotype, as its strip row
   ])
   fireEvent.click(screen.getByText('Load HG1#1 in full'))
   expect(pane.loadInFull).toHaveBeenCalledWith('HG1#1')
+})
+
+test('a hollow node of a haplotype left out to make room for the others offers its Load, with that under it, and no Load of every haplotype, which is what left it out', () => {
+  const pane = withNodes(
+    [hollow],
+    [held('HG1#1', 12_400, 'crowded'), held('HG3#2', 40, 'tooLarge')],
+  )
+  render(
+    <PaneContextMenu
+      model={pane}
+      at={{ clientX: 10, clientY: 10, nodeId: 'p+' }}
+      onClose={() => {}}
+    />,
+  )
+  expect(menuLabels().slice(0, 2)).toEqual([
+    'Load HG1#1 in full12 kb not read across the region, to make room for the others',
+    'Node details',
+  ])
+  fireEvent.click(screen.getByText('Load HG1#1 in full'))
+  expect(pane.loadInFull).toHaveBeenCalledWith('HG1#1')
+})
+
+test('a hollow node of a haplotype already named that the others left no room for says so in place of Load, with what would read it', () => {
+  const pane = withNodes([hollow], [held('HG1#1', 12_400, 'crowded', true)])
+  render(
+    <PaneContextMenu
+      model={pane}
+      at={{ clientX: 10, clientY: 10, nodeId: 'p+' }}
+      onClose={() => {}}
+    />,
+  )
+  expect(menuLabels()[0]).toBe(
+    'HG1#1 was not read here, to make room for the othersRead fewer haplotypes in full to read it.',
+  )
+  expect(
+    screen.getAllByRole('menuitem')[0]?.getAttribute('aria-disabled'),
+  ).toBe('true')
+  expect(screen.queryByText(/^Load /)).toBeNull()
 })
 
 test('Load all asks for every haplotype', () => {

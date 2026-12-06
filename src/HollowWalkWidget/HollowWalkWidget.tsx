@@ -1,5 +1,5 @@
 import {
-  HOLLOW_DETAILS_BODY_TEXT,
+  hollowDetailsBodyText,
   loadedInFullText,
   loadingText,
 } from '@jbrowse/bandage-core/abridgedKey'
@@ -7,7 +7,13 @@ import { Button, Paper, Typography } from '@mui/material'
 import { observer } from 'mobx-react'
 import { makeStyles } from 'tss-react/mui'
 
-import { canLoad, cannotLoad, hollowLabel, hollowTitle } from '../hollowWalks'
+import {
+  canLoad,
+  cannotLoad,
+  hollowLabel,
+  hollowTitle,
+  loadsHere,
+} from '../hollowWalks'
 import { hollowPanes } from './hollowPanes'
 
 import type { HollowWalkWidgetModel } from './index'
@@ -23,10 +29,10 @@ const useStyles = makeStyles()({
   },
 })
 
-// What a click on a hollow stretch opens: for a haplotype a Load can read,
-// that only its length was read to keep the region quick, where the stretch
-// sits and Load; for any other, where it sits and why it cannot be read
-// here, with no claim that it was left out for speed. Once the haplotype is
+// What a click on a hollow stretch opens: why only its length was read, where
+// the stretch sits, and Load for a haplotype a Load can read, or in its place
+// what would read it, the sentence above having said why not. Once the
+// haplotype is
 // read in full it says so, once the drawing that reads it has landed.
 const HollowWalkWidget = observer(function HollowWalkWidget({
   model,
@@ -40,7 +46,7 @@ const HollowWalkWidget = observer(function HollowWalkWidget({
   const held = pane?.hollowHaplotype(walk)
   const loading = pane?.loadingInFull === haplotype
   const reason =
-    pane && held && held.status !== 'loadable'
+    pane && held && !loadsHere(held)
       ? cannotLoad(held, pane.walkApp, pane.unreadError(walk))
       : undefined
   return (
@@ -56,15 +62,16 @@ const HollowWalkWidget = observer(function HollowWalkWidget({
               {hollowTitle(held, bp)}
             </Typography>
           ) : null}
-          {held?.status === 'loadable' ? (
-            <Typography variant="body2">{HOLLOW_DETAILS_BODY_TEXT}</Typography>
+          {held ? (
+            <Typography variant="body2">
+              {hollowDetailsBodyText(held.status)}
+            </Typography>
           ) : null}
           {place ? <Typography variant="body2">{place}</Typography> : null}
           {reason ? (
-            <div data-testid="graph-hollow-reason">
-              <Typography variant="body2">{reason.label}</Typography>
-              <Typography variant="caption">{reason.under}</Typography>
-            </div>
+            <Typography variant="body2" data-testid="graph-hollow-reason">
+              {reason.under}
+            </Typography>
           ) : pane && held ? (
             <Button
               variant="contained"

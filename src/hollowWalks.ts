@@ -6,18 +6,20 @@ import {
   ALL_ASKED_TEXT,
   MIN_REGION_BP,
   REMOVE_ALL_ASKED_TEXT,
+  CROWDED_ADVICE_TEXT,
   askedForText,
-  bpReadout,
+  crowdedHereText,
   displacedSince,
   hollowByHaplotype as byHaplotype,
   hollowDetailsTitleText,
   hollowHoverActionText,
+  hollowStatusOf,
+  hollowTotalText,
   hollowWalkOf,
   hollowWalks,
   loadInFullText,
   missedText,
   missedWalks,
-  notReadYetText,
   regionTooLargeText,
   removeAskedText,
   sequenceUnreadText,
@@ -53,6 +55,8 @@ export interface HollowHaplotype {
   haplotype: string
   bp: number
   status: HollowStatus
+  // whether the spec asks for it by name, which every haplotype does not
+  named: boolean
   advice?: FitAdvice
 }
 
@@ -79,20 +83,31 @@ export const hollowByHaplotype = (
       haplotype,
       bp,
       status,
+      named: walks.some(walk => namedIn(abridged, walk)),
       advice: adviceOver(walks),
     }),
   )
 
-// A haplotype's length-only bp summed over its stretches in the region, said
-// so that it is not read as the length of one stretch, which a hover and
-// the details state
-const acrossRegion = (text: string) => `${text} across the region`
+const namedIn = (
+  abridged: AbridgedCut | undefined,
+  walk: { requestedAs?: string },
+) => abridged?.requested !== 'all' && walk.requestedAs !== undefined
 
-// What a drawing with no Load says of each haplotype it drew as length only
+// Whether a Load reads a hollow haplotype here: one not read yet, and one
+// left hollow to make room for the others, unless it is already named, when
+// naming it again changes nothing
+export const loadsHere = ({
+  status,
+  named,
+}: Pick<HollowHaplotype, 'status' | 'named'>) =>
+  status === 'loadable' || (status === 'crowded' && !named)
+
+// What a drawing with no Load says of each haplotype it drew as length only:
+// its bp summed over its stretches in the region
 export const lengthOnlyNotes = (abridged: AbridgedCut) =>
-  byHaplotype(abridged).map(({ haplotype, bp }) => ({
+  byHaplotype(abridged).map(({ haplotype, bp, status }) => ({
     haplotype,
-    note: acrossRegion(`${haplotype}: ${bpReadout(bp)} not read`),
+    note: `${haplotype}: ${hollowTotalText(bp, status, 'print')}`,
   }))
 
 // the walks a cut left hollow, by name
@@ -147,7 +162,8 @@ export function hollowHoverAction(
 ) {
   const walk = placeholderWalk(node)
   const held = walk === undefined ? undefined : hollowWalkOf(abridged, walk)
-  return held?.status === 'loadable'
+  return held &&
+    loadsHere({ status: held.status, named: namedIn(abridged, held) })
     ? hollowHoverActionText(held.haplotype, 'plugin')
     : undefined
 }
@@ -159,7 +175,8 @@ export const hollowTitle = (
 
 // What stands where Load would for a haplotype a Load cannot read here, and
 // the line under it: its own advice where it is too large, asked for or not,
-// and `error` where its sequence could not be read
+// `error` where its sequence could not be read, and to read fewer in full
+// where it is named and the others left it no room
 export const cannotLoad = (
   { haplotype, status, advice }: HollowHaplotype,
   app: WalkApp,
@@ -167,15 +184,18 @@ export const cannotLoad = (
 ) =>
   status === 'failed'
     ? { label: sequenceUnreadText(haplotype), under: error }
-    : {
-        label: tooLargeHereText(haplotype),
-        under: advice ? tooLargeAdviceText(advice, app) : '',
-      }
+    : status === 'crowded'
+      ? { label: crowdedHereText(haplotype), under: CROWDED_ADVICE_TEXT }
+      : {
+          label: tooLargeHereText(haplotype),
+          under: advice ? tooLargeAdviceText(advice, app) : '',
+        }
 
-// Load for a haplotype, and the line under it
-export const canLoad = ({ haplotype, bp }: HollowHaplotype) => ({
+// Load for a haplotype, and the line under it: its bp summed over its
+// stretches in the region, and why they were not read
+export const canLoad = ({ haplotype, bp, status }: HollowHaplotype) => ({
   label: loadInFullText(haplotype),
-  under: acrossRegion(notReadYetText(bp)),
+  under: hollowTotalText(bp, status),
 })
 
 // what a spec's data states to read in full, `auto` where it states nothing
@@ -202,18 +222,25 @@ export const askedNames = (
       : unabridged
     : []
 
-// The spec's list with one haplotype more, or as it is where it holds it or
-// asks for every one; a spec that reads none reads that haplotype and no
-// other
-export const withAsked = (
+// The spec's list with one haplotype more, or as it is where it holds it.
+// One the others left no room for goes first, since a name after those that
+// fill the room is missed, and any other goes last. A spec that asks for
+// every haplotype asks for that one in their place, and one that reads none
+// reads it and no other.
+export function withAsked(
   unabridged: Unabridged,
   haplotype: string,
-): Unabridged =>
-  readsEvery(unabridged) || askedNames(unabridged).includes(haplotype)
+  status?: HollowStatus,
+): Unabridged {
+  const asked = askedNames(unabridged)
+  const names =
+    status === 'crowded' ? [haplotype, ...asked] : [...asked, haplotype]
+  return asked.includes(haplotype)
     ? unabridged
     : onlyOf(unabridged) || unabridged === READ_NONE
-      ? { only: [...askedNames(unabridged), haplotype] }
-      : [...askedNames(unabridged), haplotype]
+      ? { only: names }
+      : names
+}
 
 // The spec's list less one haplotype: as many as fit where that leaves a
 // list empty or no haplotype is named, and none where it leaves empty a
@@ -275,14 +302,13 @@ export function askedChips(
       }))
 }
 
-// Why the walks asked for as `name` stayed hollow, where any did
+// Why the walks asked for as `name` stayed hollow, where any did, merged as
+// the reader merges a haplotype's walks
 function missedAs(missed: ReturnType<typeof missedWalks>, name: string) {
-  const walks = missed.filter(walk => walk.requestedAs === name)
-  return walks.length === 0
-    ? undefined
-    : walks.every(walk => walk.status === 'failed')
-      ? 'failed'
-      : 'tooLarge'
+  const status = hollowStatusOf({
+    walks: missed.filter(walk => walk.requestedAs === name),
+  })
+  return status === 'loadable' ? undefined : status
 }
 
 // What the key says of the names the spec asks for that match no haplotype
@@ -290,23 +316,14 @@ function missedAs(missed: ReturnType<typeof missedWalks>, name: string) {
 export const unmatchedNote = (
   unabridged: Unabridged,
   abridged: AbridgedCut | undefined,
-  example?: AbridgedWalk,
 ) =>
   abridged &&
   unmatchedText({
-    walks: example ? [example] : abridged.walks,
+    walks: abridged.walks,
     unmatched: abridged.unmatched.filter(name =>
       askedNames(unabridged).includes(name),
     ),
   })
-
-// The walk the sentence on naming a haplotype takes its examples from: the
-// one a view already shows, so the examples do not change from cut to cut
-export const namingExample = (
-  abridged: AbridgedCut | undefined,
-  held?: AbridgedWalk,
-) =>
-  held ?? abridged?.walks.find(({ name }) => panSNHaplotype(name) !== undefined)
 
 // A cut refused as too large to read, worded for the app it is shown in: the
 // reader's own message says to zoom in, which a view of one region cannot.

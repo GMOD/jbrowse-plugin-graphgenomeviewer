@@ -632,7 +632,12 @@ export const withRenderingActions = withLoadActions
     // after those asked for before it; the cut reads them for certain and
     // then as many others as fit
     loadInFull(haplotype: string) {
-      const asked = withAsked(self.unabridged, haplotype)
+      const asked = withAsked(
+        self.unabridged,
+        haplotype,
+        self.hollowHaplotypes.find(held => held.haplotype === haplotype)
+          ?.status,
+      )
       if (asked !== self.unabridged) {
         self.loadingInFull = haplotype
         self.setUnabridged(asked)

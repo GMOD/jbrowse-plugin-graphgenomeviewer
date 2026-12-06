@@ -37,7 +37,12 @@ afterEach(() => {
 })
 
 test("a hollow stretch's details lead with what it is and why, where it sits, and Load for its haplotype", () => {
-  const pane = paneWith({ haplotype: 'HG1#1', bp: 30_000, status: 'loadable' })
+  const pane = paneWith({
+    haplotype: 'HG1#1',
+    bp: 30_000,
+    status: 'loadable',
+    named: false,
+  })
   hollowPanes.set('p', pane)
   render(<HollowWalkWidget model={model} />)
   expect(lines()).toEqual([
@@ -54,7 +59,7 @@ test('while its haplotype loads the button says so and takes no click, the detai
   hollowPanes.set(
     'p',
     paneWith(
-      { haplotype: 'HG1#1', bp: 30_000, status: 'loadable' },
+      { haplotype: 'HG1#1', bp: 30_000, status: 'loadable', named: false },
       { loadingInFull: 'HG1#1' },
     ),
   )
@@ -81,32 +86,73 @@ test.each([
     },
     {},
     'HG1#1: 12 kb too large to read in this region',
-    'HG1#1 is too large to read hereZoom in to about 12 kb to read it.',
+    'Only the length of this stretch was read: it is too large to read in this region.',
+    'Zoom in to about 12 kb to read it.',
   ],
   [
     'whose sequence could not be read',
     { status: 'failed' as const },
     { unreadError: () => 'network down' },
     'HG1#1: 12 kb could not be read',
-    "HG1#1's sequence could not be readnetwork down",
+    'Only the length of this stretch is drawn: its sequence could not be read.',
+    'network down',
   ],
 ])(
-  'a haplotype %s has the reason in place of Load, and is not said to have been left unread to keep the region quick',
-  (_, held, more, title, reason) => {
+  'a haplotype %s says why only its length is drawn, where the stretch sits, and in place of Load what would read it or the error, in that order',
+  (_, held, more, title, why, reason) => {
     hollowPanes.set(
       'p',
-      paneWith({ haplotype: 'HG1#1', bp: 30_000, ...held }, more),
+      paneWith({ haplotype: 'HG1#1', bp: 30_000, named: false, ...held }, more),
     )
     render(<HollowWalkWidget model={model} />)
     expect(lines()[0]).toBe(title)
     expect(lines()).not.toContain(
       'Only the length of this stretch was read, to keep the region quick to open.',
     )
-    expect(lines()[1]).toBe('c:501-12,900')
-    expect(screen.getByTestId('graph-hollow-reason').textContent).toBe(reason)
+    expect(lines()[1]).toBe(why)
+    expect(lines().slice(2)).toEqual(['c:501-12,900', reason])
     expect(screen.queryByRole('button')).toBeNull()
   },
 )
+
+test('a haplotype left length only to make room for the others says so, and offers its Load as one not read yet does', () => {
+  hollowPanes.set(
+    'p',
+    paneWith({
+      haplotype: 'HG1#1',
+      bp: 30_000,
+      status: 'crowded',
+      named: false,
+    }),
+  )
+  render(<HollowWalkWidget model={model} />)
+  expect(lines().slice(0, 2)).toEqual([
+    'HG1#1: 12 kb not read, to make room for the others',
+    'Only the length of this stretch was read, to make room for the haplotypes read in full. Read alone, this haplotype would likely fit here.',
+  ])
+  expect(screen.queryByTestId('graph-hollow-reason')).toBeNull()
+  expect(screen.getByRole('button').textContent).toBe('Load HG1#1 in full')
+})
+
+test('a haplotype already named that the others left no room for has what would read it in place of Load', () => {
+  hollowPanes.set(
+    'p',
+    paneWith({
+      haplotype: 'HG1#1',
+      bp: 30_000,
+      status: 'crowded',
+      named: true,
+    }),
+  )
+  render(<HollowWalkWidget model={model} />)
+  expect(lines()).toEqual([
+    'HG1#1: 12 kb not read, to make room for the others',
+    'Only the length of this stretch was read, to make room for the haplotypes read in full. Read alone, this haplotype would likely fit here.',
+    'c:501-12,900',
+    'Read fewer haplotypes in full to read it.',
+  ])
+  expect(screen.queryByRole('button')).toBeNull()
+})
 
 test.each([
   ['whose pane is gone', undefined],

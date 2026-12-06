@@ -185,13 +185,23 @@ Walk rows draw one bar per haplotype. Under the reference-position ramp:
   length: a hollow grey loop in a node layout, a hollow stretch of the strip
   under it, and a pale grey box in a tube map
   - The key calls the mark "length only: sequence not read yet" and counts the
-    haplotypes that have one, such as "2 of 8 haplotypes". Where everything was
-    read, the key says nothing
+    haplotypes that have one, such as "2 of 8 haplotypes". Where the hollow
+    haplotypes were left out for different reasons it says "length only:
+    sequence not read". Where everything was read, the key says nothing
   - **Load HG002#1 in full**, in the right-click menu of a hollow loop or of its
     strip row, reads that haplotype. A click on the loop opens its details,
     which have the same button. **Load all 2 in full** reads every haplotype
   - A haplotype loaded this way is read first in every region from then on. The
     key lists it under "Always read in full:", and its × takes it off the list
+  - A haplotype can be left length only to make room for the others that were
+    read in full: its mark says "not read, to make room for the others", and its
+    Load reads it. That Load puts it first on the list, ahead of the haplotypes
+    that took the room, where any other Load adds to the end. Under "every
+    haplotype", a Load puts that haplotype on the list in place of "every
+    haplotype"
+  - A haplotype already on the list that the others left no room for is listed
+    as "(no room beside the others)", and its menu and details say to read fewer
+    haplotypes in full in place of Load
   - Where a haplotype on the list is too large to read in a region, its mark
     stays hollow, the rest of the drawing stays as it is, and the key says so
     with what to do: zoom in, which reads the narrower region, or show fewer
