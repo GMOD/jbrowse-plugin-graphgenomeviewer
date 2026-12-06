@@ -571,11 +571,12 @@ carries both displays with no gbz-base database:
 ```
 
 A lane fetch reads the walk and node files over the window and leaves the link
-file and its index unread. Under `laneRibbons: reference`, the default, a lane
-is placed from where the walk file places each step (`placedLanes`) and no lane
-pair is read. Under `neighbours` the lanes are aligned, and since the walk files
-hold no bases (`--sequences` adds them, and nothing reads them), the alignments
-work on shared nodes and node lengths alone:
+file and its index unread. A display that says it reads lanes against the
+reference gets each lane placed from where the walk file places each step
+(`placedLanes`), under either `laneRibbons`. Under `reference`, the default, no
+lane pair is read. Under `neighbours` each lane is also aligned to the lane
+above, and since the walk files hold no bases (`--sequences` adds them, and
+nothing reads them), the alignments work on shared nodes and node lengths alone:
 
 - **The aligner** (`sharedNodeAligner` in `sharedNodePairs.ts`) pairs each pass
   of a node by one walk with at most one pass of it by the other. It takes the
@@ -584,15 +585,20 @@ work on shared nodes and node lengths alone:
   none holds 100 bp (`MIN_SHARED_BP`). A node either walk passes more than once
   pairs like any other, so the copies of a collapsed copy-number array pair off
   while both walks have one left, and the passes left over are insertions. The
-  bases no record pairs are its `droppedBases`.
-- **A haplotype against the reference** (`anchorAligner`) keeps the first record
-  and each further record on the other strand holding 10 kb or more, the
-  display's `SPLIT_AT_GAP_BP`, under which it names no inversion. The display
-  places each lane from these records, so a further copy running the same way as
-  the first is left out.
-- **A lane pair** (`lanePairAligner`) keeps every record, the first marked
-  `pairing: 'primary'` and the rest `secondary`, so an inversion between the two
-  lanes is a reverse-strand record of its own.
+  bases no record holds are its `droppedBases`.
+- **A lane pair** (`lanePairAligner`) gets one record for each run of a chain. A
+  run ends at a gap of 10 kb on either walk (`RUN_GAP_BP`) and at a gap wider
+  than the shared bases the run holds on either side of it, and a run under 100
+  bp is left out, so a few bases strung across a long stretch make no record. An
+  inversion between the two lanes is a reverse-strand record of its own. Each
+  pass pairs once, so a lane's further copy of a stretch has no record though
+  the other lane walks the same nodes.
+- **A haplotype against the reference** (`anchorAligner`) serves a display that
+  does not say it reads lanes against the reference, as JBrowse releases before
+  the statement. It keeps the first chain whole and each further chain on the
+  other strand holding 10 kb or more, the display's `SPLIT_AT_GAP_BP`, under
+  which it names no inversion. The display places each lane from these records,
+  so a further copy running the same way as the first is left out.
 
 Between two shared runs the CIGAR is an insertion and a deletion, and
 `bubblesAsMismatches` rewrites one of equal length up to 50 bp as `X`, which

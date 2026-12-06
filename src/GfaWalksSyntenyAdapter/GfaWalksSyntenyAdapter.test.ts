@@ -198,7 +198,6 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       ...summary(f),
       strand: f.get('strand'),
       matches: f.get('numMatches'),
-      pairing: f.get('pairing'),
     })),
   ).toEqual([
     {
@@ -210,7 +209,6 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       cigar: '2000=1500I1500D2000=',
       strand: 1,
       matches: 4000,
-      pairing: 'primary',
     },
     {
       lane: 'HG002#2',
@@ -221,7 +219,6 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       cigar: '1500=',
       strand: -1,
       matches: 1500,
-      pairing: 'secondary',
     },
     {
       lane: 'HG00097#1',
@@ -232,7 +229,6 @@ test('a lane pair matches through a copy-number array, and draws an inversion be
       cigar: '2500=1060I3000=',
       strand: 1,
       matches: 5500,
-      pairing: 'primary',
     },
   ])
 })

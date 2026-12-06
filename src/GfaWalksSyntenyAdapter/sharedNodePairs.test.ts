@@ -58,7 +58,9 @@ test('a shared run under the minimum is counted as dropped, not drawn', () => {
 })
 
 test('a lower minimum draws it as a reverse-strand record and drops nothing', () => {
-  const { records, droppedBases } = sharedNodeAligner(nodes, 10)(lower, upper)
+  const { records, droppedBases } = sharedNodeAligner(nodes, {
+    minSharedBp: 10,
+  })(lower, upper)
   expect(
     records.map(({ queryStart, queryEnd, targetStart, targetEnd, strand }) => [
       `${queryStart}-${queryEnd}`,
@@ -100,4 +102,82 @@ test('a node one walk passes more often pairs off one pass to one pass while the
   ).toEqual([['+', 5000]])
   expect(droppedBases).toBe(0)
   expect(records[0]!.edits.filter(([op]) => op === 'I')).toEqual([['I', 500]])
+})
+
+// 5 is shared sequence of 5 kb, 6 of 200 bp, 7 of 5 bp and 10 of 30 kb; 8 and
+// 9 are 3 kb and 20 kb only the query walks
+const runNodes = new Map<number, WalkNode>(
+  [
+    [1, 2000],
+    [5, 5000],
+    [6, 200],
+    [7, 5],
+    [8, 3000],
+    [9, 20_000],
+    [10, 30_000],
+  ].map(([id, length]) => [
+    id!,
+    {
+      refName: 'chr1',
+      start: 0,
+      end: length!,
+      rank: 1,
+      passes: 1,
+      onWindow: true,
+    },
+  ]),
+)
+const forward = (name: string, ids: number[]) =>
+  fragment(
+    name,
+    ids.map(id => [id, 0]),
+  )
+const drawn = (query: number[], target: number[], records?: 'chains') =>
+  sharedNodeAligner(runNodes, { records })(
+    forward('HG002#1#chr1', query),
+    forward('HG002#2#chr1', target),
+  )
+const spans = (found: ReturnType<typeof drawn>) =>
+  found.records.map(({ queryStart, queryEnd, sharedBases }) => [
+    `${queryStart}-${queryEnd}`,
+    sharedBases,
+  ])
+
+test('a few bases strung across 10 kb gaps make no record, and are counted as dropped', () => {
+  const found = drawn([5, 9, 7, 9, 1], [5, 7, 1])
+  expect(spans(found)).toEqual([
+    ['0-5000', 5000],
+    ['45005-47005', 2000],
+  ])
+  expect(found.droppedBases).toBe(5)
+})
+
+test('a run ends at a gap wider than the shared bases on either side of it, and both sides are drawn', () => {
+  expect(spans(drawn([5, 8, 6], [5, 6]))).toEqual([
+    ['0-5000', 5000],
+    ['8000-8200', 200],
+  ])
+})
+
+test('a gap no wider than the shared bases on both sides of it stays inside one record, as an insertion', () => {
+  const found = drawn([5, 8, 5], [5, 5])
+  expect(spans(found)).toEqual([['0-13000', 10_000]])
+  expect(found.records[0]!.edits).toEqual([
+    ['=', 5000],
+    ['I', 3000],
+    ['=', 5000],
+  ])
+})
+
+test('whole chains are one record a chain, gaps and all', () => {
+  expect(spans(drawn([5, 9, 7, 9, 1], [5, 7, 1], 'chains'))).toEqual([
+    ['0-47005', 7005],
+  ])
+})
+
+test('a run ends at a gap of 10 kb, however much is shared on either side of it', () => {
+  expect(spans(drawn([10, 9, 10], [10, 10]))).toEqual([
+    ['0-30000', 30_000],
+    ['50000-80000', 30_000],
+  ])
 })

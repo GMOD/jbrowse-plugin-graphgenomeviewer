@@ -21,6 +21,9 @@ export interface PairChain {
 /** The fewest shared bases a record holds */
 export const MIN_SHARED_BP = 100
 
+/** The gap, on either walk, that ends a run of a chain */
+export const RUN_GAP_BP = 10_000
+
 export function appendEdit(edits: PairEdit[], op: PairOp, len: number) {
   const last = edits.at(-1)
   if (len > 0) {
@@ -113,6 +116,73 @@ function keepAnchors(anchors: Anchors, keep: (k: number) => boolean) {
     weight: Float64Array.from(kept, k => anchors.weight[k]!),
     turned: Uint8Array.from(kept, k => anchors.turned[k]!),
   }
+}
+
+function gapBetween(
+  query: Walk,
+  target: Walk,
+  anchors: Anchors,
+  before: number,
+  after: number,
+) {
+  const targetBefore = anchors.target[before]!
+  const targetAfter = anchors.target[after]!
+  return Math.max(
+    query.at[anchors.query[after]!]! - query.at[anchors.query[before]! + 1]!,
+    target.at[Math.max(targetBefore, targetAfter)]! -
+      target.at[Math.min(targetBefore, targetAfter) + 1]!,
+  )
+}
+
+/**
+ * A chain cut into the runs a record states. A run ends at a gap of
+ * `RUN_GAP_BP` on either walk, and at a gap wider than the shared bases the
+ * run holds on either side of it, so a few bases strung across a long stretch
+ * never make one record. A run holding under `minSharedBp` is left out.
+ */
+function runsOf(
+  query: Walk,
+  target: Walk,
+  anchors: Anchors,
+  chain: number[],
+  minSharedBp: number,
+) {
+  const gaps = chain.map((k, n) =>
+    n === 0 ? 0 : gapBetween(query, target, anchors, chain[n - 1]!, k),
+  )
+  const weightTo = [0]
+  for (const k of chain) {
+    weightTo.push(weightTo.at(-1)! + anchors.weight[k]!)
+  }
+  const weightOf = (from: number, to: number) => weightTo[to]! - weightTo[from]!
+  const widestCut = (from: number, to: number) => {
+    let widest = -1
+    for (let n = from + 1; n < to; n++) {
+      const gap = gaps[n]!
+      if (
+        (gap >= RUN_GAP_BP ||
+          gap > Math.min(weightOf(from, n), weightOf(n, to))) &&
+        (widest === -1 || gap > gaps[widest]!)
+      ) {
+        widest = n
+      }
+    }
+    return widest
+  }
+  const runs: [number, number][] = []
+  const pending: [number, number][] = [[0, chain.length]]
+  while (pending.length > 0) {
+    const [from, to] = pending.pop()!
+    const cut = widestCut(from, to)
+    if (cut === -1) {
+      runs.push([from, to])
+    } else {
+      pending.push([cut, to], [from, cut])
+    }
+  }
+  return runs
+    .filter(([from, to]) => weightOf(from, to) >= minSharedBp)
+    .map(([from, to]) => chain.slice(from, to))
 }
 
 /**
@@ -255,15 +325,26 @@ function unpairedBases(
  * holds `minSharedBp`. A node either walk passes more than once is paired like
  * any other, so a repeat's copies pair off while both walks have one left.
  *
+ * `records: 'runs'` gives one record for each run `runsOf` cuts a chain into;
+ * `'chains'` gives one record a chain, the heaviest first.
+ *
  * Invariant: every `=` base of a record sits on one node at one offset in both
  * walks, passed the same way on `+` and opposite ways on `-`; and the records'
  * `=` bases and `droppedBases` add up to the bases both walks pass, each node
- * counted as many times as the walk passing it fewer times passes it.
- * `droppedBases` are the bases left once no chain of them holds `minSharedBp`.
+ * counted as many times as the walk passing it fewer times passes it. `droppedBases` are the bases no record holds: those left
+ * once no chain holds `minSharedBp`, and under `'runs'` those of each run left
+ * out. A chain with no run to state leaves the pairs later chains choose from,
+ * its passes free for other pairs.
  */
 export function sharedNodeAligner(
   nodes: Map<number, WalkNode>,
-  minSharedBp = MIN_SHARED_BP,
+  {
+    minSharedBp = MIN_SHARED_BP,
+    records: cut = 'runs',
+  }: {
+    minSharedBp?: number
+    records?: 'runs' | 'chains'
+  } = {},
 ) {
   const walks = new Map<WalkFragment, Walk>()
   const walkFor = (fragment: WalkFragment) => {
@@ -284,15 +365,25 @@ export function sharedNodeAligner(
     let anchors = anchorsOf(query, target)
     let best = heavierChain(anchors, columns)
     while (best.weight > 0 && best.weight >= minSharedBp) {
-      records.push(recordOf(query, target, anchors, best.chain, best.strand))
-      for (const k of best.chain) {
-        usedQuery[anchors.query[k]!] = 1
-        usedTarget[anchors.target[k]!] = 1
+      const runs =
+        cut === 'runs'
+          ? runsOf(query, target, anchors, best.chain, minSharedBp)
+          : [best.chain]
+      for (const run of runs) {
+        records.push(recordOf(query, target, anchors, run, best.strand))
+        for (const k of run) {
+          usedQuery[anchors.query[k]!] = 1
+          usedTarget[anchors.target[k]!] = 1
+        }
       }
       const live = anchors
+      const unstated = new Set(runs.length > 0 ? [] : best.chain)
       anchors = keepAnchors(
         live,
-        k => !usedQuery[live.query[k]!] && !usedTarget[live.target[k]!],
+        k =>
+          !unstated.has(k) &&
+          !usedQuery[live.query[k]!] &&
+          !usedTarget[live.target[k]!],
       )
       best = heavierChain(anchors, columns)
     }

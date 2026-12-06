@@ -358,9 +358,10 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       laneOf,
       walking,
     }
-    const walked = this.readsAgainstReference(opts)
-      ? placedLanes(reading)
-      : alignedLanes(reading)
+    const walked =
+      opts.readsLanesAgainstAnchor === true
+        ? placedLanes(reading)
+        : alignedLanes(reading)
     const spanning = departures
       .filter(
         departure =>
@@ -389,8 +390,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * Each pair's two lanes read out of the anchor window, all pairs in one
    * read, and each walk of a pair's query lane aligned to each walk of its
    * target lane. A pair's records sit on its query lane's contigs, the lane
-   * the display draws on top; `pairing` is `primary` on each walk pair's
-   * co-linear chain and `secondary` on every further shared run.
+   * the display draws on top.
    */
   private async pairFeatures(
     refName: string,
@@ -416,7 +416,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     return sides.flatMap(({ pair, featurePrefix, matePrefix }) =>
       walksOf(featurePrefix).flatMap(target =>
         walksOf(matePrefix).flatMap(query =>
-          align(query, target).map((chain, k) =>
+          align(query, target).map(chain =>
             chainFeature({
               chain,
               target,
@@ -424,7 +424,6 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
               assemblyName: pair.queryAssemblyName,
               refName: panSNContig(target.name),
               mateAssemblyName: pair.targetAssemblyName,
-              pairing: k === 0 ? 'primary' : 'secondary',
             }),
           ),
         ),

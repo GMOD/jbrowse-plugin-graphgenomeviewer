@@ -49,9 +49,8 @@ export function cached<K, V>(compute: (key: K) => V) {
 }
 
 /**
- * Aligns one lane's walk fragment to another's: the shared-node pairing's
- * first record, the heaviest co-linear chain, then every further shared run,
- * either way, that holds MIN_SHARED_BP
+ * Aligns one lane's walk fragment to another's: every run of the shared-node
+ * pairing, either way, that holds MIN_SHARED_BP
  */
 export function lanePairAligner(nodes: Map<number, WalkNode>) {
   const align = sharedNodeAligner(nodes)
@@ -65,13 +64,13 @@ const TURNED_MIN_BP = 10_000
 
 /**
  * Aligns a haplotype's walk fragment to the reference's for the anchor
- * window: the shared-node pairing's first record, and each further one the
- * other way holding TURNED_MIN_BP, which the display draws as an inversion.
+ * window: the shared-node pairing's first chain, whole, and each further one
+ * the other way holding TURNED_MIN_BP, which the display draws as an inversion.
  * The display places each lane from these records, so a further copy running
  * the same way as the first is left out.
  */
 export function anchorAligner(nodes: Map<number, WalkNode>) {
-  const align = sharedNodeAligner(nodes)
+  const align = sharedNodeAligner(nodes, { records: 'chains' })
   return (query: WalkFragment, target: WalkFragment) => {
     const [first, ...rest] = align(query, target).records
     return first === undefined
@@ -98,7 +97,6 @@ export function chainFeature({
   assemblyName,
   refName,
   mateAssemblyName,
-  pairing,
 }: {
   chain: PairChain
   target: Pick<WalkFragment, 'name' | 'hapStart'>
@@ -106,7 +104,6 @@ export function chainFeature({
   assemblyName: string
   refName: string
   mateAssemblyName: string
-  pairing?: 'primary' | 'secondary'
 }) {
   const edits = bubblesAsMismatches(chain.edits)
   return matchFeature({
@@ -128,7 +125,6 @@ export function chainFeature({
     cigar: pairCigar(edits),
     matches: edits.reduce((sum, [op, n]) => sum + (op === '=' ? n : 0), 0),
     columns: edits.reduce((sum, [, n]) => sum + n, 0),
-    pairing,
   })
 }
 
