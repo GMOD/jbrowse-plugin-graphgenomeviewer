@@ -33,11 +33,9 @@ import { adapterTypeName } from '../../adapterNames'
 import { GafFile } from '../../gaf/gafFile'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
 import {
-  READ_NONE,
   displacedCount,
   hollowByHaplotype,
-  namesWalks,
-  readsAnyInFull,
+  regionTooLargeFor,
 } from '../../hollowWalks'
 import { locationIsSet } from '../../locationName.ts'
 import { DrawLimitError } from '../../nodeLimitError'
@@ -729,7 +727,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     } catch (e) {
       if (load.isLive()) {
         console.error(`[GraphGenomeView.${label}]`, e)
-        self.error = e
+        self.error = regionTooLargeFor(e, self.walkApp)
         self.loadingInFull = undefined
       }
     } finally {
@@ -1292,18 +1290,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                 )
               : undefined
           }
-          const filled = yield* readCut(opts)
-          // The walks `auto` read in full must not make a window too large
-          // to draw that draws with none: one over the node limit is read
-          // again with none, and drawn so where that fits
-          const bare =
-            filled &&
-            overNodeLimit(filled) &&
-            !namesWalks(opts.unabridged) &&
-            readsAnyInFull(filled.abridged)
-              ? yield* readCut({ ...opts, unabridged: READ_NONE })
-              : undefined
-          cut = bare && !overNodeLimit(bare) ? bare : filled
+          cut = yield* readCut(opts)
           if (isLive()) {
             self.setFetchMs(fetchMs)
           }

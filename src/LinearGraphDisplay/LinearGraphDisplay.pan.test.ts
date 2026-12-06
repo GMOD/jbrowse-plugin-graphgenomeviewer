@@ -174,7 +174,11 @@ test('a snapped cut that leaves a haplotype asked for hollow for its size gives 
     'HG1#1 is too large to read in full here, so it stays length only. Zoom in to about 50 kb to read it.',
   )
   expect(pane.askedInFullChips).toEqual([
-    { name: 'HG1#1', text: 'HG1#1 (too large here)' },
+    {
+      name: 'HG1#1',
+      text: 'HG1#1 (too large here)',
+      remove: 'Show HG1#1 as length only again',
+    },
   ])
   const recuts = pane.recuts
   view.horizontalScroll(10)
@@ -188,7 +192,9 @@ test('a snapped cut that leaves a haplotype asked for hollow for its size gives 
   const { start, end } = pane.cutRegion!
   expect(end - start).toBeLessThanOrEqual(50_000)
   expect(pane.missedNote).toBeUndefined()
-  expect(pane.askedInFullChips).toEqual([{ name: 'HG1#1', text: 'HG1#1' }])
+  expect(pane.askedInFullChips).toMatchObject([
+    { name: 'HG1#1', text: 'HG1#1' },
+  ])
 
   pane.showLengthOnly('HG1#1')
   await wait(SETTLE_MS)

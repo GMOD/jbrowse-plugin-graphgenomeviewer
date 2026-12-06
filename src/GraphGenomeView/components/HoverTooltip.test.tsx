@@ -143,32 +143,28 @@ test('a node and a folded node both list the genes over them, a copy off the ref
 test.each([
   [
     'can load says where the action is',
-    true,
-    'size',
+    'loadable',
     'HG00097#1: 1.2 kb here, not read yetRight-click to load HG00097#1 in full',
   ],
   [
     'is too large to read here says so, and offers nothing',
-    false,
-    'size',
+    'tooLarge',
     'HG00097#1: 1.2 kb here, too large to read in this region',
   ],
   [
     'could not be read says so, and offers nothing',
-    false,
-    'unread',
+    'failed',
     'HG00097#1: 1.2 kb here, sequence could not be read',
   ],
-])('a hollow node whose walk the cut %s', (_, loadable, reason, text) => {
+])('a hollow node whose walk the cut %s', (_, status, text) => {
   const model = {
     abridged: {
-      hollow: [
+      walks: [
         {
           name: 'HG00097#1#CM1',
           haplotype: 'HG00097#1',
           bp: 1200,
-          loadable,
-          reason,
+          status,
         },
       ],
     },

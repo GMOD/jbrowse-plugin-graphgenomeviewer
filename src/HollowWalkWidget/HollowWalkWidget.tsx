@@ -39,11 +39,11 @@ const HollowWalkWidget = observer(function HollowWalkWidget({
   const loading = pane?.loadingInFull === haplotype
   const reason =
     pane && held && held.status !== 'loadable'
-      ? cannotLoad(held, pane.missedAdvice, pane.unreadError(walk))
+      ? cannotLoad(held, pane.walkApp, pane.unreadError(walk))
       : undefined
   return (
     <Paper className={classes.paper} data-testid="graph-hollow-details">
-      {pane && !held ? (
+      {pane?.hollowKnown && !held ? (
         <Typography>{loadedInFullText(haplotype)}</Typography>
       ) : (
         <>

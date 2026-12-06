@@ -19,7 +19,8 @@ const paneWith = (
   more: Partial<HollowPane> = {},
 ): HollowPane => ({
   loadingInFull: undefined,
-  missedAdvice: '',
+  walkApp: 'plugin',
+  hollowKnown: true,
   hollowHaplotype: () => held,
   unreadError: () => '',
   loadInFull: vi.fn(),
@@ -70,24 +71,27 @@ test('while its haplotype loads the button says so and takes no click, and once 
 test.each([
   [
     'too large to read here',
-    'tooLarge' as const,
-    { missedAdvice: 'Zoom in to about 12 kb to read it.' },
+    {
+      status: 'tooLarge' as const,
+      advice: { fitsBp: 12_000, zoomHelps: true },
+    },
+    {},
     'HG1#1: 12 kb too large to read in this region',
     'HG1#1 is too large to read hereZoom in to about 12 kb to read it.',
   ],
   [
     'whose sequence could not be read',
-    'failed' as const,
+    { status: 'failed' as const },
     { unreadError: () => 'network down' },
     'HG1#1: 12 kb could not be read',
     "HG1#1's sequence could not be readnetwork down",
   ],
 ])(
   'a haplotype %s has the reason in place of Load',
-  (_, status, more, title, reason) => {
+  (_, held, more, title, reason) => {
     hollowPanes.set(
       'p',
-      paneWith({ haplotype: 'HG1#1', bp: 30_000, status }, more),
+      paneWith({ haplotype: 'HG1#1', bp: 30_000, ...held }, more),
     )
     render(<HollowWalkWidget model={model} />)
     expect(lines()[0]).toBe(title)
@@ -96,7 +100,16 @@ test.each([
   },
 )
 
-test('details whose pane is gone, as in a session opened again, keep the sentence and offer nothing', () => {
+test.each([
+  ['whose pane is gone', undefined],
+  [
+    'whose pane has no cut yet, as in a session opened again,',
+    paneWith(undefined, { hollowKnown: false }),
+  ],
+])('details %s keep the sentence and offer nothing', (_, pane) => {
+  if (pane) {
+    hollowPanes.set('p', pane)
+  }
   render(<HollowWalkWidget model={model} />)
   expect(lines()).toEqual([
     'Only the length of this stretch was read, to keep the region quick to open.',

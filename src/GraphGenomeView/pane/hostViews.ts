@@ -15,8 +15,8 @@ import {
   askedChips,
   hollowByHaplotype,
   hollowLabel,
-  missedAdvice,
   missedNote,
+  unmatchedNote,
   unreadError,
 } from '../../hollowWalks'
 import { hostBlocks, hostFrame } from '../host'
@@ -217,8 +217,12 @@ export const withHostViews = withWalkRowViews
     get missedNote() {
       return missedNote(self.abridged, self.walkApp)
     },
-    get missedAdvice() {
-      return missedAdvice(self.abridged, self.walkApp)
+    get unmatchedNote() {
+      return unmatchedNote(self.unabridged, self.abridged)
+    },
+    // whether a cut has said which walks it left hollow
+    get hollowKnown() {
+      return self.abridged !== undefined
     },
     get askedInFullChips() {
       return askedChips(self.unabridged, self.abridged)

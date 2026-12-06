@@ -291,7 +291,7 @@ test('an unset walksIndex reads the directory beside the walk file', async () =>
   ])
 })
 
-test('a cut hands the reader the walks it is asked for in full and the most nodes the view draws, and a read of runs the same walks', async () => {
+test('a cut hands the reader the walks it is asked for in full and the most nodes the view draws, hollow marks among them, and a read of runs the same walks', async () => {
   const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
   const runs = vi.spyOn(WalkFile.prototype, 'getRunsForRange')
   const adapter = makeAdapter(headerPrefix)
@@ -302,12 +302,12 @@ test('a cut hands the reader the walks it is asked for in full and the most node
   await adapter.getSubgraphRuns(chr1(1000, 2600), { unabridged: ['HG002#1'] })
   expect(cut.mock.calls[0]?.[3]).toMatchObject({
     unabridged: ['HG002#1'],
-    nodeLimit: 500,
-    onMissed: 'report',
+    unabridgedNodeLimit: 500,
   })
+  expect(cut.mock.calls[0]?.[3]).not.toHaveProperty('nodeLimit')
+  expect(cut.mock.calls[0]?.[3]).not.toHaveProperty('tableNodeLimit')
   expect(runs.mock.calls[0]?.[3]).toMatchObject({
     unabridged: ['HG002#1'],
-    onMissed: 'report',
   })
   cut.mockRestore()
   runs.mockRestore()
@@ -315,7 +315,7 @@ test('a cut hands the reader the walks it is asked for in full and the most node
 
 test('a cut and a read of runs state what they left hollow, which is nothing where no walk is abridged', async () => {
   const adapter = makeAdapter(headerPrefix)
-  const nothing = { hollow: [], hollowHaplotypes: 0, unread: [] }
+  const nothing = { walks: [], requested: [], unmatched: [] }
   expect(await adapter.getSubgraph(chr1(1000, 2600))).toMatchObject({
     abridged: nothing,
   })
@@ -339,29 +339,15 @@ test('a cut the reader refuses over its budget is not made again with no walk in
   cut.mockRestore()
 })
 
-test('a window of more nodes than the view draws is cut without the limit, for the view to fold or refuse: with no walk in full under auto, and the walks named under a list', async () => {
-  const read = WalkFile.prototype.getCutForRange
-  const cut = vi
-    .spyOn(WalkFile.prototype, 'getCutForRange')
-    .mockImplementation(function (this: WalkFile, refName, start, end, opts) {
-      return opts?.nodeLimit === undefined
-        ? read.call(this, refName, start, end, opts)
-        : Promise.reject(
-            new RegionTooLargeError('too many nodes', 3, 1600, 400),
-          )
-    })
-  const adapter = makeAdapter(headerPrefix)
-  await adapter.getSubgraph(chr1(1000, 2600), { nodeLimit: 3 })
-  await adapter.getSubgraph(chr1(1000, 2600), {
+test('a window of more nodes than the view draws is cut once and handed back, for the view to fold or refuse', async () => {
+  const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
+  const tables = await makeAdapter(headerPrefix).getSubgraph(chr1(1000, 2600), {
     nodeLimit: 3,
-    unabridged: ['HG002#1'],
   })
-  expect(cut.mock.calls.map(c => [c[3]?.nodeLimit, c[3]?.unabridged])).toEqual([
-    [3, undefined],
-    [undefined, false],
-    [3, ['HG002#1']],
-    [undefined, ['HG002#1']],
-  ])
+  expect(
+    typeof tables === 'string' ? 0 : tables.nodes.names.length,
+  ).toBeGreaterThan(3)
+  expect(cut).toHaveBeenCalledTimes(1)
   cut.mockRestore()
 })
 

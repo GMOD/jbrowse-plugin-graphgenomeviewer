@@ -601,27 +601,26 @@ export function createEnvironment({
         return Promise.resolve({
           ...tables,
           abridged: {
-            hollow: asked.map(name => ({
+            walks: asked.map(name => ({
               name: `${name}#c`,
               haplotype: name,
               bp: 500,
-              loadable: false,
-              reason: 'size',
+              status: 'tooLarge',
+              requestedAs: name,
             })),
-            hollowHaplotypes: asked.length,
             haplotypes: asked.length,
-            inFull: [],
-            unread: [],
-            missed: {
-              names: asked.map(name => ({
-                name,
-                haplotypes: [name],
-                reason: 'size',
-              })),
-              all: false,
-              fitsBp: missedAbove,
-              zoomHelps: true,
+            requested: asked,
+            unmatched: [],
+            advice: { fitsBp: missedAbove, zoomHelps: true },
+            region: {
+              refName: cut.region.refName,
+              start: cut.region.start,
+              end: cut.region.end,
+              context: 0,
+              contained: false,
+              attachBp: 0,
             },
+            replay: { read: [], windowOnly: [] },
           },
         })
       }

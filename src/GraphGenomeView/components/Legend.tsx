@@ -1,7 +1,4 @@
-import {
-  ALWAYS_IN_FULL_TEXT,
-  removeAskedText,
-} from '@jbrowse/bandage-core/abridgedKey'
+import { ALWAYS_IN_FULL_TEXT } from '@jbrowse/bandage-core/abridgedKey'
 import { observer } from 'mobx-react'
 import { Fragment } from 'react'
 
@@ -89,15 +86,15 @@ export const LegendRowView = observer(function LegendRowView({
   ) : row.asked && !bare ? (
     <div style={legendNoteStyle}>
       {ALWAYS_IN_FULL_TEXT}
-      {row.asked.map(({ name, text }) => (
+      {row.asked.map(({ name, text, remove }) => (
         <span key={text} style={askedStyle} data-testid="graph-asked-in-full">
           {' '}
           {text}
           <button
             type="button"
             style={removeStyle}
-            title={name === undefined ? undefined : removeAskedText(name)}
-            aria-label={name === undefined ? text : removeAskedText(name)}
+            title={remove}
+            aria-label={remove}
             onClick={() => {
               onRemoveAsked?.(name)
             }}

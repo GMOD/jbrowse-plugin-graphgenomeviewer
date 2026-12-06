@@ -43,6 +43,7 @@ import { WALKS_WANTED_MAX } from '../GetSubgraph'
 import { CALL_TOLERANCE } from './repeats/walkCalls'
 import { PANEL_REFERENCE_TUBE } from './tubeMapPanels'
 
+import type { AskedChip } from '../hollowWalks'
 import type { GraphPaneModel } from './model'
 import type {
   GraphKey,
@@ -135,7 +136,7 @@ export interface LegendRow {
   closesBubble?: true
   // the haplotypes asked for in full, each of which its × takes off the
   // list; one with no name is every haplotype
-  asked?: readonly { name?: string; text: string }[]
+  asked?: readonly AskedChip[]
 }
 
 interface LegendSection {
@@ -468,8 +469,10 @@ function askedRows(model: GraphPaneModel): LegendRow[] {
 }
 
 function missedRows(model: GraphPaneModel): LegendRow[] {
-  const note = model.missedNote
-  return note ? [{ key: 'missed', label: note }] : []
+  return [
+    { key: 'unmatched', label: model.unmatchedNote },
+    { key: 'missed', label: model.missedNote },
+  ].flatMap(({ key, label }) => (label ? [{ key, label }] : []))
 }
 
 function foldRows(model: GraphPaneModel): LegendRow[] {

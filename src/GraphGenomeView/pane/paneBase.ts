@@ -1,5 +1,6 @@
 import { createForceLayoutCache } from '@jbrowse/bandage-core/layout/forceCache'
 import { viewportOf } from '@jbrowse/bandage-core/viewport'
+import { ElementId } from '@jbrowse/core/util/types/mst'
 import { types } from '@jbrowse/mobx-state-tree'
 import { RenderLifecycleMixin } from '@jbrowse/render-core/RenderLifecycleMixin'
 import { lazy } from 'react'
@@ -253,6 +254,12 @@ export const paneBase = types
     types.model({
       /**
        * #property
+       * the view's or display's own id, which the details of a length-only
+       * stretch find it by, in a restored session too
+       */
+      id: ElementId,
+      /**
+       * #property
        * whether the toolbar spells out `fetch 12371ms · layout 4ms · geom
        * 9ms`. Off by default because it was in the toolbar of every published
        * graph figure, where a machine's fetch time is noise a reader has to
@@ -306,8 +313,6 @@ export const paneBase = types
     abridged: undefined as AbridgedCut | undefined,
     // the haplotype a Load is reading in full, until its cut lands
     loadingInFull: undefined as string | undefined,
-    // what a hollow stretch's details find this pane by
-    detailsKey: crypto.randomUUID(),
     // the walks the view itself draws the nodes of, which a cut reads in full
     // beside those the spec states: never written to the spec
     walksWanted: [] as readonly string[],

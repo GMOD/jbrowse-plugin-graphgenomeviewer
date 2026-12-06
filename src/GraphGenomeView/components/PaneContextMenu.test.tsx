@@ -28,6 +28,8 @@ const held = (
   status: HollowStatus = 'loadable',
 ): Held => ({ haplotype, bp, status })
 
+const ADVICE = { fitsBp: 12_000, zoomHelps: true }
+
 // a pane whose cut left these haplotypes hollow
 const paneWith = (hollow: Held[], more: Record<string, unknown> = {}) =>
   ({
@@ -35,7 +37,7 @@ const paneWith = (hollow: Held[], more: Record<string, unknown> = {}) =>
     hollowHaplotypes: hollow,
     hollowHaplotype: (walk: string) =>
       hollow.find(h => walk.startsWith(`${h.haplotype}#`)),
-    missedAdvice: '',
+    walkApp: 'plugin',
     unreadError: () => '',
     loadInFull: vi.fn(),
     loadAllInFull: vi.fn(),
@@ -170,11 +172,18 @@ test('Load all asks for every haplotype', () => {
 
 test.each([
   [
-    'too large to read here',
-    held('HG1#1', 12_400, 'tooLarge'),
-    { missedAdvice: 'Zoom in to about 12 kb to read it.' },
+    'too large to read here, asked for or not, under a linear view',
+    { ...held('HG1#1', 12_400, 'tooLarge'), advice: ADVICE },
+    {},
     'HG1#1 is too large to read here',
     'Zoom in to about 12 kb to read it.',
+  ],
+  [
+    'too large to read here in a view of its own',
+    { ...held('HG1#1', 12_400, 'tooLarge'), advice: ADVICE },
+    { walkApp: 'panbandage' },
+    'HG1#1 is too large to read here',
+    'Open a region of about 12 kb or smaller to read it.',
   ],
   [
     'whose sequence could not be read',

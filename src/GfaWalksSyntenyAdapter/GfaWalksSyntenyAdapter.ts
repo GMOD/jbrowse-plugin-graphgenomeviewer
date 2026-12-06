@@ -12,9 +12,12 @@ import { ObservableCreate } from '@jbrowse/core/util/rxjs'
 import { getSamplesTsvSources } from '@jbrowse/core/util/samplesTsv'
 
 import { WalkIndex } from '../GfaTabixAdapter/walkReader.ts'
+import { lengthOnlyNotes } from '../hollowWalks.ts'
+import { isRecord } from '../isRecord.ts'
 import { locationIsSet } from '../locationName.ts'
 import { PanSNRefNames, openWalkReader } from '../panSNTabix.ts'
 import { ComparativeAdapterBase } from '../synteny/ComparativeAdapterBase.ts'
+import SyntenyFeature from '../synteny/SyntenyFeature.ts'
 import {
   laneAssemblyName,
   lanePairsStatus,
@@ -44,6 +47,21 @@ import type { Feature } from '@jbrowse/core/util'
 import type { Region } from '@jbrowse/core/util/types'
 
 const haplotypeOf = ({ name }: { name: string }) => panSNHaplotype(name) ?? name
+
+// A lane's record with what its lane says of itself, where it says anything
+function describedBy(feature: SyntenyFeature, notes: Map<string, string>) {
+  const description = notes.get(mateAssemblyOf(feature))
+  return description === undefined
+    ? feature
+    : new SyntenyFeature({ ...feature.toJSON(), description })
+}
+
+function mateAssemblyOf(feature: Feature) {
+  const mate: unknown = feature.get('mate')
+  return isRecord(mate) && typeof mate.assemblyName === 'string'
+    ? mate.assemblyName
+    : ''
+}
 
 type HeaderOptions = BaseOptions & { readsLanesAgainstAnchor?: true }
 
@@ -265,7 +283,8 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
   // past a budget fails as a zoom-in notice for lanes. Where the walk file
   // abridged a lane's walk the reader reads it in full if it fits, as a cut
   // for the graph display does by default, and a lane too large for that
-  // draws the stretch as sequence of its length the reference lacks.
+  // draws the stretch as sequence of its length the reference lacks, which
+  // each of its records says in its description.
   private async laneWalks(
     refName: string,
     region: Region,
@@ -331,7 +350,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     }
     const { start, end } = region
     const status = `Reading walks ${region.refName}:${start.toLocaleString()}-${end.toLocaleString()}`
-    const { graph, fragments, departures } = await this.laneWalks(
+    const { graph, fragments, departures, abridged } = await this.laneWalks(
       refName,
       region,
       prefixes,
@@ -390,9 +409,16 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
           }),
         ],
       }))
+    const notes = new Map(
+      lengthOnlyNotes(abridged).map(({ haplotype, note }) => [
+        laneOf({ name: haplotype }),
+        note,
+      ]),
+    )
     return [...walked, ...spanning]
       .sort((a, b) => a.rank - b.rank)
       .flatMap(lane => lane.features)
+      .map(feature => describedBy(feature, notes))
   }
 
   /**

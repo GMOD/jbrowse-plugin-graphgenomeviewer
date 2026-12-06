@@ -1,23 +1,28 @@
 import {
   CUT_PRESETS,
-  RegionTooLargeError,
   RunsRefusedError,
   checkRange,
   walksKept,
 } from '@gmod/gfa-tabix'
 import { resolvePanSNPrefix } from '@jbrowse/bandage-core/pansn'
 
-import { READ_NONE, namesWalks, sentAbridged } from '../hollowWalks.ts'
+import { sentAbridged } from '../hollowWalks.ts'
 import { DEFAULT_LINKS_DRAWN } from '../linksDrawn.ts'
 import { walkCutFor } from './walkCut.ts'
 
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
 import type { RefNameSource } from '../panSNTabix.ts'
-import type { WalkCutOptions, WalkFile } from '@gmod/gfa-tabix'
+import type { WalkFile } from '@gmod/gfa-tabix'
 import type {
   BaseFeatureDataAdapter,
   BaseOptions,
 } from '@jbrowse/core/data_adapters/BaseAdapter'
+
+// How a cut is held to the most nodes the view draws, hollow marks among
+// them: the reader reads fewer walks in full to keep to it, down to none, and
+// a cut that reads none is the view's to fold or refuse
+const drawLimit = (nodeLimit: number | undefined) =>
+  nodeLimit === undefined ? {} : { unabridgedNodeLimit: nodeLimit }
 
 // The zoom-in notices name the config slots that set the budgets
 export const BUDGET_SLOTS = {
@@ -77,11 +82,10 @@ export class WalkIndex {
    * the window, which walk rows draw.
    * Walk rows draw runs, so the step budget spares them. The reader reads in
    * full the abridged walks `unabridged` states, as many as keep the cut
-   * within `nodeLimit`, and the cut's `abridged` states what it left hollow
-   * and which of the walks asked for by name it missed. A window that holds
-   * more nodes than `nodeLimit` with none read in full is the view's to fold
-   * or refuse, so it is cut without the limit, and reads in full only the
-   * walks asked for by name.
+   * within the view's draw limit, and the cut's `abridged` states what it
+   * left hollow and which of the walks asked for by name it missed. A window
+   * over that limit with no walk read in full is still cut, for the view to
+   * fold or refuse.
    */
   async subgraph(
     refName: string,
@@ -102,10 +106,8 @@ export class WalkIndex {
       haplotypes?.map(lane => resolvePanSNPrefix(this.adapter, lane)),
       refName,
     )
-    const cutWith = (
-      inFull: Pick<WalkCutOptions, 'unabridged' | 'nodeLimit'>,
-    ) =>
-      this.reader.getCutForRange(refName, region.start, region.end, {
+    const { graph, kept, fragments, departures, abridged } =
+      await this.reader.getCutForRange(refName, region.start, region.end, {
         ...options,
         context: context ?? options.context,
         byteBudget: Math.max(options.byteBudget, forcedByteBudget),
@@ -113,23 +115,9 @@ export class WalkIndex {
         links: walkRows ? 'walked' : links,
         signal,
         keep,
-        ...inFull,
+        unabridged,
+        ...drawLimit(nodeLimit),
       })
-    const { graph, kept, fragments, departures, abridged } = await cutWith({
-      unabridged,
-      nodeLimit,
-    }).catch((error: unknown) => {
-      if (
-        nodeLimit === undefined ||
-        !(error instanceof RegionTooLargeError) ||
-        error.limit !== nodeLimit
-      ) {
-        throw error
-      }
-      return cutWith({
-        unabridged: namesWalks(unabridged) ? unabridged : READ_NONE,
-      })
-    })
     return walkCutFor(
       graph.tables(kept, fragments, departures),
       region,
@@ -161,7 +149,7 @@ export class WalkIndex {
     }: SubgraphAdapterOptions,
   ) {
     const options = this.cutOptions()
-    const { byteBudget, departureByteBudget, budgetNames, onMissed } = options
+    const { byteBudget, departureByteBudget, budgetNames } = options
     try {
       const { abridged, ...runs } = await this.reader.getRunsForRange(
         refName,
@@ -173,7 +161,6 @@ export class WalkIndex {
           byteBudget: Math.max(byteBudget, forcedByteBudget),
           departureByteBudget,
           budgetNames,
-          onMissed,
           signal,
           unabridged,
           haplotypes: haplotypes?.map(lane =>

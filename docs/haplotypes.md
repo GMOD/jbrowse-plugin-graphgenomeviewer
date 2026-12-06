@@ -195,9 +195,23 @@ Walk rows draw one bar per haplotype. Under the reference-position ramp:
   - Where a haplotype on the list is too large to read in a region, its mark
     stays hollow, the rest of the drawing stays as it is, and the key says so
     with what to do: zoom in, which reads the narrower region, or show fewer
-    haplotypes
-  - `data.unabridged` in the [display's config](config.md) states the list:
-    `auto`, `true`, `false` or a list of samples, haplotypes or walks
+    haplotypes. A graph view of its own says to open a smaller region, since
+    zooming it reads nothing again
+  - A haplotype too large to read in a region says so in its menu and its
+    details in place of Load, with the same advice under it, whether or not it
+    is on the list
+  - A name on the list that matches no haplotype in the region, such as a
+    misspelt sample, is listed as "(no match here)", and the key says how to
+    name a sample, a haplotype or a sequence
+  - The viewer reads fewer haplotypes in full where reading more would put the
+    drawing over **Graph settings… › Node limit**
+  - `data.unabridged` in the [display's config](config.md) states what to read
+    in full: `"auto"`, as many as fit; `"all"`; `"none"`; a list of samples,
+    haplotypes or walks, read first and then as many others as fit; or
+    `{ "only": [...] }` with such a list, read with no others. A walk that is
+    highlighted, followed or compared is read in full for its drawing under any
+    of these but `"all"`, which already reads it, and is never written to the
+    config
 - Right-click a bar to open its span in a linear view on that haplotype's
   assembly
 - Node lengths are not labelled while walks are lifted
@@ -239,3 +253,7 @@ under the reference, each in the haplotype's own coordinates.
   the walk leaves and rejoins, and where its own sequence between them starts on
   its contig
 - A haplotype that walks the window on another contig draws that contig instead
+- Where a lane's haplotype is too large to read in full, the stretch that was
+  not read draws as an insertion of its length, and a click on the lane's ribbon
+  says so under Description, such as "HG00133#1: 106 kb here, not read". Zooming
+  in reads it

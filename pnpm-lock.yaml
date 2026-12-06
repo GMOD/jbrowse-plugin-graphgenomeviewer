@@ -14,9 +14,6 @@ importers:
       '@gmod/gbz-base':
         specifier: ^7.4.1
         version: 7.4.1
-      '@gmod/gfa-tabix':
-        specifier: ^11.0.0
-        version: 11.0.0
       '@gmod/tabix':
         specifier: ^3.13.1
         version: 3.13.1
@@ -51,12 +48,15 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(supports-color@7.2.0))
+      '@gmod/gfa-tabix':
+        specifier: ^12.1.0
+        version: 12.1.0
       '@jbrowse/autogen':
         specifier: ^1.2.1
         version: 1.2.1
       '@jbrowse/bandage-core':
-        specifier: ^23.0.0
-        version: 23.0.0
+        specifier: ^24.0.1
+        version: 24.0.1
       '@jbrowse/cli':
         specifier: 5.0.0-beta.20
         version: 5.0.0-beta.20
@@ -559,8 +559,8 @@ packages:
     resolution: {integrity: sha512-Le+Rpj9Jp7GAOpo05XwYFhZbsakhC6TOfaslgW7F72xm2q6Z11dwDZwZFd0S93x2bgbasvO7S3Zr1oL+QBf2SA==}
     hasBin: true
 
-  '@gmod/gfa-tabix@11.0.0':
-    resolution: {integrity: sha512-sxsRii+UNAF0d0FW1y4er+4LQ70txbTmCkY7X0mhJOZR2kUMehxtACG/3BlDYtcItONTW2bWRZxo+oK4UStqoQ==}
+  '@gmod/gfa-tabix@12.1.0':
+    resolution: {integrity: sha512-QDIlsYGrqAjbco/vT9hLpa6YMizHsoCxd8Xrm/zEwmAnxC7dUmLEpTFGRvQ4GHrNFJNs0D1sy/3613rBYE4GeQ==}
     engines: {node: '>=20'}
 
   '@gmod/hclust@6.0.0':
@@ -617,8 +617,8 @@ packages:
     resolution: {integrity: sha512-pG3TmuHldH/2OCQ75Rfsh4BvX81Q2q4id/U08HIu9OPA9ty5ahXEmDsBdqW4R2Tbpj5OOj0HUqT/IzGKvFxTJw==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@23.0.0':
-    resolution: {integrity: sha512-TaVZ/exCDTTp7GRBo6H2PINFj4aIXtuC5Br8BxCn3yugVB2NgIJIWM2KKcD5rXqfe0kWG/sy65rvWLA0XZS3yg==}
+  '@jbrowse/bandage-core@24.0.1':
+    resolution: {integrity: sha512-pjTU8GUXFHpo8z9Qwr3Jte089YKP2lUnqRb2/QWLJ+FS8WNf4J80HkXZMLE+Q8/vv2Yhp0ia+w3zLD4ROCqz1g==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -827,28 +827,10 @@ packages:
       '@types/react':
         optional: true
 
-  '@mui/types@9.5.0':
-    resolution: {integrity: sha512-O0S6xS80qEQqW2CYNrd4GlBEQ1xpMOHZ5b4zO/DaLu6NZmtthM6smEg0Gz/u9gX5vL+8NB3EiBIxmxSCcG590Q==}
-    peerDependencies:
-      '@types/react': ^17.0.0 || ^18.0.0 || ^19.0.0
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   '@mui/types@9.6.0':
     resolution: {integrity: sha512-51w7j6oeH1SC8VosQM/lI0lXxWPiVEMIdYM0TNzpDL8gbBwKMC91nNLgh+1qJxV3cwXchLPllSYMl+NdVe5+hA==}
     peerDependencies:
       '@types/react': ^17.0.0 || ^18.0.0 || ^19.0.0
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
-  '@mui/utils@9.5.0':
-    resolution: {integrity: sha512-8m0LfSgE2pj58znY3kZ+anwRKbnBkcu/7AJPA8L/77wEjN0QnpX4/zRAccyplp1VEUnMsUBADeTRin5Mkf7epA==}
-    engines: {node: '>=14.0.0'}
-    peerDependencies:
-      '@types/react': ^17.0.0 || ^18.0.0 || ^19.0.0
-      react: ^17.0.0 || ^18.0.0 || ^19.0.0
     peerDependenciesMeta:
       '@types/react':
         optional: true
@@ -3800,7 +3782,7 @@ snapshots:
     dependencies:
       generic-filehandle2: 2.5.1
 
-  '@gmod/gfa-tabix@11.0.0':
+  '@gmod/gfa-tabix@12.1.0':
     dependencies:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
@@ -3867,10 +3849,10 @@ snapshots:
 
   '@jbrowse/autogen@1.2.1': {}
 
-  '@jbrowse/bandage-core@23.0.0':
+  '@jbrowse/bandage-core@24.0.1':
     dependencies:
       '@gmod/gbz-base': 7.4.1
-      '@gmod/gfa-tabix': 11.0.0
+      '@gmod/gfa-tabix': 12.1.0
       '@gmod/tabix': 3.13.1
       '@jbrowse/graph-fmmm-layout': 1.0.2
       '@jbrowse/graph-fold': 2.0.0
@@ -4253,27 +4235,9 @@ snapshots:
       '@emotion/styled': 11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0)
       '@types/react': 19.3.3
 
-  '@mui/types@9.5.0(@types/react@19.3.3)':
-    dependencies:
-      '@babel/runtime': 8.0.8
-    optionalDependencies:
-      '@types/react': 19.3.3
-
   '@mui/types@9.6.0(@types/react@19.3.3)':
     dependencies:
       '@babel/runtime': 8.0.8
-    optionalDependencies:
-      '@types/react': 19.3.3
-
-  '@mui/utils@9.5.0(@types/react@19.3.3)(react@19.3.1)':
-    dependencies:
-      '@babel/runtime': 8.0.8
-      '@mui/types': 9.5.0(@types/react@19.3.3)
-      '@types/prop-types': 15.7.15
-      clsx: 2.1.1
-      prop-types: 15.8.1
-      react: 19.3.1
-      react-is: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.3
 
@@ -4295,7 +4259,7 @@ snapshots:
       '@base-ui/utils': 0.5.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mui/material': 9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mui/system': 9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)
-      '@mui/utils': 9.5.0(@types/react@19.3.3)(react@19.3.1)
+      '@mui/utils': 9.6.0(@types/react@19.3.3)(react@19.3.1)
       '@mui/x-internals': 9.17.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mui/x-virtualizer': 0.7.5(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
@@ -4313,7 +4277,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 8.0.8
       '@base-ui/utils': 0.5.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@mui/utils': 9.5.0(@types/react@19.3.3)(react@19.3.1)
+      '@mui/utils': 9.6.0(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -4323,7 +4287,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 8.0.8
       '@base-ui/utils': 0.5.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@mui/utils': 9.5.0(@types/react@19.3.3)(react@19.3.1)
+      '@mui/utils': 9.6.0(@types/react@19.3.3)(react@19.3.1)
       '@mui/x-internals': 9.17.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

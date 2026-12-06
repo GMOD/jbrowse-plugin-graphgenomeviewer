@@ -94,6 +94,41 @@ test('the anchor window answers one record per haplotype, on the reference with 
   ])
 })
 
+test('a lane whose walk the cut left as length only says so in the description of its records, and the other lanes say nothing', async () => {
+  const read = WalkFile.prototype.getCutForRange
+  const cut = vi
+    .spyOn(WalkFile.prototype, 'getCutForRange')
+    .mockImplementation(async function (this: WalkFile, ...args) {
+      const result = await read.apply(this, args)
+      return {
+        ...result,
+        abridged: {
+          ...result.abridged,
+          walks: [
+            {
+              name: 'HG002#1#chr1',
+              haplotype: 'HG002#1',
+              bp: 550,
+              status: 'tooLarge' as const,
+            },
+          ],
+        },
+      }
+    })
+  const found = await feats(makeAdapter())
+  cut.mockRestore()
+  expect(
+    Object.fromEntries(
+      found.map(f => [mateOf(f).assemblyName, f.get('description')]),
+    ),
+  ).toEqual({
+    'HG00097#1': undefined,
+    'HG002#1': 'HG002#1: 550 bp here, not read',
+    'HG002#2': undefined,
+  })
+  expect(found.map(summary)).toEqual((await feats(makeAdapter())).map(summary))
+})
+
 test('an anchor the walk file names under no prefix says to map it, rather than drawing no lanes', async () => {
   await expect(feats(makeAdapter({ assemblyNameToPanSN: {} }))).rejects.toThrow(
     /hg38 chr1 is not in this graph's index/,

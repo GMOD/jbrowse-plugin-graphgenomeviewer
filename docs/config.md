@@ -48,7 +48,7 @@ draw in their own coordinates, fitted to the track.
 | `data.links` | `walked`, `between` | `walked` | walked or between |
 | `data.reference` | `maybeString` |  | the path the anchored layouts put on x |
 | `data.haplotypes` | `maybeFrozen` |  | the haplotypes cut; unset is the track’s, empty every one |
-| `data.unabridged` | `frozen` | `auto` | the haplotypes a walk file reads in full where they carry long extra sequence: auto, as many as fit; true, every one; false, none; or a list of samples (HG002), haplotypes (HG002#1) or walks (HG002#1#chr6), read first and then as many others as fit |
+| `data.unabridged` | `frozen` | `auto` | the haplotypes a walk file reads in full where they carry long extra sequence: auto, as many as fit; all, every one; none; a list of samples (HG002), haplotypes (HG002#1) or walks (HG002#1#chr6), read first and then as many others as fit; or { only } with such a list, read with no others |
 | `data.hops` | `maybeNumber` |  | the links an rGFA cut from segment rows follows past the region, a whole number of 0 or more; unset is 1 |
 | `data.context` | `maybeNumber` |  | the bp a GBZ or walk-file cut keeps past the region’s ends, a whole number of 0 or more; unset is the track’s |
 | `data.limits.nodes` | `maybeNumber` |  | the most nodes drawn, a whole number; unset is 20,000 |
@@ -170,6 +170,7 @@ Auto-generated from the view's model in [`src/GraphGenomeView/viewModel.ts`](htt
 | `loadedRegion` | `types.maybe(types.frozen<SubgraphRegion>())` | the reference window the file or the cut was stated beside |
 | `loadedTrackId` | `types.optional(types.string, '')` | a session track the view cuts `loadedRegion` from once, as 4.0 sessions and the docs' figure specs state it. Following the linear view is the track's job (LinearGraphDisplay) |
 | `spec` | `types.optional(GraphSpecType, () => ggvSpec({}))` | how the graph is drawn, a whole bandage-core graph spec, read through core's reader; unset, GGV's defaults |
+| `id` | `ElementId` | the view's or display's own id, which the details of a length-only stretch find it by, in a restored session too |
 | `showPerf` | `types.optional(types.boolean, false)` | whether the toolbar spells out `fetch 12371ms · layout 4ms · geom 9ms`. Off by default because it was in the toolbar of every published graph figure, where a machine's fetch time is noise a reader has to skip past. The numbers themselves are always on the element as `data-*` attributes, which is what browser tests assert against |
 | `scale` | `types.optional(types.number, 1)` | the zoom, layout units to px |
 | `translateX` | `types.optional(types.number, 0)` | the pan across, in px |

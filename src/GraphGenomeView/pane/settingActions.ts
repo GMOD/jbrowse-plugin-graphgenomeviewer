@@ -670,7 +670,7 @@ export const withSettingActions = withTubeMapViews
         if (isSessionModelWithWidgets(session) && walk !== undefined) {
           session.showWidget(
             session.addWidget('HollowWalkWidget', 'hollowWalk', {
-              pane: self.detailsKey,
+              pane: self.id,
               walk,
               bp: node.length,
               place: own && regionLabel(own),

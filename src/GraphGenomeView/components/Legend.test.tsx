@@ -77,8 +77,16 @@ const ASKED = {
   key: 'asked',
   label: 'Always read in full: HG002#1, HG003#2 (too large here)',
   asked: [
-    { name: 'HG002#1', text: 'HG002#1' },
-    { name: 'HG003#2', text: 'HG003#2 (too large here)' },
+    {
+      name: 'HG002#1',
+      text: 'HG002#1',
+      remove: 'Show HG002#1 as length only again',
+    },
+    {
+      name: 'HG003#2',
+      text: 'HG003#2 (too large here)',
+      remove: 'Show HG003#2 as length only again',
+    },
   ],
 }
 
@@ -105,12 +113,24 @@ test('every haplotype asked for in full is one entry, whose × goes back to as m
       row={{
         key: 'asked',
         label: 'Always read in full: every haplotype',
-        asked: [{ text: 'every haplotype' }],
+        asked: [
+          {
+            text: 'every haplotype',
+            remove: 'Read as many haplotypes in full as fit',
+          },
+        ],
       }}
       onRemoveAsked={onRemoveAsked}
     />,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'every haplotype' }))
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'Read as many haplotypes in full as fit',
+    }),
+  )
+  expect(
+    screen.getByTitle('Read as many haplotypes in full as fit'),
+  ).toBeTruthy()
   expect(onRemoveAsked).toHaveBeenCalledWith(undefined)
 })
 

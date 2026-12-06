@@ -130,11 +130,20 @@ const BOUNDARIES = [
   '',
   'a',
   'auto',
+  'all',
+  'none',
   true,
   false,
   [],
   ['a'],
   [''],
+]
+const ONLY_BOUNDARIES = [
+  { only: ['a'] },
+  { only: [] },
+  { only: [''] },
+  { only: 'a' },
+  { only: ['a'], also: 1 },
 ]
 const bare = (value: unknown) => value
 const ranged = (value: unknown) => ({ range: [value] })
@@ -184,6 +193,28 @@ test.each([
       setConf(conf, path, value)
     }),
   ).toEqual(answers(value => specWith({}, path, value)))
+})
+
+test('a display config writes at data.unabridged the lists read with no others that core reads there', () => {
+  const path = ['data', 'unabridged']
+  const answers = (write: (value: unknown) => unknown) =>
+    ONLY_BOUNDARIES.map(value => takes(() => write(value)))
+  expect(
+    answers(value => {
+      const conf: AnyConfigurationModel = configSchemaFactory().create({
+        type: 'LinearGraphDisplay',
+        displayId: 'bounds',
+      })
+      setConf(conf, path, value)
+    }),
+  ).toEqual(answers(value => specWith({}, path, value)))
+  expect(answers(value => specWith({}, path, value))).toEqual([
+    true,
+    true,
+    false,
+    false,
+    false,
+  ])
 })
 
 test('configSpec leaves out only the key the reader refuses, keeping the rest of its slot, and names it', () => {

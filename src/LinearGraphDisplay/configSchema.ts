@@ -43,6 +43,8 @@ import {
 } from '../graphSpec/partSchemas'
 import { graphFacetConfigSchema } from './graphFacetConfigSchema'
 
+import type { Unabridged } from '../hollowWalks'
+
 // a channel's fields less `lifted`, which only node opacity draws: under a
 // lift the lifted ink draws as lanes and the rest fades
 const drawnFields = <const F extends string>(fields: readonly F[]) =>
@@ -199,12 +201,12 @@ export function configSchemaFactory() {
             type: 'frozen',
             model: types.refinement(
               'GraphDataUnabridged',
-              types.frozen<'auto' | boolean | readonly string[]>(),
+              types.frozen<Unabridged>(),
               BOUNDS.unabridged.holds,
             ),
             defaultValue: 'auto',
             description:
-              'the haplotypes a walk file reads in full where they carry long extra sequence: auto, as many as fit; true, every one; false, none; or a list of samples (HG002), haplotypes (HG002#1) or walks (HG002#1#chr6), read first and then as many others as fit',
+              'the haplotypes a walk file reads in full where they carry long extra sequence: auto, as many as fit; all, every one; none; a list of samples (HG002), haplotypes (HG002#1) or walks (HG002#1#chr6), read first and then as many others as fit; or { only } with such a list, read with no others',
             plot: true,
           },
           hops: {

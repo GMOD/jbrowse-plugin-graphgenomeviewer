@@ -34,7 +34,7 @@ function hollowItems(
   const hollow = model.hollowHaplotypes
   const refused =
     walk !== undefined && held && held.status !== 'loadable'
-      ? cannotLoad(held, model.missedAdvice, model.unreadError(walk))
+      ? cannotLoad(held, model.walkApp, model.unreadError(walk))
       : undefined
   return held === undefined
     ? []

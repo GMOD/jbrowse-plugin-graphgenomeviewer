@@ -570,9 +570,9 @@ export const GraphPane = withLaunchActions
   }))
   .actions(self => ({
     afterAttach() {
-      hollowPanes.set(self.detailsKey, self)
+      hollowPanes.set(self.id, self)
       addDisposer(self, () => {
-        hollowPanes.delete(self.detailsKey)
+        hollowPanes.delete(self.id)
       })
       let namesRead: AbortController | undefined
       addDisposer(self, () => {
