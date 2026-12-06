@@ -591,6 +591,12 @@ export const withRenderingActions = withLoadActions
                   groupBy: self.walkRowGroupBy,
                   table: self.walkRowGroupBy && self.walkRowSampleTable?.length,
                   tubes: self.tubes,
+                  // set once the sample table is read, which may be after
+                  // the first layout
+                  splitBy:
+                    self.tubes?.stat || self.tubes?.sort
+                      ? self.tubeMapColoring?.field
+                      : undefined,
                 })
               : undefined,
           (facet, was) => {
