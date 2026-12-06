@@ -1,7 +1,5 @@
-import {
-  NOT_READ_KEY_TEXT,
-  PLACEMENT_CHOICE_TEXT,
-} from '@jbrowse/bandage-core/gfa/departures'
+import { abridgedKeyText } from '@jbrowse/bandage-core/abridgedKey'
+import { PLACEMENT_CHOICE_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import { render, screen } from '@testing-library/react'
 
 import { LegendRowView } from './Legend'
@@ -44,7 +42,7 @@ test('the unlabelled count rides its row after the words, sized unseen by the wi
       <LegendRowView
         row={{
           key: 'not-shown',
-          label: NOT_READ_KEY_TEXT,
+          label: abridgedKeyText(),
           swatch: { kind: 'fill', stops: [{ offset: 0, color: '#fff' }] },
           count,
           sizer,
@@ -64,7 +62,7 @@ test('the unlabelled count rides its row after the words, sized unseen by the wi
     expect(container.firstElementChild!.children).toHaveLength(1)
     expect(shown.parentElement).toBe(sized.parentElement)
     expect(shown.parentElement!.previousElementSibling!.textContent).toBe(
-      NOT_READ_KEY_TEXT,
+      abridgedKeyText(),
     )
     // no wider than the sizer makes the key, clipped past it
     expect(shown.style.width).toBe('0px')
