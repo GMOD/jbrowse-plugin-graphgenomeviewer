@@ -48,6 +48,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(supports-color@7.2.0))
+      '@gmod/gfa':
+        specifier: ^1.1.0
+        version: 1.1.0
       '@gmod/gfa-tabix':
         specifier: ^13.2.4
         version: 13.2.4
@@ -562,6 +565,9 @@ packages:
   '@gmod/gfa-tabix@13.2.4':
     resolution: {integrity: sha512-ZBTA/e5S0MaJ/mZSUBCZCn2AllJw7t2//uDHsznYQejtOxsbHcDLu8NJD/ajLkG/dyWRQohYea/AV5cSCbB6lA==}
     engines: {node: '>=20'}
+
+  '@gmod/gfa@1.1.0':
+    resolution: {integrity: sha512-Vpza0jyB/2ByWamj8w0XhMuuV6Ba9gppqzdbKCzazQZF2B6cfF9J6XQYVh+2tsVSF8FehcQei/lcs/7D0RcPgw==}
 
   '@gmod/hclust@6.0.0':
     resolution: {integrity: sha512-/vCkUXOhCcNmLp13Alw8Vyf+48tYg8La4SfziOJkpgX0HrHCHa6xJZQSenpYuhYCc++kK0X+mQCbSTESKGanIg==}
@@ -3787,6 +3793,8 @@ snapshots:
       '@gmod/bgzf-filehandle': 6.8.5
       '@gmod/shared-read-cache': 2.1.0
       generic-filehandle2: 2.7.1
+
+  '@gmod/gfa@1.1.0': {}
 
   '@gmod/hclust@6.0.0':
     dependencies:
