@@ -12,7 +12,15 @@ import {
   isSlotDefinitionEntry,
 } from '@jbrowse/core/configuration'
 import { getUnionSubtypes, isUnionType } from '@jbrowse/mobx-state-tree'
-import ts from 'typescript'
+import {
+  getLeadingCommentRanges,
+  isCallExpression,
+  isObjectLiteralExpression,
+  isPropertyAssignment,
+  isSpreadAssignment,
+  isStringLiteral,
+} from 'typescript7/ast'
+import { API } from 'typescript7/sync'
 
 import GbzBaseSyntenyAdapter from '../../src/GbzBaseSyntenyAdapter/configSchema.ts'
 import GfaTabixAdapter from '../../src/GfaTabixAdapter/configSchema.ts'
@@ -32,6 +40,12 @@ import {
 import type { Block } from '@jbrowse/autogen'
 import type { ConfigSlotDefinition } from '@jbrowse/core/configuration'
 import type { IAnyType } from '@jbrowse/mobx-state-tree'
+import type {
+  Node,
+  ObjectLiteralElementLike,
+  ObjectLiteralExpression,
+  SourceFile,
+} from 'typescript7/ast'
 
 export const GENERATOR = 'scripts/autogen/configDoc.ts'
 const FILE = 'docs/config.md'
@@ -87,40 +101,52 @@ interface SchemaCall {
   docs: Map<string, string>
 }
 
-// the doc block on each property of each ConfigurationSchema call's slot table
-function schemaCalls(file: string) {
+function parsed<T>(file: string, use: (source: SourceFile, text: string) => T) {
   const text = readFileSync(file, 'utf8')
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-  const calls: SchemaCall[] = []
-  const visit = (node: ts.Node) => {
-    const [first, table] = ts.isCallExpression(node) ? node.arguments : []
-    if (
-      ts.isCallExpression(node) &&
-      node.expression.getText(source) === 'ConfigurationSchema' &&
-      table &&
-      ts.isObjectLiteralExpression(table)
-    ) {
-      calls.push({
-        file,
-        name: first && ts.isStringLiteral(first) ? first.text : undefined,
-        docs: propertyDocs(table, text),
-      })
-    }
-    ts.forEachChild(node, visit)
+  const api = new API({ cwd: process.cwd() })
+  try {
+    return use(api.createSourceFile(file, text).sourceFile, text)
+  } finally {
+    api.close()
   }
-  visit(source)
-  return calls
 }
 
-function propertyDocs(table: ts.ObjectLiteralExpression, text: string) {
+// the doc block on each property of each ConfigurationSchema call's slot table
+const schemaCalls = (file: string) =>
+  parsed(file, (source, text) => {
+    const calls: SchemaCall[] = []
+    const visit = (node: Node) => {
+      const [first, table] = isCallExpression(node) ? node.arguments : []
+      if (
+        isCallExpression(node) &&
+        node.expression.getText(source) === 'ConfigurationSchema' &&
+        table &&
+        isObjectLiteralExpression(table)
+      ) {
+        calls.push({
+          file,
+          name: first && isStringLiteral(first) ? first.text : undefined,
+          docs: propertyDocs(table, text),
+        })
+      }
+      node.forEachChild(visit)
+    }
+    visit(source)
+    return calls
+  })
+
+const propertyName = (property: ObjectLiteralElementLike) =>
+  isSpreadAssignment(property) ? undefined : property.name.getText()
+
+function propertyDocs(table: ObjectLiteralExpression, text: string) {
   return new Map(
     table.properties.flatMap(property => {
       const ranges =
-        ts.getLeadingCommentRanges(text, property.getFullStart()) ?? []
+        getLeadingCommentRanges(text, property.getFullStart()) ?? []
       const doc = ranges
         .map(range => text.slice(range.pos, range.end))
         .findLast(comment => comment.startsWith('/**'))
-      const name = property.name?.getText()
+      const name = propertyName(property)
       return doc && name ? [[name, untagged(commentText(doc))] as const] : []
     }),
   )
@@ -334,35 +360,34 @@ function defaultsBlock(): Block {
 
 // the props of the `types.model({ ... })` calls in `file`, each with its
 // initializer and its `#property` doc
-function modelProps(file: string) {
-  const text = readFileSync(file, 'utf8')
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-  const rows: (readonly string[])[] = []
-  const visit = (node: ts.Node) => {
-    const [table] = ts.isCallExpression(node) ? node.arguments : []
-    if (
-      ts.isCallExpression(node) &&
-      node.expression.getText(source) === 'types.model' &&
-      table &&
-      ts.isObjectLiteralExpression(table)
-    ) {
-      const docs = propertyDocs(table, text)
-      for (const property of table.properties) {
-        const name = property.name?.getText(source) ?? ''
-        rows.push([
-          code(name),
-          ts.isPropertyAssignment(property)
-            ? code(property.initializer.getText(source).replace(/\s+/g, ' '))
-            : '',
-          oneLine(docs.get(name) ?? ''),
-        ])
+const modelProps = (file: string) =>
+  parsed(file, (source, text) => {
+    const rows: (readonly string[])[] = []
+    const visit = (node: Node) => {
+      const [table] = isCallExpression(node) ? node.arguments : []
+      if (
+        isCallExpression(node) &&
+        node.expression.getText(source) === 'types.model' &&
+        table &&
+        isObjectLiteralExpression(table)
+      ) {
+        const docs = propertyDocs(table, text)
+        for (const property of table.properties) {
+          const name = propertyName(property) ?? ''
+          rows.push([
+            code(name),
+            isPropertyAssignment(property)
+              ? code(property.initializer.getText(source).replace(/\s+/g, ' '))
+              : '',
+            oneLine(docs.get(name) ?? ''),
+          ])
+        }
       }
+      node.forEachChild(visit)
     }
-    ts.forEachChild(node, visit)
-  }
-  visit(source)
-  return rows
-}
+    visit(source)
+    return rows
+  })
 
 function viewBlock(): Block {
   const files = [

@@ -17,9 +17,9 @@ Serve a JBrowse Web pointed at `config.json`, whose `plugins` entry targets
 `pnpm install` points git at `.githooks`, whose pre-push hook runs
 `format:check`, both typechecks and `lint`. Skip it with `git push --no-verify`.
 
-`pnpm typecheck` runs TypeScript 7 through the `typescript7` alias, while
-`typescript` stays on 6 for typescript-eslint and the core's declaration build.
-`npx tsc` picks 6.
+`pnpm typecheck` and the autogen script run TypeScript 7.1 through the
+`typescript7` alias, while `typescript` stays on 6 for typescript-eslint, which
+refuses 7. `npx tsc` picks 6.
 
 So lint can fail where typecheck passes: the `no-unsafe-*` rules see the anys
 TypeScript 6 infers and 7 does not (TS7022/7023, implicit any through its own
