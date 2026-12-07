@@ -531,8 +531,9 @@ test("a linear view's highlight is marked on the nodes, named clear of the gene 
 })
 
 // A frame that only moves the nodes slices the marks it has: with no
-// highlight it recomputes nothing, and with one it walks the graph no more
-test('a frame that moves the nodes walks the graph for no highlight', async () => {
+// highlight it recomputes nothing, and with one, even with a gene's node
+// moved, it walks the graph no more
+test("a frame that moves the nodes, a gene's among them, walks the graph for no highlight", async () => {
   const model = await drawn('lgv')
   const seen: unknown[] = []
   const observed = () =>
@@ -554,9 +555,14 @@ test('a frame that moves the nodes walks the graph for no highlight', async () =
   const lit = observed()
   try {
     const marks = model.highlightMarks
+    const pins = model.genePins
+    const carrier = pins[0]?.body[0]?.nodeId
+    expect(carrier).toBeDefined()
     expect(model.highlightSpans).toHaveLength(1)
+    model.moveNode(carrier ?? '', 5, 5)
     model.setPositionsDirty()
     expect(seen).toHaveLength(3)
+    expect(model.genePins).not.toBe(pins)
     expect(model.highlightMarks).toBe(marks)
   } finally {
     lit()
