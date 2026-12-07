@@ -7,12 +7,7 @@ import { PaneSvgLayer, PaneTransformGroup } from './PaneLayer'
 import type { GraphPaneModel } from '../model'
 import type { Theme } from '@mui/material'
 
-// The linear view's highlight bands, carried onto the nodes they cover: a
-// wide stroke in the band's own colour, multiplied over the drawing so the
-// nodes' own colours still read through it. Their names are LabelLayer's.
-
 const HIGHLIGHT_ALPHA = 0.2
-// JBrowse's own highlight colour, for a pane drawn with no app theme
 const FALLBACK_HIGHLIGHT = '#FFB11D'
 
 export function highlightInk(

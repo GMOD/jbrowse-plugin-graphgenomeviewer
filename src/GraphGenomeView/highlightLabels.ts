@@ -18,9 +18,6 @@ import type { LabelLayout } from '@jbrowse/bandage-core/labelLayout'
 import type { Box, Leader } from '@jbrowse/bandage-core/overlayLabels'
 import type { AxisScale } from '@jbrowse/bandage-core/util/geometry'
 
-// The highlights' labels, placed after every label layoutLabels placed and
-// around them, so a highlight's name gives way to the chips and their leaders
-
 const WIDTH_FACTOR = 1.6
 const MAX_OVERHANG_PX = 24
 const GAP_PX = 3
