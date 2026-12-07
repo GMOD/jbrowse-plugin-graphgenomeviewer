@@ -19,7 +19,9 @@ import {
   unmatchedNote,
   unreadError,
 } from '../../hollowWalks'
+import { highlightSpans } from '../highlightSpans'
 import { hostBlocks, hostFrame } from '../host'
+import { dependOn } from './paneBase'
 import { withWalkRowViews } from './walkRowViews'
 
 import type { WalkApp } from '../../hollowWalks'
@@ -50,6 +52,24 @@ export const withHostViews = withWalkRowViews
         self.xIsReferenceBp &&
         !hostBlocks(host).some(b => b.refName === region.refName && b.reversed)
       )
+    },
+  }))
+  .views(self => ({
+    // The paired view's highlights drawn on the graph's own nodes, where the
+    // layout leaves the genomic axis and the view's bands cannot reach
+    get highlightSpans() {
+      dependOn(self.positionsVersion)
+      const { graph, layoutResult, folded } = self
+      const positions = layoutResult?.nodePositions
+      const drawn =
+        positions && folded.size
+          ? Object.fromEntries(
+              Object.entries(positions).filter(([id]) => !folded.has(id)),
+            )
+          : positions
+      return graph && drawn && self.drawsNodes && !self.hostPlacesX
+        ? highlightSpans(graph, self.highlighted.regions, drawn)
+        : []
     },
   }))
   .views(self => ({

@@ -279,6 +279,8 @@ interface HighlightRegion {
   refName: string
   start: number
   end: number
+  label?: string
+  color?: string
 }
 
 function isRegion(value: unknown): value is HighlightRegion {
@@ -290,7 +292,9 @@ function isRegion(value: unknown): value is HighlightRegion {
     'start' in value &&
     typeof value.start === 'number' &&
     'end' in value &&
-    typeof value.end === 'number'
+    typeof value.end === 'number' &&
+    (!('label' in value) || typeof value.label === 'string') &&
+    (!('color' in value) || typeof value.color === 'string')
   )
 }
 
