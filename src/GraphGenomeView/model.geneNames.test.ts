@@ -511,18 +511,55 @@ test("a linear view's highlight is marked on the nodes, named clear of the gene 
       ],
     },
   ]
-  expect(model.highlightSpans).toHaveLength(1)
-  const [placed] = model.highlightLabels
-  expect(placed?.text).toBe(label)
-  const box = boxAt(placed!.x, placed!.y, placed!.w)
-  for (const chip of model.overlayLabels.genes) {
-    expect(overlaps(box, boxAt(chip.x, chip.y, chip.w))).toBe(false)
+  try {
+    expect(model.highlightSpans).toHaveLength(1)
+    const [placed] = model.highlightLabels
+    expect(placed?.text).toBe(label)
+    const box = placed && boxAt(placed.x, placed.y, placed.w)
+    for (const chip of model.overlayLabels.genes) {
+      expect(box && overlaps(box, boxAt(chip.x, chip.y, chip.w))).toBe(false)
+    }
+    const svg = renderToStaticMarkup(
+      createElement(PaneSvg, { model, idPrefix: 'export' }),
+    )
+    expect(svg).toContain('data-testid="graph-highlight-spans"')
+    expect(svg).toContain('stroke="rgba(255, 177, 29, 0.2)"')
+    expect(svg).toContain('data-testid="graph-highlight-label"')
+  } finally {
+    mockSession.views = []
   }
-  const svg = renderToStaticMarkup(
-    createElement(PaneSvg, { model, idPrefix: 'export' }),
-  )
-  expect(svg).toContain('data-testid="graph-highlight-spans"')
-  expect(svg).toContain('stroke="rgba(255, 177, 29, 0.2)"')
-  expect(svg).toContain('data-testid="graph-highlight-label"')
-  mockSession.views = []
+})
+
+// A frame that only moves the nodes slices the marks it has: with no
+// highlight it recomputes nothing, and with one it walks the graph no more
+test('a frame that moves the nodes walks the graph for no highlight', async () => {
+  const model = await drawn('lgv')
+  const seen: unknown[] = []
+  const observed = () =>
+    autorun(() => {
+      seen.push(model.highlightSpans)
+    })
+  const idle = observed()
+  model.setPositionsDirty()
+  expect(seen).toHaveLength(1)
+  idle()
+  mockSession.views = [
+    {
+      id: 'lgv',
+      highlights: [
+        { assemblyName: 'hg38', refName: 'chr1', start: 1005, end: 1025 },
+      ],
+    },
+  ]
+  const lit = observed()
+  try {
+    const marks = model.highlightMarks
+    expect(model.highlightSpans).toHaveLength(1)
+    model.setPositionsDirty()
+    expect(seen).toHaveLength(3)
+    expect(model.highlightMarks).toBe(marks)
+  } finally {
+    lit()
+    mockSession.views = []
+  }
 })
