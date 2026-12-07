@@ -65,6 +65,13 @@ const layout = (
 
 const LABEL = "N2's 19 kb element"
 
+// where the label sits with nothing else on the pane
+function freeY() {
+  const [free] = placeHighlightLabels([span([LABEL])], source(), layout())
+  expect(free).toBeDefined()
+  return free?.y ?? Number.NaN
+}
+
 describe('placeHighlightLabels', () => {
   it('writes a label just over its mark where nothing else is', () => {
     const [placed] = placeHighlightLabels([span([LABEL])], source(), layout())
@@ -74,34 +81,35 @@ describe('placeHighlightLabels', () => {
   })
 
   it('moves a label off the gene chips placed over its mark', () => {
-    const free = placeHighlightLabels([span([LABEL])], source(), layout())[0]!
+    const y = freeY()
     const chips = [
-      { name: 'zeel-1', x: 370, y: free.y },
-      { name: 'peel-1', x: 440, y: free.y },
+      { name: 'zeel-1', x: 370, y },
+      { name: 'peel-1', x: 440, y },
     ]
     const [placed] = placeHighlightLabels(
       [span([LABEL])],
       source(),
       layout(chips),
     )
-    expect(placed).toBeDefined()
-    const box = boxAt(placed!.x, placed!.y, placed!.w)
+    const box = placed && boxAt(placed.x, placed.y, placed.w)
+    expect(box).toBeDefined()
     for (const chip of chips) {
-      expect(overlaps(box, boxAt(chip.x, chip.y, labelWidth(chip.name)))).toBe(
-        false,
-      )
+      expect(
+        box && overlaps(box, boxAt(chip.x, chip.y, labelWidth(chip.name))),
+      ).toBe(false)
     }
   })
 
   it('moves a label off a gene chip leader that crosses its mark', () => {
-    const free = placeHighlightLabels([span([LABEL])], source(), layout())[0]!
-    const leader = { x1: 300, y1: free.y - 5, x2: 500, y2: free.y - 5 }
+    const y = freeY()
+    const leader = { x1: 300, y1: y - 5, x2: 500, y2: y - 5 }
     const [placed] = placeHighlightLabels(
       [span([LABEL])],
       source(),
       layout([{ name: 'zeel-1', x: 100, y: 50, leader }]),
     )
-    expect(placed?.y).not.toBe(free.y)
+    expect(placed).toBeDefined()
+    expect(placed?.y).not.toBe(y)
   })
 
   it('leaves out a label a gene already writes, and keeps the others', () => {
