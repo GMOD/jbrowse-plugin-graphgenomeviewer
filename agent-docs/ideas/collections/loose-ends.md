@@ -19,3 +19,7 @@ description:
 - `pnpm-workspace.yaml` has `minimumReleaseAgeExclude` but no
   `minimumReleaseAge` of its own, so the age is pnpm's default; stating one is a
   policy call
+- `highlightSpans.ts` and `highlightLabels.ts` draw a linear view's highlight on
+  the nodes with no host in them; in bandage-core, beside `bubbleHalos` and
+  `labelLayout`, `layoutLabels` could place the highlight's label with the rest
+  rather than after them

@@ -106,6 +106,8 @@ colour.
 - While haplotypes are lifted, the strip gives each walk a row, pale where the
   walk skips a segment. A deletion is a pale gap
 - A triangle at either end marks where the graph draws reference past that edge
+- A highlight band in the linear view marks the nodes it covers in the band's
+  colour, with the band's label; overlapping bands make one mark
 - **Show › Show reference strip** turns it off
 
 Hovering HG02391's 68 kb segment boxes its span on the strip, and the linear
