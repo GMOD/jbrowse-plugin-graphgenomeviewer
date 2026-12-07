@@ -6,11 +6,15 @@ import {
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/keyColumn'
 import { geneCoverageNote } from '@jbrowse/bandage-core/labelLayout'
 import { NO_FOLD } from '@jbrowse/bandage-core/levelOfDetail'
+import { boxAt, overlaps } from '@jbrowse/bandage-core/overlayLabels'
 import { MAX_ZOOM } from '@jbrowse/bandage-core/zoomLimits'
 import { readConfObject } from '@jbrowse/core/configuration'
 import { types } from '@jbrowse/mobx-state-tree'
 import { autorun, reaction } from 'mobx'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
+import PaneSvg from './components/PaneSvg'
 import { legendSections } from './legendSections'
 import { mockRpcCall, mockSession } from './modelTestMocks'
 import { fakeRenderer } from './modelTestSupport'
@@ -485,4 +489,40 @@ test("the reference walk row takes the gene track's genes only while x lies alon
   await model.recomputeLayout()
   expect(model.walkRowBars!.reference.name).toContain('HG00097')
   expect(referenceGenes()).toBeUndefined()
+})
+
+// A highlight's name is placed around the gene chips over its mark, not
+// behind them, and the SVG export draws its mark in JBrowse's highlight
+// colour where no app theme is mounted
+test("a linear view's highlight is marked on the nodes, named clear of the gene chips, and exported", async () => {
+  const model = await drawn('lgv')
+  const label = "N2's 19 kb element"
+  mockSession.views = [
+    {
+      id: 'lgv',
+      highlights: [
+        {
+          assemblyName: 'hg38',
+          refName: 'chr1',
+          start: 1005,
+          end: 1025,
+          label,
+        },
+      ],
+    },
+  ]
+  expect(model.highlightSpans).toHaveLength(1)
+  const [placed] = model.highlightLabels
+  expect(placed?.text).toBe(label)
+  const box = boxAt(placed!.x, placed!.y, placed!.w)
+  for (const chip of model.overlayLabels.genes) {
+    expect(overlaps(box, boxAt(chip.x, chip.y, chip.w))).toBe(false)
+  }
+  const svg = renderToStaticMarkup(
+    createElement(PaneSvg, { model, idPrefix: 'export' }),
+  )
+  expect(svg).toContain('data-testid="graph-highlight-spans"')
+  expect(svg).toContain('stroke="rgba(255, 177, 29, 0.2)"')
+  expect(svg).toContain('data-testid="graph-highlight-label"')
+  mockSession.views = []
 })
