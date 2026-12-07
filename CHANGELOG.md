@@ -1,16 +1,20 @@
 ## [11.0.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.0.0...v11.0.1) (2026-12-07)
 
+### Fixed
+
+- Under `unabridged: none`, a haplotype is no longer called "too large to read here" when a Load would read it: the reader calls a haplotype too large only once a read has measured it.
+- Under `none`, a hollow loop's details no longer say "to keep the region quick to open" where the user's setting is the reason; they say "Only the length of this stretch has been read so far."
+
+### Known issues
+
+- Under `none` or `{ only }`, a Load can be offered for a haplotype that then comes back too large, with advice on how far to zoom in.
+
 ### Other Changes
 
 - The 11.0.0 changelog lists two known issues under unabridged: none: a haplotype a Load would read can be called too large to read here, by the reader's estimate, and a hollow loop's details can give keeping the region quick to open as the reason where the user's setting is. ([60b33d8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/60b33d84924914269575766c253c48395e5a1f18))
 - Take the published @gmod/gfa-tabix 13.2.2, whose cut calls a haplotype too large only once a read has tried it: under none at KIV-2 with the eight figure haplotypes HG00133#1 and HG00128#1 are offered a Load, which reads them, where they were refused as too large with advice to zoom in to about 64 kb. A not-read-yet stretch's details say Only the length of this stretch has been read so far, and one left out to make room that read alone it may fit here; the tests take those sentences, and docs/haplotypes.md says a haplotype is offered a Load until a read has found it too large ([4e82f93](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4e82f93ff3839e8ae4e09ed062f6cd4b9e42476d))
 
 ## [11.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v10.29.0...v11.0.0) (2026-12-06)
-
-### Known issues
-
-- Under `unabridged: none`, a haplotype can be called "too large to read here" when a Load would read it, because the reader estimates the size; a coming reader release and plugin 11.0.1 fix it.
-- Under `none`, a hollow loop's details can say "to keep the region quick to open" where the user's setting is the reason.
 
 ### Other Changes
 
