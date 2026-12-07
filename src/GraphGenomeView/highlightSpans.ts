@@ -292,7 +292,10 @@ export function highlightPaths(
       const line = positions[id]
       if (line?.length && !hidden.has(id)) {
         for (const interval of stretches) {
-          const slice = sliceLine(line, interval)
+          const slice =
+            interval[0] <= 0 && interval[1] >= 1
+              ? line
+              : sliceLine(line, interval)
           const drawn = slice.length === 1 ? [...slice, ...slice] : slice
           parts.push(svgPath(drawn))
           for (const p of drawn) {
