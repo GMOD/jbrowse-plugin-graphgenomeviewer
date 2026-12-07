@@ -1,3 +1,12 @@
+## [11.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.0.1...v11.1.0) (2026-12-07)
+
+### Other Changes
+
+- The 11.0.1 changelog lists as fixed the two known issues 11.0.0 listed under unabridged: none, and states the trade-off kept: under none or { only } a Load can be offered for a haplotype that then comes back too large, with advice on how far to zoom in. ([a4e31dc](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a4e31dcd21b888288db761be7f7ead4daca59e4c))
+- Take the published @jbrowse/bandage-core 26.0.3, in which gene names keep off deletion arcs and plain links, a name's leader no longer runs under another name, and leaders that cross are penalised, so a gene track's names sit clearer of the drawing ([033b06c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/033b06c1fbbe6b6e7de1b9719e7d10840578868d))
+- Gene names the linear view highlights on the gene assembly, or the feature selected, keep their names however crowded the graph, and the key keeps a line under the gene outline that says how many genes are named where the core's decimation left some unnamed, so the key's height waits on no label ([af33780](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/af33780a072fa0e06d940e825cc8e0a342f77c19))
+- Take the published @jbrowse/bandage-core 26.1.0, in which a crowded graph names genes beside their pins only, thinned evenly and the same at every zoom, with genes no zoom would part named once with a count ([50efa40](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/50efa40641038f9f8d609c7cd6c6b50ff2a13830))
+
 ## [11.0.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.0.0...v11.0.1) (2026-12-07)
 
 ### Fixed
