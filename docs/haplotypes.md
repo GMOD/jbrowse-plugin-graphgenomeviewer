@@ -268,5 +268,5 @@ under the reference, each in the haplotype's own coordinates.
 - A haplotype that walks the window on another contig draws that contig instead
 - Where a lane's haplotype is too large to read in full, the stretch that was
   not read draws as an insertion of its length, and a click on the lane's ribbon
-  says so under Description, such as "HG00133#1: 106 kb not read across the
-  region", and states no identity. A narrower window may read it
+  says so under Description, such as "HG00133#1: 106 kb not read", and states no
+  identity. A narrower window may read it
