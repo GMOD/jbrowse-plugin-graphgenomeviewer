@@ -2,14 +2,9 @@ import {
   REFERENCE_RANK,
   drawnAlongStable,
 } from '@jbrowse/bandage-core/anchoredNodes'
-import { svgPath } from '@jbrowse/bandage-core/util/geometry'
+import { strandSides, svgPath } from '@jbrowse/bandage-core/util/geometry'
 
 import type { Graph, GraphNode, NodeSegment } from '@jbrowse/bandage-core/types'
-
-// A linear view's highlight drawn on the graph: the stretch of each node whose
-// stable span falls in the highlighted region, then every run of nodes off
-// the reference that only those nodes reach, so an insertion inside the span
-// is marked with it.
 
 export interface SpanRegion {
   refName: string
@@ -19,18 +14,52 @@ export interface SpanRegion {
   color?: string
 }
 
-export interface HighlightSpan {
+type Interval = readonly [number, number]
+
+export interface HighlightMark {
   key: string
-  // the first region's, so one merged mark keeps one colour
   color?: string
   labels: string[]
-  // an SVG path in layout units
+  intervals: ReadonlyMap<string, readonly Interval[]>
+}
+
+export interface HighlightSpan {
+  key: string
+  color?: string
+  labels: string[]
   path: string
-  // over the middle of the marked nodes, at the height of the highest
   labelAt: NodeSegment
 }
 
-type Interval = readonly [number, number]
+type Side = 'start' | 'end'
+
+interface Neighbour {
+  id: string
+  side: Side
+}
+
+interface GraphIndex {
+  byId: ReadonlyMap<string, GraphNode>
+  adjacent: ReadonlyMap<string, Neighbour[]>
+}
+
+function indexOf(graph: Graph): GraphIndex {
+  const adjacent = new Map<string, Neighbour[]>()
+  const link = (a: string, b: Neighbour) => {
+    const list = adjacent.get(a)
+    if (list) {
+      list.push(b)
+    } else {
+      adjacent.set(a, [b])
+    }
+  }
+  for (const edge of graph.edges) {
+    const sides = strandSides(edge)
+    link(edge.from, { id: edge.to, side: sides.to })
+    link(edge.to, { id: edge.from, side: sides.from })
+  }
+  return { byId: new Map(graph.nodes.map(n => [n.id, n])), adjacent }
+}
 
 function regionFraction(node: GraphNode, region: SpanRegion) {
   const stable = node.stable
@@ -50,56 +79,57 @@ function regionFraction(node: GraphNode, region: SpanRegion) {
   return undefined
 }
 
-function neighbours(graph: Graph) {
-  const adjacent = new Map<string, string[]>()
-  const link = (a: string, b: string) => {
-    const list = adjacent.get(a)
-    if (list) {
-      list.push(b)
-    } else {
-      adjacent.set(a, [b])
-    }
-  }
-  for (const { from, to } of graph.edges) {
-    link(from, to)
-    link(to, from)
-  }
-  return adjacent
+// The bp on the reference where an edge meets a node at one of its sides
+function sideBp(node: GraphNode | undefined, side: Side) {
+  const stable = node?.stable
+  return stable
+    ? (side === 'end') === drawnAlongStable({ ...node, stable })
+      ? stable.start + node.length
+      : stable.start
+    : undefined
 }
 
-// Each connected run of unmarked nodes that holds no reference node is
-// sequence nested between marked ones
+// A run of unmarked nodes is nested in the region when it holds no reference
+// node, reaches nothing already ruled out, and meets the marked nodes at two
+// or more edges, each at a bp inside the region; a tip off one side is not
 function nestedNodes(
-  graph: Graph,
+  { byId, adjacent }: GraphIndex,
   marked: ReadonlyMap<string, Interval>,
-  adjacent: ReadonlyMap<string, string[]>,
+  region: SpanRegion,
 ) {
-  const byId = new Map(graph.nodes.map(n => [n.id, n]))
-  const seen = new Set<string>()
+  const settled = new Set<string>()
   const nested: string[] = []
-  for (const node of graph.nodes) {
-    if (!marked.has(node.id) && !seen.has(node.id)) {
-      const run: string[] = []
-      let touchesMarked = false
-      let holdsReference = false
-      const stack = [node.id]
-      seen.add(node.id)
-      while (stack.length > 0) {
-        const id = stack.pop()!
-        run.push(id)
-        holdsReference ||= byId.get(id)?.stable?.rank === REFERENCE_RANK
-        for (const next of adjacent.get(id) ?? []) {
-          if (marked.has(next)) {
-            touchesMarked = true
-          } else if (!seen.has(next) && byId.has(next)) {
-            seen.add(next)
-            stack.push(next)
+  for (const markedId of marked.keys()) {
+    for (const start of adjacent.get(markedId) ?? []) {
+      if (!marked.has(start.id) && !settled.has(start.id)) {
+        const run = new Set([start.id])
+        const stack = [start.id]
+        let ruledOut = false
+        let attachments = 0
+        settled.add(start.id)
+        for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
+          ruledOut ||= byId.get(id)?.stable?.rank === REFERENCE_RANK
+          for (const next of adjacent.get(id) ?? []) {
+            if (marked.has(next.id)) {
+              const bp = sideBp(byId.get(next.id), next.side)
+              attachments += 1
+              ruledOut ||=
+                bp === undefined || bp < region.start || bp > region.end
+            } else if (!run.has(next.id)) {
+              if (settled.has(next.id)) {
+                ruledOut = true
+              } else if (byId.has(next.id) && !ruledOut) {
+                settled.add(next.id)
+                run.add(next.id)
+                stack.push(next.id)
+              }
+            }
           }
         }
-      }
-      if (touchesMarked && !holdsReference) {
-        for (const id of run) {
-          nested.push(id)
+        if (!ruledOut && attachments >= 2) {
+          for (const id of run) {
+            nested.push(id)
+          }
         }
       }
     }
@@ -107,54 +137,7 @@ function nestedNodes(
   return nested
 }
 
-function lengthOf(line: readonly NodeSegment[]) {
-  let total = 0
-  for (let i = 1; i < line.length; i++) {
-    total += Math.hypot(
-      line[i]!.x - line[i - 1]!.x,
-      line[i]!.y - line[i - 1]!.y,
-    )
-  }
-  return total
-}
-
-// The part of a drawn line between two fractions of its length
-export function sliceLine(
-  line: readonly NodeSegment[],
-  [from, to]: Interval,
-): NodeSegment[] {
-  const total = lengthOf(line)
-  if (line.length < 2 || total === 0 || (from <= 0 && to >= 1)) {
-    return [...line]
-  }
-  const start = from * total
-  const end = to * total
-  const out: NodeSegment[] = []
-  let walked = 0
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1]!
-    const b = line[i]!
-    const step = Math.hypot(b.x - a.x, b.y - a.y)
-    const at = (d: number) => {
-      const t = step === 0 ? 0 : (d - walked) / step
-      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
-    }
-    if (walked + step >= start && walked <= end) {
-      if (out.length === 0) {
-        out.push(at(Math.max(start, walked)))
-      }
-      out.push(at(Math.min(end, walked + step)))
-    }
-    walked += step
-  }
-  return out
-}
-
-function markedNodes(
-  graph: Graph,
-  region: SpanRegion,
-  adjacent: ReadonlyMap<string, string[]>,
-) {
+function markedNodes(graph: Graph, index: GraphIndex, region: SpanRegion) {
   const marked = new Map<string, Interval>()
   for (const node of graph.nodes) {
     const fraction = regionFraction(node, region)
@@ -163,7 +146,7 @@ function markedNodes(
     }
   }
   if (marked.size > 0) {
-    for (const id of nestedNodes(graph, marked, adjacent)) {
+    for (const id of nestedNodes(index, marked, region)) {
       marked.set(id, [0, 1])
     }
   }
@@ -232,60 +215,104 @@ function mergedGroups(marked: readonly Group[]) {
 
 const regionKey = (r: SpanRegion) => `${r.refName}:${r.start}-${r.end}`
 
-function drawnGroup(
-  { regions, marks }: Group,
+// Which stretch of which node each highlight marks, read off the graph alone,
+// so a frame that only moves the nodes does not walk the graph again
+export function highlightMarks(
+  graph: Graph,
+  regions: readonly SpanRegion[],
+): HighlightMark[] {
+  const shown = regions.filter(r => r.end > r.start)
+  const index = shown.length > 0 ? indexOf(graph) : undefined
+  const groups = index
+    ? shown.flatMap(region => {
+        const marks = markedNodes(graph, index, region)
+        return marks.size > 0
+          ? [
+              {
+                regions: [region],
+                marks: new Map([...marks].map(([id, i]) => [id, [i]])),
+              },
+            ]
+          : []
+      })
+    : []
+  return mergedGroups(groups).map(({ regions, marks }) => ({
+    key: regions.map(regionKey).join(' '),
+    color: regions[0]?.color,
+    labels: [...new Set(regions.flatMap(r => (r.label ? [r.label] : [])))],
+    intervals: marks,
+  }))
+}
+
+function steps(line: readonly NodeSegment[]) {
+  return line.flatMap((b, i) => {
+    const a = line[i - 1]
+    return a ? [{ a, b, length: Math.hypot(b.x - a.x, b.y - a.y) }] : []
+  })
+}
+
+// The part of a drawn line between two fractions of its length
+export function sliceLine(
+  line: readonly NodeSegment[],
+  [from, to]: Interval,
+): NodeSegment[] {
+  const parts = steps(line)
+  const total = parts.reduce((sum, s) => sum + s.length, 0)
+  const start = from * total
+  const end = to * total
+  const out: NodeSegment[] = []
+  let walked = 0
+  for (const { a, b, length } of parts) {
+    const at = (d: number) => {
+      const t = length === 0 ? 0 : (d - walked) / length
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+    }
+    if (walked + length >= start && walked <= end) {
+      if (out.length === 0) {
+        out.push(at(Math.max(start, walked)))
+      }
+      out.push(at(Math.min(end, walked + length)))
+    }
+    walked += length
+  }
+  return total === 0 || (from <= 0 && to >= 1) ? [...line] : out
+}
+
+export function highlightPaths(
+  marks: readonly HighlightMark[],
   positions: Readonly<Record<string, NodeSegment[]>>,
+  hidden: ReadonlySet<string>,
 ): HighlightSpan[] {
-  const parts: string[] = []
-  let minX = Infinity
-  let maxX = -Infinity
-  let minY = Infinity
-  for (const [id, intervals] of marks) {
-    const line = positions[id]
-    if (line?.length) {
-      for (const interval of intervals) {
-        const slice = sliceLine(line, interval)
-        const drawn = slice.length === 1 ? [slice[0]!, slice[0]!] : slice
-        parts.push(svgPath(drawn))
-        for (const p of drawn) {
-          minX = Math.min(minX, p.x)
-          maxX = Math.max(maxX, p.x)
-          minY = Math.min(minY, p.y)
+  return marks.flatMap(({ key, color, labels, intervals }) => {
+    const parts: string[] = []
+    let minX = Infinity
+    let maxX = -Infinity
+    let minY = Infinity
+    for (const [id, stretches] of intervals) {
+      const line = positions[id]
+      if (line?.length && !hidden.has(id)) {
+        for (const interval of stretches) {
+          const slice = sliceLine(line, interval)
+          const drawn = slice.length === 1 ? [...slice, ...slice] : slice
+          parts.push(svgPath(drawn))
+          for (const p of drawn) {
+            minX = Math.min(minX, p.x)
+            maxX = Math.max(maxX, p.x)
+            minY = Math.min(minY, p.y)
+          }
         }
       }
     }
-  }
-  return parts.length === 0
-    ? []
-    : [
-        {
-          key: regions.map(regionKey).join(' '),
-          color: regions[0]?.color,
-          labels: [
-            ...new Set(regions.flatMap(r => (r.label ? [r.label] : []))),
-          ],
-          path: parts.join(''),
-          labelAt: { x: (minX + maxX) / 2, y: minY },
-        },
-      ]
-}
-
-export function highlightSpans(
-  graph: Graph,
-  regions: readonly SpanRegion[],
-  positions: Readonly<Record<string, NodeSegment[]>>,
-) {
-  const adjacent = neighbours(graph)
-  const marked = regions.flatMap(region => {
-    const marks = markedNodes(graph, region, adjacent)
-    return marks.size > 0
-      ? [
+    return parts.length === 0
+      ? []
+      : [
           {
-            regions: [region],
-            marks: new Map([...marks].map(([id, i]) => [id, [i]])),
+            key,
+            color,
+            labels,
+            path: parts.join(''),
+            labelAt: { x: (minX + maxX) / 2, y: minY },
           },
         ]
-      : []
   })
-  return mergedGroups(marked).flatMap(group => drawnGroup(group, positions))
 }

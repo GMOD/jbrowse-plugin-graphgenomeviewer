@@ -19,7 +19,7 @@ import {
   unmatchedNote,
   unreadError,
 } from '../../hollowWalks'
-import { highlightSpans } from '../highlightSpans'
+import { highlightMarks, highlightPaths } from '../highlightSpans'
 import { hostBlocks, hostFrame } from '../host'
 import { dependOn } from './paneBase'
 import { withWalkRowViews } from './walkRowViews'
@@ -55,21 +55,23 @@ export const withHostViews = withWalkRowViews
     },
   }))
   .views(self => ({
-    // The paired view's highlights drawn on the graph's own nodes, where the
-    // layout leaves the genomic axis and the view's bands cannot reach
-    get highlightSpans() {
-      dependOn(self.positionsVersion)
-      const { graph, layoutResult, folded } = self
-      const positions = layoutResult?.nodePositions
-      const drawn =
-        positions && folded.size
-          ? Object.fromEntries(
-              Object.entries(positions).filter(([id]) => !folded.has(id)),
-            )
-          : positions
-      return graph && drawn && self.drawsNodes && !self.hostPlacesX
-        ? highlightSpans(graph, self.highlighted.regions, drawn)
+    get highlightMarks() {
+      const { graph } = self
+      const { regions } = self.highlighted
+      return graph && regions.length > 0 && self.drawsNodes && !self.hostPlacesX
+        ? highlightMarks(graph, regions)
         : []
+    },
+  }))
+  .views(self => ({
+    get highlightSpans() {
+      const marks = self.highlightMarks
+      const positions =
+        marks.length > 0 ? self.layoutResult?.nodePositions : undefined
+      if (positions) {
+        dependOn(self.positionsVersion)
+      }
+      return positions ? highlightPaths(marks, positions, self.notDrawn) : []
     },
   }))
   .views(self => ({
