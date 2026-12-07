@@ -347,9 +347,7 @@ export function widestUnlabelledCount(model: GraphPaneModel) {
 // The rows of one section of bandage-core's key. The unlabelled count core
 // reserves a line for under its length-only row rides that row instead, blank
 // and sized by the widest it can come to, so the line under is the count of
-// haplotypes alone. The line under the gene outline is kept, blank until the
-// labels fill it, only where a deeper zoom names genes the pane leaves
-// unnamed
+// haplotypes alone
 function keyRowsOf(
   model: GraphPaneModel,
   id: GraphKeySectionId,
@@ -362,9 +360,7 @@ function keyRowsOf(
         !reserved
           ? keyRow(entry)
           : entry.key === 'exon'
-            ? model.genesForDeeperZoom > 0
-              ? { ...keyRow(entry), under: '' }
-              : keyRow(entry)
+            ? { ...keyRow(entry), under: '' }
             : {
                 ...keyRow(entry),
                 count: '',
