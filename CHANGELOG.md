@@ -1,3 +1,11 @@
+## [11.3.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.2.0...v11.3.0) (2026-12-07)
+
+### Other Changes
+
+- Take the published @jbrowse/bandage-core 27.2.0, in which a lifted walk that is a circle draws its closing step from its last node back to its first, and a gene on a reference that passes a node twice is outlined on every pass, so a circular mitochondrial genome's lifted walk is drawn closed and its genes whole. ([310c52b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/310c52bc80fee52530eeaec8121c89fcd5d15199))
+- A gene's leader stops at the exon outline that rings its pin, as core's exonOutlinePieces gives it from the pane's node ink, walk lift and undrawn nodes, where it ran through the ring to the node's edge, so HLA-DRB5's no longer aims at the DRB4 node below its exons; the empty label layout names no nodes ([f27254d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f27254db179a02dda93058dea934e602ceb40b77))
+- Take the published @jbrowse/bandage-core 27.2.1, in which a gene's leader stops at its exon outline near the pin, the thickness key writes no "0 walks" row, a walk facet's panels follow the spec's walks, node names from labels.nodes.field stand beside their nodes on a leader rather than over another, and labels.lengths.show false hides loop lengths too ([c761402](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c761402a52981e717bc991bb7199e52d7e49fad5))
+
 ## [11.2.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.1.0...v11.2.0) (2026-12-07)
 
 ### Other Changes
