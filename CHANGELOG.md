@@ -1,3 +1,22 @@
+## [11.4.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.3.0...v11.4.0) (2026-12-07)
+
+### Other Changes
+
+- The typescript7 alias moves to the 7.1 release candidate, 7.1.1-rc, and @jbrowse/autogen to 2.0.1, while typescript stays on 6 for typescript-eslint, which refuses 7; both new versions are exempt from the release-age quarantine, with TypeScript's native binaries, whose name pattern cannot pin a version. scripts/autogen/configDoc.ts reads its docstrings through the alias's TypeScript 7.1 parser, typescript7/sync's createSourceFile and typescript7/ast, in place of 6's ts.createSourceFile, and docs/config.md comes out unchanged ([dd7307e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/dd7307eb2180b8f8f3ac7040ed6868d30d770825))
+- A linear view's highlight drawn on the graph's nodes, as a wide stroke in the band's colour along the stretch of each node in the span and the off-reference runs nested between them, with the band's label over it ([29e62b2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/29e62b2ce2bbc374c78a46f35a1dc6b56afe1c27))
+- Cap the highlight stroke at 24 px past the node, so thick nodes do not fill a loop's inside, and leave out a label a gene's own name already shows ([3e28a3d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3e28a3d6d05b73fff18ec2de17bda1258d1fab1c))
+- Highlights that overlap, abut or share a stretch of a node draw one merged mark, in the first one's colour and naming each, rather than stacked strokes ([3920620](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3920620129694d3c10c52c2dd820ac9c217c9bfb))
+- A highlight's label is a chip in LabelLayer, placed after layoutLabels around its chips, sizes, row labels, key and gene leaders, so it no longer lands behind a gene's name; a label a gene already writes is still left out ([1102819](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/11028199902a79a3715fc3c903dcf93183e2491b))
+- The SVG export draws the highlight's mark, in JBrowse's highlight colour where no app theme is mounted ([b232997](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b232997f86dde69eee93d5bf5c37c634eaeb3259))
+- The layouts doc says a linear view's highlight marks the nodes it covers, and loose ends notes the highlight geometry could move to bandage-core ([3270f76](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3270f76b283b9922a96d43976bef209b8286efd3))
+- GraphCanvas sorts the HighlightSpans import with the others ([e3009ea](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e3009ea35c4279eaf0416c5de5cf7f1cfb88ad34))
+- Which stretches a highlight marks is its own computed on the graph and the regions, and a frame that moves the nodes only slices them, skipping what notDrawn leaves out; no region, or only empty or reversed ones, reads nothing of the graph ([f36669a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f36669a7c2c7255780fc19d7f479a29c66d0ea27))
+- A model test shows a frame that moves the nodes recomputes nothing with no highlight and keeps the marks with one; the export test restores the session's views in a finally ([04c25dd](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/04c25dd5a71b4d9898cae446c043bbed3117ae97))
+- The label placement tests assert a label was placed before reading its place, with no non-null assertions ([67d2ef1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/67d2ef169d4dc4f20a4721c6ff614fab68ecb6fb))
+- Drop the highlight files' header comments, and reword the loose-ends note plainly ([ffb8857](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ffb88576d197da52504c69f508e098dccd9ec935))
+- Highlighted reads the genes' contig names through a computed that compares them by value, so a frame that moves a gene's node keeps the highlight's regions and its marks; the frame test now moves a gene's node ([fbfe943](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/fbfe94310b78c0f0a7b1eafd172feaed117f36fd))
+- A node a highlight covers whole draws its own line, not a slice of it, which halves a frame for a highlight over the whole cut ([e0066cf](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e0066cf9de5c8d69b4758b88257a1d2ac4fc6700))
+
 ## [11.3.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.2.0...v11.3.0) (2026-12-07)
 
 ### Other Changes
