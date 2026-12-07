@@ -9,6 +9,7 @@ import {
   HEADING_GAP_PX,
   legendBoxStyle,
   legendHeadingStyle,
+  legendLabelStyle,
   legendNoteStyle,
   legendRowStyle,
 } from './legendStyles'
@@ -53,7 +54,7 @@ export const LegendRowView = observer(function LegendRowView({
         >
           <LegendSwatchView swatch={row.swatch} />
         </span>
-        <span>
+        <span style={legendLabelStyle}>
           {row.strong ? <strong>{row.strong}</strong> : null}
           {row.label}
         </span>
