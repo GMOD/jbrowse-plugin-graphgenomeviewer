@@ -30,6 +30,8 @@ import {
 
 import type { LinearGraphDisplayModel } from './model'
 
+const STEPPED_FOLD = { ...STEPPED_SITE, lightness: PLAIN_SITE.lightness }
+
 test.each([
   ['force', false],
   ['anchored', true],
@@ -395,7 +397,7 @@ test.each([
   },
 )
 
-test('a track stating no band draws the plain one, first in the menu; it states its band in sites.encoding and carries it in the cut key, so a change of band folds the cut again, and not its length ticks, which fold nothing; the menu names a collapsed site one band', async () => {
+test('a track stating no band draws the plain one, first in the menu; it states its band in sites.encoding and carries it in the cut key, a stepped band with the lightness it states none of, so a change of band folds the cut again, and not its length ticks, which fold nothing; the menu names a collapsed site one band', async () => {
   const { display } = await shownWalks(60_000, undefined, { paths: true })
   display.setNodeWidth('walks')
   expect(display.hostSpec.sites?.encoding).toBeUndefined()
@@ -403,7 +405,7 @@ test('a track stating no band draws the plain one, first in the menu; it states 
   expect(display.chosenSiteWidth).toBe('haplotypes')
   expect(BANDS[0]?.value).toBe('haplotypes')
   display.setSiteWidth('reaching')
-  expect(display.cutOptions.site).toEqual(STEPPED_SITE)
+  expect(display.cutOptions.site).toEqual(STEPPED_FOLD)
   expect(display.chosenSiteWidth).toBe('reaching')
   display.setSiteWidth('haplotypes')
   expect(display.cutOptions.site).toEqual(PLAIN_SITE)
@@ -422,7 +424,7 @@ test('a track stating no band draws the plain one, first in the menu; it states 
   })
   expect(display.cutOptions).toEqual(cut)
   display.setSiteWidth('reaching')
-  expect(display.chosenSite).toEqual(STEPPED_SITE)
+  expect(display.chosenSite).toEqual(STEPPED_FOLD)
   expect(display.siteTicks).toBe(true)
 })
 
@@ -432,7 +434,7 @@ test('the band menu shows the band drawn: plain where node width does not count 
   display.setSiteWidth('reaching')
   expect(display.chosenSiteWidth).toBe('reaching')
   display.setNodeWidth('uniform')
-  expect(display.cutOptions.site).toEqual(STEPPED_SITE)
+  expect(display.cutOptions.site).toEqual(STEPPED_FOLD)
   expect(display.chosenSiteWidth).toBe('haplotypes')
   display.setNodeWidth('walks')
   expect(display.chosenSiteWidth).toBe('reaching')

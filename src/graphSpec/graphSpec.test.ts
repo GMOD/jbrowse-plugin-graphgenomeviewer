@@ -299,6 +299,20 @@ test.each([
   },
 )
 
+test("a view's spec turns a site's lightness and the nodes' opacity off with null, and the band a cut folds takes no lightness", () => {
+  const view = restoredView({
+    spec: {
+      sites: { encoding: { lightness: null } },
+      nodes: { encoding: { opacity: null } },
+    },
+  })
+  expect(view.spec.nodes?.encoding?.opacity).toBeNull()
+  expect(view.chosenSite).toEqual({
+    strokeWidth: { field: 'haplotypes' },
+    lightness: null,
+  })
+})
+
 test('ggvSpec states GGV defaults where a spec states none: threads folded, Bandage widths under transform [], merge under a tube map, and the view frame', () => {
   const threads = ggvSpec({})
   expect(threads.transform).toEqual([THREADS])
