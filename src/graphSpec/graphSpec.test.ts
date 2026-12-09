@@ -223,6 +223,36 @@ test('a display config writes at data.unabridged the lists read with no others t
   ])
 })
 
+test('a display config takes haplotypes as the field of a node or link colour, width and opacity, and lifted for a node opacity alone', () => {
+  const display = (stated: object) =>
+    configSchemaFactory().create({
+      type: 'LinearGraphDisplay',
+      displayId: 'fields',
+      ...stated,
+    })
+  const byHaplotypes = { field: 'haplotypes' }
+  const stated = {
+    nodes: {
+      encoding: {
+        color: byHaplotypes,
+        strokeWidth: byHaplotypes,
+        opacity: { field: 'lifted' },
+      },
+    },
+    links: {
+      encoding: {
+        color: byHaplotypes,
+        strokeWidth: byHaplotypes,
+        opacity: byHaplotypes,
+      },
+    },
+  }
+  expect(configSpec(display(stated))).toEqual({ spec: stated, problems: [] })
+  expect(() =>
+    display({ nodes: { encoding: { strokeWidth: { field: 'lifted' } } } }),
+  ).toThrow('/nodes/encoding/strokeWidth/field')
+})
+
 test('configSpec leaves out only the key the reader refuses, keeping the rest of its slot, and names it', () => {
   const read = configSpec(
     configSchemaFactory().create({

@@ -13,7 +13,7 @@ import type {
   ColorChannel,
   FoldStep,
   GraphSpec,
-  NodeNumberField,
+  NodeWidthField,
   NumberChannel,
   SiteSpan,
   TransformStep,
@@ -51,7 +51,7 @@ export const stepsInOrder = (steps: readonly TransformStep[]) =>
   )
 
 // Bandage's thick nodes, every one as wide, and its thin links
-const BANDAGE_NODES: NumberChannel<NodeNumberField> = { value: 12 }
+const BANDAGE_NODES: NumberChannel<NodeWidthField> = { value: 12 }
 const BANDAGE_LINKS = { value: LINK_PX }
 
 // What a GGV track or view draws where it has not been told otherwise, which
