@@ -286,7 +286,7 @@ export const GENE_FEATURES = [
 
 // anchored, the layout whose cut margins and genomic x most tests here pin;
 // a track naming no layout opens force-directed
-const ANCHORED: Record<string, unknown> = { layout: { mode: 'auto' } }
+const ANCHORED: Record<string, unknown> = { layout: { mode: 'anchored' } }
 
 export function createEnvironment({
   tiered = true,
@@ -377,7 +377,7 @@ export function createEnvironment({
         {
           type: 'LinearGraphDisplay',
           displayId: 'walks-LinearGraphDisplay',
-          layout: { mode: 'auto' },
+          layout: { mode: 'anchored' },
         },
       ],
     },

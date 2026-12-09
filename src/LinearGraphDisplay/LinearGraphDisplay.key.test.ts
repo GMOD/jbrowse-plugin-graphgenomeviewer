@@ -153,7 +153,7 @@ test("a drawing placed by its window is cut at the key's column on its canvas, h
     )
   }
   const { pane } = await forceGraph()
-  await pane.switchLayout('auto')
+  await pane.switchLayout('anchored')
   await wait(SETTLE_MS)
   expect(pane.drawingClip).toBeUndefined()
 })

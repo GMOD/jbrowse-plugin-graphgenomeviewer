@@ -183,7 +183,7 @@ describe('performance instrumentation', () => {
     expect(runs[0]!.signal.aborted).toBe(true)
     expect(runs[1]!.signal.aborted).toBe(false)
 
-    model.setLayoutMode('auto')
+    model.setLayoutMode('anchored')
     void model.recomputeLayout()
     expect(runs[1]!.signal.aborted).toBe(true)
   })
@@ -485,7 +485,7 @@ describe('layoutMode', () => {
     await model.loadGFA(RGFA, 'rgfa')
     expect(layoutCalls()).toHaveLength(1)
 
-    model.setLayoutMode('auto')
+    model.setLayoutMode('anchored')
     await model.recomputeLayout()
 
     // still one — the anchored recompute is local
@@ -516,7 +516,7 @@ describe('layoutMode', () => {
     await model.loadGFA(RGFA, 'rgfa')
     expect(model.usesLayoutEngine).toBe(true)
 
-    model.setLayoutMode('auto')
+    model.setLayoutMode('anchored')
     expect(model.usesLayoutEngine).toBe(false)
 
     // an rGFA with a backbone but nothing off it has no sample rows to draw,
@@ -542,7 +542,7 @@ describe('layoutMode', () => {
     await layoutsSettled(model)
     expect(layoutCalls()).toHaveLength(2)
 
-    await model.switchLayout('auto')
+    await model.switchLayout('anchored')
     model.setShown(['deletions'], true)
     await layoutsSettled(model)
     expect(layoutCalls()).toHaveLength(2)
@@ -565,7 +565,7 @@ describe('layoutMode', () => {
 
   test('an engine setting leaves a layout the engine did not draw alone', async () => {
     rpcRespond()
-    const model = attachedModel({ spec: { layout: { mode: 'auto' } } })
+    const model = attachedModel({ spec: { layout: { mode: 'anchored' } } })
     await model.loadGFA(RGFA, 'rgfa')
     const drawn = model.layoutResult
 
@@ -579,7 +579,7 @@ describe('layoutMode', () => {
 
   test('a force engine picked from the menu lays out once', async () => {
     rpcRespond()
-    const model = attachedModel({ spec: { layout: { mode: 'auto' } } })
+    const model = attachedModel({ spec: { layout: { mode: 'anchored' } } })
     await model.loadGFA(SIMPLE_GFA, 'plain')
     expect(model.usesLayoutEngine).toBe(true)
     expect(layoutCalls()).toHaveLength(1)
@@ -637,7 +637,7 @@ describe('layoutMode', () => {
     expect(layoutCalls()).toHaveLength(1)
     const forceResult = model.layoutResult
 
-    model.setLayoutMode('auto')
+    model.setLayoutMode('anchored')
     await model.recomputeLayout()
     expect(model.layoutResult).not.toBe(forceResult)
 
@@ -702,7 +702,7 @@ describe('layoutMode', () => {
     model.setLayoutMode('force')
     const pending = model.loadGFA(RGFA, 'rgfa')
 
-    model.setLayoutMode('auto')
+    model.setLayoutMode('anchored')
     await model.recomputeLayout()
     const anchored = model.layoutResult
     expect(anchored).not.toEqual(MOCK_LAYOUT)
@@ -730,7 +730,7 @@ describe('layoutMode', () => {
     model.setLayoutMode('force')
     const pending = model.loadGFA(RGFA, 'rgfa')
 
-    model.setLayoutMode('auto')
+    model.setLayoutMode('anchored')
     await model.recomputeLayout()
     const anchored = model.layoutResult
 
@@ -800,14 +800,17 @@ describe('reference path', () => {
 
   test('a reference path that undo or a session delta writes moves the backbone and draws it again, and undoing to unset goes back to the path the graph loaded on', async () => {
     rpcRespond()
-    const model = attachedModel({ spec: { layout: { mode: 'auto' } } })
+    const model = attachedModel({ spec: { layout: { mode: 'anchored' } } })
     await model.loadGFA(PGGB_GFA, 'pggb')
     const loaded = model.layoutResult
 
     applyPatch(model, {
       op: 'replace',
       path: '/spec',
-      value: { layout: { mode: 'auto' }, data: { reference: 'Sakai#1#chr' } },
+      value: {
+        layout: { mode: 'anchored' },
+        data: { reference: 'Sakai#1#chr' },
+      },
     })
     await layoutsSettled(model)
     expect(model.activeReferencePath).toBe('Sakai#1#chr')
@@ -818,7 +821,7 @@ describe('reference path', () => {
     applyPatch(model, {
       op: 'replace',
       path: '/spec',
-      value: { layout: { mode: 'auto' } },
+      value: { layout: { mode: 'anchored' } },
     })
     await layoutsSettled(model)
     expect(model.activeReferencePath).toBe('K12#1#chr')

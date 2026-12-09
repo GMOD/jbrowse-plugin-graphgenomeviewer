@@ -107,7 +107,7 @@ test("a button or a row of the track's layout switch runs the action the menu's 
 
   expect(pickInList('Anchored')).toEqual({
     name: 'switchLayout',
-    args: ['auto'],
+    args: ['anchored'],
   })
   expect(menuLayout(pane).label).toBe('Layout: Anchored')
   await waitFor(() => {
@@ -412,7 +412,7 @@ test("a fold to threads keeps the cut's walks in the pickers, and a layout that 
   expect(pane.graph!.paths).toHaveLength(3)
   expect(pane.unfoldedGraph).toBeUndefined()
   pane.liftWalks(['HG2'])
-  await pane.switchLayout('auto')
+  await pane.switchLayout('anchored')
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(3)
   expect(pane.graph!.threadFold).toMatchObject({ haplotypes: 3, walks: 3 })

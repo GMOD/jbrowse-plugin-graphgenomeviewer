@@ -42,7 +42,7 @@ function config() {
           type: 'GraphGenomeView',
           // no session assembly to infer from, so the axis is named outright
           spec: {
-            layout: { mode: 'auto' },
+            layout: { mode: 'anchored' },
             data: { reference: 'K12' },
             nodes: { encoding: { color: { field: 'depth' } } },
           },
@@ -66,7 +66,7 @@ function config() {
           id: RIBBONS_VIEW,
           type: 'GraphGenomeView',
           spec: {
-            layout: { mode: 'auto' },
+            layout: { mode: 'anchored' },
             data: { reference: 'K12' },
             nodes: { encoding: { color: { value: '#a0a0a0' } } },
             paths: { show: true },

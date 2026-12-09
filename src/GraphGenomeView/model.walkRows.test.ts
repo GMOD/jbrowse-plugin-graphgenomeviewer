@@ -255,7 +255,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     const shade = () =>
@@ -285,7 +285,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(
       [
@@ -509,7 +509,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.setWalkLayers([
@@ -527,7 +527,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.liftWalks(['B#1#ctg', 'GRCh38#0#chr1'])
@@ -561,7 +561,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.startRenderingBackend(fakeRenderer())
@@ -600,7 +600,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.startRenderingBackend(fakeRenderer())
@@ -620,7 +620,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.liftWalks(['GRCh38#0#chr1'])
@@ -647,7 +647,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.startRenderingBackend(fakeRenderer())
@@ -670,7 +670,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.startRenderingBackend(fakeRenderer())
@@ -689,7 +689,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' }, facet: { field: 'sample' } },
+      spec: { layout: { mode: 'anchored' }, facet: { field: 'sample' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.liftWalks(['GRCh38#0#chr1', 'A#1#ctg', 'A#2#ctg', 'B#1#ctg'])
@@ -707,7 +707,7 @@ describe('walk rows', () => {
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
       spec: {
-        layout: { mode: 'auto' },
+        layout: { mode: 'anchored' },
         facet: { field: 'sample', sort: ['B'], columns: 3 },
       },
     })
@@ -733,7 +733,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.liftWalks(['B#1#ctg'])
@@ -920,7 +920,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.liftWalks(['B#1#ctg'])
@@ -933,7 +933,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.setNodeColor('position')
@@ -970,7 +970,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     model.setFacet('walk')
@@ -993,7 +993,7 @@ describe('walk rows', () => {
     rpcRespond()
     const model = stateModelFactory().create({
       type: 'GraphGenomeView',
-      spec: { layout: { mode: 'auto' } },
+      spec: { layout: { mode: 'anchored' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
     vi.useFakeTimers()

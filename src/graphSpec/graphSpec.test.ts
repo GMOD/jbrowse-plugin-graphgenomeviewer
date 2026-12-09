@@ -61,6 +61,12 @@ test.each([
   },
 )
 
+test("a graph genome view snapshot stating the anchored layout's old name, auto, is refused and told the name is anchored", () => {
+  expect(() => restoredView({ spec: { layout: { mode: 'auto' } } })).toThrow(
+    'the anchored layout, which "auto" named, is "anchored"',
+  )
+})
+
 test('withSamples adds the sample table beside a facet or tube colour naming a column, and leaves any other spec as it is', () => {
   const table = { url: 'samples.tsv' }
   expect(

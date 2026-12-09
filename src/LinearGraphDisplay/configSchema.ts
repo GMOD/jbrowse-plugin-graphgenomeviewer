@@ -87,9 +87,9 @@ export function configSchemaFactory() {
        * #slot
        * where the nodes are placed: `mode` is `force`, which `engine` draws
        * (Bandage's `fmmm`, or `stress`, which holds the reference straight),
-       * or `auto` for the anchored layout, whose x is reference bp
+       * or `anchored`, whose x is reference bp
        * ```js
-       * { layout: { mode: 'auto' } }
+       * { layout: { mode: 'anchored' } }
        * ```
        */
       layout: ConfigurationSchema(

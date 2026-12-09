@@ -142,7 +142,7 @@ grammar lacks is refused, naming it.
   {
     "type": "LinearGraphDisplay",
     "displayId": "hprc_walks-LinearGraphDisplay",
-    "layout": { "mode": "auto" },
+    "layout": { "mode": "anchored" },
     "nodes": { "encoding": { "color": { "field": "depth" } } },
     "bubbles": { "show": true },
     "height": 600

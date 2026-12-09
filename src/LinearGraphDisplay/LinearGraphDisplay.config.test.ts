@@ -32,7 +32,7 @@ import type { LinearGraphDisplayModel } from './model'
 
 test.each([
   ['force', false],
-  ['auto', true],
+  ['anchored', true],
 ])(
   'a %s drawing reports whether its x is genomic to the linear view',
   async (layoutMode, genomic) => {
@@ -68,12 +68,13 @@ test('a launch that states one choice takes the rest from the config', async () 
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(1)
   expect(display.chosenNodeColor).toBe('uniform')
-  expect(display.chosenLayoutMode).toBe('auto')
+  expect(display.chosenLayoutMode).toBe('anchored')
   expect(display.hostPlacesX).toBe(true)
 })
 
 test.each([
   [{ layout: { mode: 'sideways' } }, '/layout/mode', 'sideways'],
+  [{ layout: { mode: 'auto' } }, '/layout/mode', 'auto'],
   [{ layout: { engine: 'neato' } }, '/layout/engine', 'neato'],
   [{ hover: 'glow' }, '/hover', 'glow'],
 ])(
@@ -178,7 +179,7 @@ test('a layout written to the config is drawn, and the menu recuts once', async 
   await display.switchLayout('walkrows')
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(before + 1)
-  setConf(display, ['layout', 'mode'], 'auto')
+  setConf(display, ['layout', 'mode'], 'anchored')
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(before + 2)
   expect(display.hostPlacesX).toBe(true)
@@ -378,7 +379,7 @@ test('walk rows cut with no links setting, and Links drawn is greyed out under t
 test.each([
   ['force', 'between'],
   ['ordered', 'between'],
-  ['auto', 'between'],
+  ['anchored', 'between'],
   ['samplerows', 'between'],
   ['walkrows', undefined],
   ['tubemap', undefined],
