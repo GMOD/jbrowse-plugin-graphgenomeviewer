@@ -1,3 +1,11 @@
+## [11.4.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.4.0...v11.4.1) (2026-12-09)
+
+### Other Changes
+
+- A key row's words wrap at 160 px, so a long row grows the key down and its column narrows to about the layout controls' width ([1f20825](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1f208254a60222fb1def5fae5e1f9e5d9a047c5d))
+- The key's rows say less on bandage-core 27.2.2, the strip's faded row reads 'not on the walk', and the line under a row wraps at a colon or hyphen so a walk's coordinates no longer set the key's width ([1ebd703](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1ebd703edd9bbb97180c1929b4e40dd8a7a38ccc))
+- Format the legend section tests ([e6c2568](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e6c2568133a313602d5bacf09f2802df86a3d3db))
+
 ## [11.4.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.3.0...v11.4.0) (2026-12-07)
 
 ### Other Changes
