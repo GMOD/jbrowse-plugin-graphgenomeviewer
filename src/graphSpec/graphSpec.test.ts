@@ -146,7 +146,7 @@ const ONLY_BOUNDARIES = [
   { only: ['a'], also: 1 },
 ]
 const bare = (value: unknown) => value
-const ranged = (value: unknown) => ({ range: [value] })
+const ranged = (value: unknown) => ({ range: [value, value] })
 
 const takes = (write: () => unknown) => {
   try {
