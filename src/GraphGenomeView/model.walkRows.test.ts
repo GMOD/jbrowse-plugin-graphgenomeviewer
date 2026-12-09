@@ -745,6 +745,24 @@ describe('walk rows', () => {
     expect(svg).not.toContain('not on B#1')
   })
 
+  test('the SVG export draws the strip of walk rows the pane shows, as the pane keeps them', async () => {
+    rpcRespond()
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: {
+        layout: { mode: 'ordered' },
+        rows: { show: true, kept: ['B'] },
+        data: { reference: 'GRCh38' },
+      },
+    })
+    await model.loadGFA(WALKS_GFA, 'walks')
+    expect(model.walkStripRows!.rows.map(r => r.label)).toEqual(['B#1'])
+    const svg = model.figure()!
+    expect(svg).toContain('graph-walk-reference')
+    expect(svg).toContain('>B#1</text>')
+    expect(svg).not.toContain('>A#1</text>')
+  })
+
   test('a tube map lifts no walk: its tubes are the walks', async () => {
     rpcRespond()
     const model = stateModelFactory().create({
