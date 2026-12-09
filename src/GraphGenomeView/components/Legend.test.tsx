@@ -24,7 +24,7 @@ test('a long note wraps at its width, so the key is no wider than that', () => {
 // HLA-DRB5's deletion row ran 'deletion from GRCh38 chr6, solid where too
 // short to dash' on one line and took a third of the track for the key
 test("a swatch row's words wrap at their width, so a long one grows the key down", () => {
-  const label = 'deletion from GRCh38 chr6, solid where too short to dash'
+  const label = 'deletion from GRCh38 chr6, solid if short'
   render(
     <LegendRowView
       row={{
@@ -169,4 +169,22 @@ test('a key that only takes room writes the asked-for list as one line of words,
   const { container } = render(<LegendRowView row={ASKED} bare />)
   expect(container.textContent).toBe(ASKED.label)
   expect(screen.queryByRole('button')).toBeNull()
+})
+
+// GSTM1's walk row set the key's width by its unbreakable
+// `CM090045.1:109,693,797-109,812,658 (119 kb)`
+test('the line under a row may break after its colon and its hyphen, and reads the same', () => {
+  const under = 'CM090045.1:109,693,797-109,812,658 (119 kb)'
+  const { container } = render(
+    <LegendRowView
+      row={{
+        key: 'walk',
+        label: 'HG00133#1',
+        under,
+        swatch: { kind: 'fill', stops: [{ offset: 0, color: '#888' }] },
+      }}
+    />,
+  )
+  expect(screen.getByText(/CM090045/).textContent).toBe(under)
+  expect(container.querySelectorAll('wbr')).toHaveLength(2)
 })

@@ -16,11 +16,21 @@ export const legendRowStyle = { display: 'flex', alignItems: 'center', gap: 5 }
 // and the key's column is no wider than its layout controls
 export const LABEL_MAX_WIDTH_PX = 160
 export const NOTE_MAX_WIDTH_PX = 190
+export const UNDER_MAX_WIDTH_PX = 180
 
 export const legendLabelStyle: CSSProperties = {
   maxWidth: LABEL_MAX_WIDTH_PX,
   whiteSpace: 'normal',
   textWrap: 'pretty',
+  lineHeight: '13px',
+}
+
+// The line under a row's words, such as a walk's coordinates, wrapped so a
+// long one does not set the key's width
+export const legendUnderStyle: CSSProperties = {
+  maxWidth: UNDER_MAX_WIDTH_PX,
+  whiteSpace: 'normal',
+  overflowWrap: 'break-word',
   lineHeight: '13px',
 }
 

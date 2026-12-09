@@ -58,8 +58,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       '@jbrowse/bandage-core':
-        specifier: ^27.2.1
-        version: 27.2.1
+        specifier: ^27.2.2
+        version: 27.2.2
       '@jbrowse/cli':
         specifier: 5.0.0-beta.20
         version: 5.0.0-beta.20
@@ -623,8 +623,8 @@ packages:
     resolution: {integrity: sha512-4jGUWxOCBSg3i9qgrXTJK7ZONxFZwoHgujc4gYIB6L5ltGBexN98pz3rlAzrVWkZjDicc7W5XhlPK8sLBMYmFA==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@27.2.1':
-    resolution: {integrity: sha512-/NgyyPs6zXKQSW17O0ZENBOAWo9HvMhpZ6Or9o7f9CtteAbK417Xy1tlwjTHfnuHT/wBH6Jo4WCZ33dtdVtF5A==}
+  '@jbrowse/bandage-core@27.2.2':
+    resolution: {integrity: sha512-7E4SzfZxi6U5Pn6tm1E/p3oQtM1cD5tspkK6L13XAAWpfM8QcrNQUX9TsApHLKdEfKqnm3H/rHtVD24B9SVjFg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -654,12 +654,12 @@ packages:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@jbrowse/graph-fmmm-layout@1.0.2':
-    resolution: {integrity: sha512-/wIO50DsK87me7qTlo1D6h65Onjk2LMxaWSP19jk220kJp8bic8hL6ITz1+NTi+CttKm0CyzNWJ/eDwgSayGJw==}
+  '@jbrowse/graph-fmmm-layout@1.1.0':
+    resolution: {integrity: sha512-lCrMFwpqBmolL0Tb/WDNuyvMNAUx5nUINCYdhcQUFNOZHxMEZiqIZ+XI3vVmMMu0uZxBzwnEkN/LkvWuBfBvDA==}
     engines: {node: '>=20'}
 
-  '@jbrowse/graph-fold@2.0.0':
-    resolution: {integrity: sha512-mEp4hWam8LPgLiOyj5bvw4mnJqeNXAoFb+Ch1No2Gp9FSCQInsSFycwGqHn3XDSFPdY7xZKUj1BHgzKbdZzOhg==}
+  '@jbrowse/graph-fold@3.0.0':
+    resolution: {integrity: sha512-K//w1aBHIFrj4v3UFyGfDlbj+gvuOAZBBb2HDKcM492zpaS/bor1KC+TeQR5TXW6NlqpVFQC1bV+WWgZeZ9zpQ==}
 
   '@jbrowse/graph-stress-layout@1.1.0':
     resolution: {integrity: sha512-qP/VqpFViuCs1XUaXZdvbmfisCdl7Ti4MRn+7G2TqEgRLtQ0ZWkcMnkXqo049+qbiYE2ggFdYTLkwTYlAxYnIQ==}
@@ -728,8 +728,8 @@ packages:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@jbrowse/tubemap-core@4.0.0':
-    resolution: {integrity: sha512-gnxJgki6HTA9AEBaDRhuLT205mzMhNhlEAZIARbsj8IEen7bgLKIywR4T14po9qZC0L9kLJMMMi1wb5i4k48/Q==}
+  '@jbrowse/tubemap-core@5.0.0':
+    resolution: {integrity: sha512-+97Xgu7jF0EWBtdlE2WrnUZ8mlOYE2i5hIcy4yNHOWUZ1Mtt7VbsUWKKU+I5C7wfPLaincTeQMJlsZoiU38OyQ==}
 
   '@jbrowse/wiggle-core@5.0.0-beta.20':
     resolution: {integrity: sha512-f+o/wEUptkYGA665E8Ss4+a5AVvQvjM/qL9z49SuGIhNegoUXQDk3vs5zrcW0JqadFydWS/i01JJscuFC5CfPQ==}
@@ -3865,16 +3865,16 @@ snapshots:
     dependencies:
       typescript: 7.1.1-rc
 
-  '@jbrowse/bandage-core@27.2.1':
+  '@jbrowse/bandage-core@27.2.2':
     dependencies:
       '@gmod/gbz-base': 7.4.1
       '@gmod/gfa': 1.1.0
       '@gmod/gfa-tabix': 13.2.4
       '@gmod/tabix': 3.13.1
-      '@jbrowse/graph-fmmm-layout': 1.0.2
-      '@jbrowse/graph-fold': 2.0.0
+      '@jbrowse/graph-fmmm-layout': 1.1.0
+      '@jbrowse/graph-fold': 3.0.0
       '@jbrowse/graph-stress-layout': 1.1.0
-      '@jbrowse/tubemap-core': 4.0.0
+      '@jbrowse/tubemap-core': 5.0.0
 
   '@jbrowse/cigar-utils@5.0.0-beta.20': {}
 
@@ -3960,9 +3960,9 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@jbrowse/graph-fmmm-layout@1.0.2': {}
+  '@jbrowse/graph-fmmm-layout@1.1.0': {}
 
-  '@jbrowse/graph-fold@2.0.0': {}
+  '@jbrowse/graph-fold@3.0.0': {}
 
   '@jbrowse/graph-stress-layout@1.1.0': {}
 
@@ -4132,7 +4132,7 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@jbrowse/tubemap-core@4.0.0': {}
+  '@jbrowse/tubemap-core@5.0.0': {}
 
   '@jbrowse/wiggle-core@5.0.0-beta.20(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)':
     dependencies:
