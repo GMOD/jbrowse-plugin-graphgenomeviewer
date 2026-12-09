@@ -102,26 +102,25 @@ export const statedThickness = (spec: GraphSpec) =>
   nodeThickness(spec.nodes?.encoding?.strokeWidth)
 
 // The spec as GGV draws it on a graph, before core fills its defaults: a
-// tube map's boxes left clear beside reads, the ramp's region, and only the
-// width channel the layout's marks take
+// tube map's boxes left clear beside reads, and the ramp's region
 export function drawnSpec(
   spec: GraphSpec,
   { clearBoxes, region }: { clearBoxes: boolean; region?: string },
 ): GraphSpec {
-  const boxes = isBoxMode(spec.layout?.mode)
-  const encoding = spec.nodes?.encoding
   return {
     ...spec,
     ...(region && !spec.data?.region ? { data: { ...spec.data, region } } : {}),
-    nodes: {
-      ...spec.nodes,
-      encoding: {
-        ...encoding,
-        ...(clearBoxes ? { color: { value: UNIFORM_COLOR } } : {}),
-        strokeWidth: boxes ? undefined : encoding?.strokeWidth,
-        width: boxes ? encoding?.width : undefined,
-      },
-    },
+    ...(clearBoxes
+      ? {
+          nodes: {
+            ...spec.nodes,
+            encoding: {
+              ...spec.nodes?.encoding,
+              color: { value: UNIFORM_COLOR },
+            },
+          },
+        }
+      : {}),
   }
 }
 

@@ -30,6 +30,7 @@ import { EMPTY_BATCH } from './pane/paneBase'
 import stateModelFactory from './viewModel'
 
 import type { MenuItem } from './modelTestSupport'
+import type { GraphSpec } from '@jbrowse/bandage-core/grammar/spec'
 import type { Graph } from '@jbrowse/bandage-core/types'
 
 vi.mock('@jbrowse/core/util', async () =>
@@ -410,6 +411,29 @@ describe('layoutMode', () => {
     mockRpcCall.mockReset()
     mockSession.tracks = []
   })
+
+  test.each([
+    ['tubemap', { strokeWidth: { value: 3 } }],
+    ['anchored', { width: { scale: { type: 'identity' } } }],
+  ] as const)(
+    "a view under %s stating the node width of another layout's marks, %j, draws its nodes as one stating none",
+    async (mode, encoding) => {
+      rpcRespond()
+      const nodesDrawn = async (spec: GraphSpec) => {
+        const model = stateModelFactory().create({
+          type: 'GraphGenomeView',
+          spec,
+        })
+        await model.loadGFA(WALKED_GFA, 'walks')
+        return model.resolvedSpec?.nodes?.encoding
+      }
+      const unstated = await nodesDrawn({ layout: { mode } })
+      expect(unstated).toBeDefined()
+      expect(
+        await nodesDrawn({ layout: { mode }, nodes: { encoding } }),
+      ).toEqual(unstated)
+    },
+  )
 
   function layoutCalls() {
     return mockRpcCall.mock.calls.filter(c => c[1] === 'GraphComputeLayout')
