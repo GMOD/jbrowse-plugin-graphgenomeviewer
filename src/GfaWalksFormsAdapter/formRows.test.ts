@@ -191,9 +191,9 @@ test('one form past maxForms keeps its own row', () => {
   expect(formSources(result, 10).at(-1)?.name).toBe(OTHER_FORMS)
 })
 
-test('warnings name the haplotypes left out of the rows', () => {
+test('warnings name the haplotypes in no row', () => {
   expect(formWarnings(result, Infinity)).toEqual([
-    '1 haplotype is left out of the rows: the file gives no single path for it across the pinned window (H#1)',
+    '1 haplotype is in no row: its walk across the pinned window could not be placed (H#1)',
   ])
 })
 

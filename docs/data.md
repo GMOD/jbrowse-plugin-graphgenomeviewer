@@ -237,10 +237,10 @@ largest change ("66% · del 18.4kb"):
   variant's `mark` holds `refLength` and `altLength`, the two sides
 - The adapter sets a form's genotype to `1` at its own changes and `.` where its
   walks do not span a site
-- The display's notifications name the haplotypes left out of the rows, which
-  the file gives no single path across the window, and the forms in the "other
-  forms" row. Each starts with the pinned window, and a re-pin or floor change
-  takes the old ones down
+- The display's notifications name the haplotypes in no row, whose walks across
+  the window gfa-tabix could not place, and the forms in the "other forms" row.
+  Each starts with the pinned window, and a re-pin or floor change takes the old
+  ones down
 - The track menu shows the pinned window and its form count, "Re-pin to visible
   region" and "Hide changes under: Auto / 50 bp / 1 kb / 10 kb". Panning and
   zooming never change the forms; only a re-pin does
