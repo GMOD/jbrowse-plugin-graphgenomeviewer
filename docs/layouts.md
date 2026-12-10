@@ -71,12 +71,9 @@
   graph with walks the arch is a solid line in link grey at its walks' width;
   without walks it is dashed. Where the span it jumps on screen is short it
   arches low between its ends, and where too short to arch it is a plain line
-  with no arrowhead. The key's row is the skip's arch, solid or dashed, from one
-  reference node over a second to a third, "deletion from GRCh38 chr6", the
-  nodes in the position colours where the key has them; with both drawn it is
-  the dashed arch, "deletion from GRCh38 chr6, solid where too short to dash". A
-  skip's hover says "deletion of 1,839 bp from GRCh38 chr5". A plain link has no
-  key row
+  with no arrowhead. The key's row is the skip's arch alone, solid or dashed,
+  "skips part of GRCh38 chr6", dashed where both are drawn. A skip's hover says
+  "skips 1,839 bp of GRCh38 chr5". A plain link has no key row
 - **Show › Show small sites** (off by default) draws every node at any zoom.
   Off, a site too small to see at the current zoom, a stretch off the reference
   or a skip only a few pixels long, is left out: the reference runs straight
@@ -166,7 +163,7 @@ the marks off and on.
   the cut are read
 - A name never covers a node its gene is not on, so it moves a row or is left
   off
-- The label of a gene partly in the cut reads `LPA (part shown)`; its hover
+- The label of a gene partly in the cut reads `LPA (partly in view)`; its hover
   gives how much of it the cut holds, each amount in its own unit:
   `35 of 132.8 kb`, `8.2 kb of 1.4 Mb`
 - A gene whose midpoint is off the pane or under the key is named at the nearest

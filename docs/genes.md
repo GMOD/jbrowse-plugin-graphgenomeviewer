@@ -16,8 +16,8 @@ then with the RefSeq track's genes:
 - **Exon outlines.** Each exon is a gold outline around the stretch of node it
   lies on, and the key lists the mark as "exon"
 - **Gene names.** A label under the gene's midpoint gives its name. A gene
-  partly inside the region reads `GSTM2 (part shown)`, and hovering the label
-  gives how much of the gene the region holds, such as `15 of 15.9 kb`
+  partly inside the region reads `GSTM2 (partly in view)`, and hovering the
+  label gives how much of the gene the region holds, such as `15 of 15.9 kb`
 - **Genes in the hover.** Hovering a node lists the genes over it
 - **Gene rows over a tube map.** A tube map in a graph genome view draws the
   genes in up to four rows above the tubes. In a linear view, the gene track

@@ -134,8 +134,8 @@ describe.skipIf(!runE2E || !hasFixture)(
           document.querySelector('[data-testid="graph-walk-strip-key"]')
             ?.textContent,
       )
-      expect(key).toContain("on GRCh38#0's path")
-      expect(key).toContain("off GRCh38#0's path")
+      expect(key).toContain("on GRCh38 chr6's path")
+      expect(key).toContain("off GRCh38 chr6's path")
       await screenshot(page, 'walk-strip-kiv2')
     }, 60_000)
 
