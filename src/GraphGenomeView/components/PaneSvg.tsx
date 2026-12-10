@@ -2,6 +2,7 @@ import { FACET_GAP_PX, FACET_TITLE_PX } from '@jbrowse/bandage-core/facetGrid'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/labelLayout'
 import { LABEL_CHAR_PX } from '@jbrowse/bandage-core/overlayLabels'
 import { Canvas2DRenderer } from '@jbrowse/bandage-core/renderer/Canvas2DRenderer'
+import { abgrToCssRgba } from '@jbrowse/bandage-core/renderer/colorBits'
 import { svgCanvas } from '@jbrowse/bandage-core/renderer/svgCanvas'
 import { PaintLayer } from '@jbrowse/core/util/paintLayer'
 
@@ -256,12 +257,14 @@ function Chip({
   text,
   fontSize,
   anchor,
+  ink = '#18181c',
 }: {
   x: number
   y: number
   text: string
   fontSize: number
   anchor: 'start' | 'middle'
+  ink?: string
 }) {
   const w = text.length * fontSize * 0.56 + 6
   const left = anchor === 'middle' ? x - w / 2 : x - 3
@@ -281,7 +284,7 @@ function Chip({
         y={y + fontSize * 0.35}
         textAnchor={anchor}
         fontSize={fontSize}
-        fill="#18181c"
+        fill={ink}
       >
         {text}
       </text>
@@ -294,12 +297,19 @@ function Chip({
 function SizeLabels({ model }: { model: GraphPaneModel }) {
   return (
     <g fontFamily={FONT.fontFamily}>
-      {model.overlayLabels.sizes.map(({ key, node, text, x, y }) => (
+      {model.overlayLabels.sizes.map(({ key, node, text, x, y, color }) => (
         <g
           key={key}
           opacity={model.nodeFaded(node) ? DIMMED_OPACITY : undefined}
         >
-          <Chip x={x} y={y} text={text} fontSize={10} anchor="middle" />
+          <Chip
+            x={x}
+            y={y}
+            text={text}
+            fontSize={10}
+            anchor="middle"
+            {...(color === undefined ? {} : { ink: abgrToCssRgba(color) })}
+          />
         </g>
       ))}
     </g>
