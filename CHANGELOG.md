@@ -1,3 +1,11 @@
+## [11.6.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.6.0...v11.6.1) (2026-12-10)
+
+### Other Changes
+
+- 14 figures reshot with 11.6.0's key and labels on bandage-core 29.0.0: "skips part of GRCh38 chr6" beside the skip's arch alone, "off GRCh38 chr6's path", "(partly in view)" and gene names with no gold frame; the other 14 are unchanged but for tube_map_reads, whose ruler text only renders apart on CI ([6667529](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/66675295d387110ad64bf9a936d643017628c751))
+- The key's length-only count test expects 84 unlabelled placeholders, 96 bp or less, as bandage-core 29.1.0 draws its graph with no reference at FMMM iterations scaled to its size, so three more of the hundred take a label ([46bbd0a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/46bbd0a4aee6903f1d4f9c984e9224af745c028b))
+- @jbrowse/bandage-core ^29.1.1, whose force layout of an rGFA cut keeps reference the cut reached past its window at the window's edge and arches its skips over the reference, where MHC class II's 86 kb skip hung to a lone red dot and AMY1's upstream segment sat in the copy hub, and which dashes a skip without walks at its link's width, so a chain of short nodes off the reference no longer reads as one ([9fe6c94](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9fe6c94a0d7612b71d6c50c5848654cf91659d2d))
+
 ## [11.6.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.5.1...v11.6.0) (2026-12-10)
 
 ### Other Changes
