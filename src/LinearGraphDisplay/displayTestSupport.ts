@@ -471,6 +471,7 @@ export function createEnvironment({
     name: ASM,
     aliases: ['GRCh38'],
     initialized: true,
+    load: () => Promise.resolve(),
     regions: assemblyRegions,
     getCanonicalRefName: (refName: string) => refName,
     getCanonicalRefName2: (refName: string) => refName,
@@ -662,7 +663,8 @@ export function createEnvironment({
             : undefined,
         has: (name: string) => name === ASM || assembly.aliases.includes(name),
         waitForAssembly: () => Promise.resolve(assembly),
-        isValidRefName: () => true,
+        isValidRefName: (refName: string) =>
+          assemblyRegions.some(r => r.refName === refName),
       },
       hovered: NO_HOVER,
     }))
@@ -717,8 +719,12 @@ export function createEnvironment({
   return {
     session,
     view,
-    newView: () =>
-      LinearGenomeModel.create({ type: 'LinearGenomeView', tracks: [] }),
+    newView: (placed?: { bpPerPx: number; offsetPx: number }) =>
+      LinearGenomeModel.create({
+        type: 'LinearGenomeView',
+        tracks: [],
+        ...(placed && { displayedRegions: assemblyRegions, ...placed }),
+      }),
     cuts,
     errors,
     addedViews,

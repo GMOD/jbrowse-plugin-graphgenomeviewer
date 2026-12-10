@@ -1,7 +1,8 @@
 # Developing
 
 The plugin needs [pnpm](https://pnpm.io/installation) and builds against
-`@jbrowse/*` 5.0.0-beta.20, the oldest host it supports.
+`@jbrowse/*` 5.0.0-beta.25. The oldest host it supports is 5.0.0-beta.20, the
+first entry in `scripts/hostReleases.mjs`.
 
 ```console
 pnpm install
@@ -123,9 +124,9 @@ JBROWSE_TEST_DIR=/path/to/jbrowse-web/build RUN_E2E=1 pnpm test:e2e
 
 - The suite is opt-in because it needs a jbrowse-web static build to serve.
   Without `RUN_E2E=1` it skips and exits clean, so it never blocks a run
-- The host has to be at least 5.0.0-beta.20, the version the plugin's
-  `@jbrowse/*` dependencies are pinned to. On an older host the plugin throws
-  while installing, so every suite dies in setup with a minified
+- The host has to be at least 5.0.0-beta.20, the support floor in
+  `scripts/hostReleases.mjs`. On an older host the plugin throws while
+  installing, so every suite dies in setup with a minified
   `e.<something> is not a function`, which looks like a plugin bug
 - `setup.ts` greps the served bundles for the API names in `HOST_REQUIRES` and
   throws with the `cp -r` line if one is missing, because a host dir is a copy
