@@ -19,8 +19,8 @@ import {
   isPropertyAssignment,
   isSpreadAssignment,
   isStringLiteral,
-} from 'typescript7/ast'
-import { API } from 'typescript7/sync'
+} from 'typescript/ast'
+import { API } from 'typescript/sync'
 
 import GbzBaseSyntenyAdapter from '../../src/GbzBaseSyntenyAdapter/configSchema.ts'
 import GfaTabixAdapter from '../../src/GfaTabixAdapter/configSchema.ts'
@@ -45,7 +45,7 @@ import type {
   ObjectLiteralElementLike,
   ObjectLiteralExpression,
   SourceFile,
-} from 'typescript7/ast'
+} from 'typescript/ast'
 
 export const GENERATOR = 'scripts/autogen/configDoc.ts'
 const FILE = 'docs/config.md'
@@ -101,11 +101,14 @@ interface SchemaCall {
   docs: Map<string, string>
 }
 
-function parsed<T>(file: string, use: (source: SourceFile, text: string) => T) {
+function parsed<T>(
+  file: string,
+  read: (source: SourceFile, text: string) => T,
+) {
   const text = readFileSync(file, 'utf8')
   const api = new API({ cwd: process.cwd() })
   try {
-    return use(api.createSourceFile(file, text).sourceFile, text)
+    return read(api.createSourceFile(file, text).sourceFile, text)
   } finally {
     api.close()
   }
@@ -163,7 +166,7 @@ const CALLS = sourceFiles('src').flatMap(file =>
 const docsOf = (name: string, file: string) =>
   (
     CALLS.find(call => call.name === name) ??
-    CALLS.filter(call => call.file === file && call.name === undefined).at(0)
+    CALLS.find(call => call.file === file && call.name === undefined)
   )?.docs ?? new Map<string, string>()
 
 interface ConfigBlock {
@@ -209,7 +212,9 @@ type Slot =
 // every slot of a schema, a sub-schema's by its path, a channel as one
 function slotsOf(schema: IAnyType, file: string, prefix = ''): Slot[] {
   const metadata = getConfigurationSchemaMetadata(schema)
-  const docs = metadata ? docsOf(metadata.name, file) : new Map()
+  const docs = metadata
+    ? docsOf(metadata.name, file)
+    : new Map<string, string>()
   return Object.entries(metadata?.definition ?? {}).flatMap(
     ([key, entry]): Slot[] => {
       const path = `${prefix}${key}`

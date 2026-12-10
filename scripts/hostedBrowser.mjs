@@ -1,6 +1,6 @@
 // Launches Chrome and opens a JBrowse in it, for host-compat-probe.mjs,
 // preview-candidate.mjs, shoot-figures.mjs and the e2e suites' test/setup.ts.
-import puppeteer from 'puppeteer'
+import { launch } from 'puppeteer'
 
 // A real shipped config that names this plugin
 export const HPRC_CONFIG = 'https://jbrowse.org/demos/hprc/config.json'
@@ -28,7 +28,7 @@ export async function hprcConfigReadingWalks() {
 // --enable-unsafe-swiftshader lets it draw WebGL with SwiftShader on a machine
 // with no GPU.
 export function launchBrowser(options = {}) {
-  return puppeteer.launch({
+  return launch({
     headless: true,
     args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
     ...options,

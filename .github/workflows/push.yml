@@ -32,7 +32,7 @@ jobs:
       - run: pnpm lint
       # Formatting drifts silently otherwise: `pnpm format` is the only thing
       # that writes it. Beside lint rather than inside it because oxfmt owns
-      # layout and import order, and eslint leaves both to it.
+      # layout and import order, and oxlint leaves both to it.
       - run: pnpm format:check
       - run: pnpm test
 

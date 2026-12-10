@@ -6,7 +6,7 @@
 // pinned window, failing if a host error-pages, never registers the view,
 // cannot cut, or cannot draw any of them. The tutorials name the plugin by its
 // jbrowse.org url, so a publish is a live change to every reader's session,
-// and the failures this catches pass tsc, eslint and the unit tests: an RPC
+// and the failures this catches pass the typechecks, lint and tests: an RPC
 // argument a released core cannot post to its worker, a re-export the host no
 // longer serves. They show only when the bundle runs on the host. The hosts
 // are every release in hostReleases.mjs and main, and the oldest release is
@@ -287,6 +287,7 @@ async function probeOne(browser, version) {
           for (const v of [...session.views]) {
             session.removeView(v)
           }
+          // eslint-disable-next-line local/no-restricted-syntax -- the probe drives hosted releases, and is not code the plugin ships
           session.addTrackConf(track)
           const view = session.addView('LinearGenomeView', {
             init: { assembly: 'hg38', loc: locus, tracks: [track.trackId] },

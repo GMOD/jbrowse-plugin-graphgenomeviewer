@@ -395,7 +395,7 @@ export const GraphPane = withLaunchActions
           getSession(self).rpcManager.call(
             getRpcSessionId(self),
             'GetRepeatNames',
-            // eslint-disable-next-line no-restricted-syntax -- a background read for labels already placed, which has no status line; the pane's belongs to the cut
+            // eslint-disable-next-line local/no-restricted-syntax -- a background read for labels already placed, which has no status line; the pane's belongs to the cut
             { adapterConfig, reads, signal },
           ),
         )
@@ -582,7 +582,7 @@ export const GraphPane = withLaunchActions
         const names = await getSession(self).rpcManager.call(
           getRpcSessionId(self),
           'GetGraphHaplotypes',
-          // eslint-disable-next-line no-restricted-syntax -- a background read for the haplotype picker, which has no status line; the pane's belongs to the cut
+          // eslint-disable-next-line local/no-restricted-syntax -- a background read for the haplotype picker, which has no status line; the pane's belongs to the cut
           { adapterConfig, signal },
         )
         if (isAlive(self) && !signal?.aborted) {

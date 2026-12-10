@@ -1215,17 +1215,20 @@ async function appShot(context, name) {
     throw new Error(`${blankPanels} facet panels drew nothing`)
   }
   const clip = await page.evaluate(() => {
-    const rects = [
-      ...document.querySelectorAll('[data-testid^="view-container"]'),
-    ].map(el => el.getBoundingClientRect())
-    const x = Math.min(...rects.map(r => r.x))
-    const y = Math.min(...rects.map(r => r.y))
-    return {
-      x,
-      y,
-      width: Math.max(...rects.map(r => r.right)) - x,
-      height: Math.max(...rects.map(r => r.bottom)) - y,
+    let x = Infinity
+    let y = Infinity
+    let right = -Infinity
+    let bottom = -Infinity
+    for (const el of document.querySelectorAll(
+      '[data-testid^="view-container"]',
+    )) {
+      const r = el.getBoundingClientRect()
+      x = Math.min(x, r.x)
+      y = Math.min(y, r.y)
+      right = Math.max(right, r.right)
+      bottom = Math.max(bottom, r.bottom)
     }
+    return { x, y, width: right - x, height: bottom - y }
   })
   if (values.svg !== undefined) {
     const svg = await page.evaluate(() =>

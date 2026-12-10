@@ -18,21 +18,13 @@ Serve a JBrowse Web pointed at `config.json`, whose `plugins` entry targets
 `pnpm install` points git at `.githooks`, whose pre-push hook runs
 `format:check`, both typechecks and `lint`. Skip it with `git push --no-verify`.
 
-`pnpm typecheck` and the autogen script run TypeScript 7.1 through the
-`typescript7` alias, while `typescript` stays on 6 for typescript-eslint, which
-refuses 7. `npx tsc` picks 6.
-
-So lint can fail where typecheck passes: the `no-unsafe-*` rules see the anys
-TypeScript 6 infers and 7 does not (TS7022/7023, implicit any through its own
-initializer):
-
-- A class field initialized with `new X(this.y, this)`: annotate the field's
-  type
-- A `flow(function* (a = 'x') {…})` parameter with a default: make it optional
-  and default it where it is used. An annotated default is stripped by
-  `no-inferrable-types` on `--fix`
-- To see what lint sees, run `ts.getPreEmitDiagnostics` from
-  `require('typescript')`
+`pnpm typecheck` checks `src` without the test files (`tsconfig.src.json`), and
+`pnpm typecheck:tests` the whole of `tsconfig.json`, both with tsrs, TypeScript
+7.1's checker. `pnpm lint` is oxlint with type information from oxlint-tsgolint,
+configured in `oxlint.config.ts`; `oxlint.plugin.mjs` gives it ESLint's
+`no-restricted-syntax` as `local/no-restricted-syntax`, which runs
+@jbrowse/display-kit's conformance selectors. A line one of them should pass
+says why: `// eslint-disable-next-line local/no-restricted-syntax -- <reason>`.
 
 ## Generated docs
 

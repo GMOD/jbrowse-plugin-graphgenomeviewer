@@ -18,6 +18,7 @@ console.error = (...args) => {
   ) {
     return undefined
   }
+  // eslint-disable-next-line local/no-restricted-syntax -- the arguments of one console call
   originalError.call(console, ...args)
 }
 
@@ -35,5 +36,6 @@ console.warn = (...args) => {
   ) {
     return undefined
   }
+  // eslint-disable-next-line local/no-restricted-syntax -- the arguments of one console call
   originalWarn.call(console, ...args)
 }

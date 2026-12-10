@@ -3,6 +3,7 @@
     "target": "es2018",
     "module": "esnext",
     "lib": ["dom", "esnext"],
+    "types": ["vitest/globals", "node"],
     "strict": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
@@ -19,6 +20,18 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src"],
-  "exclude": ["**/dist/", "src/**/*.test.ts", "src/**/*.test.tsx"]
+  "include": [
+    "src",
+    "test",
+    "config/vitest",
+    "scripts/*.ts",
+    "scripts/*.mjs",
+    "scripts/autogen/*.ts",
+    "esbuild.mjs",
+    "oxlint.config.ts",
+    "oxlint.plugin.mjs",
+    "vitest.config.ts",
+    "vitest.e2e.config.ts"
+  ],
+  "exclude": ["**/dist/"]
 }

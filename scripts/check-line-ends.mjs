@@ -178,7 +178,9 @@ const drawn = (page, plant) =>
 // drawn stretch, and the sequence's extent from the file's table
 async function runsOf(cut) {
   const header = await walks.getHeader()
-  const contig = /^chr/.test(cut.refName) ? cut.refName : `chr${cut.refName}`
+  const contig = cut.refName.startsWith('chr')
+    ? cut.refName
+    : `chr${cut.refName}`
   const name = await walks.getSequenceName(header.references[0], contig)
   const runs = await walks.getRunsForRange(name, cut.start, cut.end, {
     ...CUT_PRESETS.browser,
