@@ -1,3 +1,13 @@
+## [11.6.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.5.1...v11.6.0) (2026-12-10)
+
+### Other Changes
+
+- @jbrowse/bandage-core ^28.2.0, whose label source reads the model's nodeColor, the node colour channel, to colour a loop's names, so the plugin drops nodeColorColumn, and docs/config.md lists labels.loops.encoding.color among the keys the display has no slot for ([8fa3500](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/8fa3500df3252aa30e772a8ad7e3c797bd8a910c))
+- A gene the region holds part of is labelled "GSTM2 (part shown)", as bandage-core 28.4.0 labels it, where it gave "GSTM2 · 15 of 15.9 kb"; the docs say its hover on the label gives how much, and the deletion key reads "(short ones solid)" ([ce0ede2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ce0ede23d434e094b34a66f3aa9303dfd3d7eb46))
+- @jbrowse/bandage-core ^28.4.0, which labels a gene the region holds part of "GSTM2 (part shown)" and gives the amounts for the hover on the label for every such gene ([1e8a29a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1e8a29ad96ce3d98573081ab43f7f6c87392f0d1))
+- The walk rows' key names the reference as the graph's key does, by a new keyReference getter on core's keyReferenceName that both read, so the strip and the legend say "off GRCh38 chr6's path" where they said "sequence not on GRCh38#0's path". A gene's name stands on its pale backing with no gold frame, so gold means exons alone. Tests, e2e and docs take bandage-core's figure-wording words: "skips part of GRCh38 chr6" for "deletion from", its hover "skips 1,839 bp of GRCh38 chr5", a skip's swatch the arch alone, "(partly in view)" for "(part shown)", and a gene the drawing holds none of named alone ([ea9fb4d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ea9fb4d59ff51fcbe681bf19b282077db69bc8e0))
+- @jbrowse/bandage-core ^29.0.0, whose figure words the plugin's keys, labels and docs now take: "skips part of GRCh38 chr6", "off GRCh38 chr6's path", "(partly in view)" and gene names with no gold frame ([532a741](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/532a7411cf8dab04a16bc848a45d0fee03a0d9ea))
+
 ## [11.5.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.5.0...v11.5.1) (2026-12-10)
 
 ### Documentation
