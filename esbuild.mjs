@@ -9,7 +9,9 @@ const PORT = process.env.PORT ? +process.env.PORT : 9000
 
 // The bundle's host imports bind to the installed @jbrowse/core's names unless
 // --host-names gives another host's; `pnpm host-names` passes each supported
-// release's and main's with --check.
+// release's and main's with --check, which fails on a name that host lacks
+// only where the bundle keeps code from the module importing it: a module it
+// leaves out, like the rest of a dependency's index, never runs on the host.
 const { values } = parseArgs({
   options: {
     watch: { type: 'boolean', default: false },
@@ -109,9 +111,38 @@ if (values.watch) {
   await ctx.watch()
   console.log('Watching files...')
 } else if (values.check) {
-  await esbuild
-    .build({ ...config, write: false, logLevel: 'error' })
-    .catch(() => process.exit(1))
+  const shipped = await esbuild.build({
+    ...config,
+    plugins: [hostShim({ pluginName })],
+    write: false,
+    logLevel: 'error',
+  })
+  const keptInputs = new Set(
+    Object.values(shipped.metafile.outputs).flatMap(({ inputs }) =>
+      Object.entries(inputs)
+        .filter(([, { bytesInOutput }]) => bytesInOutput > 0)
+        .map(([file]) => file),
+    ),
+  )
+  const errors = await esbuild
+    .build({ ...config, write: false, logLevel: 'silent' })
+    .then(
+      () => [],
+      failure => failure.errors,
+    )
+  const kept = errors.filter(
+    e => !e.location || keptInputs.has(e.location.file),
+  )
+  if (errors.length > kept.length) {
+    console.log(
+      `${errors.length - kept.length} import(s) of names the host lacks sit in modules the bundle leaves out`,
+    )
+  }
+  if (kept.length > 0) {
+    const messages = await esbuild.formatMessages(kept, { kind: 'error' })
+    console.error(messages.join(''))
+    process.exit(1)
+  }
 } else {
   const result = await esbuild.build(config)
   // Analyze bundle sizes/imports at https://esbuild.github.io/analyze/

@@ -2,9 +2,10 @@
 //
 // Builds the bundle against the export names of every release in
 // hostReleases.mjs and of jbrowse-components main, without writing it. An
-// import a host does not serve fails that build with the file and line, which
-// is the version-ceiling half of what host-compat finds by drawing the track:
-// main dropped DisplayStatusChrome and 6.9.0 was tagged against it hours later.
+// import a host does not serve, in a module the bundle keeps code from, fails
+// that build with the file and line, which is the version-ceiling half of what
+// host-compat finds by drawing the track: main dropped DisplayStatusChrome and
+// 6.9.0 was tagged against it hours later.
 // The oldest release is the floor half: `pnpm build` binds to the installed
 // @jbrowse/core, so a dependency bump would otherwise raise the floor silently.
 import { spawnSync } from 'node:child_process'
