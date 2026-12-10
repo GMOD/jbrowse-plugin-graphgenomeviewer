@@ -24,7 +24,7 @@ test('a long note wraps at its width, so the key is no wider than that', () => {
 // HLA-DRB5's deletion row ran 'deletion from GRCh38 chr6, solid where too
 // short to dash' on one line and took a third of the track for the key
 test("a swatch row's words wrap at their width, so a long one grows the key down", () => {
-  const label = 'deletion from GRCh38 chr6, solid if short'
+  const label = 'deletion from GRCh38 chr6 (short ones solid)'
   render(
     <LegendRowView
       row={{

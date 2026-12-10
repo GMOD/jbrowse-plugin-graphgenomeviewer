@@ -166,8 +166,9 @@ the marks off and on.
   the cut are read
 - A name never covers a node its gene is not on, so it moves a row or is left
   off
-- The label of a gene partly in the cut gives how much of it the cut holds, each
-  amount in its own unit: `LPA · 35 of 132.8 kb`, `PRKN · 8.2 kb of 1.4 Mb`
+- The label of a gene partly in the cut reads `LPA (part shown)`; its hover
+  gives how much of it the cut holds, each amount in its own unit:
+  `35 of 132.8 kb`, `8.2 kb of 1.4 Mb`
 - A gene whose midpoint is off the pane or under the key is named at the nearest
   point of it the pane shows. A gene the pane shows none of is not named
 - Where the reference walks a collapsed repeat's copies over one loop of nodes,
