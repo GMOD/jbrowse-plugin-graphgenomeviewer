@@ -173,13 +173,12 @@ export function formVariants(
               .slice(0, shown)
               .map((f, j) => [formName(j), genotypeOf(f, state.key)]),
           )
-          const carriers = sum(forms.filter((_, j) => states[j] === state.key))
           return Object.values(genotypes).includes('1')
             ? state.marks.map((mark, k) => ({
                 id: `${s}:${state.key}:${k}`,
                 ...drawnSpan(mark),
                 name: markTag(mark),
-                description: `${carriers} of ${haplotypeCount(placed)}`,
+                description: `${state.carriers.length} of ${haplotypeCount(placed)}`,
                 ...KINDS[mark.kind],
                 consequence: consequenceOf(mark),
                 mark,
