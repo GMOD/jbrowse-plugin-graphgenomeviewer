@@ -149,7 +149,9 @@ test('a window pinned on a name the walk file lacks places no haplotype', async 
   })
   const { warnings } = await adapter.getSourcesAndWarnings()
   expect(warnings).toEqual([
-    expect.stringMatching(/no walk over the pinned window/),
+    expect.stringMatching(
+      /no single path for (it|them) across the pinned window/,
+    ),
   ])
   expect(await featuresOf(adapter)).toEqual([])
 })

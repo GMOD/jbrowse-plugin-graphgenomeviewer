@@ -113,7 +113,7 @@ export function formWarnings(
       : []),
     ...(unplaced.length > 0
       ? [
-          `${haplotypeCount(unplaced.length)} ${unplaced.length === 1 ? 'has' : 'have'} no walk over the pinned window, so no form: ${names(unplaced)}`,
+          `${haplotypeCount(unplaced.length)} ${unplaced.length === 1 ? 'is' : 'are'} left out of the rows: the file gives no single path for ${unplaced.length === 1 ? 'it' : 'them'} across the pinned window (${names(unplaced)})`,
         ]
       : []),
   ]
