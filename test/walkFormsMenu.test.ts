@@ -59,6 +59,7 @@ function config() {
             type: 'LinearVariantDisplay',
             displayId: 'forms_lpa-display',
             rows: { axis: { tree: false } },
+            genotypes: { reference: { show: true } },
             encoding: {
               color: {
                 field: 'consequence',

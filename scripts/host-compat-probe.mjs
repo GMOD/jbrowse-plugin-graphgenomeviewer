@@ -67,6 +67,7 @@ const FORMS_TRACK = {
     {
       type: 'LinearVariantDisplay',
       displayId: 'probe_walk_forms-display',
+      genotypes: { reference: { show: true } },
     },
   ],
 }
