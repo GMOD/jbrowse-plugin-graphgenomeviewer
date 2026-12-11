@@ -1,3 +1,20 @@
+## [11.7.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.6.1...v11.7.0) (2026-12-11)
+
+### Bug Fixes
+
+- A forms track's counts and grey cells agree with its rows ([fc5e771](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/fc5e771998c7d4dd2c6a97a32e9bdca51f711bf2))
+- A forms track's hover and stand-in records say nothing untrue ([bbcc3cf](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/bbcc3cf1cdce7cc83b4d7323ee0b412037cbeb7f))
+- A forms record counts its change among haplotypes with data ([03630fa](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/03630fa5dc4d0742b3064e909c9e08f1a7a7da21))
+
+### Other Changes
+
+- 4 figures reshot with 11.6.1 on bandage-core 29.1.1, which dashes a skip without walks at its link's width: force_mhc's 86 kb skip and the KIV-2 skips in force_kiv2_bubbles, force_kiv2_hover and force_kiv2_open draw as thin dashed links, set apart from the dark chains off the reference; tube_map_reads, whose ruler text only renders apart on CI, is unchanged ([efd6609](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/efd6609a75c1e5649da800792809e5d89bf5062e))
+- An indel beside a gap cut belongs to the gap, under a test: HG02055#1's 13,267 bp replaced by 13 bp keeps its 13 bp between the runs ([b04bca8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b04bca8d4c14cc2274f79c085adb9d12a9f4b50b))
+- The graph track's layout switch carries Tube map as a third button beside FMMM and stress, disabled with the menu's reason on a graph without walks, so the tube map no longer sits behind "more" ([80aff04](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/80aff049c6e78c90121068473b3c380182c99ae0))
+- The forms track draws every site gfa-tabix 14.0.0 keys, edge sites included, and states only what is true there: a row carrying a change is 1, a row of another call 0, a row with no call `.`, and a rarer row and the other form get no genotype rather than drawing as no call and reference; a site gives the changes its own rows carry, and only where they carry none but one has no call its most carried change, so that no call draws; each record's description counts its carriers among the placed haplotypes, "13 of 450 haplotypes (3%)", where core's share counts each row once; docs/data.md says so in place of its garbled bullet ([53d5540](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/53d5540eb6a5d786a460711a77a65030ef0646eb))
+- The forms e2e suite's track and the host-compat probe's set genotypes.reference.show, as docs/data.md's example does, so grey draws only at a row's real reference call and a blank cell stays blank ([b11ea6d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b11ea6da8c01bfde35e23d13145d3222135be27d))
+- @gmod/gfa-tabix ^14.0.0 and @jbrowse/bandage-core ^29.1.3 ([e7a091e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e7a091e674843f35c57c03ba180cfe0e0b98c911))
+
 ## [11.6.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.6.0...v11.6.1) (2026-12-10)
 
 ### Other Changes
