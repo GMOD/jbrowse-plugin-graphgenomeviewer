@@ -250,8 +250,9 @@ largest change ("66% · del 18.4kb"):
 - A site gives a variant for each change a row of its own carries. A change only
   the "other forms" row carries gives none, unless a row has no call there, when
   the site's most carried change stands in so the no call draws
-- Each variant's description counts the placed haplotypes with the change or in
-  a row drawn with it, "13 of 450 haplotypes (3%)"
+- Each variant's description counts the haplotypes with the change or in a row
+  drawn with it, out of those with a call at the site: "13 of 90 haplotypes with
+  data"
 - The display's notifications name the haplotypes in no row, whose walks across
   the window gfa-tabix could not place, and the forms in the "other forms" row.
   Each starts with the pinned window, and a re-pin or floor change takes the old

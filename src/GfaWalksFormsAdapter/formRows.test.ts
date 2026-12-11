@@ -147,7 +147,7 @@ test('genotypes are 1 in the forms carrying a state, 0 in the rest', () => {
       carriers.includes(form) ? '1' : '0',
     ])
   }
-  expect(description).toBe('4 of 14 haplotypes (29%)')
+  expect(description).toBe('4 of 14 haplotypes with data')
 })
 
 test('a form whose walks do not span a site has no call there', () => {
@@ -171,7 +171,7 @@ test('a row with no call at a site draws it there, though no row of its own carr
   const sources = formSources(hidden, 2)
   const variants = formVariants(hidden, 2)
   expect(variants.map(v => [v.start, v.end])).toEqual([[15_000, 19_000]])
-  expect(variants[0]!.description).toBe('2 of 14 haplotypes (14%)')
+  expect(variants[0]!.description).toBe('2 of 10 haplotypes with data')
   expect(
     sources.map(({ name, label }) => [label, variants[0]!.genotypes[name]]),
   ).toEqual([
@@ -196,7 +196,7 @@ test('a site where the shown rows carry one state and a hidden form another give
   expect(split.sites[0]!.states.map(s => s.key)).toHaveLength(3)
   const variants = formVariants(split, 2)
   expect(variants.map(v => [v.name, v.description, v.genotypes])).toEqual([
-    ['del 2kb', '3 of 11 haplotypes (27%)', { F1: '0', F2: '1' }],
+    ['del 2kb', '3 of 11 haplotypes with data', { F1: '0', F2: '1' }],
   ])
 })
 
@@ -233,8 +233,8 @@ test('a variant counts the rare changes grouped with it, as its rows do', () => 
   )
   expect(formSources(folded).map(s => s.haplotypes)).toEqual([10, 6, 6])
   expect(formVariants(folded).map(v => v.description)).toEqual([
-    '6 of 22 haplotypes (27%)',
-    '6 of 22 haplotypes (27%)',
+    '6 of 22 haplotypes with data',
+    '6 of 22 haplotypes with data',
   ])
 })
 
@@ -394,7 +394,7 @@ test("a variant counts its state's carriers in the other form too", () => {
   expect(other?.members).toContain('X#1')
   expect(
     formVariants(forms).find(v => v.start === deletion.refStart)?.description,
-  ).toBe('101 of 200 haplotypes (51%)')
+  ).toBe('101 of 200 haplotypes with data')
 })
 
 test('a change every form shares is a variant carried by all of them', () => {

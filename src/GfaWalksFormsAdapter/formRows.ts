@@ -156,7 +156,9 @@ const genotypeOf = (formState: string | undefined, state: string) =>
         : undefined
 
 // The haplotypes with a state's change: those whose own change it is, and
-// those of the forms drawn with it
+// those of the forms drawn with it. All have a call at the site, so they count
+// against `covered`; a share of every placed haplotype would read as a
+// frequency and understate it where many have no call
 const haplotypesWith = ({ members, carriers }: SiteState) =>
   new Set(members.concat(carriers)).size
 
@@ -180,7 +182,7 @@ export function formVariants(
   result: StructuralForms,
   maxForms = DEFAULT_MAX_FORMS,
 ): FormVariant[] {
-  const { sites, forms, placed } = result
+  const { sites, forms } = result
   const shown = shownCount(result, maxForms)
   return sites.flatMap((site, s) => {
     const rows = forms.slice(0, shown).map(f => formStateAt(result, f, s))
@@ -206,7 +208,7 @@ export function formVariants(
         id: `${s}:${state.key}:${k}`,
         ...spanOf(site, state, mark, carried.length === 0),
         name: markTag(mark),
-        description: `${count} of ${haplotypeCount(placed)} (${percent(count, placed)})`,
+        description: `${count} of ${haplotypeCount(site.covered)} with data`,
         ...KINDS[mark.kind],
         consequence: consequenceOf(mark),
         mark,
