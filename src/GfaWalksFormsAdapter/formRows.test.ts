@@ -135,6 +135,9 @@ test('a replacement is one at any ratio of its sides, and colours by its net cha
   ])
 })
 
+const named = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, i) => `${prefix}${i}#1`)
+
 test('genotypes are 1 in the forms carrying a state, 0 in the rest', () => {
   const { genotypes, description } = variantAt(1000)
   const carriers = ['A#1', 'A#2', 'B#1', 'B#2'].map(formOf)
@@ -154,8 +157,6 @@ test('a form whose walks do not span a site has no call there', () => {
 })
 
 test('a row with no call at a site draws it there, though no row of its own carries the change', () => {
-  const named = (prefix: string, count: number) =>
-    Array.from({ length: count }, (_, i) => `${prefix}${i}#1`)
   const hidden = structuralForms(
     [
       ...named('R', 5).map(name => haplotype(name, [])),
@@ -170,6 +171,7 @@ test('a row with no call at a site draws it there, though no row of its own carr
   const sources = formSources(hidden, 2)
   const variants = formVariants(hidden, 2)
   expect(variants.map(v => [v.start, v.end])).toEqual([[15_000, 19_000]])
+  expect(variants[0]!.description).toBe('2 of 14 haplotypes (14%)')
   expect(
     sources.map(({ name, label }) => [label, variants[0]!.genotypes[name]]),
   ).toEqual([
@@ -180,8 +182,6 @@ test('a row with no call at a site draws it there, though no row of its own carr
 })
 
 test('a site where the shown rows carry one state and a hidden form another gives one variant', () => {
-  const named = (prefix: string, count: number) =>
-    Array.from({ length: count }, (_, i) => `${prefix}${i}#1`)
   const split = structuralForms(
     [
       ...named('R', 4).map(name => haplotype(name, [])),
@@ -200,6 +200,44 @@ test('a site where the shown rows carry one state and a hidden form another give
   ])
 })
 
+test('a row with a different change at a site draws nothing there, not reference', () => {
+  const split = structuralForms(
+    [
+      ...named('R', 4).map(name => haplotype(name, [])),
+      ...named('A', 3).map(name => haplotype(name, [departure(1000, 3000, 0)])),
+      ...named('B', 2).map(name =>
+        haplotype(name, [departure(1000, 3000, 900)]),
+      ),
+    ],
+    { window, floorBp: 50, minCarriers: 2 },
+  )
+  expect(formVariants(split).map(v => [v.name, v.genotypes])).toEqual([
+    ['del 2kb', { F1: '0', F2: '1' }],
+    ['repl 2kb->900bp', { F1: '0', F3: '1' }],
+  ])
+})
+
+test('a variant counts the rare changes grouped with it, as its rows do', () => {
+  const replaced = (prefix: string, n: number, altLength: number) =>
+    named(prefix, n).map(name =>
+      haplotype(name, [departure(10_000, 10_100, altLength)]),
+    )
+  const folded = structuralForms(
+    [
+      ...named('R', 10).map(name => haplotype(name, [])),
+      ...replaced('C', 6, 7900),
+      ...replaced('A', 3, 9500),
+      ...replaced('B', 3, 9600),
+    ],
+    { window, floorBp: 50, minCarriers: 5 },
+  )
+  expect(formSources(folded).map(s => s.haplotypes)).toEqual([10, 6, 6])
+  expect(formVariants(folded).map(v => v.description)).toEqual([
+    '6 of 22 haplotypes (27%)',
+    '6 of 22 haplotypes (27%)',
+  ])
+})
+
 test('a rarer row and the other form get no genotype, so neither reads as reference', () => {
   const mark = {
     kind: 'deletion' as const,
@@ -210,6 +248,7 @@ test('a rarer row and the other form get no genotype, so neither reads as refere
     delta: -2000,
   }
   const key = '-2000@1000'
+  const siteMark = { ...mark, site: 0, state: key }
   const result: StructuralForms = {
     sites: [
       {
@@ -218,12 +257,26 @@ test('a rarer row and the other form get no genotype, so neither reads as refere
         edge: false,
         shared: false,
         covered: 6,
-        states: [{ key, delta: -2000, marks: [mark], carriers: ['A', 'B'] }],
+        states: [
+          {
+            key,
+            delta: -2000,
+            marks: [siteMark],
+            carriers: ['A', 'B'],
+            members: ['A', 'B'],
+          },
+        ],
       },
     ],
     informative: [0],
     forms: [
-      { members: ['A', 'B'], key, states: [key], marks: [mark], net: -2000 },
+      {
+        members: ['A', 'B'],
+        key,
+        states: [key],
+        marks: [siteMark],
+        net: -2000,
+      },
       {
         members: ['C', 'D'],
         key: RARER_STATE,
@@ -282,7 +335,6 @@ test('sources are the forms, labelled by share and largest change, and by what t
     name: 'F1',
     label: '14% · del 2kb, ins 800bp',
     haplotypes: 2,
-    forms: 1,
   })
   expect(sources.find(s => s.name === formOf('G#1'))?.label).toBe('7% · ref')
   expect(sources.find(s => s.name === formOf('B#1'))?.label).toBe(
@@ -380,10 +432,13 @@ test('a state of several marks is a variant per mark, carried alike', () => {
   )
   const carriedBy = (name: string) =>
     Object.fromEntries(
-      forms.forms.map((f, i) => [
-        formName(i),
-        f.members.includes(name) ? '1' : '0',
-      ]),
+      forms.forms.flatMap((f, i) =>
+        f.members.includes(name)
+          ? [[formName(i), '1']]
+          : f.members.includes('C#1')
+            ? [[formName(i), '0']]
+            : [],
+      ),
     )
   expect(
     formVariants(forms)
