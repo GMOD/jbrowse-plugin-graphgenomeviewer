@@ -1,5 +1,6 @@
 import {
   NO_CALL_STATE,
+  OTHER_STATE,
   RARER_STATE,
   REFERENCE_STATE,
   formStateAt,
@@ -140,19 +141,28 @@ function drawnSpan({ copied, refStart, refEnd }: Mark) {
   return { start, end: Math.max(end, start + 1) }
 }
 
+// A row's genotype for a state: 1 in it, . with no call, 0 in another call,
+// and none for a rarer change or the `other` form, which state no call of
+// their own there
 const genotypeOf = (formState: string | undefined, state: string) =>
   formState === state
     ? '1'
-    : formState === NO_CALL_STATE || formState === RARER_STATE
+    : formState === NO_CALL_STATE
       ? '.'
-      : '0'
+      : formState === undefined ||
+          formState === RARER_STATE ||
+          formState === OTHER_STATE
+        ? undefined
+        : '0'
 
 /**
- * The marks of each changed state at a site that is not an edge, one variant
- * each, with genotype `1` in the forms in that state, `0` in the others and
- * `.` where a form has no call or only a rarer change. Only the forms with a
- * row of their own get a genotype, so the "other forms" row draws empty, and
- * a state none of them carries gives no variant.
+ * The marks of the changed states at each site, edge sites included, one
+ * variant each, with genotype `1` in the rows in that state, `0` in rows of
+ * another call, `.` in rows with no call, and none in a `rarer` row or the
+ * `other` form. Only the forms with a row of their own get a genotype, so
+ * the "other forms" row draws empty. A site gives the states its rows
+ * carry; where they carry none but one has no call, its most carried state
+ * alone, so that the no call draws.
  */
 export function formVariants(
   result: StructuralForms,
@@ -160,31 +170,33 @@ export function formVariants(
 ): FormVariant[] {
   const { sites, forms, placed } = result
   const shown = shownCount(result, maxForms)
-  return sites.flatMap((site, s) =>
-    site.edge
-      ? []
-      : site.states.flatMap(state => {
-          if (state.key === REFERENCE_STATE) {
-            return []
-          }
-          const states = forms.map(f => formStateAt(result, f, s))
-          const genotypes = Object.fromEntries(
-            states
-              .slice(0, shown)
-              .map((f, j) => [formName(j), genotypeOf(f, state.key)]),
-          )
-          return Object.values(genotypes).includes('1')
-            ? state.marks.map((mark, k) => ({
-                id: `${s}:${state.key}:${k}`,
-                ...drawnSpan(mark),
-                name: markTag(mark),
-                description: `${state.carriers.length} of ${haplotypeCount(placed)}`,
-                ...KINDS[mark.kind],
-                consequence: consequenceOf(mark),
-                mark,
-                genotypes,
-              }))
-            : []
+  return sites.flatMap((site, s) => {
+    const rows = forms.slice(0, shown).map(f => formStateAt(result, f, s))
+    const changed = site.states.filter(state => state.key !== REFERENCE_STATE)
+    const carried = changed.filter(state => rows.includes(state.key))
+    const kept =
+      carried.length > 0
+        ? carried
+        : rows.includes(NO_CALL_STATE)
+          ? changed.slice(0, 1)
+          : []
+    return kept.flatMap(state => {
+      const genotypes = Object.fromEntries(
+        rows.flatMap((f, j) => {
+          const genotype = genotypeOf(f, state.key)
+          return genotype === undefined ? [] : [[formName(j), genotype]]
         }),
-  )
+      )
+      return state.marks.map((mark, k) => ({
+        id: `${s}:${state.key}:${k}`,
+        ...drawnSpan(mark),
+        name: markTag(mark),
+        description: `${state.carriers.length} of ${haplotypeCount(placed)} (${percent(state.carriers.length, placed)})`,
+        ...KINDS[mark.kind],
+        consequence: consequenceOf(mark),
+        mark,
+        genotypes,
+      }))
+    })
+  })
 }

@@ -185,6 +185,7 @@ largest change ("66% · del 18.4kb"):
     {
       "type": "LinearVariantDisplay",
       "rows": { "axis": { "tree": false } },
+      "genotypes": { "reference": { "show": true } },
       "encoding": {
         "color": {
           "field": "consequence",
@@ -235,8 +236,21 @@ largest change ("66% · del 18.4kb"):
   reference's first, so GSTT1's 37,159 bp of the reference against 6 bp reads
   `repl 37.2kb->6bp`. A deletion and an insertion elsewhere stay two variants. A
   variant's `mark` holds `refLength` and `altLength`, the two sides
-- The adapter sets a form's genotype to `1` at its own changes and `.` where its
-  walks do not span a site
+- A form's genotype is `1` at its own changes, `0` where it makes another call,
+  and `.` where it has no call: its walks do not span the site, or pass that
+  reference twice. This holds at every site, including those most haplotypes
+  have no call at. A row labelled `no call` draws the no-call colour at each
+  such site
+- A `rarer` row, whose change agrees with no state the site keeps, and the
+  `other` form, which holds the haplotypes no common form fits, get no genotype,
+  so they draw blank there rather than as reference or no call.
+  `genotypes.reference.show: true` draws grey only at a real `0`; without it the
+  display fills every row grey, blank cells included
+- A site gives a variant for each change a row of its own carries. A change only
+  the "other forms" row carries gives none, unless a row has no call there, when
+  the site's most carried change stands in so the no call draws
+- Each variant's description counts its carriers among the placed haplotypes,
+  "13 of 450 haplotypes (3%)"
 - The display's notifications name the haplotypes in no row, whose walks across
   the window gfa-tabix could not place, and the forms in the "other forms" row.
   Each starts with the pinned window, and a re-pin or floor change takes the old
