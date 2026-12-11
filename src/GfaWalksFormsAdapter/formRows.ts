@@ -160,26 +160,12 @@ const genotypeOf = (formState: string | undefined, state: string) =>
 const haplotypesWith = ({ members, carriers }: SiteState) =>
   new Set(members.concat(carriers)).size
 
-// The records of one state at a site: one per mark where a row carries it, or
-// one over the whole site where it stands in so that a row's no call draws
-function recordsOf(site: Site, state: SiteState, carried: boolean) {
-  const spans = state.marks.map(mark => ({
-    mark,
-    name: markTag(mark),
-    ...drawnSpan(mark),
-  }))
-  const [first] = spans
-  return carried || !first
-    ? spans
-    : [
-        {
-          mark: first.mark,
-          name: spans.map(s => s.name).join(', '),
-          start: site.refStart,
-          end: Math.max(site.refEnd, site.refStart + 1),
-        },
-      ]
-}
+// A state of one mark that stands in only so a row's no call draws takes the
+// whole site, which is what the row has no call over
+const spanOf = (site: Site, state: SiteState, mark: Mark, standsIn: boolean) =>
+  standsIn && state.marks.length === 1
+    ? { start: site.refStart, end: Math.max(site.refEnd, site.refStart + 1) }
+    : drawnSpan(mark)
 
 /**
  * The marks of the changed states at each site, edge sites included, one
@@ -216,17 +202,16 @@ export function formVariants(
         }),
       )
       const count = haplotypesWith(state)
-      return recordsOf(site, state, carried.length > 0).map((record, k) => {
-        const { mark } = record
-        return {
-          id: `${s}:${state.key}:${k}`,
-          ...record,
-          description: `${count} of ${haplotypeCount(placed)} (${percent(count, placed)})`,
-          ...KINDS[mark.kind],
-          consequence: consequenceOf(mark),
-          genotypes,
-        }
-      })
+      return state.marks.map((mark, k) => ({
+        id: `${s}:${state.key}:${k}`,
+        ...spanOf(site, state, mark, carried.length === 0),
+        name: markTag(mark),
+        description: `${count} of ${haplotypeCount(placed)} (${percent(count, placed)})`,
+        ...KINDS[mark.kind],
+        consequence: consequenceOf(mark),
+        mark,
+        genotypes,
+      }))
     })
   })
 }

@@ -244,14 +244,14 @@ largest change ("66% · del 18.4kb"):
 - A row draws blank where it has a different change at the site. So does a
   `rarer` row, whose change agrees with no state the site keeps, and the `other`
   form, which holds the haplotypes no common form fits
-- The track turns on `genotypes.reference.show` when its rows first load, so
-  grey means reference and blank cells stay blank. With it turned off again, the
-  display fills every row grey, blank cells included
+- The track turns on `genotypes.reference.show` each time it loads, whatever the
+  config says, so grey means reference and blank cells stay blank. With it
+  turned off in the menu, the display fills every row grey, blank cells included
 - A site gives a variant for each change a row of its own carries. A change only
   the "other forms" row carries gives none, unless a row has no call there, when
   the site's most carried change stands in so the no call draws
-- Each variant's description counts the placed haplotypes with the change, "13
-  of 450 haplotypes (3%)", rare changes grouped with it included
+- Each variant's description counts the placed haplotypes with the change or in
+  a row drawn with it, "13 of 450 haplotypes (3%)"
 - The display's notifications name the haplotypes in no row, whose walks across
   the window gfa-tabix could not place, and the forms in the "other forms" row.
   Each starts with the pinned window, and a re-pin or floor change takes the old
