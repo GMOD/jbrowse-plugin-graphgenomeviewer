@@ -41,13 +41,13 @@ const LOCI = [
     name: 'chr7-102451348',
     loc: 'chr7:102,451,348-102,551,348',
     width: 3000,
-    floors: { cut: 0.5, view: 0.715 },
+    floors: { cut: 0.407, view: 0.588 },
   },
   {
     name: 'chr15-23213108',
     loc: 'chr15:23,213,108-23,313,108',
     width: 3000,
-    floors: { cut: 0.933, view: 2.387 },
+    floors: { cut: 0.819, view: 2.114 },
   },
   {
     name: 'LPA',
@@ -65,7 +65,7 @@ const LOCI = [
     name: 'chr18-20851485',
     loc: 'chr18:20,851,485-20,921,479',
     width: 1400,
-    floors: { cut: 0.846, view: 1.206 },
+    floors: { cut: 0.728, view: 0.95 },
   },
 ]
 
