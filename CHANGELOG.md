@@ -1,3 +1,12 @@
+## [11.9.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.8.0...v11.9.0) (2026-12-12)
+
+### Other Changes
+
+- A node read from walks opens on each loaded haplotype whose walk passes it: one target is an Open in item, several a submenu, none picked ([b517c4b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b517c4bd66dac119d9ea86e035ac1f1a0c8a4c5e))
+- A walk-read node's stand-in location, one walk picked by name, no longer stands for where the node is: Open in and the hover band list only the walks that state it ([e688498](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e6884982347e2a524fce32bf2e827fc4dbbe7b0e))
+- The Open in menu test reads labels and submenus through MenuItem's own types ([e1aaaef](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e1aaaef766e9299b50bdfb012dc82b5a8db9d207))
+- A backbone node keeps its exact Open in item on the reference, and the e2e launch tests read Open in targets as a list ([9ae5951](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9ae59517c269e23c9d2dcaa5f2ba52d955bd44e8))
+
 ## [11.8.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.7.0...v11.8.0) (2026-12-12)
 
 ### Other Changes
