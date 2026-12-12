@@ -1,3 +1,12 @@
+## [11.8.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.7.0...v11.8.0) (2026-12-12)
+
+### Other Changes
+
+- Bump @gmod/gfa-tabix to 14.1.0, which adds an onProgress option to getFormsForRange and a performance fix. ([ff838f4](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ff838f41c3239e9736cf2ff1f58040f00464e3dd))
+- Tests follow bandage-core 30: a force layout folds under 2π node thicknesses, and gene names read geneLabelText ([092215f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/092215fbe700f0cd19c42fa0bd2ddf0979f0dc49))
+- The skip strokes test folds a skip under the 3 px line where no zoom lifts it to 2π tubes, as the core now does ([65bd135](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/65bd1355c90e1c3a065a9225866c31e0b0b88113))
+- @jbrowse/bandage-core ^30.0.0 ([710a54f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/710a54fcf3e744fb4a062afb51202e9c730ccd59))
+
 ## [11.7.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.6.1...v11.7.0) (2026-12-11)
 
 ### Bug Fixes
