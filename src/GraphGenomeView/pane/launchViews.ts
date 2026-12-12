@@ -223,12 +223,7 @@ export const withLaunchViews = withGraphViews
       return {
         own:
           node && graph
-            ? nodeAssemblySpans(
-                graph,
-                node,
-                self.assemblyResolver,
-                region?.assemblyName,
-              )
+            ? nodeAssemblySpans(graph, node, self.assemblyResolver)
                 .map(({ assemblyName, refName, start, end }) => ({
                   location: paddedLocation({
                     sample: assemblyName,

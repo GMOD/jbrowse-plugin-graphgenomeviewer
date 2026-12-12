@@ -275,10 +275,10 @@ describe.skipIf(!runE2E)('launching out of the graph', () => {
 
     const strain = targets.stableName.split('#')[0]!
     expect(strain).not.toBe(ASSEMBLY)
-    expect(targets.own).toMatchObject({ assembly: strain })
+    expect(targets.own).toEqual([expect.objectContaining({ assembly: strain })])
     // its own coordinate, not a reference projection: the padded window is
     // centered on the offset the segment's SO declares
-    const { start, end } = targets.own!.location
+    const { start, end } = targets.own[0]!.location
     expect(start).toBeLessThanOrEqual(targets.stableStart)
     expect(end).toBeGreaterThan(targets.stableStart)
     expect(targets.referenceAssembly).toBe(ASSEMBLY)
@@ -291,7 +291,7 @@ describe.skipIf(!runE2E)('launching out of the graph', () => {
           (n: { stable?: { refName: string } }) =>
             n.stable?.refName.startsWith(`${sample}#`),
         )
-        view.showInLinearView(view.nodeLaunchTargets(node.id).own)
+        view.showInLinearView(view.nodeLaunchTargets(node.id).own[0])
       },
       [GRAPH_ID, strain],
     )
