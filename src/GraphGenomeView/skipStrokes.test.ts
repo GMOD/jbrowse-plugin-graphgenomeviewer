@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
+import { SMALL_SITE_PX } from '@jbrowse/bandage-core/levelOfDetail'
 import { EDGE_DEFAULT_COLOR } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { MAX_ZOOM } from '@jbrowse/bandage-core/zoomLimits'
 
@@ -37,7 +38,7 @@ const layouts = [
       return model
     },
     arch: ['50 bp at 6', '571 bp at 0.5'],
-    fold: ['50 bp at 3', '571 bp at 0.25'],
+    fold: ['50 bp at 3', '571 bp at 0.25', '1 bp at 0.1'],
   },
   {
     layout: 'the reference-anchored layout',
@@ -51,7 +52,7 @@ const layouts = [
 // skips drew as solid black darts on the backbone, and a skip too short to
 // dash was one plain stroke keyed apart. A skip whose bp come to under the
 // fold's smallPx at the reference's px a bp, and over it at the deepest zoom,
-// is not drawn, and the fold says so, unless small sites are shown; one whose span on screen holds no arch
+// or under SMALL_SITE_PX where no zoom lifts it to smallPx, is not drawn, and the fold says so, unless small sites are shown; one whose span on screen holds no arch
 // its stroke can shape is the plain link it is, headless; any other is one
 // solid arch in link ink, headless where its span holds fewer than three
 // dashes. The owner found dashes over a short span ugly.
@@ -91,9 +92,10 @@ async function skipStrokes(
       const span = strokes[0]?.span ?? 0
       const fold = batch.collapsed
       const px = bp * (fold?.pxPerBp ?? 0)
-      const smallPx = fold?.smallPx ?? 0
-      const small =
-        !smallSites && px < smallPx && (px * MAX_ZOOM) / scale >= smallPx
+      const deepest = (px * MAX_ZOOM) / scale
+      const smallPx = fold?.smallPx ?? SMALL_SITE_PX
+      const line = deepest >= smallPx ? smallPx : SMALL_SITE_PX
+      const small = !smallSites && px < line && deepest >= line
       const seen = `${bp} bp at ${scale}`
       const drawn = `${seen}: ${strokes.length} strokes, ${heads} heads, ${span.toFixed(1)} px across, ${fold?.edges.has(edgeIndex) ? '' : 'not '}folded`
       if (small !== !!fold?.edges.has(edgeIndex) || small !== !strokes.length) {
