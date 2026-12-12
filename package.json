@@ -67,7 +67,7 @@
     "@gmod/gfa": "^1.1.0",
     "@gmod/gfa-tabix": "^14.1.0",
     "@jbrowse/autogen": "^2.0.1",
-    "@jbrowse/bandage-core": "^29.1.3",
+    "@jbrowse/bandage-core": "^30.0.0",
     "@jbrowse/cli": "5.0.0-beta.25",
     "@jbrowse/mobx-state-tree": "^6.10.1",
     "@jbrowse/plugin-linear-genome-view": "5.0.0-beta.25",
