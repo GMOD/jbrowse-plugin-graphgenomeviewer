@@ -3,6 +3,10 @@ import { expect, test, vi } from 'vitest'
 import { nodeLaunchMenuItems } from './graphMenuItems'
 
 import type { LinearTarget } from './graphMenuItems'
+import type { MenuItem } from '@jbrowse/core/ui'
+
+const labels = (items: MenuItem[]) =>
+  items.flatMap(item => ('label' in item ? [item.label] : []))
 
 const target = (assembly: string, start: number): LinearTarget => ({
   assembly,
@@ -24,7 +28,7 @@ test('a node on one loaded haplotype opens it from a flat item', () => {
     highlight: undefined,
     onShowLinear: () => {},
   })
-  expect(items.map(item => item.label)).toEqual([
+  expect(labels(items)).toEqual([
     'Open in NA20809.2 — chr6:32,480,001-32,481,000',
     'Open in hg38 — around this node',
   ])
@@ -40,8 +44,11 @@ test('a node on several walks lists every haplotype, picking none', () => {
     onShowLinear,
   })
   expect(openIn).toMatchObject({ label: 'Open in', type: 'subMenu' })
-  const subMenu = openIn && 'subMenu' in openIn ? openIn.subMenu : []
-  expect(subMenu.map(item => item.label)).toEqual([
+  const subMenu =
+    openIn && 'subMenu' in openIn && Array.isArray(openIn.subMenu)
+      ? openIn.subMenu
+      : []
+  expect(labels(subMenu)).toEqual([
     'HG00097.1 — chr6:101-1,100',
     'NA20809.2 — chr6:201-1,200',
   ])
@@ -59,7 +66,5 @@ test('the reference item is dropped where an own target is already on it', () =>
     highlight: undefined,
     onShowLinear: () => {},
   })
-  expect(items.map(item => item.label)).toEqual([
-    'Open in hg38 — chr6:32,540,001-32,541,000',
-  ])
+  expect(labels(items)).toEqual(['Open in hg38 — chr6:32,540,001-32,541,000'])
 })
