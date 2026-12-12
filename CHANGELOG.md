@@ -1,3 +1,9 @@
+## [11.10.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.9.0...v11.10.0) (2026-12-12)
+
+### Other Changes
+
+- A folded site's node opens on each carrier the walk file states, at that carrier's own start and length, so Open in and the hover band reach a haplotype's allele at the HPRC launch's zoom ([f91468e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f91468e2ff87f4496436bdfd715d4a900397cea5))
+
 ## [11.9.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.8.0...v11.9.0) (2026-12-12)
 
 ### Other Changes
