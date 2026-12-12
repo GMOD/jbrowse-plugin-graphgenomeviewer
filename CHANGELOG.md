@@ -1,3 +1,9 @@
+## [11.11.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.10.0...v11.11.0) (2026-12-12)
+
+### Other Changes
+
+- @jbrowse/bandage-core ^30.2.0, whose force layout lays a long skip and a short allele out as long as the reference they replace and draws an allele too small to see as one dashed skip: the labels are laid out with the fold's skipAlleles, so such a skip is labelled with the reference it skips. The figures are reshot: force_mhc, the GSTM1 force and gene figures, the KIV-2 bubbles, hover and open figures and maize's force_founders change under the new core, and the rest were behind the hosted JBrowse and its data and draw the same under 30.0.0 and 30.2.0 ([dedb50a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/dedb50a3d3b8b04a29d05b2bb5620ae124e66e0d))
+
 ## [11.10.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.9.0...v11.10.0) (2026-12-12)
 
 ### Other Changes
