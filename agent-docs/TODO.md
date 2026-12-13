@@ -22,7 +22,7 @@ Commitment, not size, separates an item here from a proposal in
 | [Strip under LinearGraphDisplay](todo/strip-under-linear-graph-display.md) | walk strip | Pass `host: false` to walkStripApplies from a track and see what the track needs.                                                                        |
 | [Circular contigs](todo/circular-contigs.md)                               | circular   | Add an optional `Graph.circular`, set at load when a link joins the reference path's last step to its first, with the five ring fixtures as tests.       |
 | [WebGL2 backend](todo/webgl2-backend.md)                                   | drawing    | Copy bandage-core's scripts/render-lab/glPrototype.ts to src/renderer/WebGL2Renderer.ts implementing `Renderer`, and point the lab's 'gl' painter at it. |
-| [A walk departure in Sample rows](todo/walk-departure-in-sample-rows.md)   | walk files | Load the E. coli pggb walk track at chr:1,004,651-1,004,740 in Sample rows and log what the cut returns for CFT073#1.                                    |
+| [A walk departure in Sample rows](todo/walk-departure-in-sample-rows.md)   | walk files | Point jbrowse-components' figure `pangenome/pggb_locus_sample_rows` at `ecoli_pggb_walks` and check CFT073's row draws.                                  |
 
 ## Needs a visual call
 

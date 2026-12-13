@@ -1,19 +1,25 @@
 ---
 name: walk-departure-in-sample-rows
 description:
-  On a walk-file track, Sample rows leaves CFT073's row empty at E. coli
-  chr:1,004,651-1,004,740, where the segment index over the same graph draws
-  CFT073's route.
+  bandage-core 30.3.0 fixes Sample rows leaving CFT073's row empty at E. coli
+  chr:1,004,651-1,004,740; only moving jbrowse-components' figure back to the
+  walk track remains.
 metadata:
   category: ready
   area: walk files
   first_move:
-    'Load the E. coli pggb walk track at chr:1,004,651-1,004,740 in Sample rows
-    and log what the cut returns for CFT073#1.'
+    "Point jbrowse-components' figure `pangenome/pggb_locus_sample_rows` at
+    `ecoli_pggb_walks` and check CFT073's row draws."
   order: 4
 ---
 
 # A walk departure in Sample rows
+
+bandage-core 30.3.0 fixes the drawing: a walk-file departure's steps stay apart
+where they break, so the loose ends either side of it draw. Only the
+jbrowse-components figure move remains, and with it this note goes.
+
+Where it stood before the fix:
 
 - Repro: jbrowse-components' `demos/ecoli_pangenome/config.json` track
   `ecoli_pggb_walks` (hosted walk file `ecoli_pggb.K12.walks.gz`), window

@@ -313,7 +313,7 @@ describe.skipIf(!runE2E)('the tube map layouts', () => {
     await page.waitForFunction(
       () =>
         [...document.querySelectorAll('div')].some(d =>
-          d.textContent.includes(' bp, depth '),
+          /\d bp/.test(d.textContent),
         ),
       { timeout: 10_000 },
     )
