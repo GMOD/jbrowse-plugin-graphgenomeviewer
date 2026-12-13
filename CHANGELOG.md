@@ -1,3 +1,20 @@
+## [12.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.13.0...v12.0.0) (2026-12-13)
+
+### Documentation
+
+- Docs/data.md has no Structural forms row or section, and names only the graph adapters' former names ([03e6ac5](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/03e6ac5454ec1546401e355183ca797ff6fd4f68))
+- Docs/config.md says a removed forms track keeps none of its settings once its session is saved again, so its walksUri is copied out first ([83037ac](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/83037ac16b7c3e13ed07ed7b6bf0c7af4d934e64))
+
+### Features
+
+- **BREAKING** The structural forms track is gone: GfaWalksFormsAdapter, its VariantTrack menu and its config slots are removed, and a saved track naming it or WalkFormsAdapter loads with an error saying the track was removed ([ea36642](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ea366425f6f8929385128b6603d4f5b36f87e2bb))
+
+### Other Changes
+
+- The forms track's end-to-end suite, walkFormsMenu, and its row in DEVELOPING.md's table of suites are removed ([c0ac257](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c0ac2575864f80bf64cbf29d1035f7c92a367519))
+- The host-compat probe checks the bundle, the cut, the force layout, the linear view's graph track and the walk lane synteny, with no structural forms track ([78c26bf](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/78c26bfb30328dce57313272664cf1a6c313b39e))
+- The pan-steady gate holds the fold's key line to the fold the cut holds, where it failed on any key line stating a fold: bandage-core 30.3.0 says a thread fold in one line, "10,341 sites under 440 bp folded, 475 carried by most haplotypes", which failed 11.13.0's Gates at chr7 and chr18. A zoom fails on a second fold line, a line not in that form, or a threshold more than 5% from the cut's ([c328158](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c328158326a0c9eba7064cf3e6baf7a7907e78c9))
+
 ## [11.13.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.12.0...v11.13.0) (2026-12-13)
 
 ### Other Changes
