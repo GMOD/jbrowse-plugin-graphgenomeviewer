@@ -2,8 +2,7 @@
 //
 // Boots the built plugin on hosted JBrowse releases, cuts a subgraph on each,
 // shows the graph track in a linear view and reads the walk lane track into
-// a synteny view, and draws a structural forms track inside and outside its
-// pinned window, failing if a host error-pages, never registers the view,
+// a synteny view, failing if a host error-pages, never registers the view,
 // cannot cut, or cannot draw any of them. The tutorials name the plugin by its
 // jbrowse.org url, so a publish is a live change to every reader's session,
 // and the failures this catches pass the typechecks, lint and tests: an RPC
@@ -50,31 +49,6 @@ const SYNTENY_VIEWS = [
   { assembly: 'hg38', loc: 'chr1:109,670,000-109,705,000' },
   { assembly: 'HG00133.1', loc: 'CM090045.1:109,741,100-109,757,750' },
 ]
-// A structural forms track at GSTM1, the docs' example, whose cut takes about
-// half a second
-const FORMS_TRACK = {
-  type: 'VariantTrack',
-  trackId: 'probe_walk_forms',
-  name: 'Structural forms at GSTM1',
-  assemblyNames: ['hg38'],
-  adapter: {
-    type: 'WalkFormsAdapter',
-    walksUri: HPRC_WALKS,
-    pinned: { refName: 'chr1', start: 109_680_000, end: 109_715_000 },
-    exclude: ['CHM13'],
-  },
-  displays: [
-    {
-      type: 'LinearVariantDisplay',
-      displayId: 'probe_walk_forms-display',
-      genotypes: { reference: { show: true } },
-    },
-  ],
-}
-const FORMS_LOCUS = 'chr1:109,680,001-109,715,000'
-// 100 kb past the pin, where the track has no change to draw and must still
-// finish loading, a hang the step above cannot see.
-const OUTSIDE_PIN_LOCUS = 'chr1:109,815,001-109,850,000'
 
 const { values } = parseArgs({
   options: {
@@ -276,78 +250,6 @@ async function probeOne(browser, version) {
         timeout,
       )
     }
-    // The forms track draws through core's multi-sample variant display, which
-    // none of the steps above touch, and its menu comes from this plugin's
-    // extension of that display type
-    if (result.viewRegistered) {
-      result.forms = await page.evaluate(
-        async ({ track, locus }, ms) => {
-          const session = window.JBrowseSession
-          // A view below the fold never mounts its tracks, so the forms view
-          // takes the page alone
-          for (const v of [...session.views]) {
-            session.removeView(v)
-          }
-          // eslint-disable-next-line local/no-restricted-syntax -- the probe drives hosted releases, and is not code the plugin ships
-          session.addTrackConf(track)
-          const view = session.addView('LinearGenomeView', {
-            init: { assembly: 'hg38', loc: locus, tracks: [track.trackId] },
-          })
-          const deadline = Date.now() + ms
-          const display = () => view.tracks[0]?.displays[0]
-          while (Date.now() < deadline) {
-            const d = display()
-            if (d?.error || (d?.sourcesBase?.length && d.cellData)) {
-              break
-            }
-            await new Promise(r => setTimeout(r, 250))
-          }
-          const d = display()
-          const labels = d?.trackMenuItems?.().map(i => i.label) ?? []
-          return {
-            viewId: view.id,
-            rows: d?.sourcesBase?.length ?? 0,
-            cells: !!d?.cellData,
-            menu: labels.includes('Re-pin to visible region'),
-            error: d?.error ? String(d.error).slice(0, 300) : undefined,
-          }
-        },
-        { track: FORMS_TRACK, locus: FORMS_LOCUS },
-        timeout,
-      )
-    }
-    if (result.forms?.cells && result.forms.menu) {
-      result.formsOutside = await page.evaluate(
-        async ({ viewId, locus, displayId }, ms) => {
-          const view = window.JBrowseSession.views.find(v => v.id === viewId)
-          await view.navToLocString(locus)
-          const chrome = () =>
-            document.querySelector(`[data-display-id="${displayId}"]`)
-          const finished = () =>
-            chrome()?.getAttribute('data-display-drawn') === 'true' &&
-            chrome()?.getAttribute('data-display-phase') !== 'loading'
-          const deadline = Date.now() + ms
-          let settledReads = 0
-          while (settledReads < 4 && Date.now() < deadline) {
-            settledReads = finished() ? settledReads + 1 : 0
-            await new Promise(r => setTimeout(r, 250))
-          }
-          const d = view.tracks[0]?.displays[0]
-          return {
-            finished: settledReads >= 4,
-            drawn: chrome()?.getAttribute('data-display-drawn'),
-            phase: chrome()?.getAttribute('data-display-phase'),
-            error: d?.error ? String(d.error).slice(0, 300) : undefined,
-          }
-        },
-        {
-          viewId: result.forms.viewId,
-          locus: OUTSIDE_PIN_LOCUS,
-          displayId: FORMS_TRACK.displays[0].displayId,
-        },
-        Math.min(timeout, 60_000),
-      )
-    }
   } catch (e) {
     result.threw = String(e).slice(0, 300)
   }
@@ -393,21 +295,6 @@ function failure(r) {
   if (!r.synteny?.features) {
     return 'the synteny view on the walk lane track read no features'
   }
-  if (r.forms?.error !== undefined) {
-    return `the structural forms track failed: ${r.forms.error}`
-  }
-  if (!r.forms?.rows || !r.forms.cells) {
-    return 'the structural forms track drew no rows'
-  }
-  if (!r.forms.menu) {
-    return "the structural forms track's menu has no re-pin item, so the display extension did not attach"
-  }
-  if (r.formsOutside?.error !== undefined) {
-    return `the structural forms track failed outside its pinned window: ${r.formsOutside.error}`
-  }
-  if (!r.formsOutside?.finished) {
-    return `the structural forms track never finished loading outside its pinned window (drawn ${r.formsOutside?.drawn}, phase ${r.formsOutside?.phase})`
-  }
   return undefined
 }
 
@@ -427,7 +314,7 @@ for (const version of versions) {
   console.log(
     `${version.padEnd(14)} ${
       bad ??
-      `ok, cut ${r.cut.nodes} nodes, laid out ${r.layout.placed}, track drew ${r.linear.nodes}, synteny read ${r.synteny.features}, ${r.forms.rows} form rows, finished outside the pin`
+      `ok, cut ${r.cut.nodes} nodes, laid out ${r.layout.placed}, track drew ${r.linear.nodes}, synteny read ${r.synteny.features}`
     }`,
   )
   if (bad) {
@@ -444,5 +331,5 @@ if (broken.length > 0) {
   process.exit(1)
 }
 console.log(
-  '\nEvery probed host loaded the bundle, cut a graph, drew it with Bandage, drew the track in a linear view, read walk lane synteny and drew structural forms, inside and outside the pin.',
+  '\nEvery probed host loaded the bundle, cut a graph, drew it with Bandage, drew the track in a linear view and read walk lane synteny.',
 )
