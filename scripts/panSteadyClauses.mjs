@@ -150,9 +150,34 @@ export function sessionProblems(panned, reopened) {
   ]
 }
 
+const UNIT_BP = { bp: 1, kb: 1000, Mb: 1_000_000 }
+
+// The key states a fold in one line, "{n} sites under {bp} folded, ...", and
+// its threshold is the fold the cut holds, as rounded for print
+export function keyFoldProblems(lines, cutFoldBp) {
+  const stated = lines.map(line => {
+    const m = /^[\d,]+ sites? under ([\d.,]+) (bp|kb|Mb) folded\b/.exec(line)
+    return m ? Number(m[1].replaceAll(',', '')) * UNIT_BP[m[2]] : undefined
+  })
+  return lines.length > 1
+    ? [`key lines about what is folded: ${lines.join('; ')}`]
+    : lines.flatMap((line, i) =>
+        stated[i] === undefined
+          ? [
+              `key line about what is folded not in the fold's one form: ${line}`,
+            ]
+          : cutFoldBp !== undefined &&
+              Math.abs(stated[i] - cutFoldBp) <= Math.max(1, 0.05 * cutFoldBp)
+            ? []
+            : [
+                `key line states a fold under ${stated[i]} bp where the cut holds ${cutFoldBp}`,
+              ],
+      )
+}
+
 // Each zoom's held fold within twice the fold its view wants, drawn as held
-// and stated by no key line, and, each way, a fold held over at least one
-// step: one that folds anew at every step holds nothing
+// and stated, if at all, by the fold's one key line, and, each way, a fold
+// held over at least one step: one that folds anew at every step holds nothing
 export function zoomProblems(zooms, way) {
   const folds = zooms.map(z => z.cutFoldBp)
   const refolds = folds.filter((fold, i) => i > 0 && fold !== folds[i - 1])
@@ -171,11 +196,9 @@ export function zoomProblems(zooms, way) {
           : [
               `zoom ${way} ${i}: the graph folds ${z.graphFoldBp} bp, the cut holds ${z.cutFoldBp}`,
             ]),
-        ...(z.keyFoldLines?.length === 0
-          ? []
-          : [
-              `zoom ${way} ${i}: key lines about what is folded: ${z.keyFoldLines?.join('; ')}`,
-            ]),
+        ...keyFoldProblems(z.keyFoldLines ?? [], z.cutFoldBp).map(
+          problem => `zoom ${way} ${i}: ${problem}`,
+        ),
       ]
     }),
     ...(zooms.length > 2 && refolds.length === zooms.length - 1

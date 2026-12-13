@@ -197,7 +197,9 @@ const read = page =>
       cutFoldBp: display.cutFoldBp,
       foldedBelowBp: display.foldedBelowBp,
       graphFoldBp: display.graph?.threadFold?.belowBp,
-      keyFoldLines: keyTexts?.filter(text => /under [\d,]+ bp/.test(text)),
+      keyFoldLines: keyTexts?.filter(text =>
+        /under [\d.,]+ (bp|kb|Mb)\b/.test(text),
+      ),
       height: display.height,
       scale: display.scale,
       translateY: display.translateY,
