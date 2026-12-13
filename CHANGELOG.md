@@ -1,3 +1,11 @@
+## [12.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v12.0.0...v12.1.0) (2026-12-13)
+
+### Other Changes
+
+- A link's hover gives the share of the haplotypes drawn that take it under what it joins or skips, from bandage-core 31's linkShareText, as a node's gives its own under how many walk it. A node a W line with `*` for its start places has no own location: its hover states none, a launch opens no linear view at it and its assembly lists no span, where they read a start of 0 the file never stated; its feature widget still names the assembly and haplotype that contributed it. The allele-frequency idea and the Sample-rows walk-departure to-do are done, the figure back on ecoli_pggb_walks in jbrowse-components 3eb1e98503 ([d499608](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d4996089abca75fd8d5c86026b957e7e037ee2f4))
+- The legend draws core's thickness wedge, one tapering swatch from the thinnest end to the thickest beside its range, where core 31 keys a thickness scale as one entry and no longer as a bar per value ([612397d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/612397dfe66b8e732dcae2776dbce00ef8fa2af0))
+- The plugin takes @jbrowse/bandage-core ^31.0.1 ([554dec9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/554dec984747eaf4238bb8d18e401983c6b7c64d))
+
 ## [12.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.13.0...v12.0.0) (2026-12-13)
 
 ### Documentation
