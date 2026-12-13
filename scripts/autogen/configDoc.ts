@@ -24,7 +24,6 @@ import { API } from 'typescript/sync'
 
 import GbzBaseSyntenyAdapter from '../../src/GbzBaseSyntenyAdapter/configSchema.ts'
 import GfaTabixAdapter from '../../src/GfaTabixAdapter/configSchema.ts'
-import GfaWalksFormsAdapter from '../../src/GfaWalksFormsAdapter/configSchema.ts'
 import GfaWalksSyntenyAdapter from '../../src/GfaWalksSyntenyAdapter/configSchema.ts'
 import { configSchemaFactory } from '../../src/LinearGraphDisplay/configSchema.ts'
 import MinigraphBubbleAdapter from '../../src/MinigraphBubbleAdapter/configSchema.ts'
@@ -289,11 +288,6 @@ const SCHEMAS: readonly Documented[] = [
     name: 'GbzBaseSyntenyAdapter',
     file: 'src/GbzBaseSyntenyAdapter/configSchema.ts',
     schema: GbzBaseSyntenyAdapter,
-  },
-  {
-    name: 'GfaWalksFormsAdapter',
-    file: 'src/GfaWalksFormsAdapter/configSchema.ts',
-    schema: GfaWalksFormsAdapter,
   },
   {
     name: 'MinigraphBubbleAdapter',
