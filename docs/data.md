@@ -22,19 +22,18 @@ Build the graph with [minigraph](https://github.com/lh3/minigraph) (rGFA),
 covers the GBZ steps. [examples.md](examples.md#syng-graphs-from-impg) builds a
 syng graph with impg.
 
-| Data                         | Commands                                                                                                 | Adapter                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Walk file                    | `vg convert -f graph.gbz > graph.gfa`, then `gfa-to-tabix graph.gfa --walks --refs GRCh38 -o out` (5.0+) | `GfaTabixAdapter` with `walksUri`, or `GfaWalksSyntenyAdapter`    |
-| rGFA                         | `gfa-to-tabix build graph.rgfa.gz -o out` (0.11.0+)                                                      | `GfaTabixAdapter`                                                 |
-| Plain GFA (pggb, odgi, vg)   | the same, plus `--reference`, `--assembly`, `--snarls`                                                   | `GfaTabixAdapter`                                                 |
-| Alleles with a CIGAR each    | `build` writes `.alleles.bed.gz`; `gfa-to-tabix alleles <prefix>` from a `--layout contig` index         | alignments track                                                  |
-| gbz-base database            | `vg chains`, `gbz-base construct`, `gbz-haplotype-index`                                                 | `GbzBaseSyntenyAdapter`                                           |
-| Structural forms             | a walk file                                                                                              | `GfaWalksFormsAdapter`, see [Structural forms](#structural-forms) |
-| Reads                        | see [Reads](#reads)                                                                                      | `reads` on a gbz-base or GFA tabix adapter                        |
-| Minigraph paths per assembly | `minigraph -cxasm --call`, then `gfa-to-tabix paths` (0.9.0+)                                            | one row per bubble and sample                                     |
+| Data                         | Commands                                                                                                 | Adapter                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Walk file                    | `vg convert -f graph.gbz > graph.gfa`, then `gfa-to-tabix graph.gfa --walks --refs GRCh38 -o out` (5.0+) | `GfaTabixAdapter` with `walksUri`, or `GfaWalksSyntenyAdapter` |
+| rGFA                         | `gfa-to-tabix build graph.rgfa.gz -o out` (0.11.0+)                                                      | `GfaTabixAdapter`                                              |
+| Plain GFA (pggb, odgi, vg)   | the same, plus `--reference`, `--assembly`, `--snarls`                                                   | `GfaTabixAdapter`                                              |
+| Alleles with a CIGAR each    | `build` writes `.alleles.bed.gz`; `gfa-to-tabix alleles <prefix>` from a `--layout contig` index         | alignments track                                               |
+| gbz-base database            | `vg chains`, `gbz-base construct`, `gbz-haplotype-index`                                                 | `GbzBaseSyntenyAdapter`                                        |
+| Reads                        | see [Reads](#reads)                                                                                      | `reads` on a gbz-base or GFA tabix adapter                     |
+| Minigraph paths per assembly | `minigraph -cxasm --call`, then `gfa-to-tabix paths` (0.9.0+)                                            | one row per bubble and sample                                  |
 
-These adapters were named `RgfaTabixAdapter`, `WalkTabixSyntenyAdapter` and
-`WalkFormsAdapter`, and a config naming them so still loads.
+These adapters were named `RgfaTabixAdapter` and `WalkTabixSyntenyAdapter`, and
+a config naming them so still loads.
 
 `gfa-to-tabix build` calls [gfatools](https://github.com/lh3/gfatools) for
 bubbles and writes `.graph.bed.gz`, `.bubbles.bed.gz`, `.alleles.bed.gz`, a
@@ -161,112 +160,6 @@ leaves out the fold, the width or `frame` draws without them; a view created
 with no `spec` takes GGV's defaults, `frame` `view` among them. Slots a part
 does not set take the grammar's defaults. `getConf` and `setConf` in a script
 take the slot's path, as in `['nodes', 'encoding', 'color']`.
-
-## Structural forms
-
-`GfaWalksFormsAdapter` groups a walk file's haplotypes by the structural changes
-their walks make over one pinned window. Core's `LinearVariantDisplay` draws a
-row per group, or form, labelled with its share of the haplotypes and its
-largest change ("66% · del 18.4kb"):
-
-```json
-{
-  "type": "VariantTrack",
-  "trackId": "forms_gstm1",
-  "name": "Structural forms at GSTM1",
-  "assemblyNames": ["hg38"],
-  "adapter": {
-    "type": "GfaWalksFormsAdapter",
-    "walksUri": "https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38",
-    "pinned": { "refName": "chr1", "start": 109680000, "end": 109715000 },
-    "exclude": ["CHM13"]
-  },
-  "displays": [
-    {
-      "type": "LinearVariantDisplay",
-      "rows": { "axis": { "tree": false } },
-      "genotypes": { "reference": { "show": true } },
-      "encoding": {
-        "color": {
-          "field": "consequence",
-          "scale": {
-            "type": "ordinal",
-            "domain": ["loss", "gain", "inversion"],
-            "range": ["#e41a1c", "#800080", "#ff7f00"],
-            "names": ["Loss", "Gain", "Inversion"]
-          },
-          "legend": { "title": "Change" }
-        }
-      }
-    }
-  ]
-}
-```
-
-- `pinned` names the window the forms come from, 0-based and half-open. The rows
-  keep the same forms wherever the view moves, and draw empty outside it
-- The display sends the assembly's aliases for the pinned contig as
-  `pinnedAliases`, so a window pinned on `6` in an assembly with bare contig
-  names cuts the walk file's `GRCh38#0#chr6`
-- `floorBp` sets the smallest change that tells two forms apart: `auto`, the
-  default, picks 50 bp under 25 kb, 1 kb to 300 kb and 10 kb past it; 50, 1000
-  and 10000 fix it. A new floor regroups the cut the adapter already read
-- `exclude` leaves samples out of every form. HPRC's GRCh38 walk file lists
-  CHM13 as a haplotype
-- `maxForms`, 8 by default, caps the rows: the largest forms get one each, and
-  the rest share an empty "other forms" row
-- A row label names the form's largest change in gfa-tabix's tokens, such as
-  `del 18.4kb`, `repl 37.2kb->6bp`, `dup 94.1kb` or `ref`, and "+N" counts its
-  other changes, which the variants under it name. Changes every form shares
-  stay out of the label, and where two rows would read the same each names the
-  changes that tell it apart: `del 32.7kb, del 6.37kb`
-- `walkByteBudget`, 1.5 MB by default, caps what the cut fetches, the blocks of
-  walks the file keeps in short form included. It admits the MHC windows the
-  format 7 file drew. Bytes stand in for memory only roughly, so a window under
-  the budget can still be heavy for a browser tab. A pinned window over it shows
-  an error naming how much of the window fits
-- A detour the walk file keeps in short form counts in full: gfa-tabix builds it
-  from its length and its place on the reference, so its changes are the ones
-  its steps make
-- Each change is a variant with a `consequence` of `loss`, `gain` or
-  `inversion`, which `encoding.color` paints with a key. A replacement counts as
-  a loss or gain by its net change. gfa-tabix calls a change a deletion only
-  where the haplotype runs 0 bp of its own and an insertion only where it leaves
-  out 0 bp of the reference; anything else is a replacement with both sizes, the
-  reference's first, so GSTT1's 37,159 bp of the reference against 6 bp reads
-  `repl 37.2kb->6bp`. A deletion and an insertion elsewhere stay two variants. A
-  variant's `mark` holds `refLength` and `altLength`, the two sides
-- A form's genotype is `1` at its own changes, `0` where it matches the
-  reference, and `.` where it has no call: its walks do not span the site, or
-  pass that reference twice. This holds at every site, including those most
-  haplotypes have no call at. A row labelled `no call` draws the no-call colour
-  at each such site
-- A row draws blank where it has a different change at the site. So does a
-  `rarer` row, whose change agrees with no state the site keeps, and the `other`
-  form, which holds the haplotypes no common form fits
-- The track turns on `genotypes.reference.show` each time it loads, whatever the
-  config says, so grey means reference and blank cells stay blank. With it
-  turned off in the menu, the display fills every row grey, blank cells included
-- A site gives a variant for each change a row of its own carries. A change only
-  the "other forms" row carries gives none, unless a row has no call there, when
-  the site's most carried change stands in so the no call draws
-- Each variant's description counts the haplotypes with the change or in a row
-  drawn with it, out of those with a call at the site: "13 of 90 haplotypes with
-  data"
-- The display's notifications name the haplotypes in no row, whose walks across
-  the window gfa-tabix could not place, and the forms in the "other forms" row.
-  Each starts with the pinned window, and a re-pin or floor change takes the old
-  ones down
-- The track menu shows the pinned window and its form count, "Re-pin to visible
-  region" and "Hide changes under: Auto / 50 bp / 1 kb / 10 kb". Panning and
-  zooming never change the forms; only a re-pin does
-- The display stores a re-pin or a floor in the session and sends it in place of
-  the config's `pinned` and `floorBp`. A new floor regroups the cut without
-  reading the walk file again
-- A re-pin over `walkByteBudget` shows the error in place of the rows
-- gfa-tabix's
-  [structural-forms.md](https://github.com/GMOD/gfa-tabix-js/blob/main/docs/structural-forms.md)
-  gives the grouping rules and their measurements
 
 ## Reads
 
