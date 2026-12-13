@@ -189,7 +189,9 @@ shorthands each description names (`uri`, `walksUri`, `reads`, `baseUri`, `csi`,
 `format`) are read into the slots below before the schema sees them. The
 structural forms adapter, `GfaWalksFormsAdapter` or `WalkFormsAdapter`, is
 removed: a session naming it still loads, and its track shows an error saying
-so.
+so. The track keeps none of its old settings once that session is saved again,
+so copy its `walksUri` out of the session file first if you want the walk file
+as a graph track.
 
 ### GfaTabixAdapter
 
