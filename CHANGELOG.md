@@ -1,3 +1,10 @@
+## [11.12.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.11.0...v11.12.0) (2026-12-13)
+
+### Other Changes
+
+- The pane-fit gate's floors for chr7-102451348, chr15-23213108 and chr18-20851485 are nine tenths of what bandage-core 30.2.0 draws: ADR-008's layout rule lays a long route out as long as the reference it replaces, so the fitted track zooms out 11 to 21 percent ([1a516fd](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1a516fd378b627a7ca332f5d3ad84c4bf2f01aec))
+- The bubble guesser claims a file not named .bubbles.bed.gz only when the hint names MinigraphBubbleAdapter, so an empty hint from the add-track form no longer turns every indexed file into a bubble track ([a21d27f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a21d27f9044baccfd59c22a7670b7b39757358ad))
+
 ## [11.11.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.10.0...v11.11.0) (2026-12-12)
 
 ### Other Changes
