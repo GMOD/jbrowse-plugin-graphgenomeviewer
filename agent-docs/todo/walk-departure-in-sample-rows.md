@@ -22,7 +22,7 @@ metadata:
   573,859 to 1,211,630, and the MAF shows CFT073 absent over the window's left
   half. gfa-to-tabix writes departures so a reader still sees a haplotype that
   skips a deletion the window lies inside.
-- The segment index over the same graph (`ecoli_pggb_segments`) draws the skip
-  as a bar on CFT073's row, so jbrowse-components' figure
-  `pangenome/pggb_locus_sample_rows` reads that track until this is fixed; move
-  it back to `ecoli_pggb_walks` after.
+- The segment index over the same graph (hosted `ecoli_pggb.graph.bed.gz`)
+  draws the skip as a bar on CFT073's row, so jbrowse-components' figure
+  `pangenome/pggb_locus_sample_rows` reads it through a session track until this
+  is fixed; move it back to `ecoli_pggb_walks` after.
