@@ -1,3 +1,15 @@
+## [11.13.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.12.0...v11.13.0) (2026-12-13)
+
+### Other Changes
+
+- A todo for Sample rows leaving a walk departure's row empty ([0be69e2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/0be69e290ad15e71efca957b2d7007d214b38050))
+- Drop the stale four-strain copy of the E. coli build script and its MAF reroot helper; jbrowse-components' scripts/build_ecoli_pangenome_graph.sh is the one that builds the hosted demo ([c214709](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c214709883191311a40630cefd8dab9ee844df03))
+- The walk-departure todo names the hosted segment index, since the demo config no longer carries a segments track ([f119a57](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f119a570d6aff140de378a6fff094b35e97e2cda))
+- The walk-departure todo states actual against expected and quotes the departure record, without guessing the cause ([412b908](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/412b908f3276744b5a939170fa6ec584884c2344))
+- Backlog notes already done or superseded are removed: the tube map's reverse-strand walks idea, and loose-ends' DisplayChrome and Auto colour items ([019f89f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/019f89f86a07d7394500150e5334f3895f6a83b5))
+- Bandage-core 30.3.0: a node's hover states its depth only where the file stated depths, through nodeDepthText, and no longer carries the (rank N) after its location; the walk-file departure's loose ends draw, and the thread fold's key line counts the sites it merged. The figures that show them are reshot, and the walk-departure todo is down to moving jbrowse-components' figure back to the walk track ([d4cc8ca](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d4cc8cad5d5d0172cca0f1c9ff6995589f438c39))
+- The e2e tests find a node's hover by its head, its name and length, where any tooltip with a length matched once the hover dropped ", depth": a skip's or edge's tooltip stood in for a node's, and the hover layer it lit was empty ([c2874a1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c2874a106c30539e70b2ff13f934eabe486bfc5c))
+
 ## [11.12.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v11.11.0...v11.12.0) (2026-12-13)
 
 ### Other Changes
