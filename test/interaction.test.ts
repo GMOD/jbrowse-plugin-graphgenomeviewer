@@ -91,7 +91,7 @@ describe.skipIf(!runE2E)('pointer interaction', () => {
   async function tooltipText() {
     return await page.evaluate(() => {
       const el = [...document.querySelectorAll('div')].find(d =>
-        /\d bp|^Edge: /.test(d.textContent),
+        /^(\S+( and \d+ more)? — )?[\d,]+ bp|^Edge: /.test(d.textContent),
       )
       return el ? el.textContent : null
     })
@@ -119,8 +119,8 @@ describe.skipIf(!runE2E)('pointer interaction', () => {
   // distance test -> model -> React. A tooltip naming a length is a node hit; the
   // GFA is small, so a node is reachable among the painted pixels.
   it('hovering a drawn node shows its tooltip', async () => {
-    const hit = await hoverUntilTooltip(/\d bp/)
-    expect(hit?.text).toMatch(/\d bp/)
+    const hit = await hoverUntilTooltip(/^(\S+( and \d+ more)? — )?[\d,]+ bp/)
+    expect(hit?.text).toMatch(/^(\S+( and \d+ more)? — )?[\d,]+ bp/)
   }, 120_000)
 
   // The hover lights its node on a layer of its own, so a pointer move leaves
@@ -147,7 +147,9 @@ describe.skipIf(!runE2E)('pointer interaction', () => {
     const before = await pixels('graph-genome-canvas')
     expect((await pixels('graph-hover-layer')).inked).toBe(0)
 
-    expect(await hoverUntilTooltip(/\d bp/)).toBeDefined()
+    expect(
+      await hoverUntilTooltip(/^(\S+( and \d+ more)? — )?[\d,]+ bp/),
+    ).toBeDefined()
     expect((await pixels('graph-hover-layer')).inked).toBeGreaterThan(0)
     expect((await pixels('graph-genome-canvas')).url).toBe(before.url)
 
@@ -165,7 +167,7 @@ describe.skipIf(!runE2E)('pointer interaction', () => {
   // baseline is captured with the hover highlight already applied, and mousemove
   // takes the draggingNode branch rather than recomputing hover.
   it('dragging a node repaints the canvas', async () => {
-    const hit = await hoverUntilTooltip(/\d bp/)
+    const hit = await hoverUntilTooltip(/^(\S+( and \d+ more)? — )?[\d,]+ bp/)
     expect(hit).toBeDefined()
     const { point } = hit!
 
