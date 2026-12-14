@@ -33,7 +33,10 @@ import {
   transformWith,
 } from '../../graphSpec/hostSpec'
 import { specAt } from '../../graphSpec/specPath'
-import { nodeOwnLocation } from '../../launchFromGraph/contributors'
+import {
+  nodeOwnLocation,
+  nodeVisitFields,
+} from '../../launchFromGraph/contributors'
 import { liveViewIds } from '../../launchFromGraph/linearViewTarget'
 import { BANDS } from '../../sitesDrawn'
 import { LIFTED } from './graphViews'
@@ -709,6 +712,7 @@ export const withSettingActions = withTubeMapViews
                 // `contributingAssembly` is the first-seen assembly alone.
                 sampleCount: node.samples?.length,
                 samples: node.samples,
+                ...(self.graph ? nodeVisitFields(self.graph, node) : {}),
                 ...(region && span
                   ? {
                       refName: region.refName,

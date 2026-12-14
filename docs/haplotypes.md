@@ -18,6 +18,13 @@ the nodes shown ([data.md](data.md#track-config)).
 **Node width › By frequency** draws a node as wide as the share of haplotypes
 through it, so the two settings together read as allele frequency.
 
+Clicking a node opens its details, which list where each walk through it passes
+it: the haplotype, the span on that haplotype's own contig, and the strand. A
+walk that passes the node twice is listed twice. Past 500 passes the list stops,
+and `visitCount` still counts them all. On a graph folded to threads, a node at
+a site lists the haplotypes whose own sequence there the walk file states, with
+no strand, and a node off any site lists none.
+
 ## Lifting walks
 
 The Highlight picker lifts walks out of the drawing, and the rest fades to grey.

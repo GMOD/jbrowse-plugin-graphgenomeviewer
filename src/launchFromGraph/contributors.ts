@@ -1,5 +1,5 @@
 import { isAnchored } from '@jbrowse/bandage-core/anchoredNodes'
-import { statedLocus } from '@jbrowse/bandage-core/hoverText'
+import { regionLabel, statedLocus } from '@jbrowse/bandage-core/hoverText'
 import {
   panSNContig,
   panSNHaplotype,
@@ -51,12 +51,64 @@ export interface AssemblySpan {
   end: number
 }
 
-// Where a node's sequence sits on each loaded assembly: its own rGFA
-// location (a walk-read node's is one walk picked by name, so it is skipped),
-// and where every walk through it passes it on that walk's contig, except a
+const visitAt = (path: string, start: number, bp: number) => ({
+  path,
+  sample: panSNSample(path),
+  haplotype: panSNHaplotype(path),
+  refName: panSNContig(path),
+  start,
+  end: start + bp,
+})
+
+// Where every walk through a node passes it, on that walk's contig, except a
 // walk whose record states no start. A folded node's lengths are not the
 // walks' own, so there each carrier the walk file states for its site gives
-// its own start and length. `except` is the assembly the reference band is
+// its own start and length, and no strand.
+function nodeVisits(graph: Graph, node: GraphNode) {
+  const lengthOf = new Map(graph.nodes.map(n => [n.id, n.length]))
+  const unstated = new Set(
+    (graph.paths ?? []).flatMap(path =>
+      spanStated(
+        path,
+        path.nodeIds.reduce((bp, id) => bp + (lengthOf.get(id) ?? 0), 0),
+      )
+        ? []
+        : [pathOrigin(path.name).name],
+    ),
+  )
+  return graph.threadFold
+    ? (node.carriers ?? []).map(c => ({
+        ...visitAt(c.path, c.start, c.bp),
+        strand: undefined,
+      }))
+    : (graph.pathVisits?.get(node.name) ?? [])
+        .filter(visit => !unstated.has(pathOrigin(visit.path).name))
+        .map(visit => ({
+          ...visitAt(visit.path, visit.start, node.length),
+          strand: visit.strand,
+        }))
+}
+
+const LISTED_VISITS = 500
+
+export function nodeVisitFields(graph: Graph, node: GraphNode) {
+  const visits = nodeVisits(graph, node)
+  return visits.length > 0
+    ? {
+        visitCount: visits.length,
+        visits: visits
+          .slice(0, LISTED_VISITS)
+          .map(
+            v =>
+              `${v.haplotype ?? v.sample} ${regionLabel(v)}${v.strand ? ` (${v.strand})` : ''}`,
+          ),
+      }
+    : {}
+}
+
+// Where a node's sequence sits on each loaded assembly: its own rGFA
+// location (a walk-read node's is one walk picked by name, so it is skipped),
+// and each of its nodeVisits. `except` is the assembly the reference band is
 // already drawn on.
 export function nodeAssemblySpans(
   graph: Graph,
@@ -81,30 +133,8 @@ export function nodeAssemblySpans(
   if (own) {
     add(own)
   }
-  const lengthOf = new Map(graph.nodes.map(n => [n.id, n.length]))
-  const unstated = new Set(
-    (graph.paths ?? []).flatMap(path =>
-      spanStated(
-        path,
-        path.nodeIds.reduce((bp, id) => bp + (lengthOf.get(id) ?? 0), 0),
-      )
-        ? []
-        : [pathOrigin(path.name).name],
-    ),
-  )
-  const visits = graph.threadFold
-    ? (node.carriers ?? [])
-    : (graph.pathVisits?.get(node.name) ?? [])
-        .filter(visit => !unstated.has(pathOrigin(visit.path).name))
-        .map(visit => ({ ...visit, bp: node.length }))
-  for (const visit of visits) {
-    add({
-      sample: panSNSample(visit.path),
-      haplotype: panSNHaplotype(visit.path),
-      refName: panSNContig(visit.path),
-      start: visit.start,
-      end: visit.start + visit.bp,
-    })
+  for (const visit of nodeVisits(graph, node)) {
+    add(visit)
   }
   return [...spans.values()]
 }
