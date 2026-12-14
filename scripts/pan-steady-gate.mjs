@@ -121,8 +121,8 @@ const sessionOf = loc => ({
         {
           trackId: 'hg38_ncbiRefSeq_ucsc',
           type: 'LinearBasicDisplay',
-          geneGlyphMode: 'longestCoding',
-          displayMode: 'compact',
+          transcripts: { mode: 'representative' },
+          compactness: 'compact',
           height: 60,
         },
         {

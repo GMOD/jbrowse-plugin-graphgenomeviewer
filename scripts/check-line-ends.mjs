@@ -79,7 +79,7 @@ const sessionOf = loc => ({
         {
           trackId: 'hg38_ncbiRefSeq_ucsc',
           type: 'LinearBasicDisplay',
-          displayMode: 'compact',
+          compactness: 'compact',
           height: 60,
         },
         {

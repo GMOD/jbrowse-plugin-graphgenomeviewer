@@ -82,8 +82,8 @@ const SAMPLES = HAPLOTYPES.map(h => h.split('.')[0])
 const GENE_TRACK = {
   trackId: GENES,
   type: 'LinearBasicDisplay',
-  geneGlyphMode: 'longestCoding',
-  displayMode: 'compact',
+  transcripts: { mode: 'representative' },
+  compactness: 'compact',
   height: 60,
 }
 const VNTR_TRACK = {
@@ -94,7 +94,7 @@ const VNTR_TRACK = {
 const BUBBLE_TRACK = {
   trackId: 'hprc_minigraph_bubbles',
   type: 'LinearBasicDisplay',
-  displayMode: 'compact',
+  compactness: 'compact',
   height: 70,
 }
 // The multiple alignment from the gbz graph's Minigraph-Cactus build, whose
