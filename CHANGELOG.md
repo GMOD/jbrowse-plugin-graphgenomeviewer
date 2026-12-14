@@ -1,3 +1,10 @@
+## [12.1.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v12.1.0...v12.1.1) (2026-12-14)
+
+### Other Changes
+
+- Agent docs triaged: the walk strip's two todos go, since walk rows are not shown to users; the 10.28.0 release handoff is done and leaves one todo, the pan-steady gate's save workaround; GbzBase cleanups go with the gbz-base removal, and two ideas stop saying only GBZ tracks take reads ([d608f19](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d608f199390f8d60b04b94db6f5e300b0f69e277))
+- A node's feature details list where each walk passes it: the haplotype, the span on its own contig and the strand, one entry per pass, the first 500 listed and visitCount counting all. Walk-read nodes had no samples field, so their details named no haplotype at all. nodeAssemblySpans reads the same visits through nodeVisits. Suggested by a lab's local build, which showed these in a panel of its own ([4948ebe](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4948ebea07b1e190fe0b0227de4249de9f1fcc52))
+
 ## [12.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v12.0.0...v12.1.0) (2026-12-13)
 
 ### Other Changes
