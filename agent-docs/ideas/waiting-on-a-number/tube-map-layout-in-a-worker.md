@@ -12,7 +12,6 @@ The tube map lays out on the main thread (the layout mode's `run` in
 reads. `@jbrowse/tubemap-core` builds a fresh state per layout, so a worker can
 run layouts side by side.
 
-Only GBZ tracks take reads, and that route is deprecated, so the one stutter
-case on record, a large window with its 5000-read sample, no longer counts.
-Build the worker once a non-GBZ cut measures a layout long enough to drop
-frames.
+The one stutter case on record, a large window with its 5000-read sample, was a
+GBZ track, and gbz-base is being removed. Build the worker once a non-GBZ cut
+measures a layout long enough to drop frames.

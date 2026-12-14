@@ -34,18 +34,10 @@ reason `src/synteny/ComparativeAdapterBase.ts` gives.
 
 ## Adapters
 
-- `walkCutFor` runs in `GbzBaseSyntenyAdapter.ts` 424 and
-  `GfaTabixAdapter/walkReader.ts` 72; `GetSubgraph.ts` has the region and
-  `walkRows` to apply it once, which also gives the GBZ text cut its runs
-- `getHaplotypes` (`GbzBaseSyntenyAdapter.ts` 288-305) builds `contigs` and
-  `isReference` that only a test reads, scanning `db.paths()` per haplotype, and
-  runs again at 320 and 462
+- `GbzBaseSyntenyAdapter` goes with the gbz-base removal (gfa-to-tabix
+  `agent-docs/todo/gbz-base-removal.md`); its duplicates go with it
 - `recordsAreAlignments` (`synteny/ComparativeAdapterBase.ts` 37) is overridden
   only by a test
-- The adapters build the zoom-in notice two ways: `zoomInNotice` in
-  `GbzBaseSyntenyAdapter.ts` writes a span, and `laneZoomNotice`
-  (`synteny/laneZoomNotice.ts`) rewrites graph-walks' message as a fold for
-  lanes; graph-walks' `RegionTooLargeError` could carry both
 - `wholeBp` (`GbzBaseSyntenyAdapter.ts` 227) floors and ceils a region; the walk
   adapter passes fractional coordinates into its cut and status text
 
