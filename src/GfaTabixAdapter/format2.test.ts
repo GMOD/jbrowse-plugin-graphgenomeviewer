@@ -88,10 +88,19 @@ test('format 2 cuts the same graph', async () => {
   }
 })
 
-test('the uri shorthand with format: 2 resolves the one file', () => {
+test('the uri shorthand resolves the one file, with format: 2 or none', () => {
+  for (const format of [2, undefined]) {
+    const config = configSchema.create({
+      uri: 'hprc',
+      format,
+      baseUri: 'https://example.com/',
+    })
+    expect(readConfObject(config, 'graphLocation')).toMatchObject({
+      uri: 'hprc.graph.bed.gz',
+    })
+  }
   const config = configSchema.create({
     uri: 'hprc',
-    format: 2,
     baseUri: 'https://example.com/',
   })
   expect(readConfObject(config, 'graphLocation')).toMatchObject({
@@ -125,4 +134,14 @@ test('Open track takes a format 2 graph file', () => {
   })
   expect(adapter).not.toHaveProperty('segmentsLocation')
   expect(bubblePrefix(adapter)).toBe('https://example.com/hprc')
+})
+
+test('the uri shorthand with format: 1 resolves the older pair', () => {
+  const config = configSchema.create({ uri: 'hprc', format: 1 })
+  expect(readConfObject(config, 'segmentsLocation')).toMatchObject({
+    uri: 'hprc.segs.bed.gz',
+  })
+  expect(readConfObject(config, ['linksIndex', 'location'])).toMatchObject({
+    uri: 'hprc.links.bed.gz.tbi',
+  })
 })

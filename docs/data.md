@@ -9,8 +9,8 @@ can:
   every departure a haplotype makes from the reference, so a haplotype with no
   step on the reference across the window still gets its row
 - **Graph index** (`.graph.bed.gz`, or the `.segs.bed.gz` and `.links.bed.gz`
-  pair of `gfa-to-tabix --format 1`): gfa-to-tabix's index of an rGFA or plain
-  GFA
+  pair that gfa-to-tabix 5 and earlier could write): gfa-to-tabix's index of an
+  rGFA or plain GFA
 - **gbz-base database** (`.gbz.db`): the one source that takes indexed GAF
   [reads](#reads)
 - **GFA** small enough to load whole: opens with **Add → Graph genome view**

@@ -199,18 +199,18 @@ as a graph track.
 <!-- prettier-ignore-start -->
 Auto-generated from the `GfaTabixAdapter` config schema in [`src/GfaTabixAdapter/configSchema.ts`](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/blob/main/src/GfaTabixAdapter/configSchema.ts). Edit the source, not this block, and run `pnpm autogen`.
 
-two tabix-indexed BED files, one of a graph's segments and one of its links,
+a tabix-indexed BED of a graph's segments and links, `<prefix>.graph.bed.gz`,
 written by [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) from an rGFA
-or from a plain GFA with paths. Both of its layouts are read: `anchored`,
+or from a plain GFA with paths, or the older pair of a segments and a links
+file that gfa-to-tabix 5 and earlier could write. Both of its layouts are read: `anchored`,
 where one query per file returns the graph under a region, and `contig`,
 where the adapter follows links onto other contigs.
 
-The `uri` shorthand takes the prefix the build script was given and resolves
-`<uri>.segs.bed.gz`, `<uri>.links.bed.gz` and their `.tbi` indexes. With
-`format: 2` it resolves gfa-to-tabix's format 2 instead, `<uri>.graph.bed.gz`
-and its index: nodes and links in one file, a plain GFA's carriers as bits,
-from `gfa-to-tabix --format 2`. `coarse`
-takes the same shorthand for a second pair at one node per bubble, built by
+The `uri` shorthand takes the prefix gfa-to-tabix was given and resolves
+`<uri>.graph.bed.gz` and its `.tbi` index. With `format: 1` it resolves the
+older pair instead, `<uri>.segs.bed.gz`, `<uri>.links.bed.gz` and their
+indexes. `coarse`
+takes the same shorthand for a second index at one node per bubble, built by
 `gfa-to-tabix fold`, plus either the zoom past which a graph view following
 a linear view cuts it (`aboveBpPerPx`) or the size it was folded at
 (`foldBelowBp`), from which the plugin derives that zoom.
@@ -266,7 +266,7 @@ until the user picks others.
 | `assemblyNameToPanSN` | `frozen` | `{}` | Maps a JBrowse assembly name to its PanSN sample prefix in the graph, for when they differ. Defaults to identity: the assembly name is assumed to be the PanSN sample name, and a graph whose stable names are bare (minigraph writes `chr1`) needs nothing here at all. Minigraph-Cactus writes PanSN stable names, so HPRC's release-2 graph calls the reference `GRCh38#0#chr1` and an `hg38` assembly needs `{ hg38: 'GRCh38' }`. The prefix is what disambiguates: that same graph also contains `CHM13#0#chr1`, so matching on the contig alone would silently resolve to the wrong sample. |
 | `coarse` | an object |  | The same graph at one node per bubble, which a graph view following a linear view cuts once that view is zoomed out past `aboveBpPerPx`, and which no bp cap applies to. `{ uri, aboveBpPerPx }` or `{ uri, foldBelowBp }`, where `uri` is a prefix as the adapter's own is; `aboveBpPerPx` wins when both are given. |
 | `coarse.uri` | `maybeString` |  | The adapter's `uri` shorthand for this pair: the prefix `gfa-to-tabix fold` was given, from which the locations below resolve. |
-| `coarse.format` | `maybeNumber` |  | The adapter's `format` for this pair: `2` resolves format 2's one `<uri>.graph.bed.gz`. |
+| `coarse.format` | `maybeNumber` |  | The adapter's `format` for this tier: `1` resolves the older `<uri>.segs.bed.gz` and `<uri>.links.bed.gz` pair in place of `<uri>.graph.bed.gz`. |
 | `coarse.aboveBpPerPx` | `maybeNumber` |  | The linear view's bp per px past which a graph following it cuts this pair. Unset, with `foldBelowBp` unset too, means the track has no coarse tier. There is no default, because the zoom a fine cut stays drawable to depends on the graph's density: a minigraph graph averages ~7 kb per segment, a base-level pggb graph ~17 bp. |
 | `coarse.foldBelowBp` | `maybeNumber` |  | The size, in bp, this pair was folded at (`gfa-to-tabix fold --below`). When `aboveBpPerPx` is unset, the handover is `foldBelowBp / 10`, the zoom at which the fine cut folds the same variants away. |
 | `coarse.segmentsLocation` | `fileLocation` | `/path/to/graph.tier.segs.bed.gz` |  |
