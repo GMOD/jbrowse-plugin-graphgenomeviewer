@@ -97,19 +97,12 @@ test('the uri shorthand resolves the one file, with format: 2 or none', () => {
     })
     expect(readConfObject(config, 'graphLocation')).toMatchObject({
       uri: 'hprc.graph.bed.gz',
+      baseUri: 'https://example.com/',
+    })
+    expect(readConfObject(config, ['graphIndex', 'location'])).toMatchObject({
+      uri: 'hprc.graph.bed.gz.tbi',
     })
   }
-  const config = configSchema.create({
-    uri: 'hprc',
-    baseUri: 'https://example.com/',
-  })
-  expect(readConfObject(config, 'graphLocation')).toMatchObject({
-    uri: 'hprc.graph.bed.gz',
-    baseUri: 'https://example.com/',
-  })
-  expect(readConfObject(config, ['graphIndex', 'location'])).toMatchObject({
-    uri: 'hprc.graph.bed.gz.tbi',
-  })
 })
 
 test('Open track takes a format 2 graph file', () => {
@@ -143,5 +136,24 @@ test('the uri shorthand with format: 1 resolves the older pair', () => {
   })
   expect(readConfObject(config, ['linksIndex', 'location'])).toMatchObject({
     uri: 'hprc.links.bed.gz.tbi',
+  })
+})
+
+test('the coarse tier takes the adapter format unless it states its own', () => {
+  const config = configSchema.create({
+    uri: 'hprc',
+    format: 1,
+    coarse: { uri: 'hprc.fold10000', foldBelowBp: 10000 },
+  })
+  expect(readConfObject(config, ['coarse', 'segmentsLocation'])).toMatchObject({
+    uri: 'hprc.fold10000.segs.bed.gz',
+  })
+  const own = configSchema.create({
+    uri: 'hprc',
+    format: 1,
+    coarse: { uri: 'hprc.fold10000', format: 2, foldBelowBp: 10000 },
+  })
+  expect(readConfObject(own, ['coarse', 'graphLocation'])).toMatchObject({
+    uri: 'hprc.fold10000.graph.bed.gz',
   })
 })

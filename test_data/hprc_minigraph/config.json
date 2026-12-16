@@ -18,6 +18,7 @@
       "adapter": {
         "type": "GfaTabixAdapter",
         "uri": "hprc_minigraph_chr6",
+        "format": 1,
         "assemblyNameToPanSN": {
           "hg38": "GRCh38"
         }

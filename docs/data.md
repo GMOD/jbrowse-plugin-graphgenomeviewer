@@ -99,7 +99,7 @@ VCF from `vg deconstruct -a` or `pggb -V`.
   - Walk rows, tube maps and haplotype lanes draw each haplotype as its own
     path, so the setting changes nothing in them
 - **Graph index:**
-  `{ "type": "GfaTabixAdapter", "uri": "https://example.com/hprc", "format": 2, "coarse": { "uri": "https://example.com/hprc.fold10000", "format": 2, "foldBelowBp": 10000 } }`
+  `{ "type": "GfaTabixAdapter", "uri": "https://example.com/hprc", "coarse": { "uri": "https://example.com/hprc.fold10000", "foldBelowBp": 10000 } }`
   reads `<uri>.graph.bed.gz` and its `.tbi`. Past `aboveBpPerPx` (default
   `foldBelowBp / 10`) the track uses the `coarse` tier (`gfa-to-tabix fold`)
 - **Plain GFA (pggb, base-level Minigraph-Cactus):** `gfa-to-tabix build` 2.4.0
@@ -112,8 +112,9 @@ VCF from `vg deconstruct -a` or `pggb -V`.
   from across the chromosome in every window
 - gfa-to-tabix writes a plain GFA's carriers as bits in each format 2 node row,
   so the track reads a fraction of format 1's text for a window
-- **Format 1:** leave out `"format"` to read `<uri>.segs.bed.gz`,
-  `<uri>.links.bed.gz` and their `.tbi`
+- **Format 1:** `"format": 1` reads `<uri>.segs.bed.gz`, `<uri>.links.bed.gz`
+  and their `.tbi`, the pair gfa-to-tabix 5 and earlier could write; the
+  `coarse` tier takes the same `format` unless it states its own
 - **gbz-base:** `{ "type": "GbzBaseSyntenyAdapter", "uri": "….gbz.db" }`. An
   `hg38` or `hs1` track finds the GRCh38 or CHM13 reference sample, and
   `assemblyNameToPanSN` covers other names. A haplotype's lane draws on the

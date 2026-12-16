@@ -27,7 +27,7 @@ import type { Instance } from '@jbrowse/mobx-state-tree'
  * `<uri>.graph.bed.gz` and its `.tbi` index. With `format: 1` it resolves the
  * older pair instead, `<uri>.segs.bed.gz`, `<uri>.links.bed.gz` and their
  * indexes. `coarse`
- * takes the same shorthand for a second index at one node per bubble, built by
+ * takes the same shorthand and `format` for a second index at one node per bubble, built by
  * `gfa-to-tabix fold`, plus either the zoom past which a graph view following
  * a linear view cuts it (`aboveBpPerPx`) or the size it was folded at
  * (`foldBelowBp`), from which the plugin derives that zoom.
@@ -82,12 +82,15 @@ function prefixLocations(snap: Record<string, unknown>) {
 }
 
 function normalizeSnapshot(snap: Record<string, unknown>) {
-  const { coarse, baseUri, csi } = snap
+  const { coarse, baseUri, csi, format } = snap
   return readsLocations(
     walksLocations(
       prefixLocations(
         typeof coarse === 'object' && coarse !== null
-          ? { ...snap, coarse: prefixLocations({ baseUri, csi, ...coarse }) }
+          ? {
+              ...snap,
+              coarse: prefixLocations({ baseUri, csi, format, ...coarse }),
+            }
           : snap,
       ),
     ),

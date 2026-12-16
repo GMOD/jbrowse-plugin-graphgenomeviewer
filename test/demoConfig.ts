@@ -187,6 +187,7 @@ export function createDemoConfig() {
         adapter: {
           type: 'GfaTabixAdapter',
           uri: `${BASE_URL}/rgfa/rgfa_ecoli`,
+          format: 1,
         },
       },
       {

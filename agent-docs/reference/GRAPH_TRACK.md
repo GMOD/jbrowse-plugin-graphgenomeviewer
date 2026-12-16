@@ -164,7 +164,8 @@ The Add pangenome graph track workflow fills the slot from the
 `<prefix>.graph.json` manifest `gfa-to-tabix build` writes beside
 `<prefix>.segs.bed.gz`, or beside format 2's `<prefix>.graph.bed.gz`
 (`src/GraphAddTrackWorkflow/graphManifest.ts`). The tier the manifest names is
-read as a format 1 pair, which `gfa-to-tabix fold` writes. It takes `tier` and
+read as the one `<tier>.graph.bed.gz` when the manifest gives it `format: 2`, as
+gfa-to-tabix writes it, and as a format 1 pair otherwise. It takes `tier` and
 `reference` (the PanSN sample, used when the user leaves Sample blank). It adds
 only the graph track, since `addTrackFromWidget` takes one config; the
 manifest's `bubbles` and `alleles` go unused. A manifest that is missing,

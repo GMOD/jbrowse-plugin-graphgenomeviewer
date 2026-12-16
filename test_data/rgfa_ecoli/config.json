@@ -20,7 +20,8 @@
       "assemblyNames": ["K12"],
       "adapter": {
         "type": "GfaTabixAdapter",
-        "uri": "rgfa_ecoli"
+        "uri": "rgfa_ecoli",
+        "format": 1
       }
     }
   ]

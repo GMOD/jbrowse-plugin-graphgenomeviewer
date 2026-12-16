@@ -210,7 +210,7 @@ The `uri` shorthand takes the prefix gfa-to-tabix was given and resolves
 `<uri>.graph.bed.gz` and its `.tbi` index. With `format: 1` it resolves the
 older pair instead, `<uri>.segs.bed.gz`, `<uri>.links.bed.gz` and their
 indexes. `coarse`
-takes the same shorthand for a second index at one node per bubble, built by
+takes the same shorthand and `format` for a second index at one node per bubble, built by
 `gfa-to-tabix fold`, plus either the zoom past which a graph view following
 a linear view cuts it (`aboveBpPerPx`) or the size it was folded at
 (`foldBelowBp`), from which the plugin derives that zoom.
