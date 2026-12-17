@@ -1152,6 +1152,11 @@ export const withGraphViews = paneBase
         ? `${stepless.toLocaleString()} ${stepless === 1 ? 'walk' : 'walks'} with no steps here not drawn`
         : undefined
     },
+    // what the legend says a zoom would add, where a host draws a coarser
+    // graph than it holds: a track's coarse tier, which carries no walks
+    get tierNote(): string | undefined {
+      return undefined
+    },
     // the stretches the cut a fold was made of did not load, by node name,
     // which a folded node's count of the nodes it holds leaves out
     get notLoadedNames() {

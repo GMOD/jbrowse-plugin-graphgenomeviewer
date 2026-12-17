@@ -51,6 +51,7 @@ import {
   isNodeLimitError,
   isUnzoomableNodeLimitError,
 } from '../nodeLimitError'
+import { laneZoomFold } from '../synteny/laneZoomNotice'
 import { denseCovers } from './denseWindow'
 import { foldServes, unknownWant } from './foldHold'
 import { haplotypeColorsOf } from './haplotypeColors'
@@ -283,6 +284,23 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         return self.coarseCut && self.coarseAboveBpPerPx !== undefined
           ? 'coarse'
           : 'fine'
+      },
+      // The coarse tier carries no walks, so a track cut by haplotype says
+      // how far in its walks come back, by the settled zoom, which holds
+      // still through a gesture
+      get tierNote() {
+        const above = self.coarseAboveBpPerPx
+        const seen = self.settledWindow
+        const adapter = self.sourceAdapter
+        return this.cutTier === 'coarse' &&
+          above !== undefined &&
+          seen &&
+          adapter &&
+          cutsByHaplotype(adapter) &&
+          self.graph &&
+          !self.graph.paths?.length
+          ? `Zoom in about ${laneZoomFold(seen.bpPerPx, above)}× for haplotypes`
+          : undefined
       },
       // A snapped cut folds by the view's snap level, the same fold for
       // every zoom inside one level; the window folds by the zoom itself
