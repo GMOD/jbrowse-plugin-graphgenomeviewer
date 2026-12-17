@@ -50,7 +50,10 @@ import {
 } from '@jbrowse/bandage-core/layoutModes'
 import { NO_FOLD, nodesNotDrawn } from '@jbrowse/bandage-core/levelOfDetail'
 import { assemblyByPanSNPrefix } from '@jbrowse/bandage-core/pansn'
-import { pathOrigin } from '@jbrowse/bandage-core/pathAnchoring'
+import {
+  isReferenceWalk,
+  pathOrigin,
+} from '@jbrowse/bandage-core/pathAnchoring'
 import {
   pathColorsLegible,
   pathLegend,
@@ -104,6 +107,7 @@ import { locationIsSet, locationName } from '../../locationName.ts'
 import { trackAdapterConfig } from '../../panSNAliases/trackAdapterConfig'
 import { siteWidthOf } from '../../sitesDrawn'
 import { sheetColorOf } from '../../synteny/sheetColors.ts'
+import { pickColors } from '../pickColors'
 import {
   GENE_ADAPTER_TYPES,
   annotationNoun,
@@ -763,8 +767,19 @@ export const withGraphViews = paneBase
         : undefined
     },
     // The lifted walks, each whose layer states no colour taking its sheet
-    // colour
+    // colour, else the one its place among the picks gives (pickColors), so
+    // a haplotype keeps its colour across cuts. A colour scale shared by
+    // every walk takes no per-walk colour.
     get coloredWalkLayers(): WalkLayer[] {
+      const sheeted = this.sheetedWalkLayers
+      const { graph } = self
+      return graph && this.baseSpec.resolve?.scale?.color !== 'shared'
+        ? pickColors(sheeted, walk => isReferenceWalk(graph, walk))
+        : sheeted
+    },
+    // The lifted walks, each whose layer states no colour taking its sheet
+    // colour. A facet panel lifts each alone, so takes no pick's colour
+    get sheetedWalkLayers(): WalkLayer[] {
       const colorOf = this.sheetColorOf
       return this.liftedWalkLayers.map(layer => {
         const { field, scheme, value } = layer.color ?? {}
@@ -867,9 +882,29 @@ export const withGraphViews = paneBase
       const resolved = ramp
         ? this.resolvedOf(this.drawnSpec, threaded, this.rampDomain)
         : this.resolvedOf(this.baseSpec, threaded)
-      return graph && resolved
-        ? walkLift(graph, resolved, threadPicks(threaded))
-        : undefined
+      const lift =
+        graph && resolved
+          ? walkLift(graph, resolved, threadPicks(threaded))
+          : undefined
+      // A stated value is drawn and keyed, and core names it no palette, so
+      // a layer stating the family it came from (pickColors) says so for
+      // the highlight colour dialog
+      const families = new Map(
+        threaded.flatMap(({ walk, color }) =>
+          color?.value && color.scheme ? [[walk, color.scheme]] : [],
+        ),
+      )
+      return lift && families.size > 0
+        ? {
+            ...lift,
+            walks: lift.walks.map(walk => {
+              const scheme = families.get(walk.name)
+              return scheme && walk.encoding.value
+                ? { ...walk, encoding: { ...walk.encoding, scheme } }
+                : walk
+            }),
+          }
+        : lift
     },
     // The lifted walks the graph on screen carries, or undefined when none
     // is named or it carries none of those that were
@@ -906,13 +941,13 @@ export const withGraphViews = paneBase
       })
       return graph && lift
         ? graph.threadFold
-          ? this.coloredWalkLayers.flatMap(layer => {
+          ? this.sheetedWalkLayers.flatMap(layer => {
               const own = this.liftOf([layer], true)
               return own
                 ? facetLifts(graph, own, stated(threadLayers(graph, [layer])))
                 : []
             })
-          : facetLifts(graph, lift, stated(this.coloredWalkLayers))
+          : facetLifts(graph, lift, stated(this.sheetedWalkLayers))
         : undefined
     },
     // The lifted walks as drawn, each panel's own while faceted
@@ -1451,8 +1486,7 @@ export const withGraphViews = paneBase
     // The source track's samples TSV, where its adapter names one
     get walkRowSamplesTsv(): FileLocation | undefined {
       const location = self.sourceAdapter?.samplesTsvLocation as
-        | FileLocation
-        | undefined
+        FileLocation | undefined
       return location && locationIsSet(location) ? location : undefined
     },
     // the source track's samples TSV as a spec names its sample table

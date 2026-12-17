@@ -34,8 +34,7 @@ const mockSession = {
     has: (_name: string) => false,
     get: (_name: string) => undefined as MockAssembly | undefined,
     waitForAssembly: undefined as
-      | ((name: string) => Promise<MockAssembly | undefined>)
-      | undefined,
+      ((name: string) => Promise<MockAssembly | undefined>) | undefined,
     assemblyList: [] as { name: string; aliases: string[] }[],
   },
 }
@@ -1708,7 +1707,8 @@ describe("a lifted walk's samples sheet colour", () => {
       'GRCh38#0#chr6': '#555555',
       'HG002#1#c': '#2a9fd0',
       'HG002#2#c': '#d0302a',
-      'HG00097#1#c': undefined,
+      // no row: its place among the picks' colour (pickColors)
+      'HG00097#1#c': expect.stringMatching(/^#/),
     })
   })
 
