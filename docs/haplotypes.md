@@ -132,8 +132,8 @@ light to dark along its own length in its own hue. Where a walk passes a node
 more than once, the view draws a thread per pass:
 
 - GRCh38 runs in along 30 kb of flank from either side to the array's loops
-- HG00133 and HG00097 run the loop above the array together, and HG00133 alone
-  runs the loop below it and a small one further left
+- HG00133 and HG00097 run one loop together, and HG00133 alone runs the loop to
+  its right and a small one further left
 - **Bubble spread › Compress lengths** in Graph settings keeps HG00133's extra
   copies from dwarfing the rest, so read lengths off the key
 
