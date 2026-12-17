@@ -107,7 +107,6 @@ import { locationIsSet, locationName } from '../../locationName.ts'
 import { trackAdapterConfig } from '../../panSNAliases/trackAdapterConfig'
 import { siteWidthOf } from '../../sitesDrawn'
 import { sheetColorOf } from '../../synteny/sheetColors.ts'
-import { pickColors } from '../pickColors'
 import {
   GENE_ADAPTER_TYPES,
   annotationNoun,
@@ -116,6 +115,7 @@ import {
   pickGeneTrack,
 } from '../genes/geneFeatures'
 import { isLinearHost } from '../host'
+import { pickColors } from '../pickColors'
 import {
   REPEAT_ADAPTER_TYPES,
   pickRepeatTrack,
@@ -1487,7 +1487,8 @@ export const withGraphViews = paneBase
     // The source track's samples TSV, where its adapter names one
     get walkRowSamplesTsv(): FileLocation | undefined {
       const location = self.sourceAdapter?.samplesTsvLocation as
-        FileLocation | undefined
+        | FileLocation
+        | undefined
       return location && locationIsSet(location) ? location : undefined
     },
     // the source track's samples TSV as a spec names its sample table

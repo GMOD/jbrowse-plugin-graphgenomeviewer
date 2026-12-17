@@ -34,7 +34,8 @@ const mockSession = {
     has: (_name: string) => false,
     get: (_name: string) => undefined as MockAssembly | undefined,
     waitForAssembly: undefined as
-      ((name: string) => Promise<MockAssembly | undefined>) | undefined,
+      | ((name: string) => Promise<MockAssembly | undefined>)
+      | undefined,
     assemblyList: [] as { name: string; aliases: string[] }[],
   },
 }
