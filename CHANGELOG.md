@@ -1,3 +1,43 @@
+## [13.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v12.1.1...v13.0.0) (2026-12-17)
+
+### Documentation
+
+- Docs/config.md lists bandage-core's threads.reversed and threads.minWidth, for the next core ([e577619](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e57761975840a824abe42e29270868b48ad3eb3a))
+
+### Features
+
+- **BREAKING** A GfaTabixAdapter `uri` with no `format` now reads `<uri>.graph.bed.gz`, the one file gfa-to-tabix 6 writes; a config whose `uri` names an older `.segs.bed.gz` and `.links.bed.gz` pair needs `"format": 1` ([2597808](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2597808f963f1976d2f49fd582809760c9640137))
+
+### Other Changes
+
+- The gate and figure scripts write the gene track as JBrowse main spells it, transcripts.mode and compactness, since they drive jb2/main, which reads geneGlyphMode and displayMode only through its lift ([ee01f2e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ee01f2ef7f8f03d62e689725592e88fd918551d3))
+- The uri shorthand resolves <uri>.graph.bed.gz by default, as gfa-to-tabix now writes only that file; format: 1 resolves the older segs and links pair, and format: 2 still works. Every hosted config already says format: 2 ([6b320bc](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6b320bcfd325ecaa35eaf802821ad100306fb4a6))
+- The coarse tier takes the adapter's format unless it states its own, so format: 1 reads a gfa-to-tabix 5 fold pair too; the e2e demo and two test_data configs say format: 1 for their pairs, and data.md says how to read an older pair ([7cb0dca](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/7cb0dca75bb682d3013c6972102de6466d6ce590))
+- A todo: the next release is 13.0.0, since the uri shorthand's default changed, and its notes need the breaking line by hand ([15d2321](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/15d2321830c0bc032f739b2e50de28f28221195a))
+- Revert e5776197, which reached main by mistake: docs/config.md lists settings of a bandage-core not yet released. It is on core-next for that release ([b1ae74f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b1ae74f2852b2efaff28eb67e037c9b0afe3a090))
+- The plugin takes bandage-core 31.3.0: a folded node's hover counts the haplotypes whose short inversion it holds, and says they run opposite to the reference ([139fd8f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/139fd8f773580e79c4be6cfc122e9f94db695fb5))
+- The next release's todo names the core it carries and what to look at ([3f856a5](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3f856a538110c47dd4da8ae96284c2282ad5f12f))
+- Dead code goes: extent.ts, which bandage-core's EXTENTS replaced, five exports nothing reads, the display's setLengthTicks override that only called through, and the export on names used only in their own file; @gmod/bgzf-filehandle moves to devDependencies, since only scripts/build-assembly-repeats.ts imports it ([4f9d316](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4f9d3167f72777859f1ff54d2653c2e84f5a253e))
+- Skips in a graph without walks draw solid, never dashed, and the legend's skip arch is solid: the plugin follows bandage-core's solid skips ([9e2ce40](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9e2ce40f23d53b3fdfc36e116ef10e9833c24992))
+- The plugin takes bandage-core 31.4.0: skips in a graph without walks draw solid, and the legend's skip arch is solid ([bfb8127](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/bfb8127e48c89491523fd00e3a43ec30184b7c6c))
+- The next release's todo says it carries bandage-core 31.4.0's solid skips, for the before and after ([59b3b6a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/59b3b6a05c66545dfc90a26d90f374c3947f4b32))
+- A graph track's coarse tier says in its key how far to zoom in for haplotypes, and a re-cut that shares no node with the drawing on screen replaces it at once instead of fading in from a blank track ([28741b1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/28741b115dc989302dc66fe98e98e4cb3b48287b))
+- A haplotype keeps its colour across zooms: each pick that states none takes the colour core's default gives its haplotype's place among the picks, and every thread and piece of it takes that one ([4a7b125](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4a7b1258bad7bc90655068933708459023a07e2f))
+- ADR-044 is superseded for the track's default engine, which went back to FMMM on 2026-11-15, and GRAPH_TRACK.md states the key column's rule: the window fits beside it, at (pane − column) / pane of the ruler's scale ([98147cb](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/98147cb26cd00de13dae2366f373b43e8b48c78a))
+- A tube map folds by default, under `auto`: none where every column the walks need gets 16 px, else under the smallest of 3, 10, 50 and 1000 bp whose columns do ([92413f8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/92413f80a388bf2277d2fd83912f546b75d3ea1f))
+- Oxfmt over the two files 4a7b1258 left formatted by prettier ([19a08b6](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/19a08b6223ef5531fadc2cd1a3b2198436eda8cf))
+- A graph track whose config names no engine lays out with stress again: the reference stays level under the ruler and a zoom's re-cut keeps the drawing's shape, where FMMM tilted, curled and reshaped it at each step ([bb503ed](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/bb503edc0a6be1f02ecc710f883b067dfe67a165))
+- The key and the exon outlines read the settled view: a walk drawn wholly off the pane loses its key row, and exons closer on screen than their outline is wide are outlined as one, one shorter as a capsule that wide ([67453df](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/67453df9b8c2b71a03a95204098634d752eddb77))
+- The KIV-2 caption says HG00133 adds two loops of its own, as its walk does, and the two KIV-2 bubble figures name FMMM, which spreads the array's loops ([d6ae6c9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d6ae6c9f6c8d0f9c04620d377efedcc519b52c1f))
+- ADR-048 states what two reviews measured, and the docs say stress holds the reference level, not under the ruler ([ae1390b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ae1390b5517e969b3c8a37aba550060bd0c59ac7))
+- ADR-048 says stress's extra crossings come from AMY1 and LPA alone, with the totals ([245f6e0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/245f6e0dc4f1e1c4be9f400fa6edd3d9650eb812))
+- FollowPads says the ruler-scale drawing under the key column was tried and declined, with its numbers ([da84035](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/da840354b8a5777cc20f8537f1aa98eaa50c2281))
+- The key's exon swatch is a square box, as bandage-core 31.7.0 draws exons at a scale ([123dd51](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/123dd51fcc385f918637b6dc8ab060b05cb1875d))
+- The plugin takes bandage-core 31.7.0: exon outlines end flat at the exon and neighbours stay apart at any zoom, a walk split into records under the fold threshold is one thread, and bubble lengths stand clear of the drawing ([2054ff3](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2054ff33656c0a199d7eb9f34e44183e5cf316c1))
+- A facet panel's title runs its walk's range on one line, ending in an ellipsis with the whole of it on hover where the panel is narrower, instead of wrapping at the key column's 180 px to a third line the title's box cut, length and all ([554b247](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/554b24768aab038fe04fc28b3f1155eeabdce171))
+- Every figure redrawn on bandage-core 31.7.0: tracks lay out with stress, exons are square boxes, the key says "variants hidden" and draws thickness as one wedge; the KIV-2 overlay caption puts its two loops side by side, as drawn ([8490c60](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/8490c60dbd05868301def13d03b11e67b461d1e0))
+- The gates read the drawing 13.0.0 makes: pan-steady knows the fold's key line as "{n} variants under {bp} hidden", and pane-fit's floors are nine tenths of what stress draws, the default since ADR-048 ([5b7467c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/5b7467cc54601954e703e6ee4d18df6b10d6bb88))
+
 ## [12.1.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v12.1.0...v12.1.1) (2026-12-14)
 
 ### Other Changes
