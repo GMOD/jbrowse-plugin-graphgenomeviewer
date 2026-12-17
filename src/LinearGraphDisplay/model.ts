@@ -38,6 +38,7 @@ import { GraphPane, formatSpanBp } from '../GraphGenomeView/model'
 import { paneBase } from '../GraphGenomeView/pane/paneBase'
 import { configSpec } from '../graphSpec/configSpec'
 import { ggvSpec } from '../graphSpec/hostSpec'
+import { specWith } from '../graphSpec/specPath'
 import { viewSpecOf } from '../graphSpec/viewSpec'
 import {
   configHaplotypes,
@@ -52,6 +53,7 @@ import {
   isUnzoomableNodeLimitError,
 } from '../nodeLimitError'
 import { laneZoomFold } from '../synteny/laneZoomNotice'
+import { TRACK_ENGINE } from './configSchema'
 import { denseCovers } from './denseWindow'
 import { foldServes, unknownWant } from './foldHold'
 import { haplotypeColorsOf } from './haplotypeColors'
@@ -164,9 +166,18 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         return configSpec(self.configuration, self.samplesUrl)
       },
       // the config's spec, whole: what it states over GGV's defaults, so it
-      // draws the same in any host it is shared to
+      // draws the same in any host it is shared to. A track names no engine
+      // to draw force with stress, which holds the reference straight under
+      // the ruler and keeps its shape across a zoom's re-cut (ADR-048); the
+      // config slot's default is left out of its snapshot, so it is
+      // supplied here, where core's own default is FMMM
       get hostSpec() {
-        return ggvSpec(this.configSpecRead.spec)
+        const { spec } = this.configSpecRead
+        return ggvSpec(
+          spec.layout?.engine === undefined
+            ? specWith(spec, ['layout', 'engine'], TRACK_ENGINE)
+            : spec,
+        )
       },
       get specProblems() {
         return this.configSpecRead.problems

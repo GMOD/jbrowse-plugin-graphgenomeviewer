@@ -41,8 +41,8 @@ each settle.
 ## Decision
 
 `LinearGraphDisplay` defaults `layoutMode` to `force`. With ADR-044's
-`layoutEngine: 'stress'`, a track opened force-directed in reference order;
-since 2026-11-15 (ADR-044's status) the default engine is FMMM. Anchored
+`layoutEngine: 'stress'`, a track opens force-directed in reference order; the
+default engine was FMMM from 2026-11-15 until ADR-048 put stress back. Anchored
 (`auto`) and the other layouts stay in the Layout menu and in config.
 
 `layoutEngine` becomes a track config slot beside `layoutMode`, so a config can

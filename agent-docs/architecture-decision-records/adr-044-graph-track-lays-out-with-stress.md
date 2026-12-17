@@ -1,9 +1,9 @@
 ---
-status: Superseded
+status: Accepted
 summary:
-  'A graph track laid out force-directed with the stress engine, so a zoom
-  re-cut kept the drawing it had; superseded on 2026-11-15, when the track went
-  back to FMMM'
+  'A graph track lays out force-directed with the stress engine, so a zoom
+  re-cut keeps the drawing it has; superseded on 2026-11-15, when the track went
+  back to FMMM, and reinstated by ADR-048'
 ---
 
 # ADR-044: The graph track lays out with the stress engine
@@ -12,15 +12,12 @@ summary:
 
 Accepted (2026-10-10). Amends ADR-042 for `LinearGraphDisplay`.
 
-Superseded for the default on 2026-11-15 by plugin ff220c5a and core 5a52257f: a
-track whose config names no engine lays out with FMMM, as the graph view does,
-and stress stays a pick in the Layout menu, the key and the config. Core
-42e692de had found stress bunches alleles on its straight reference and draws a
-deletion as a chord. The continuity this ADR measured on 2026-10-10 came back
-another way: the snapped cut grid (8f93949a), so a pan inside a cut re-lays
-nothing, and core's orientation fit over every reference point (9c46a402). A
-re-cut still lays out afresh, and orientToReference's reflection, by where most
-of the off-reference drawing sits, can mirror one cut against the last.
+Reinstated by ADR-048 (2026-12-17). It had been superseded for the default on
+2026-11-15 by plugin ff220c5a and core 5a52257f, which drew a track whose config
+names no engine with FMMM: core 42e692de had found stress bunches alleles on its
+straight reference and draws a deletion as a chord, and the snapped cut grid
+(8f93949a) had meant a pan inside a cut re-lays nothing. A zoom still re-cuts
+and lays out afresh, which is what ADR-048 weighs.
 
 ## Context
 

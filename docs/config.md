@@ -37,9 +37,9 @@ draw in their own coordinates, fitted to the track.
 
 | Slot | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `layout` | an object |  | where the nodes are placed: `mode` is `force`, which `engine` draws (Bandage's `fmmm`, or `stress`, which holds the reference straight), or `anchored`, whose x is reference bp `{ layout: { mode: 'anchored' } }` |
+| `layout` | an object |  | where the nodes are placed: `mode` is `force`, which `engine` draws (`stress`, which holds the reference straight, or Bandage's `fmmm`), or `anchored`, whose x is reference bp `{ layout: { mode: 'anchored' } }` |
 | `layout.mode` | `anchored`, `samplerows`, `walkrows`, `ordered`, `tubemap`, `tubemapref`, `force` | `force` | the layout the track opens in |
-| `layout.engine` | `fmmm`, `stress` | `fmmm` | the engine that draws force: fmmm or stress |
+| `layout.engine` | `fmmm`, `stress` | `stress` | the engine that draws force: stress, which holds the reference straight under the ruler and keeps its shape across a zoom, or fmmm |
 | `layout.quality` | `integer` | `2` | FMMM's iteration budget, 0 to 4 |
 | `layout.spread` | `auto`, `open`, `wide`, `compress` | `auto` | how far the force layout opens a bubble |
 | `layout.linear` | `boolean` | `false` | the force layout laid out along one line |
