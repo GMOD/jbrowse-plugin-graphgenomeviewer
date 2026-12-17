@@ -77,17 +77,22 @@ still reaches the pane edge. That suits a still picture; during a pan the
 layout's x is not bp, so nodes outside the view's bp still sit in the pane, and
 the drawing drops, adds and recolours them in steps as the window settles.
 
-The key takes a column at the pane's right edge by default, and the drawing fits
-beside it, at about 0.6 of the ruler's scale in a 930 px figure. With
-`key: 'overlay'` it takes no column: the window spans the pane edge to edge
-(`followPads` drops the side padding), and where the track is tall enough for
-the key and what the pane's width shows of the drawing, the drawing sits in the
-room under the key (`keyBandTop`), with labels kept out of that band. Where it
-is not, the key covers the drawing's right end. `key: 'hidden'` draws none. The
-drawing's x is the layout's, not bp, so even at the window's scale it lines up
-with the ruler only as well as the layout keeps the reference straight and even
-(`windowScale` fits the widest view-width stretch of the cut): within about 55
-px of 1860 on the paper's HPRC figures.
+The key takes a column at the pane's right edge by default, and the window's bp
+fit beside it: the drawing runs at (pane − key column) / pane of the ruler's
+scale, about 0.85 on a 1850 px pane and 0.6 in a 930 px figure, so the whole
+window the view shows is drawn and the column hides only the cut's margin past
+it. Laying the window across the whole pane would line the drawing up with the
+ruler but hide its right end under the column, for an alignment a force layout
+keeps only as well as its reference runs straight; the reference strip already
+draws at the ruler's bp. With `key: 'overlay'` it takes no column: the window
+spans the pane edge to edge (`followPads` drops the side padding), and where the
+track is tall enough for the key and what the pane's width shows of the drawing,
+the drawing sits in the room under the key (`keyBandTop`), with labels kept out
+of that band. Where it is not, the key covers the drawing's right end.
+`key: 'hidden'` draws none. The drawing's x is the layout's, not bp, so even at
+the window's scale it lines up with the ruler only as well as the layout keeps
+the reference straight and even (`windowScale` fits the widest view-width
+stretch of the cut): within about 55 px of 1860 on the paper's HPRC figures.
 
 The host's hover reaches the pane through `session.hovered`, and a pointer over
 the pane is the host's too. There the host reads its x as bp, which a force or
