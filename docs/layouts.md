@@ -74,7 +74,8 @@
   where too short to arch it is a plain line with no arrowhead. The key's row is
   the skip's arch alone in the ink it is drawn in, "skips part of GRCh38 chr6".
   No skip is dashed. A skip's hover says "skips 1,839 bp of GRCh38 chr5". A
-  plain link has no key row
+  plain link has no key row of its own; its arrowhead, where one fits, is keyed
+  "link direction". While a walk is lifted, links draw no arrowheads
 - **Show › Show small sites** (off by default) draws every node at any zoom.
   Off, a site too small to see at the current zoom, a stretch off the reference
   or a skip only a few pixels long, is left out: the reference runs straight
