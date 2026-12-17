@@ -49,7 +49,7 @@ const panelStyle = { position: 'relative' as const }
 // The key line wraps to as many rows as its entries need and is measured for
 // the pane's height, so no entry is ever squeezed or cut: each keeps its own
 // width, up to the line's
-export const facetKeyStyle = {
+const facetKeyStyle = {
   gridColumn: '1 / -1',
   minHeight: FACET_KEY_ROW_PX,
   padding: '2px 6px',
@@ -65,7 +65,7 @@ export const facetKeyStyle = {
   lineHeight: '15px',
 }
 
-export const facetKeyEntryStyle = {
+const facetKeyEntryStyle = {
   flexGrow: 0,
   flexShrink: 0,
   maxWidth: '100%',

@@ -16,7 +16,7 @@ export const legendRowStyle = { display: 'flex', alignItems: 'center', gap: 5 }
 // and the key's column is no wider than its layout controls
 export const LABEL_MAX_WIDTH_PX = 160
 export const NOTE_MAX_WIDTH_PX = 190
-export const UNDER_MAX_WIDTH_PX = 180
+const UNDER_MAX_WIDTH_PX = 180
 
 export const legendLabelStyle: CSSProperties = {
   maxWidth: LABEL_MAX_WIDTH_PX,

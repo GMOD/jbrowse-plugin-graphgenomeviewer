@@ -1,8 +1,4 @@
-import {
-  LINK_PX,
-  isDepthLinear,
-  nodeThickness,
-} from '@jbrowse/bandage-core/grammar/channels'
+import { LINK_PX, nodeThickness } from '@jbrowse/bandage-core/grammar/channels'
 import { graphSpecOf } from '@jbrowse/bandage-core/grammar/read'
 import { UNIFORM_COLOR } from '@jbrowse/bandage-core/grammar/scale'
 import { BOX_MODES } from '@jbrowse/bandage-core/grammar/spec'
@@ -123,7 +119,3 @@ export function drawnSpec(
       : {}),
   }
 }
-
-// whether node widths, as drawn, count the haplotypes through each node
-export const widthsCountHaplotypes = (spec: GraphSpec) =>
-  isDepthLinear(spec.nodes?.encoding?.strokeWidth)

@@ -331,7 +331,7 @@ function legendSwatch(swatch: GraphKeySwatch): LegendSwatch {
   }
 }
 
-export function keyRow(entry: GraphKeyEntry): LegendRow {
+function keyRow(entry: GraphKeyEntry): LegendRow {
   return {
     key: entry.key,
     label: entry.text,
@@ -351,7 +351,7 @@ const unlabelledCount = (count: number) =>
   count > 0 ? `${count.toLocaleString('en-US')} unlabelled` : ''
 
 // The count with every placeholder the drawing holds unlabelled
-export function widestUnlabelledCount(model: GraphPaneModel) {
+function widestUnlabelledCount(model: GraphPaneModel) {
   return unlabelledCount(
     (model.drawnGraph?.nodes ?? []).filter(node => node.placeholder).length,
   )

@@ -486,7 +486,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         setSitesOpen,
         setDrawing,
         setSiteWidth,
-        setLengthTicks,
       } = self
       return {
         // a refused cut may fit under other options
@@ -509,9 +508,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         setSiteWidth(field: SiteWidthField) {
           setSiteWidth(field)
           self.dense = undefined
-        },
-        setLengthTicks(on: boolean) {
-          setLengthTicks(on)
         },
         setSubgraphHaplotypes(haplotypes: string[] | undefined) {
           setSubgraphHaplotypes(haplotypes)

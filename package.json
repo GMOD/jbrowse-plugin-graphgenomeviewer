@@ -50,7 +50,6 @@
   },
   "private": false,
   "dependencies": {
-    "@gmod/bgzf-filehandle": "^6.8.5",
     "@gmod/gbz-base": "^7.4.1",
     "@gmod/tabix": "^3.13.1",
     "@jbrowse/cigar-utils": "5.0.0-beta.25",
@@ -64,6 +63,7 @@
   "devDependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@gmod/bgzf-filehandle": "^6.8.5",
     "@gmod/gfa": "^1.1.0",
     "@gmod/gfa-tabix": "^14.1.0",
     "@jbrowse/autogen": "^2.0.1",
