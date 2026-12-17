@@ -261,6 +261,13 @@ const kiv2Lanes = {
   nodes: { encoding: { color: { field: 'position' } } },
   data: { haplotypes: HAPLOTYPES },
 }
+// The closed and open bubble figures show the array's loops, which FMMM spreads
+// where the track's default, stress, hangs them under a straight reference
+const kiv2Loops = {
+  ...kiv2Force,
+  layout: { mode: 'force', engine: 'fmmm' },
+  bubbles: { show: true },
+}
 const forceKiv2Track = trackView(KIV2_LOC, kiv2Force, [VNTR_TRACK])
 
 // GSTM1 and its neighbours in a graph view of its own, under the gene track
@@ -532,14 +539,7 @@ const FIGURES = {
   },
   force_kiv2_hover: { session: forceKiv2Track, act: hoverLongestAllele },
   force_kiv2_bubbles: {
-    session: trackView(
-      KIV2_LOC,
-      {
-        ...kiv2Force,
-        bubbles: { show: true },
-      },
-      [VNTR_TRACK, BUBBLE_TRACK],
-    ),
+    session: trackView(KIV2_LOC, kiv2Loops, [VNTR_TRACK, BUBBLE_TRACK]),
   },
   // six of the eight lack GSTM1; the strip pales HG00133's missing stretch, and
   // the synteny view under it reads HG00133 against GRCh38 from the same graph,
@@ -593,14 +593,7 @@ const FIGURES = {
     ),
   },
   force_kiv2_open: {
-    session: trackView(
-      KIV2_LOC,
-      {
-        ...kiv2Force,
-        bubbles: { show: true },
-      },
-      [VNTR_TRACK],
-    ),
+    session: trackView(KIV2_LOC, kiv2Loops, [VNTR_TRACK]),
     // opens the largest bubble in the window, the KIV-2 array
     act: page =>
       page.evaluate(() => {

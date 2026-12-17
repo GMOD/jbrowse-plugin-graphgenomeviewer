@@ -81,9 +81,10 @@ With two or more lifted, **Haplotypes › Arrange** facets the pane.
   **Haplotypes**, whose list turns the panels off again
 
 Through KIV-2, HG00097 adds one loop to GRCh38's, HG01960 skips most of GRCh38's
-for the big loop, and HG00133 takes both; each panel's key gives its walk's
-length. Under the panels, a synteny view reads HG00133 against GRCh38 from the
-same walk files, the array opening out to HG00133's longer one:
+for a big loop, and HG00133 adds two loops neither of them takes; each panel's
+key gives its walk's length. Under the panels, a synteny view reads HG00133
+against GRCh38 from the same walk files, the array opening out to HG00133's
+longer one:
 
 ![The KIV-2 array side by side: GRCh38, HG00097, HG01960 and HG00133](../img/force_kiv2_facet.png)
 
