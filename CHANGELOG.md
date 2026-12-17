@@ -1,3 +1,12 @@
+## [13.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.0.0...v13.1.0) (2026-12-17)
+
+### Other Changes
+
+- The settled view's key is a row taller: bandage-core 31.8.0 keys link arrowheads as "link direction" ([811c5f2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/811c5f225e338e099bc210e4387a5535494ea57e))
+- The seven figures bandage-core 31.8.0 changes are redrawn: no link arrowheads while a walk is lifted, and a "link direction" key row where heads are drawn ([4138498](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4138498dcbae1d520a93c42a47b96b5bc9451ea5))
+- The layouts page says link arrowheads are keyed "link direction" and go while a walk is lifted ([fcbb1e6](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/fcbb1e64a23fdf049eeef45c1b515a91d4db622c))
+- The plugin takes bandage-core 31.8.0: links draw no arrowheads while a walk is lifted, and elsewhere the key names them "link direction" ([ee4de07](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ee4de07e5a8f4c7d73f84ba86e46c15f35134a18))
+
 ## [13.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v12.1.1...v13.0.0) (2026-12-17)
 
 ### Documentation
