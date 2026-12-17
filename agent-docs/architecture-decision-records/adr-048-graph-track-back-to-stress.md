@@ -55,10 +55,13 @@ config snapshot leaves out a slot at its default, and core's own default is
   fitted beside the key column.
 - A re-cut still moves the drawing: the width the reference spans changes by
   more than a quarter in 14 of 66 zoom steps, against 18 under FMMM.
-- Tangled repeat arrays read worse. At AMY1 and LPA stress crosses 3 to 15 times
-  as many strokes as FMMM, and at AMY1 it takes about a second to lay out where
-  FMMM takes about a sixth of that. Small loci with no walks lifted, such as C4
-  at 20-40 kb, look more like Bandage's drawing under FMMM.
+- Tangled repeat arrays read worse, and the cost is theirs alone. Over the seven
+  widths, stress crosses strokes 22,681 times at AMY1 against FMMM's 1,845 and
+  1,357 times at LPA against 424; the other nine loci sum to 222 and 156. At
+  AMY1 it takes about a second to lay out where FMMM takes about a sixth of
+  that.
+- Small loci with no walks lifted, such as C4 at 20-40 kb, look more like
+  Bandage's drawing under FMMM.
 - A large insertion draws as a tall hairpin, 214 px at Myo5a over 240 kb against
   FMMM's 104.
 - Figures of a track that state no engine change, and are reshot at the next
