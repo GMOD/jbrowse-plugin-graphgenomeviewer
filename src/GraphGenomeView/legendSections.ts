@@ -319,7 +319,7 @@ function legendSwatch(swatch: GraphKeySwatch): LegendSwatch {
         kind: 'outline',
         color: css(swatch.ink),
         stroke: 2,
-        radius: 5,
+        radius: 0,
         height: 8,
       }
     case 'halo':
