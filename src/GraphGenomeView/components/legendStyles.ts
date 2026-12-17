@@ -34,6 +34,14 @@ export const legendUnderStyle: CSSProperties = {
   lineHeight: '13px',
 }
 
+// A panel title's lines: the title's box holds two, so a third would be cut
+export const legendOneLineStyle: CSSProperties = {
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  lineHeight: '13px',
+}
+
 // A line with no swatch, such as what the drawing folded away
 export const legendNoteStyle: CSSProperties = {
   color: '#666',

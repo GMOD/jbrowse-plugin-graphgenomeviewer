@@ -32,6 +32,7 @@ const gridStyle = {
 
 const titleStyle = {
   height: FACET_TITLE_PX,
+  maxWidth: '100%',
   padding: '2px 6px',
   boxSizing: 'border-box' as const,
   fontFamily: 'inherit',
@@ -157,6 +158,7 @@ const FacetPanel = observer(function FacetPanel({
           row={walkKeyRow(model, walk)}
           hint={`click to lift ${label} alone`}
           at={model.hoveredOn(walk)}
+          oneLine
         />
       </button>
       <div style={panelStyle}>
