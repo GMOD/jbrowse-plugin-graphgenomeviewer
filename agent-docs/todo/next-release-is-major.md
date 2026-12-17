@@ -9,3 +9,8 @@ into the release notes by hand.
 
 Ship it with gfa-to-tabix 6.0.0, which writes only the one file. Delete this
 file in the release commit.
+
+It also carries bandage-core 31.0.1 to 31.3.0. Show the owner a before and after
+of the figures first (`scripts/shoot-figures.mjs --compare`): the key loses its
+"sites under 1 kb folded" line and the graph takes the space, and at GSTT1 over
+300 kb the 2.2 kb node draws as thick as its 464 haplotypes.
