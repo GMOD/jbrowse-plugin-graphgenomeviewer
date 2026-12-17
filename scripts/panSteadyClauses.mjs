@@ -152,11 +152,11 @@ export function sessionProblems(panned, reopened) {
 
 const UNIT_BP = { bp: 1, kb: 1000, Mb: 1_000_000 }
 
-// The key states a fold in one line, "{n} sites under {bp} folded, ...", and
+// The key states a fold in one line, "{n} variants under {bp} hidden, ...", and
 // its threshold is the fold the cut holds, as rounded for print
 export function keyFoldProblems(lines, cutFoldBp) {
   const stated = lines.map(line => {
-    const m = /^[\d,]+ sites? under ([\d.,]+) (bp|kb|Mb) folded\b/.exec(line)
+    const m = /^[\d,]+ variants? under ([\d.,]+) (bp|kb|Mb) hidden\b/.exec(line)
     return m ? Number(m[1].replaceAll(',', '')) * UNIT_BP[m[2]] : undefined
   })
   return lines.length > 1

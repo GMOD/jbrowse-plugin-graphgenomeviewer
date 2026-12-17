@@ -33,39 +33,39 @@ import { frameProblems, frameStateIn, inkProblems } from './frameClauses.mjs'
 import { paneFitProblems } from './paneFitClauses.mjs'
 import { candidateServer } from './serveCandidate.mjs'
 
-// Each floor is nine tenths of the scale the first green run drew, at 520 px
-// with oneEnded nodes left out of the scale, over the wide cut a force track
-// holds: `cut` framed by the whole cut, `view` framed by the view
+// Each floor is nine tenths of the scale bandage-core 31.7.0 draws under
+// stress, the track's default engine, at 520 px with oneEnded nodes left out of
+// the scale, over the wide cut a force track holds: `cut` framed by the whole cut, `view` framed by the view
 const LOCI = [
   {
     name: 'chr7-102451348',
     loc: 'chr7:102,451,348-102,551,348',
     width: 3000,
-    floors: { cut: 0.407, view: 0.588 },
+    floors: { cut: 1.635, view: 1.634 },
   },
   {
     name: 'chr15-23213108',
     loc: 'chr15:23,213,108-23,313,108',
     width: 3000,
-    floors: { cut: 0.819, view: 2.114 },
+    floors: { cut: 1.72, view: 2.492 },
   },
   {
     name: 'LPA',
     loc: 'chr6:160,525,001-160,665,000',
     width: 1400,
-    floors: { cut: 2.321, view: 2.321 },
+    floors: { cut: 3.731, view: 3.709 },
   },
   {
     name: 'KIR',
     loc: 'chr19:54,720,000-54,860,000',
     width: 1400,
-    floors: { cut: 0.984, view: 1.044 },
+    floors: { cut: 1.548, view: 1.496 },
   },
   {
     name: 'chr18-20851485',
     loc: 'chr18:20,851,485-20,921,479',
     width: 1400,
-    floors: { cut: 0.728, view: 0.95 },
+    floors: { cut: 1.183, view: 0.82 },
   },
 ]
 
