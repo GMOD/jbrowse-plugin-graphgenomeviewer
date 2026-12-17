@@ -37,8 +37,7 @@ Work in bandage-core unless a step names the plugin or panbandage.
     highlighted instances
   - arrowheads and their halos (`arrowheadOutline`, `LANE_HEAD_HALO_PX`)
 
-  Skip links arrive already cut into dashes (`dashSpans` in `buildGeometry`), so
-  they need no dash pattern in the shader.
+  No stroke is dashed, skip links included, so the shader needs no dash pattern.
 
 - **Size and lifecycle.** `resize` against `MAX_CANVAS_DIM_PX` and the `fit`
   that `Canvas2DRenderer.resize` applies, `releaseOffscreenTargets`, `dispose`,

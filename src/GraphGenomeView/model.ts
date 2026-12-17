@@ -198,7 +198,7 @@ export const GraphPane = withLaunchActions
         const marks = drawn.get()
         return keyOf({
           ...marks,
-          dashedSkip: true,
+          longSkip: true,
           archSkip: true,
           shortSkip: true,
           placeholder: true,

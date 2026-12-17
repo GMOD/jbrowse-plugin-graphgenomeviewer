@@ -147,8 +147,8 @@ export const RGFA_RING = [
 
 ## Missing
 
-- **A deletion across the origin** is drawn as a plain link, with no dashes and
-  no bp stated.
+- **A deletion across the origin** is drawn as a plain link, not as a skip, and
+  with no bp stated.
 - **The wrap side of a ring can belong to no bubble.** With walks,
   `referenceOrder` (`bandage-core/src/layout/orderedLayout.ts`) can sort its
   nodes after the last boundary.
