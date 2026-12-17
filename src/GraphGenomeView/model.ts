@@ -175,6 +175,7 @@ export const GraphPane = withLaunchActions
             haplotypes: askedPrefixes(self.sourceAdapter, self.graphHaplotypes),
             marks,
             genePins: self.genePins,
+            exons: self.exonOutlines,
             halos: self.bubbleHalos,
             unlabelled: self.labelsNodeSizes ? 'reserved' : undefined,
             genesNamed: 'reserved',
@@ -216,6 +217,8 @@ export const GraphPane = withLaunchActions
           paleBand: marks.paleBand ?? { ink: 0, px: 2 },
           lengthTicks: true,
           groupTicks: true,
+          // every walk lifted, wherever it is drawn
+          lanes: undefined,
         })
       },
       { equals: sameKey },

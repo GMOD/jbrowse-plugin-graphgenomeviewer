@@ -147,6 +147,7 @@ import {
   TUBE_MAP_MODES,
   dependOn,
   paneBase,
+  sameAxis,
 } from './paneBase'
 
 import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
@@ -1753,30 +1754,40 @@ export const withGraphViews = paneBase
       },
     }
   })
-  .views(self => ({
-    // Each exon's stretch of drawn node, in layout units, so neither a pan
-    // nor a zoom inside one fold rebuilds them; an open bubble rings only its
-    // own exons
-    get exonOutlines() {
-      const { genePins, walkLift, nodeInk } = self
-      const focus = walkLift ? undefined : self.openBubbleFocus
-      const pins = focus
-        ? genePins.map(pin => ({
-            ...pin,
-            exonsByNode: pin.exonsByNode.filter(e =>
-              focus.nodeIds.has(e.nodeId),
-            ),
-          }))
-        : genePins
-      return exonStretches(
-        pins,
-        nodeInk?.halfWidthPx ?? (() => 0),
-        walkLift,
-        undefined,
-        self.notDrawn,
-      )
-    },
-  }))
+  .views(self => {
+    // the settled zoom, by value: a settled pan keeps it, so the outlines
+    // below are not rebuilt for one
+    const settledAxis = computed(() => self.settledBuildView?.view.axis, {
+      equals: (a, b) => a === b || (!!a && !!b && sameAxis(a, b)),
+    })
+    return {
+      // Each exon's stretch of drawn node, in layout units, so a pan does not
+      // rebuild them; at the settled zoom, exons closer than their outline is
+      // wide are outlined as one and one shorter is lengthened to that width,
+      // a capsule, as its round caps would draw a ring. An open bubble rings
+      // only its own exons
+      get exonOutlines() {
+        const { genePins, walkLift, nodeInk } = self
+        const focus = walkLift ? undefined : self.openBubbleFocus
+        const pins = focus
+          ? genePins.map(pin => ({
+              ...pin,
+              exonsByNode: pin.exonsByNode.filter(e =>
+                focus.nodeIds.has(e.nodeId),
+              ),
+            }))
+          : genePins
+        return exonStretches(
+          pins,
+          nodeInk?.halfWidthPx ?? (() => 0),
+          walkLift,
+          undefined,
+          self.notDrawn,
+          settledAxis.get(),
+        )
+      },
+    }
+  })
   .views(self => ({
     // layout units to pane px
     get screenTransform(): ScreenTransform {
