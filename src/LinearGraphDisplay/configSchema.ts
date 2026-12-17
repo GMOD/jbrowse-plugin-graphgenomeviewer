@@ -110,7 +110,7 @@ export function configSchemaFactory() {
             ]),
             defaultValue: TRACK_ENGINE,
             description:
-              'the engine that draws force: stress, which holds the reference straight under the ruler and keeps its shape across a zoom, or fmmm',
+              'the engine that draws force: stress, which holds the reference level and keeps alleles on their side of it across a zoom, or fmmm, which opens out tangled repeats',
             plot: true,
           },
           quality: {

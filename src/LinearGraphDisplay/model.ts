@@ -166,11 +166,10 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         return configSpec(self.configuration, self.samplesUrl)
       },
       // the config's spec, whole: what it states over GGV's defaults, so it
-      // draws the same in any host it is shared to. A track names no engine
-      // to draw force with stress, which holds the reference straight under
-      // the ruler and keeps its shape across a zoom's re-cut (ADR-048); the
-      // config slot's default is left out of its snapshot, so it is
-      // supplied here, where core's own default is FMMM
+      // draws the same in any host it is shared to. Where it states no
+      // engine, force draws with stress, which holds the reference level and
+      // keeps alleles on their side of it across a re-cut (ADR-048): the
+      // slot's default is left out of its snapshot, and core's is FMMM
       get hostSpec() {
         const { spec } = this.configSpecRead
         return ggvSpec(

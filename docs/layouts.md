@@ -11,7 +11,7 @@
 | Tube map on reference | reference bp                                 | W or P lines and a reference |
 
 - **Force-directed** uses the stress engine in a graph track, which holds the
-  reference straight under the ruler and keeps its shape across a zoom, and
+  reference level and keeps each allele on its side of it across a zoom, and
   Bandage's OGDF FMMM engine in a graph view, which lays out unbranching runs,
   so a 15,000-node cut draws in a few seconds. The Layout menu and the settings
   dialog switch engines
