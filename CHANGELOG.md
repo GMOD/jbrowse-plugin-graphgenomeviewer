@@ -1,3 +1,11 @@
+## [13.2.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.1.0...v13.2.0) (2026-12-17)
+
+### Other Changes
+
+- Highlighting every haplotype no longer fails with "Maximum call stack size exceeded" where the lanes are wider than the pane ([9357ebc](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9357ebc0ad5fb4f8a15b67898586b33b8f7e9549))
+- The frame curves the links of highlighted walks clear of the same lanes the drawing does, with bandage-core 31.9.0's laneBandOf in place of its own band width ([70fba65](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/70fba6595332826030ba057e1cb2c3248ce7a436))
+- The plugin takes bandage-core 31.9.0: a highlighted walk that skips a stretch arches clear of the walks that have it and passes under them, where it hid them ([19f4af8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/19f4af82d41236eb4a3ffb61a906072c5bf81e1f))
+
 ## [13.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.0.0...v13.1.0) (2026-12-17)
 
 ### Other Changes
