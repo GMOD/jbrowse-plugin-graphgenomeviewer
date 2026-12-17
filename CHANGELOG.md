@@ -1,3 +1,9 @@
+## [13.2.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.2.0...v13.2.1) (2026-12-17)
+
+### Other Changes
+
+- The plugin takes bandage-core 31.9.1: under FMMM a highlighted walk that skips a loop runs straight beneath it, where 31.9.0 arched it ([a4cf318](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a4cf318a33f3992cde8067ae0c194f656f1c40cf))
+
 ## [13.2.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.1.0...v13.2.0) (2026-12-17)
 
 ### Other Changes
