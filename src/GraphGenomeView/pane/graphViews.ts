@@ -435,9 +435,10 @@ export const withGraphViews = paneBase
       get statedFoldBp() {
         return foldBpOf(this.statedSpec)
       },
-      // the bp a tube map folds variants under; 0 draws every one
-      get tubeMapFold() {
-        return this.statedFoldBp ?? 0
+      // the bp a tube map folds variants under, or `auto` as its width
+      // needs; 0 draws every one
+      get tubeMapFold(): number | 'auto' {
+        return foldOf(this.statedSpec)?.threshold ?? 0
       },
       get tubes() {
         return this.statedSpec.tubes

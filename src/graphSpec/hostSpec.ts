@@ -54,10 +54,11 @@ const BANDAGE_LINKS = { value: LINK_PX }
 // it states in the spec it keeps and shares, so the spec draws the same in
 // any host: a walk file's haplotypes folded to threads, which core draws thick
 // where there are walks to count, or under no fold Bandage's 12 px nodes, a
-// tube map's chains merged, and a track's drawing framed by the view
+// tube map's variants folded as its width needs and its chains merged, and a
+// track's drawing framed by the view
 export function ggvDefaults(mode: string | undefined, bandage: boolean) {
   const spec: GraphSpec = isBoxMode(mode)
-    ? { transform: [MERGE], frame: 'view' }
+    ? { transform: [THREADS, MERGE], frame: 'view' }
     : bandage
       ? {
           transform: [],

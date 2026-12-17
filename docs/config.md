@@ -43,7 +43,7 @@ draw in their own coordinates, fitted to the track.
 | `layout.quality` | `integer` | `2` | FMMM's iteration budget, 0 to 4 |
 | `layout.spread` | `auto`, `open`, `wide`, `compress` | `auto` | how far the force layout opens a bubble |
 | `layout.linear` | `boolean` | `false` | the force layout laid out along one line |
-| `transform` | `frozen` | `[{"type":"fold","threshold":"auto"}]` | the steps run on the graph before layout. The fold to threads, `{ type: 'fold', threshold: 'auto' }`, folds the differences too small for the zoom into the reference and draws one line per route the haplotypes take; with no fold the variation graph is drawn as Bandage draws it. A tube map folds variants under a threshold in bp. `sites: 'open'`, or a list of `{ leaves, rejoins }`, opens collapsed sites `{ transform: [] }` or `{ transform: [{ type: 'fold', threshold: 'auto', sites: 'open' }] }` |
+| `transform` | `frozen` | `[{"type":"fold","threshold":"auto"}]` | the steps run on the graph before layout. The fold to threads, `{ type: 'fold', threshold: 'auto' }`, folds the differences too small for the zoom into the reference and draws one line per route the haplotypes take; with no fold the variation graph is drawn as Bandage draws it. A tube map folds variants under a threshold in bp, or under `auto` the fewest that leave each column room in its width. `sites: 'open'`, or a list of `{ leaves, rejoins }`, opens collapsed sites `{ transform: [] }` or `{ transform: [{ type: 'fold', threshold: 'auto', sites: 'open' }] }` |
 | `data` | an object |  | what the cut reads: `links`, `walked` (those the haplotypes shown walk) or `between` (also those any other haplotype takes between the nodes shown); `reference`, the path the anchored layouts put on x; `haplotypes`, the haplotypes a GBZ or walk-indexed cut is for; `unabridged`, the haplotypes a walk file reads in full; `hops`, the links an rGFA cut from segment rows follows past the region; `context`, the bp a GBZ or walk-file cut keeps past the region's ends, over the track's own; `limits.nodes` and `limits.bp`, the caps |
 | `data.links` | `walked`, `between` | `walked` | walked or between |
 | `data.reference` | `maybeString` |  | the path the anchored layouts put on x |
@@ -146,7 +146,7 @@ Auto-generated from `ggvDefaults` in [`src/graphSpec/hostSpec.ts`](https://githu
 | --- | --- |
 | a node layout, no `transform` | `{"transform":[{"type":"fold","threshold":"auto"}],"frame":"view"}` |
 | a node layout and a `transform` with no fold | `{"transform":[],"frame":"view","nodes":{"encoding":{"strokeWidth":{"value":12}}},"links":{"encoding":{"strokeWidth":{"value":2}}}}` |
-| `layout.mode` `tubemap` or `tubemapref` | `{"transform":[{"type":"merge"}],"frame":"view"}` |
+| `layout.mode` `tubemap` or `tubemapref` | `{"transform":[{"type":"fold","threshold":"auto"},{"type":"merge"}],"frame":"view"}` |
 <!-- prettier-ignore-end -->
 <!-- end generated: GGV defaults -->
 

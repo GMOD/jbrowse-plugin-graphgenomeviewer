@@ -275,12 +275,16 @@ Hovering a genotype cell of a callset or MAF row lifts that haplotype's walk
 svSTM
 ([van den Brandt et al., EuroVis 2025](https://doi.org/10.2312/evs.20251091)).
 Each walk marks its allele as a tick on its tube. MICB's 22 kb cut goes from 475
-columns to 34 under 3 bp, and to one box under 50 bp. It is off by default, and
-off while reads are shown. A config states it as a `transform` fold with a
-`threshold` in bp, then the `merge` a tube map states for itself,
-`"transform": [{ "type": "fold", "threshold": 1000 }, { "type": "merge" }]`. A
-spec that states no `transform` under a tube map layout draws `merge` alone in
-GGV, and a spec for panbandage or bandage-figure states it too.
+columns to 34 under 3 bp, and to one box under 50 bp.
+
+- **Auto**, the default, folds nothing where every column gets 16 px, so a 2 kb
+  window keeps its SNPs, else under the smallest of 3, 10, 50 and 1000 bp whose
+  columns do. The key names the bp.
+- **None** draws every variant. No fold is made while reads are shown.
+- A config states it as a `transform` fold, then the `merge` a tube map states
+  for itself,
+  `"transform": [{ "type": "fold", "threshold": 1000 }, { "type": "merge" }]`.
+  `"transform": [{ "type": "merge" }]` folds none.
 
 ### Panels
 

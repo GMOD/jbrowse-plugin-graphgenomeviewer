@@ -140,7 +140,8 @@ export function configSchemaFactory() {
        * `{ type: 'fold', threshold: 'auto' }`, folds the differences too
        * small for the zoom into the reference and draws one line per route
        * the haplotypes take; with no fold the variation graph is drawn as
-       * Bandage draws it. A tube map folds variants under a threshold in bp.
+       * Bandage draws it. A tube map folds variants under a threshold in bp,
+       * or under `auto` the fewest that leave each column room in its width.
        * `sites: 'open'`, or a list of `{ leaves, rejoins }`, opens collapsed
        * sites
        * ```js
