@@ -14,7 +14,9 @@
   reference level and keeps each allele on its side of it across a zoom, and
   Bandage's OGDF FMMM engine in a graph view, which lays out unbranching runs,
   so a 15,000-node cut draws in a few seconds. The Layout menu and the settings
-  dialog switch engines
+  dialog switch engines. A graph view opened from a track draws FMMM too, even
+  where the track picks stress: stress is the track's default, and a config at
+  its default states no engine to pass on
 - In a linear view's track, a force-directed drawing is cut on a fixed grid and
   held while the view stays inside its cut, so a pan lays nothing out again
   until the view crosses to the next cut. The track keeps its last four cuts, so
