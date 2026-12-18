@@ -173,6 +173,9 @@ export const GraphPane = withLaunchActions
             walkLabel: name => self.walkLabel(name),
             drawsNodes: self.drawsNodes,
             haplotypes: askedPrefixes(self.sourceAdapter, self.graphHaplotypes),
+            // the walk file's own list of haplotypes, which the key counts
+            // the chosen ones of
+            fileHaplotypes: self.haplotypeNames?.length,
             marks,
             genePins: self.genePins,
             exons: self.exonOutlines,
