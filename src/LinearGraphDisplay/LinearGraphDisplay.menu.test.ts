@@ -199,7 +199,7 @@ test("the track's launches leave out a linear view of the view it sits in", asyn
   )
 })
 
-test('the track menu opens the window on screen in a graph genome view, drawn as the track draws it', async () => {
+test('the track menu opens the window on screen in a graph genome view that keeps the track settings, its pick of FMMM among them', async () => {
   const { view, display, addedViews } = await shownGraph()
   display.setLayoutMode('tubemapref')
   display.setLayoutEngine('fmmm')
