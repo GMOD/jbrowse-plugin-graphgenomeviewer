@@ -29,6 +29,7 @@ import WalkRowsOverlay from './WalkRowsOverlay'
 import WalkStrip from './WalkStrip'
 import WalkStripLocator from './WalkStripLocator'
 import { KeySwitch, useKeyControlStyles } from './keyControls'
+import { KEY_MIN_WIDTH_PX } from './legendStyles'
 import { usePaneGestures, useWheelZoom } from './usePaneGestures'
 
 import type { GraphPaneModel } from '../model'
@@ -254,6 +255,10 @@ export const Legends = observer(function Legends({
         ...(model.showsKeyRule
           ? { left: model.drawingWidth + LEGEND_INSET_PX }
           : { right: LEGEND_INSET_PX }),
+        minWidth:
+          model.legendShown && model.legendPlacement === 'column'
+            ? KEY_MIN_WIDTH_PX
+            : undefined,
         maxHeight:
           model.canvasHeight - 2 * LEGEND_INSET_PX - model.referenceStripZonePx,
       }}

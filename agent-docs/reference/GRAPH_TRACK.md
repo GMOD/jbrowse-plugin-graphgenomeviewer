@@ -91,12 +91,13 @@ the drawing sits in the room under the key (`keyBandTop`), with labels kept out
 of that band. Where it is not, the key covers the drawing's right end.
 `key: 'hidden'` draws none, and the key's switch (`KeySwitch`), in the row of
 controls over the key, writes `legend.show` to hide the key and bring it back.
-The column is as wide as the key's rows, about 223 px: the controls over it
-carry no headings and fit inside that, where with them the layout switch set the
-column at 277 px. The drawing's x is the layout's, not bp, so even at the
-window's scale it lines up with the ruler only as well as the layout keeps the
-reference straight and even (`windowScale` fits the widest view-width stretch of
-the cut): within about 55 px of 1860 on the paper's HPRC figures.
+The column is as wide as the key's rows, 228 px at least (`KEY_MIN_WIDTH_PX`):
+the controls over it carry no headings and fit inside that, where with them the
+layout switch set the column at 277 px. The drawing's x is the layout's, not bp,
+so even at the window's scale it lines up with the ruler only as well as the
+layout keeps the reference straight and even (`windowScale` fits the widest
+view-width stretch of the cut): within about 55 px of 1860 on the paper's HPRC
+figures.
 
 The host's hover reaches the pane through `session.hovered`, and a pointer over
 the pane is the host's too. There the host reads its x as bp, which a force or
