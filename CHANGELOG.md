@@ -1,3 +1,12 @@
+## [13.3.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.2.1...v13.3.0) (2026-12-18)
+
+### Other Changes
+
+- A graph genome view launched from a track whose config names no engine draws FMMM, as ADR-048 decides, where it took the stress the track fills in ([6f85102](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6f851022074489f16da73f96c4fbae6b551fcc13))
+- The data docs no longer send users to gfa-to-tabix alleles or a .alleles.bed.gz, which gfa-to-tabix 6.0.0 removed, and list what build writes ([dd84f16](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/dd84f164cc54b4247f70bf1135a79101e311ecf2))
+- The menu test's title says the graph genome view keeps the track settings, its pick of FMMM among them, where it said the view draws as the track draws it, which a track left at stress no longer does ([162985f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/162985f26d368830ae5c4ea3e628d30a7639d687))
+- The plugin takes bandage-core 31.10.0 and graph-fold 4.2.1, which the release-age exclusions let in; the three KIV-2 force figures are redrawn on it, their labels moved where FMMM lays the loops out a little differently ([549572c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/549572cb375f74eeec30c1f3a02185a3c7ee1f60))
+
 ## [13.2.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.2.0...v13.2.1) (2026-12-17)
 
 ### Other Changes
