@@ -167,16 +167,17 @@ folding changes.
 
 The Add pangenome graph track workflow fills the slot from the
 `<prefix>.graph.json` manifest `gfa-to-tabix build` writes beside
-`<prefix>.segs.bed.gz`, or beside format 2's `<prefix>.graph.bed.gz`
-(`src/GraphAddTrackWorkflow/graphManifest.ts`). The tier the manifest names is
-read as the one `<tier>.graph.bed.gz` when the manifest gives it `format: 2`, as
-gfa-to-tabix writes it, and as a format 1 pair otherwise. It takes `tier` and
-`reference` (the PanSN sample, used when the user leaves Sample blank). It adds
-only the graph track, since `addTrackFromWidget` takes one config; the
-manifest's `bubbles` and `alleles` go unused. A manifest that is missing,
-unreadable, not schema 1, or names anything but a bare sibling file is ignored.
-The core adapter guesser behind plain Open track is synchronous, so it cannot
-read the manifest.
+`<prefix>.graph.bed.gz`, or beside the format 1 `<prefix>.segs.bed.gz` of
+gfa-to-tabix 5 or earlier (`src/GraphAddTrackWorkflow/graphManifest.ts`). The
+tier the manifest names is read as the one `<tier>.graph.bed.gz` when the
+manifest gives it `format: 2`, as gfa-to-tabix writes it, and as a format 1 pair
+otherwise. It takes `tier` and `reference` (the PanSN sample, used when the user
+leaves Sample blank). It adds only the graph track, since `addTrackFromWidget`
+takes one config; the manifest's `bubbles` goes unused (one from gfa-to-tabix 5
+or earlier also names `alleles`, which 6.0.0 no longer writes). A manifest that
+is missing, unreadable, not schema 1, or names anything but a bare sibling file
+is ignored. The core adapter guesser behind plain Open track is synchronous, so
+it cannot read the manifest.
 
 ## Height
 

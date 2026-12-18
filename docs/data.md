@@ -27,7 +27,6 @@ syng graph with impg.
 | Walk file                    | `vg convert -f graph.gbz > graph.gfa`, then `gfa-to-tabix graph.gfa --walks --refs GRCh38 -o out` (5.0+) | `GfaTabixAdapter` with `walksUri`, or `GfaWalksSyntenyAdapter` |
 | rGFA                         | `gfa-to-tabix build graph.rgfa.gz -o out` (0.11.0+)                                                      | `GfaTabixAdapter`                                              |
 | Plain GFA (pggb, odgi, vg)   | the same, plus `--reference`, `--assembly`, `--snarls`                                                   | `GfaTabixAdapter`                                              |
-| Alleles with a CIGAR each    | `build` writes `.alleles.bed.gz`; `gfa-to-tabix alleles <prefix>` from a `--layout contig` index         | alignments track                                               |
 | gbz-base database            | `vg chains`, `gbz-base construct`, `gbz-haplotype-index`                                                 | `GbzBaseSyntenyAdapter`                                        |
 | Reads                        | see [Reads](#reads)                                                                                      | `reads` on a gbz-base or GFA tabix adapter                     |
 | Minigraph paths per assembly | `minigraph -cxasm --call`, then `gfa-to-tabix paths` (0.9.0+)                                            | one row per bubble and sample                                  |
@@ -36,9 +35,10 @@ These adapters were named `RgfaTabixAdapter` and `WalkTabixSyntenyAdapter`, and
 a config naming them so still loads.
 
 `gfa-to-tabix build` calls [gfatools](https://github.com/lh3/gfatools) for
-bubbles and writes `.graph.bed.gz`, `.bubbles.bed.gz`, `.alleles.bed.gz`, a
-coarse tier, a `.graph.json` manifest and a track config. For plain GFA, pass a
-VCF from `vg deconstruct -a` or `pggb -V`.
+bubbles and writes `.graph.bed.gz` (and for an rGFA `.contig.graph.bed.gz`),
+`.bubbles.bed.gz`, a coarse tier, a `.graph.json` manifest and a track config.
+gfa-to-tabix 6.0.0 removed the `alleles` subcommand and the file it wrote. For
+plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
 
 ## Opening tracks
 
