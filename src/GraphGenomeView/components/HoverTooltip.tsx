@@ -224,7 +224,17 @@ function hoverTip(
               ) : null}
             </>
           ) : (
-            <>Edge: {text.ends}</>
+            <>
+              {/* a link a fold drew across a haplotype's own sequence the
+                  graph leaves out says how much of whose, ahead of its ends */}
+              {text.notInGraph?.map(line => (
+                <span key={line}>
+                  {line}
+                  <br />
+                </span>
+              ))}
+              Edge: {text.ends}
+            </>
           )}
           {share ? (
             <>

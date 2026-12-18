@@ -244,6 +244,42 @@ test("a link skipping reference sequence says how many bp of the named reference
   )
 })
 
+test("a link a fold drew across a haplotype's own sequence the graph leaves out says how much of whose, ahead of its ends", () => {
+  const plain = loadGraph(SKIP_GFA, 'skip', { referencePath: 'GRCh38#0#chr1' })
+  const hoveredEdge = plain.edges.findIndex(
+    e =>
+      plain.nodes.find(n => n.id === e.to)?.name === '3' &&
+      plain.nodes.find(n => n.id === e.from)?.name === '1',
+  )
+  const graph = {
+    ...plain,
+    edges: plain.edges.map((e, i) =>
+      i === hoveredEdge
+        ? { ...e, ownNotInGraph: [{ haplotype: 'HG01123#1', bp: 167_005 }] }
+        : e,
+    ),
+  }
+  const { container } = render(
+    <HoverTooltip
+      model={
+        {
+          hoveredNode: null,
+          hoveredEdge,
+          hoveredWalkRowText: undefined,
+          hoveredTubeText: undefined,
+          tooltipRightPx: 8,
+          graph,
+          deletions: [],
+        } as unknown as GraphPaneModel
+      }
+      chip={undefined}
+    />,
+  )
+  expect(container.textContent).toMatch(
+    /^HG01123#1: 167 kb of its sequence here is not in the graphEdge: /,
+  )
+})
+
 // SV-rep-1k-10k: HG01109's 2 bp in place of 1,839 bp of GRCh38, whose
 // routed feet draw in a skip's ink, hovered as "Edge: r1 → x"
 test("a padded foot a force layout routed says what its walk's run skips", () => {

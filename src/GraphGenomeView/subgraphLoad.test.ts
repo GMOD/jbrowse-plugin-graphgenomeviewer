@@ -372,13 +372,16 @@ test("the key says how many haplotypes the cut was chosen for, of the walk file'
   const some = await loaded({
     data: { haplotypes: ['NA20809#2', 'HG002#1', 'HG002#2'] },
   })
-  expect(chosen(some)).toBe('3 chosen haplotypes')
+  // the reference's walk is drawn beside them, and named
+  expect(chosen(some)).toBe('GRCh38 and 3 chosen haplotypes')
   for (const n of [5, 463]) {
     some.setHaplotypeNames(fileList(n))
-    expect(chosen(some)).toBe(`3 chosen haplotypes of ${n} in the file`)
+    expect(chosen(some)).toBe(
+      `GRCh38 and 3 chosen haplotypes of ${n} in the file`,
+    )
   }
   some.setHaplotypeNames(undefined)
-  expect(chosen(some)).toBe('3 chosen haplotypes')
+  expect(chosen(some)).toBe('GRCh38 and 3 chosen haplotypes')
 
   const every = await loaded({})
   every.setHaplotypeNames(fileList(463))
