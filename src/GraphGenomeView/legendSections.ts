@@ -801,6 +801,7 @@ export function legendSections(
     core('graph-opacity-legend', 'opacity', 'Opacity'),
     core('graph-halo-legend', 'halo', 'Marks'),
     core('graph-deletion-legend', 'skips', 'Marks'),
+    core('graph-turn-legend', 'turns', 'Marks'),
     core('graph-line-end-legend', 'line-ends', 'Marks'),
     core('graph-not-shown-legend', 'not-shown', 'Marks'),
     core('graph-gene-legend', 'exon', 'Marks'),

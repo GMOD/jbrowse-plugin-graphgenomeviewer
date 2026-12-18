@@ -214,6 +214,25 @@ test('a tip drawn where a line continues outside the region has its key row amon
   expect(rowsOf(keyModel(DEPTHS), 'graph-line-end-legend')).toBeUndefined()
 })
 
+test('a link drawn as a turn has its key row among the marks, the loop it draws, and none drawn has none', () => {
+  const drawn = keyModel(DEPTHS, { marks: { ...MARKS, turnArc: true } })
+  expect(rowsOf(drawn, 'graph-turn-legend')).toMatchObject([
+    {
+      label: expect.stringMatching(/^turns to read .* backwards$/),
+      swatch: {
+        kind: 'motif',
+        motif: expect.objectContaining({
+          width: keyMotif({ kind: 'turn', ink: 0 }).width,
+        }),
+      },
+    },
+  ])
+  expect(
+    legendSections(drawn).find(s => s.testid === 'graph-turn-legend')?.group,
+  ).toBe('Marks')
+  expect(rowsOf(keyModel(DEPTHS), 'graph-turn-legend')).toBeUndefined()
+})
+
 test('colour keys are square chips, unlike the thickness bars', () => {
   const model = keyModel(
     { name: 'off', nodes: [node('x', 1)], edges: [] },
