@@ -1,3 +1,11 @@
+## [13.4.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.3.0...v13.4.0) (2026-12-18)
+
+### Other Changes
+
+- A hit test and a fit curve the links with straightLayout, as bandage-core 32 draws them, so an inversion lifted into a loop under stress or the anchored and ordered modes is hovered and framed where it is drawn ([f543c0f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f543c0fb5e704bea3c9504a9894b23881f287681))
+- The legend draws bandage-core 32's turn swatch, a lifted inversion's pair of links, as it draws a skip's ([3c46e96](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3c46e968ecb9a49234d83621450409bd4931532b))
+- The plugin takes bandage-core 32.0.0, under which an inversion under stress or the anchored and ordered modes draws as a keyed loop and a long skip lying flat under stress arches ([2d9d310](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2d9d3100dee87a1bdf25bcaa75184b478ecfd08e))
+
 ## [13.3.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.2.1...v13.3.0) (2026-12-18)
 
 ### Other Changes
