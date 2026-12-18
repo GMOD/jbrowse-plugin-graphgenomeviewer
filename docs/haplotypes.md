@@ -30,10 +30,10 @@ no strand, and a node off any site lists none.
 The Highlight picker lifts walks out of the drawing, and the rest fades to grey.
 Tube maps have no picker, since their tubes are the walks.
 
-- On a track, **Haplotypes** in the key column opens the track menu's Highlight
-  list, and its button counts the walks lifted
-- Past a dozen walks, **Haplotypes** lists only lifted ones and **Choose
-  haplotypes...** searches the rest
+- On a track, the **highlight haplotypes** button over the key opens the track
+  menu's Highlight list, and counts the walks lifted
+- Past a dozen walks, it lists only lifted ones and **Choose haplotypes...**
+  searches the rest
 - A walk lifted alone shades light to dark along itself. Its key is a bar of
   that gradient with `contig:start-end (length)` under it
 - Walks lifted together each take a flat colour and a lane, like a metro map.
@@ -77,8 +77,8 @@ With two or more lifted, **Haplotypes › Arrange** facets the pane.
   lengths, so there the key gives no position, and a thread several haplotypes
   share gives no range, since no one range is true of all of them. A walk whose
   record gives no start (`*` in a GFA W line) gets no range or position either
-- On a track, the key row under the panels ends with the layout switch and
-  **Haplotypes**, whose list turns the panels off again
+- On a track, the key row under the panels ends with the layout switch and the
+  **haplotypes** button, whose list turns the panels off again
 
 Through KIV-2, HG00097 adds one loop to GRCh38's, HG01960 skips most of GRCh38's
 for a big loop, and HG00133 adds two loops neither of them takes; each panel's

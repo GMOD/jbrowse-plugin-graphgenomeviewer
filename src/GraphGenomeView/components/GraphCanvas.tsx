@@ -28,6 +28,7 @@ import TubeMapOverlay from './TubeMapOverlay'
 import WalkRowsOverlay from './WalkRowsOverlay'
 import WalkStrip from './WalkStrip'
 import WalkStripLocator from './WalkStripLocator'
+import { KeySwitch, useKeyControlStyles } from './keyControls'
 import { usePaneGestures, useWheelZoom } from './usePaneGestures'
 
 import type { GraphPaneModel } from '../model'
@@ -168,6 +169,24 @@ const nodeLabelStyle = {
   zIndex: 3,
 }
 
+// The row over the key: the track's haplotype switch, where it has one, and
+// the switch that draws the key or takes it away
+const KeyControls = observer(function KeyControls({
+  model,
+  haplotypes,
+}: {
+  model: GraphPaneModel
+  haplotypes: boolean
+}) {
+  const { classes } = useKeyControlStyles()
+  return (
+    <div className={classes.row}>
+      {haplotypes ? <HaplotypeSwitch model={model} inline /> : null}
+      <KeySwitch model={model} />
+    </div>
+  )
+})
+
 // Measures itself for the model, so no label is placed under a legend and
 // none gives way to one that is not drawn.
 //
@@ -188,8 +207,12 @@ export const Legends = observer(function Legends({
   // the labels wait for its measure; the panel draws in the same render, so
   // the measure after it is of that key
   const shape = model.keyShape
+  // whether the key is drawn is part of its shape, so a key hidden or brought
+  // back is measured again and the frame a pan held lets go
   useEffect(() => {
-    model.setKeyShapeOf(() => JSON.stringify(legendSections(model)))
+    model.setKeyShapeOf(() =>
+      JSON.stringify([model.legendShown, legendSections(model)]),
+    )
   }, [model])
   useEffect(() => {
     const el = ref.current
@@ -239,7 +262,7 @@ export const Legends = observer(function Legends({
       {!model.legendShown ? null : (
         <LegendPanel model={model} sections={drawnLegendSections(model)} />
       )}
-      {model.legendPlacement === 'column' ? (
+      {model.legendShown && model.legendPlacement === 'column' ? (
         <div
           aria-hidden
           data-testid="graph-key-column-sizer"
@@ -401,12 +424,8 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
             <WalkRowsOverlay model={model} />
             <WalkStripLocator model={model} />
             <Legends model={model}>
-              {ownChrome ? null : (
-                <>
-                  <LayoutSwitch model={model} />
-                  <HaplotypeSwitch model={model} />
-                </>
-              )}
+              {ownChrome ? null : <LayoutSwitch model={model} />}
+              <KeyControls model={model} haplotypes={!ownChrome} />
             </Legends>
           </>
         )}

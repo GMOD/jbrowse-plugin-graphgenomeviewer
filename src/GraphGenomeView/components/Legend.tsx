@@ -236,8 +236,10 @@ export const LegendPanel = observer(function LegendPanel({
 })
 
 // A line that may break after a colon or a hyphen, so a walk's
-// `contig:start-end` wraps between its parts and not inside a number
+// `contig:start-end` wraps between its parts and not inside a number, and
+// never inside brackets, so a range's `(33 kb)` keeps its unit
 const breakable = (text: string) =>
   text
+    .replaceAll(/\([^()]*\)/g, bracketed => bracketed.replaceAll(' ', '\u00a0'))
     .split(/(?<=[:-])/)
     .flatMap((part, i) => (i > 0 ? [<wbr key={i} />, part] : [part]))

@@ -16,7 +16,6 @@ export const legendRowStyle = { display: 'flex', alignItems: 'center', gap: 5 }
 // and the key's column is no wider than its layout controls
 export const LABEL_MAX_WIDTH_PX = 160
 export const NOTE_MAX_WIDTH_PX = 190
-const UNDER_MAX_WIDTH_PX = 180
 
 export const legendLabelStyle: CSSProperties = {
   maxWidth: LABEL_MAX_WIDTH_PX,
@@ -26,9 +25,12 @@ export const legendLabelStyle: CSSProperties = {
 }
 
 // The line under a row's words, such as a walk's coordinates, wrapped so a
-// long one does not set the key's width
+// long one does not set the key's width. It wraps where the words over it
+// do, whatever the swatch column indents it by: measured with that indent
+// inside 180 px it had 138, and a ramp's range broke before its unit
 export const legendUnderStyle: CSSProperties = {
-  maxWidth: UNDER_MAX_WIDTH_PX,
+  boxSizing: 'content-box',
+  maxWidth: LABEL_MAX_WIDTH_PX,
   whiteSpace: 'normal',
   overflowWrap: 'break-word',
   lineHeight: '13px',
@@ -42,11 +44,14 @@ export const legendOneLineStyle: CSSProperties = {
   lineHeight: '13px',
 }
 
-// A line with no swatch, such as what the drawing folded away
+// A line with no swatch, such as what the drawing folded away, its lines as
+// close as a row's wrapped words and set off from the rows by the difference
 export const legendNoteStyle: CSSProperties = {
   color: '#666',
   maxWidth: NOTE_MAX_WIDTH_PX,
   whiteSpace: 'normal',
+  lineHeight: '13px',
+  padding: '1px 0',
 }
 
 export const HEADING_INK = '#6b7479'

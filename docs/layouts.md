@@ -47,6 +47,8 @@
       set apart by a thin rule: what does not fit runs on to the track's edges,
       the reference strip's lower edge or that rule, never under the key or the
       strip. A track too narrow for both lays the key over the drawing
+    - The **key** button over the key hides it, column and all, and shows it
+      again
   - A pinch that starts on a node zooms the drawing itself. The drawing then
     stops following the view until the next cut lands
   - A dragged node keeps its place while its cut is one of the four kept. Once
