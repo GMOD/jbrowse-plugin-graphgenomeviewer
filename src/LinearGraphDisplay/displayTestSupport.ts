@@ -82,16 +82,23 @@ function referenceAlone({ start, end }: SubgraphRegion) {
   ].join('\n')
 }
 
+// alleles with a link-less end on the coarse tier, cut whole or hopped
+type CoarseTips = false | 'whole' | 'hopped'
+
 export function syntheticGraph(
   tier: SubgraphTier,
   region: SubgraphRegion,
   paths: Paths = false,
   loopAtStart = false,
   loopInside = false,
-  coarseTips = false,
+  coarseTips: CoarseTips = false,
 ) {
   const step = tier === 'fine' ? 10_000 : 250_000
-  const lines = ['H\tVN:Z:1.0']
+  const lines = [
+    coarseTips === 'whole' && tier === 'coarse'
+      ? 'H\tVN:Z:1.0\twb:i:1'
+      : 'H\tVN:Z:1.0',
+  ]
   const ref: string[] = []
   const alt: string[] = []
   const first = Math.floor(region.start / step)
@@ -153,7 +160,9 @@ export function syntheticGraph(
   }
   // two alleles off the coarse tier's middle node with no link back, as a
   // fold tier's dead ends come: a short one under any coarse fold, and one
-  // longer than every coarse fold
+  // longer than every coarse fold. A `whole` cut says in its header, as an
+  // anchored cut does, that it holds its bubbles whole; a `hopped` one, as a
+  // contig layout's, does not
   if (coarseTips && tier === 'coarse') {
     const id = `${tier[0]}${Math.floor((first + last) / 2)}`
     for (const [tip, bp] of [
@@ -314,7 +323,7 @@ export function createEnvironment({
   loopInside = false,
   zigzag = 0,
   display = ANCHORED,
-  coarseTips = false,
+  coarseTips = undefined as CoarseTips | undefined,
 } = {}) {
   console.warn = vi.fn()
   // reduced motion, so a re-cut lands without a morph's frames

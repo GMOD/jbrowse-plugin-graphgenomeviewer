@@ -523,9 +523,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // layout, since the tube map lays them out with the paths. `foldBelowBp`
   // is what a host's zoom cannot show: variants under it fold into the
   // reference, and the drawing is clipped to the region it was cut for.
-  // `cut` is false for a cut that holds every bubble under its window whole,
-  // a coarse tier's: an allele there with an end no link meets folds by its
-  // length rather than being kept as one running out of the window.
   function deriveGraph(
     source: string | WalkCut,
     name: string,
@@ -533,7 +530,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
     foldBelowBp: number,
     withReads: boolean,
     whole = false,
-    cut = true,
   ) {
     const parsed = parseCut(source, name, region, whole)
     const loaded = region ? loadedReference(parsed, region) : undefined
@@ -549,7 +545,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
         threads: self.foldsToThreads,
         sites: self.foldSites,
         encoding: self.chosenSite,
-        cut,
       }),
       loadedReferencePath: loaded,
     }
@@ -563,7 +558,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
     readsOf?: (graph: Graph) => Promise<GafReads>,
     foldBelowBp = 0,
     haplotypes?: readonly string[],
-    cut = true,
   ) {
     const { signal } = loadController
     const tables =
@@ -580,7 +574,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     } =
       typeof source !== 'string' && 'graph' in source
         ? { ...source, loadedReferencePath: undefined }
-        : deriveGraph(source, name, region, foldBelowBp, !!readsOf, false, cut)
+        : deriveGraph(source, name, region, foldBelowBp, !!readsOf)
     let readsShown: { shown: number; total: number } | undefined
     if (readsOf) {
       self.setStatusMessage('Reading alignments')
@@ -1299,7 +1293,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   readsOf,
                   foldBelowBp,
                   cutOpts.haplotypes,
-                  cutOpts.tier !== 'coarse',
                 )
               : undefined
           }
