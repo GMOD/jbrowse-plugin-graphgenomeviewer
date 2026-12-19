@@ -1,3 +1,13 @@
+## [13.5.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.4.0...v13.5.0) (2026-12-19)
+
+### Other Changes
+
+- The key's column is as wide as the key's own rows, 223 px where the layout switch set it at 277, and a key button over it hides the key, column and all, and brings it back ([3682202](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/36822021cea505cb05868ddc37552a2fdd3bdcdd))
+- 27 figures redrawn with the 223 px key column, its controls without headings and the key button; syng_c4 is unchanged ([23db610](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/23db610a6305f4028598156a1c13d8a3b8421df5))
+- The key's column is 228 px at least, so it is the same from its first measure: a fresh open, measured at the controls before the key's rows were in, laid out other positions than a pan handed over to the same cut, which failed pan-steady at LPA and chr18:20.85 Mb; 10 figures redrawn at that width ([bd2189b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/bd2189bb67392b638e9af84ebbd7b818411f14ac))
+- The line under a key row's name, a walk's coordinates or a ramp's range, is set at 10 px in the notes' grey, so the names stand out and a ramp's range fits one line; the hovered position that stands in for it keeps the words' ink. 14 figures redrawn ([bc905b5](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/bc905b5e7c2352fc4e17e26836d5bca2e0a32ca2))
+- The screen's key writes a lifted walk's length after its name, with its contig and range in the row's hover, and what a fold hid in one line, "393 variants < 340 bp hidden", with the count most haplotypes carry in its hover; three lifted walks took nine lines and take three ([3832dce](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3832dceb4877756d74bc662e5ceb2185af3153dd))
+
 ## [13.4.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.3.0...v13.4.0) (2026-12-18)
 
 ### Other Changes
