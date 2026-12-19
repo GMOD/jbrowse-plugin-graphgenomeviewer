@@ -7,6 +7,7 @@ import { countWords, rowPitch, swatchColumn } from '../legendSections'
 import { LegendSwatchView } from './LegendSwatch'
 import {
   HEADING_GAP_PX,
+  legendAtStyle,
   legendBoxStyle,
   legendHeadingStyle,
   legendLabelStyle,
@@ -94,7 +95,10 @@ export const LegendRowView = observer(function LegendRowView({
         {after}
       </div>
       {at ? (
-        <div style={indent} data-testid="graph-walk-at">
+        <div
+          style={oneLine ? indent : { ...indent, ...legendAtStyle }}
+          data-testid="graph-walk-at"
+        >
           {words(at)}
         </div>
       ) : row.under === undefined ? null : (

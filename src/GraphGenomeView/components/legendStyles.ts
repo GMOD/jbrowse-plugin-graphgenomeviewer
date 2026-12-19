@@ -10,6 +10,8 @@ export const legendBoxStyle = {
   whiteSpace: 'nowrap' as const,
 }
 
+const NOTE_INK = '#666'
+
 export const legendRowStyle = { display: 'flex', alignItems: 'center', gap: 5 }
 
 // A row's words wrap at this, so a long row grows the key down, not across,
@@ -36,13 +38,25 @@ export const legendLabelStyle: CSSProperties = {
 // long one does not set the key's width. It wraps where the words over it
 // do, whatever the swatch column indents it by: measured with that indent
 // inside 180 px it had 138, and a ramp's range broke before its unit
+//
+// It is detail under the row's name, so it is set smaller and in the notes'
+// grey: in the words' own size and ink three walks' coordinates were six of
+// the key's nine dark lines. At 10 px a ramp's `160,525,011-160,655,012
+// (130 kb)` also fits the one line
 export const legendUnderStyle: CSSProperties = {
   boxSizing: 'content-box',
   maxWidth: LABEL_MAX_WIDTH_PX,
   whiteSpace: 'normal',
   overflowWrap: 'break-word',
   lineHeight: '13px',
+  fontSize: 10,
+  color: NOTE_INK,
 }
+
+// Where the hovered node sits on a walk, which stands in for that line while
+// the pointer is on the node: in the words' ink, since it is what is being
+// read
+export const legendAtStyle: CSSProperties = { color: 'inherit' }
 
 // A panel title's lines: the title's box holds two, so a third would be cut
 export const legendOneLineStyle: CSSProperties = {
@@ -55,7 +69,7 @@ export const legendOneLineStyle: CSSProperties = {
 // A line with no swatch, such as what the drawing folded away, its lines as
 // close as a row's wrapped words and set off from the rows by the difference
 export const legendNoteStyle: CSSProperties = {
-  color: '#666',
+  color: NOTE_INK,
   maxWidth: NOTE_MAX_WIDTH_PX,
   whiteSpace: 'normal',
   lineHeight: '13px',
