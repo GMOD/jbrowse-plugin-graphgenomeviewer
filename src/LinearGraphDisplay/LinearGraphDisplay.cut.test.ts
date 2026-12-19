@@ -83,6 +83,23 @@ test('zooming out past the handover cuts the coarse tier, and back in the fine o
   expect(pane.cutTier).toBe('fine')
 })
 
+// The hosted HPRC fold10000 tier refolded at 1.35 Mb over chr1 kept 463
+// alleles left with a link-less end. A coarse cut holds its bubbles whole, so
+// such an allele folds by its length: the short one goes, the long one stays.
+test('a coarse cut folds a short allele with a link-less end and keeps a long one', async () => {
+  const { view, cuts } = createEnvironment({ coarseTips: true })
+  view.zoomTo(3_000_000 / WIDTH_PX)
+  view.scrollTo(1_000_000 / view.bpPerPx)
+  view.showTrack('graph')
+  const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  display.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  expect(cuts.at(-1)!.tier).toBe('coarse')
+  const names = display.graph!.nodes.map(n => n.name)
+  expect(names.filter(n => n.endsWith('long'))).toHaveLength(1)
+  expect(names.filter(n => n.endsWith('short'))).toEqual([])
+})
+
 test('the coarse tier of a track cut by haplotype says how far in its walks come back, and the fine tier says nothing', async () => {
   const { view, pane } = await shownGraph()
   const track = view.tracks[0]!.configuration
