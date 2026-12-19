@@ -34,6 +34,9 @@ Tube maps have no picker, since their tubes are the walks.
   menu's Highlight list, and counts the walks lifted
 - Past a dozen walks, it lists only lifted ones and **Choose haplotypes...**
   searches the rest
+- A lifted walk's key row gives its length after its name, and its contig and
+  range on hover; hovering a node swaps the length for the node's position on
+  the walk. An exported SVG's key writes the range out
 - A walk lifted alone shades light to dark along itself. Its key is a bar of
   that gradient with `contig:start-end (length)` under it
 - Walks lifted together each take a flat colour and a lane, like a metro map.

@@ -3,10 +3,17 @@ import { Tooltip } from '@mui/material'
 import { observer } from 'mobx-react'
 import { Fragment } from 'react'
 
-import { countWords, rowPitch, swatchColumn } from '../legendSections'
+import {
+  countWords,
+  rowPitch,
+  screenAt,
+  screenRow,
+  swatchColumn,
+} from '../legendSections'
 import { LegendSwatchView } from './LegendSwatch'
 import {
   HEADING_GAP_PX,
+  legendAsideStyle,
   legendAtStyle,
   legendBoxStyle,
   legendHeadingStyle,
@@ -73,6 +80,11 @@ export const LegendRowView = observer(function LegendRowView({
         </span>
         <span style={oneLine ? legendOneLineStyle : legendLabelStyle}>
           {row.strong ? <strong>{row.strong}</strong> : null}
+          {row.aside === undefined ? null : at ? (
+            <span data-testid="graph-walk-at"> · {at}</span>
+          ) : (
+            <span style={legendAsideStyle}> · {row.aside}</span>
+          )}
           {row.label}
         </span>
         {row.sizer === undefined ? null : (
@@ -94,7 +106,7 @@ export const LegendRowView = observer(function LegendRowView({
         )}
         {after}
       </div>
-      {at ? (
+      {row.aside !== undefined ? null : at ? (
         <div
           style={oneLine ? indent : { ...indent, ...legendAtStyle }}
           data-testid="graph-walk-at"
@@ -130,7 +142,9 @@ export const LegendRowView = observer(function LegendRowView({
       ))}
     </div>
   ) : (
-    <div style={legendNoteStyle}>{row.label}</div>
+    <div style={legendNoteStyle} title={row.title}>
+      {row.label}
+    </div>
   )
 })
 
@@ -185,12 +199,16 @@ export const LegendPanel = observer(function LegendPanel({
   if (sections.length === 0) {
     return null
   }
-  const rows = sections.flatMap(section => section.rows)
+  const drawn = sections.map(section => ({
+    ...section,
+    rows: section.rows.map(screenRow),
+  }))
+  const rows = drawn.flatMap(section => section.rows)
   const pitch = rowPitch(rows)
   const column = swatchColumn(rows)
   return (
     <div style={{ ...legendBoxStyle, lineHeight: `${pitch}px` }}>
-      {sections.map(({ testid, rows, heading, spaced }, i) => (
+      {drawn.map(({ testid, rows, heading, spaced }, i) => (
         <Fragment key={testid}>
           {heading ? (
             <div
@@ -213,7 +231,11 @@ export const LegendPanel = observer(function LegendPanel({
                 column={column}
                 bare={bare}
                 onRemoveAsked={model.showLengthOnly}
-                at={row.walk && !bare ? model.hoveredOn(row.walk) : undefined}
+                at={
+                  row.walk && !bare
+                    ? screenAt(row.walk, model.hoveredOn(row.walk))
+                    : undefined
+                }
                 after={
                   row.closesBubble && bare ? (
                     <span style={closeStyle}>close</span>

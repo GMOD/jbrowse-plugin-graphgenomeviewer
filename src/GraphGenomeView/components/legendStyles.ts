@@ -87,3 +87,7 @@ export const legendHeadingStyle = {
   letterSpacing: '0.06em',
   textTransform: 'uppercase' as const,
 }
+
+// What follows a row's name on its line, a walk's length: in the notes'
+// grey, so the name leads
+export const legendAsideStyle: CSSProperties = { color: NOTE_INK }
