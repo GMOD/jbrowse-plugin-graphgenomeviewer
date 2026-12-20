@@ -1,3 +1,10 @@
+## [13.8.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.7.0...v13.8.0) (2026-12-20)
+
+### Other Changes
+
+- A folded node's hover names the variant the fold kept it for, under its length, and a deletion's skip names it above its "skips" line, in the words the tube maps print beside it: "500 bp in place of 3 kb, 1 haplotype", "deletion 3 kb, 3 haplotypes", or "263 of 406 haplotypes" where some haplotype shown has no walk across the site. A variant drawn as no node or skip of its own, as a deletion running on past the view, is named on the nodes at its ends: "breakpoint of deletion 86 kb, continues past the window, 2 haplotypes". The lines come from bandage-core's nodeEventLines and linkEventLines over the pane's threadEvents ([ba32bfd](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ba32bfd866e205af7f61cd5479862ee246d22038))
+- @jbrowse/bandage-core ^32.2.0, whose nodeEventLines and linkEventLines the hover reads ([796a6de](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/796a6deac3ca65f95dfc06c43970a14c30953465))
+
 ## [13.7.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.6.0...v13.7.0) (2026-12-20)
 
 ### Other Changes
