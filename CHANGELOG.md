@@ -1,3 +1,9 @@
+## [13.9.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.8.0...v13.9.0) (2026-12-20)
+
+### Other Changes
+
+- A bubble leads to its place on the reference: hover a bubble, or hover or select one of its own nodes, and a dashed line runs from its span on the reference strip to it in the drawing, while every linear view of the graph's assembly outlines that span, so a genotype track in a view beside the graph's own lights the variant's column. On the BXD Myo5a demo, hovering the 53 bp deletion outlines the wild-derived strains' calls in the genotype view. The outline stands 4 px outside the span with no fill, so even a 0 bp insertion keeps its cells in view, and it takes the place of that graph's hover band. It is drawn from the pane's hover and selection, never written to the session's highlights. A node leads to the innermost bubble holding it; a hovered node wins over a hovered bubble, as on the reference strip, and with hover off only the selection leads ([5790342](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/57903420401f633154433c0a3a8e1322a8719798))
+
 ## [13.8.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.7.0...v13.8.0) (2026-12-20)
 
 ### Other Changes
