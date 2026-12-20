@@ -1,4 +1,4 @@
-import { leaderBubble } from './bubbleLeader'
+import { leaderBubble, pinnedBubbles } from './bubbleLeader'
 
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 
@@ -66,4 +66,83 @@ test('a covering bubble and a node in no bubble lead nowhere', () => {
     ),
   ).toBeNull()
   expect(leaderBubble(source(hovering('42+')))).toBeNull()
+})
+
+describe('pinnedBubbles', () => {
+  const at = (segments: string, start: number, end: number, extra = {}) =>
+    bubble(segments, { start, end, ...extra })
+  const del = at('10,11,12', 1000, 1053)
+  const ins = at('20,21,22', 2000, 2000)
+  const around = at('9,10,11,12,13', 990, 1060)
+
+  test('a pin finds the innermost bubble within its span on its refName', () => {
+    const found = pinnedBubbles(
+      [{ refName: 'chr9', start: 999, end: 1054 }],
+      [around, del],
+      'chr9',
+    )[0]!.bubble
+    expect(found).toBe(del)
+    expect(
+      pinnedBubbles(
+        [{ refName: 'chr9', start: 2000, end: 2000 }],
+        [ins],
+        'chr9',
+      )[0]!.bubble,
+    ).toBe(ins)
+  })
+
+  test('a pin finds its bubble whether it writes chr9 or 9', () => {
+    expect(
+      pinnedBubbles(
+        [{ refName: '9', start: 999, end: 1054 }],
+        [del],
+        'chr9',
+      )[0]!.bubble,
+    ).toBe(del)
+    expect(
+      pinnedBubbles(
+        [{ refName: 'chr9', start: 999, end: 1054 }],
+        [del],
+        '9',
+      )[0]!.bubble,
+    ).toBe(del)
+  })
+
+  test('a node picks one of several bubbles in the span', () => {
+    const other = at('30,31,32', 1010, 1020)
+    expect(
+      pinnedBubbles(
+        [{ refName: 'chr9', start: 1000, end: 1053, node: '11' }],
+        [other, del],
+        'chr9',
+      )[0]!.bubble,
+    ).toBe(del)
+  })
+
+  test('a pin on another refName, or over no bubble, finds none', () => {
+    const pins = [
+      { refName: 'chr1', start: 999, end: 1054 },
+      { refName: 'chr9', start: 5000, end: 6000 },
+      { refName: 'chr9', start: 999, end: 1054, node: '99' },
+    ]
+    expect(pinnedBubbles(pins, [del], 'chr9').map(p => p.bubble)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+
+  test('covering and off-reference bubbles are never pinned', () => {
+    const pins = [{ refName: 'chr9', start: 0, end: 5000 }]
+    expect(
+      pinnedBubbles(
+        pins,
+        [
+          at('1,2,3', 10, 20, { covering: true }),
+          at('4,5,6', 30, 40, { offReference: true }),
+        ],
+        'chr9',
+      )[0]!.bubble,
+    ).toBeUndefined()
+  })
 })

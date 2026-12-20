@@ -108,7 +108,7 @@ import { locationIsSet, locationName } from '../../locationName.ts'
 import { trackAdapterConfig } from '../../panSNAliases/trackAdapterConfig'
 import { siteWidthOf } from '../../sitesDrawn'
 import { sheetColorOf } from '../../synteny/sheetColors.ts'
-import { leaderBubble } from '../bubbleLeader'
+import { leaderBubble, pinnedBubbles } from '../bubbleLeader'
 import {
   GENE_ADAPTER_TYPES,
   annotationNoun,
@@ -2031,9 +2031,39 @@ export const withGraphViews = paneBase
     get leaderBubble() {
       return leaderBubble(self)
     },
-    // ...and its span, for every linear view of the graph's assembly to band.
-    // Not session state: a hover or selection must never be saved. With
-    // hover off, leaderBubble follows the selection alone.
+    // the bubbles pinnedLeaders name, each with its pin; a pin that finds no
+    // bubble in this cut is kept with none, for the key to report
+    get pinnedLeaderBubbles() {
+      return pinnedBubbles(
+        self.pinnedLeaders,
+        self.bubbles,
+        self.graphRegion?.refName,
+      )
+    },
+    // ...and their spans, for every linear view of the graph's assembly to
+    // outline, whatever the pointer does
+    get pinnedHighlights() {
+      const region = self.graphRegion
+      return region
+        ? this.pinnedLeaderBubbles.flatMap(({ pin, bubble }) =>
+            bubble
+              ? [
+                  {
+                    refName: region.refName,
+                    assemblyName: region.assemblyName,
+                    start: bubble.start,
+                    end: bubble.end,
+                    label: pin.label,
+                  },
+                ]
+              : [],
+          )
+        : []
+    },
+    // ...and the hovered or selected bubble's span, for every linear view of
+    // the graph's assembly to band. Not session state: a hover or selection
+    // must never be saved. With hover off, leaderBubble follows the
+    // selection alone.
     get leaderHighlight() {
       const region = self.graphRegion
       const bubble = this.leaderBubble

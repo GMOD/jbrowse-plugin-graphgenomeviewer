@@ -193,6 +193,7 @@ Auto-generated from the view's model in [`src/GraphGenomeView/viewModel.ts`](htt
 | `forcedByteBudget` | `types.maybe(types.number)` | a walk file's byte budget the user raised past the adapter's, to draw a window over it |
 | `nodeLayoutTransform` | `types.maybe( types.frozen<readonly TransformStep[]>(), )` | the transform a layout drawing nodes had when a tube map replaced it, given back when one comes back |
 | `keptGeneNames` | `types.optional(types.frozen<readonly string[]>(), [])` | genes kept named at every zoom, as the selected feature is: a page that opens the graph for a gene asked for by name lists it here, so zooming out never gives its name to a longer gene |
+| `pinnedLeaders` | `types.optional( types.frozen<readonly PinnedLeader[]>(), [], )` | bubbles whose leader line and linear-view outline are drawn from the start, as a hovered bubble's are: a page that opens the graph on a variant names its reference span here, so a link or a screenshot shows the line with no pointer on it. `node` picks one bubble where several lie in the span; `label` is written at both ends |
 <!-- prettier-ignore-end -->
 <!-- end generated: GraphGenomeView -->
 

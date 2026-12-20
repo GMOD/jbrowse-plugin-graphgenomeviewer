@@ -2,6 +2,55 @@ import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 
 // Which bubble the leader line and its linear-view band follow.
 
+// A bubble stated to lead, by its span on the graph's reference
+export interface PinnedLeader {
+  refName: string
+  start: number
+  end: number
+  node?: string
+  label?: string
+}
+
+// chr9 and 9 name one contig: a pin is written by hand, and an assembly
+// answers to either
+const sameRef = (a: string, b: string) =>
+  a.replace(/^chr/i, '') === b.replace(/^chr/i, '')
+
+// The bubbles that pinned leaders name: for each, the innermost bubble on the
+// reference that lies within its span on its refName (holding its node, if it
+// names one), or none, so a stale pin draws nothing rather than a wrong line.
+// Within, not equal, so a span read off a VCF one bp wider still finds it.
+export function pinnedBubbles(
+  pins: readonly PinnedLeader[],
+  bubbles: readonly MinigraphBubble[],
+  refName: string | undefined,
+) {
+  return pins.map(pin => {
+    let best: MinigraphBubble | undefined
+    let bestSize = Infinity
+    if (refName !== undefined && sameRef(pin.refName, refName)) {
+      for (const b of bubbles) {
+        if (
+          !b.covering &&
+          !b.offReference &&
+          b.start >= pin.start &&
+          b.end <= pin.end
+        ) {
+          const { inside } = insideNodes(b)
+          if (
+            (pin.node === undefined || inside.includes(pin.node)) &&
+            inside.length < bestSize
+          ) {
+            best = b
+            bestSize = inside.length
+          }
+        }
+      }
+    }
+    return { pin, bubble: best }
+  })
+}
+
 // A bubble's segments by name, as bubbleHalos matches them against the
 // graph's node names: source and sink at the ends
 export function insideNodes(bubble: MinigraphBubble) {

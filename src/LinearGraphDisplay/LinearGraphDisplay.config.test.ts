@@ -207,6 +207,26 @@ test('genes a launch keeps named land on the display, and the graph view it open
   expect(display.graphViewSpec?.keptGeneNames).toEqual(['ACTB'])
 })
 
+test('leaders a launch pins land on the display, and the graph view it opens keeps them', async () => {
+  const { view, errors } = createEnvironment()
+  view.zoomTo(60_000 / WIDTH_PX)
+  view.scrollTo(1_000_000 / view.bpPerPx)
+  const pins = [
+    { refName: 'chr1', start: 1_000_100, end: 1_000_153, label: 'DEL 53 bp' },
+  ]
+  view.showTrack(
+    'graph',
+    {},
+    { type: 'LinearGraphDisplay', pinnedLeaders: pins },
+  )
+  const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  display.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  expect(display.pinnedLeaders).toEqual(pins)
+  expect(errors.filter(e => e.includes('pinnedLeaders'))).toEqual([])
+  expect(display.graphViewSpec?.pinnedLeaders).toEqual(pins)
+})
+
 test('the graph view a track opens takes its hover too', async () => {
   const { display } = await shownGraph()
   display.setHover('everything')

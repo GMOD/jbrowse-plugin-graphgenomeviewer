@@ -16,6 +16,7 @@ import type { SubgraphRegion } from '../../GetSubgraph'
 import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
 import type { AbridgedCut } from '../../hollowWalks'
 import type { NamedHaplotype } from '../../repeatNames/sourceNames'
+import type { PinnedLeader } from '../bubbleLeader'
 import type { RepeatArray } from '../repeats/repeatFeatures'
 import type { PaneLayout } from '../tubeMapPanels'
 import type { SampleRow } from '../walkRowGroups'
@@ -310,6 +311,18 @@ export const paneBase = types
        * zooming out never gives its name to a longer gene
        */
       keptGeneNames: types.optional(types.frozen<readonly string[]>(), []),
+      /**
+       * #property
+       * bubbles whose leader line and linear-view outline are drawn from the
+       * start, as a hovered bubble's are: a page that opens the graph on a
+       * variant names its reference span here, so a link or a screenshot
+       * shows the line with no pointer on it. `node` picks one bubble where
+       * several lie in the span; `label` is written at both ends
+       */
+      pinnedLeaders: types.optional(
+        types.frozen<readonly PinnedLeader[]>(),
+        [],
+      ),
     }),
   )
   .volatile(() => ({
