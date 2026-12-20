@@ -11,6 +11,8 @@ export interface HighlightRegion {
 export interface GraphViewHighlight {
   key: string
   region: HighlightRegion
+  // the bubble a graph's leader line follows, drawn as an outline
+  kind?: 'leader'
 }
 
 function readRegion(value: unknown): HighlightRegion | undefined {
@@ -115,7 +117,10 @@ export function graphViewHighlights(
   for (const view of candidates) {
     if (isRecord(view) && view.id === linearViewId) {
       for (const display of trackGraphs(view)) {
-        const region = readRegion(display.hoverHighlight)
+        // a graph with a leader band shows it instead of its hover band
+        const region = display.leaderHighlight
+          ? undefined
+          : readRegion(display.hoverHighlight)
         if (region && isOnAssembly(region, linearAssemblyNames)) {
           highlights.push({
             key: typeof display.id === 'string' ? display.id : 'graph-track',
@@ -136,6 +141,20 @@ export function graphViewHighlights(
       const spans = Array.isArray(graph.assemblyHoverHighlights)
         ? graph.assemblyHoverHighlights
         : []
+      // the leader bubble's span goes, like those, to every view of
+      // its assembly, so a genotype track in a view beside the graph's own
+      // lights the same column
+      const leader = readRegion(graph.leaderHighlight)
+      if (
+        leader?.assemblyName !== undefined &&
+        linearAssemblyNames?.includes(leader.assemblyName)
+      ) {
+        highlights.push({
+          key: `${typeof graph.id === 'string' ? graph.id : 'graph'}-leader`,
+          region: leader,
+          kind: 'leader',
+        })
+      }
       spans.forEach((value: unknown, i) => {
         const region = readRegion(value)
         if (
@@ -154,7 +173,9 @@ export function graphViewHighlights(
       view.type === 'GraphGenomeView' &&
       isConnected(view, linearViewId, liveViewIds)
     ) {
-      const region = readRegion(view.hoverHighlight)
+      const region = view.leaderHighlight
+        ? undefined
+        : readRegion(view.hoverHighlight)
       if (region && isOnAssembly(region, linearAssemblyNames)) {
         highlights.push({
           key: typeof view.id === 'string' ? view.id : 'graph',

@@ -108,6 +108,7 @@ import { locationIsSet, locationName } from '../../locationName.ts'
 import { trackAdapterConfig } from '../../panSNAliases/trackAdapterConfig'
 import { siteWidthOf } from '../../sitesDrawn'
 import { sheetColorOf } from '../../synteny/sheetColors.ts'
+import { leaderBubble } from '../bubbleLeader'
 import {
   GENE_ADAPTER_TYPES,
   annotationNoun,
@@ -2023,6 +2024,25 @@ export const withGraphViews = paneBase
             refName: region.refName,
             assemblyName: region.assemblyName,
             ...span,
+          }
+        : undefined
+    },
+    // the bubble the leader line follows (see bubbleLeader)
+    get leaderBubble() {
+      return leaderBubble(self)
+    },
+    // ...and its span, for every linear view of the graph's assembly to band.
+    // Not session state: a hover or selection must never be saved. With
+    // hover off, leaderBubble follows the selection alone.
+    get leaderHighlight() {
+      const region = self.graphRegion
+      const bubble = this.leaderBubble
+      return region && bubble && !bubble.offReference
+        ? {
+            refName: region.refName,
+            assemblyName: region.assemblyName,
+            start: bubble.start,
+            end: bubble.end,
           }
         : undefined
     },

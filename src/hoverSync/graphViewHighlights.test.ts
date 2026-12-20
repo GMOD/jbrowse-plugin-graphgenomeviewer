@@ -253,3 +253,30 @@ describe("a hovered node's span on a haplotype's own assembly", () => {
     ])
   })
 })
+
+// A graph track's leader band reaches a view beside it on the same
+// assembly (a genotype view), replaces the track's own hover band, and goes
+// nowhere else
+test("a graph track's leader band goes to every view of its assembly, in place of its hover band", () => {
+  const LEADER = { ...HIGHLIGHT, start: 32_500_400, end: 32_500_400 }
+  const viewA = {
+    ...linearView('lgvA'),
+    tracks: [
+      {
+        displays: [
+          {
+            id: 'display1',
+            type: 'LinearGraphDisplay',
+            hoverHighlight: HIGHLIGHT,
+            leaderHighlight: LEADER,
+          },
+        ],
+      },
+    ],
+  }
+  const views = [viewA, linearView('lgvB')]
+  const leader = { key: 'display1-leader', region: LEADER, kind: 'leader' }
+  expect(graphViewHighlights(views, 'lgvA', ['hg38'])).toEqual([leader])
+  expect(graphViewHighlights(views, 'lgvB', ['hg38'])).toEqual([leader])
+  expect(graphViewHighlights(views, 'lgvB', ['mm39'])).toEqual([])
+})
