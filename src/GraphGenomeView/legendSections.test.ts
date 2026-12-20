@@ -454,6 +454,15 @@ test("the screen's key writes a walk's length after its name with the stretch in
   expect(
     screenRow({ key: 'folded', label: foldedSitesText(1, 0, 340) }).label,
   ).toBe('1 variant < 340 bp hidden')
+  // a coarse tier's cut, which keeps no record of what its tier folded
+  expect(
+    screenRow({ key: 'folded', label: 'Variants under 250 kb hidden' }),
+  ).toEqual({
+    key: 'folded',
+    label: 'Variants < 250 kb hidden',
+    title:
+      'Variants under 250 kb are hidden at this zoom. Zoom in to draw them',
+  })
   const other = { key: 'folded', label: 'something core words otherwise' }
   expect(screenRow(other)).toBe(other)
 

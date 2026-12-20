@@ -83,6 +83,31 @@ test('zooming out past the handover cuts the coarse tier, and back in the fine o
   expect(pane.cutTier).toBe('fine')
 })
 
+// A coarse tier was folded under its own threshold when it was built and keeps
+// no record of what it folded, so no count of what is hidden there is whole
+test("the key counts the variants hidden on the fine tier's cut, and states no number on the coarse tier's", async () => {
+  const { view, pane } = await shownGraph()
+  const hidden = () =>
+    pane.graphKey
+      .flatMap(s => s.entries.map(e => e.text))
+      .filter(text => text.includes('hidden'))
+  expect(pane.coarseTierCut).toBe(false)
+  expect(hidden()).toEqual([
+    expect.stringMatching(/^\d[\d,]* variants? under .+ hidden$/),
+  ])
+  view.zoomTo(3_000_000 / WIDTH_PX)
+  await wait(SETTLE_MS)
+  expect(pane.cutTier).toBe('coarse')
+  expect(pane.coarseTierCut).toBe(true)
+  expect(hidden()).toEqual([
+    expect.stringMatching(/^Variants under .+ hidden$/),
+  ])
+  view.zoomTo(60_000 / WIDTH_PX)
+  await wait(SETTLE_MS)
+  expect(pane.cutTier).toBe('fine')
+  expect(pane.coarseTierCut).toBe(false)
+})
+
 // The coarse tier's nodes with a link-less end, at a coarse zoom
 async function coarseTips(tips: 'whole' | 'hopped') {
   const { view, cuts } = createEnvironment({ coarseTips: tips })

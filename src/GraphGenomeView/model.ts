@@ -177,6 +177,7 @@ export const GraphPane = withLaunchActions
             // the chosen ones of
             fileHaplotypes: self.haplotypeNames?.length,
             marks,
+            coarseTier: self.coarseTierCut,
             genePins: self.genePins,
             exons: self.exonOutlines,
             halos: self.bubbleHalos,

@@ -368,6 +368,10 @@ export const paneBase = types
     // the size under which the graph on screen has variants folded into the
     // reference, by this cut or by the tier it was cut from
     foldedBelowBp: undefined as number | undefined,
+    // whether the graph on screen was cut from a track's coarse tier, which
+    // gfa-to-tabix folded when it built it and keeps no record of, so the key
+    // counts nothing of what is hidden there
+    coarseTierCut: false,
     // why the graph on screen, which has walks, was not folded to the zoom
     // it was cut at, and what a fold to threads kept, for the hover
     // (core's foldedCut)
