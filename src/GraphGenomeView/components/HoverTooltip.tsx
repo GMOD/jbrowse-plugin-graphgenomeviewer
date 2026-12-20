@@ -6,7 +6,6 @@ import {
   foldedNodeTitle,
   linkShareText,
 } from '@jbrowse/bandage-core/foldedHover'
-import { genesOverNode } from '@jbrowse/bandage-core/genes/geneNames'
 import {
   edgeHoverText,
   nodeDepthText,
@@ -22,6 +21,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 
 import { hollowHover, hollowHoverAction } from '../../hollowWalks'
 import { nodeOwnLocation } from '../../launchFromGraph/contributors'
+import { geneHoverLine } from '../genes/geneNameThinning'
 import { TOOLTIP_INSET_PX } from '../pane/fitViews'
 
 import type { GraphPaneModel } from '../model'
@@ -121,14 +121,13 @@ function hoverTip(
         node.id,
         referenceLabel(graph, region) ?? undefined,
       )
-    const genes = genesOverNode(model.genePins, node.id)
-    const genesLine =
-      genes.length > 0 ? (
-        <>
-          <br />
-          <em>{genes.join(', ')}</em>
-        </>
-      ) : null
+    const genes = geneHoverLine(model.genePins, node.id, model.genesNotNamed)
+    const genesLine = genes ? (
+      <>
+        <br />
+        <em>{genes}</em>
+      </>
+    ) : null
     return placeholder
       ? {
           body: (

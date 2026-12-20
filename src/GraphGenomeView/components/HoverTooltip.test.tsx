@@ -2,6 +2,7 @@ import { deletionEdges } from '@jbrowse/bandage-core/deletionEdges'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { cleanup, render, screen } from '@testing-library/react'
 
+import { geneKey } from '../genes/geneNameThinning'
 import HoverTooltip from './HoverTooltip'
 
 import type { GraphPaneModel } from '../model'
@@ -117,9 +118,14 @@ const pinOver = (
   walks: 1,
 })
 
-test('a node and a folded node both list the genes over them, a copy off the reference with its haplotype', () => {
-  const tipOf = (node: Record<string, unknown>, abridged?: unknown) => {
+test('a node and a folded node both list the genes over them, a copy off the reference with its haplotype, and count those not named at this zoom', () => {
+  const tipOf = (
+    node: Record<string, unknown>,
+    abridged?: unknown,
+    genesNotNamed: ReadonlySet<string> = new Set(),
+  ) => {
     const model = {
+      genesNotNamed,
       abridged,
       hoveredNode: '7',
       hoveredEdge: null,
@@ -151,6 +157,10 @@ test('a node and a folded node both list the genes over them, a copy off the ref
   expect(folded).toContain(`HG00097#1: 1.2 kb here, not read yet`)
   expect(folded).not.toContain('Right-click')
   expect(folded).toContain(genes)
+  const cfh = pinOver('CFH', 'GRCh38#0#chr1', true).gene
+  expect(tipOf(node, undefined, new Set([geneKey(cfh)]))).toContain(
+    `${genes} (1 not named at this zoom)`,
+  )
 })
 
 test.each([
