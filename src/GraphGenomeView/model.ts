@@ -53,6 +53,7 @@ import type {
 } from '@jbrowse/bandage-core/graphKey'
 import type { LabelLayout } from '@jbrowse/bandage-core/labelLayout'
 import type { Bounds } from '@jbrowse/bandage-core/pipeline'
+import type { Graph } from '@jbrowse/bandage-core/types'
 import type { Instance } from '@jbrowse/mobx-state-tree'
 
 export { MAX_GRAPH_REGION_BP, fileName, formatSpanBp } from './pane/paneBase'
@@ -105,6 +106,17 @@ const sameKey = (a: GraphKey, b: GraphKey) =>
       section.entries.every((entry, j) => sameEntry(entry, other.entries[j]))
     )
   })
+
+// Each site a fold hid before the drawing, by its index, as drawnMarks keys
+// those in view, with whether most haplotypes carry it; those in view where
+// the graph has none
+const everyHiddenSite = (
+  graph: Graph | undefined,
+  inView: Map<number, boolean>,
+) =>
+  graph?.hiddenSites?.length
+    ? new Map(graph.hiddenSites.map((site, i) => [i, !!site.common]))
+    : inView
 
 // The pane every graph drawing is: a view of its own, or a display inside a
 // linear view. Built in stages under pane/, each extending the one before,
@@ -221,6 +233,9 @@ export const GraphPane = withLaunchActions
           paleBand: marks.paleBand ?? { ink: 0, px: 2 },
           lengthTicks: true,
           groupTicks: true,
+          // every site a fold hid, wherever it lies, so the line saying what
+          // is hidden holds its column as the view takes sites in and out
+          hiddenSites: everyHiddenSite(self.drawnGraph, marks.hiddenSites),
           // every walk lifted, wherever it is drawn
           lanes: undefined,
         })

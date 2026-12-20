@@ -26,12 +26,17 @@ import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
 import {
   REF,
   SETTLE_MS,
+  WIDTH_PX,
+  createEnvironment,
+  fakeRenderer,
   forceGraph,
   lgvX,
   screenXOf,
   shownGraph,
   wait,
 } from './displayTestSupport'
+
+import type { LinearGraphDisplayModel } from './model'
 
 test('a snapped cut panned back to is drawn again without a fetch or a layout, for the last four cuts', async () => {
   const { pane, cuts, layouts, panTo } = await forceGraph()
@@ -544,6 +549,64 @@ test("the key's switch is drawn on a track after its layout switch and in the gr
   )
   expect(standalone).toContain('data-testid="graph-key-switch"')
   expect(standalone).not.toContain('graph-layout-switch')
+})
+
+// The key's line saying what is hidden counts what the view holds, so a pan
+// brings sites in and out of it. The column the key takes is the width of
+// the sizer, which keys every site the graph hid; jsdom lays nothing out, so
+// the sizer's markup, which alone sets that width, is what is measured
+const sizerOf = (pane: LinearGraphDisplayModel) =>
+  renderToStaticMarkup(
+    createElement(LegendPanel, {
+      model: pane,
+      sections: legendSections(pane, pane.possibleGraphKey),
+      bare: true,
+    }),
+  )
+const hiddenLineOf = (pane: LinearGraphDisplayModel) =>
+  pane.graphKey
+    .flatMap(section => section.entries.map(e => e.text))
+    .find(text => text.includes('hidden'))
+
+test("the key's column holds still while a pan within the cut changes how many variants the hidden line counts", async () => {
+  // a site every 20 kb, two or three of them in a 50 kb view
+  const { view, pane, cuts } = await shownGraph({ windowBp: 50_000 })
+  const lines = new Set<string | undefined>()
+  const sizers = new Set<string>()
+  for (let step = 0; step < 4; step++) {
+    lines.add(hiddenLineOf(pane))
+    sizers.add(sizerOf(pane))
+    view.horizontalScroll(5000 / view.bpPerPx)
+    await wait(SETTLE_MS)
+  }
+  expect(cuts).toHaveLength(1)
+  expect(lines.size).toBeGreaterThan(1)
+  expect(sizers.size).toBe(1)
+  expect([...sizers][0]).toContain('hidden')
+})
+
+test("panned across chr1:1-50 Mb at a 30 Mb view, on the coarse tier's one cut, the key's column holds still", async () => {
+  const { view, cuts } = createEnvironment({ contig: 60_000_000 })
+  view.zoomTo(30_000_000 / WIDTH_PX)
+  view.scrollTo(0)
+  view.showTrack('graph')
+  const pane = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  pane.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  expect(pane.cutTier).toBe('coarse')
+  const sizers = new Set<string>()
+  const lines = new Set<string | undefined>()
+  for (const start of [0, 5_000_000, 10_000_000, 15_000_000, 20_000_000]) {
+    view.scrollTo(start / view.bpPerPx)
+    await wait(SETTLE_MS)
+    lines.add(hiddenLineOf(pane))
+    sizers.add(sizerOf(pane))
+  }
+  expect(cuts).toHaveLength(1)
+  expect([...lines]).toEqual([
+    expect.stringMatching(/^Variants under .+ hidden$/),
+  ])
+  expect(sizers.size).toBe(1)
 })
 
 // A stated fold folds the cut whatever the zoom, so zooming in draws none of
