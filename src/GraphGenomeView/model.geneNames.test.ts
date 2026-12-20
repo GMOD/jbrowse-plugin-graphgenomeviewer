@@ -181,14 +181,7 @@ test("forty pins of eight haplotypes' copies of five genes give five names, each
   )
   expect(copies).toHaveLength(40)
   expect(chips(model)).toEqual(
-    [
-      'CFH',
-      'CFHR1',
-      'CFHR2',
-      'CFHR3',
-      'CFHR4',
-      'NBPF26',
-    ].sort(),
+    ['CFH', 'CFHR1', 'CFHR2', 'CFHR3', 'CFHR4', 'NBPF26'].sort(),
   )
 })
 
