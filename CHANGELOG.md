@@ -1,3 +1,9 @@
+## [13.10.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.10.0...v13.10.1) (2026-12-20)
+
+### Other Changes
+
+- @jbrowse/bandage-core ^32.3.1, whose thread fold no longer joins a haplotype's records across a same-strand gap the graph leaves out, so HG03017#2 at chr7:13,506,579 draws as "2 pieces here" where it drew one thread along GRCh38 over 62.8 kb the graph lacks, and whose names side by side in a row stand two characters apart, so "ACTB RNF216" at chr7 10 Mb reads as two names ([787dae1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/787dae1dbf57cbaca3d8ae98549034bdbec31525))
+
 ## [13.10.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.9.0...v13.10.0) (2026-12-20)
 
 ### Other Changes
