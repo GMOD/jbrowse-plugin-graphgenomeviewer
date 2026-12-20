@@ -4,7 +4,9 @@ import { deletionHoverText } from '@jbrowse/bandage-core/deletionEdges'
 import {
   foldedNodeLines,
   foldedNodeTitle,
+  linkEventLines,
   linkShareText,
+  nodeEventLines,
 } from '@jbrowse/bandage-core/foldedHover'
 import {
   edgeHoverText,
@@ -56,7 +58,9 @@ function labelled({ label, readout }: Readout) {
 }
 
 // A folded node's hover, and a Bandage graph's node's, in bandage-core's
-// words: its length and where it lies, how many haplotypes walk it and who
+// words: its length and where it lies, the events the fold drew it for, or
+// whose breakpoint it is, in the words the tube maps print beside them, how
+// many haplotypes walk it and who
 function foldedNodeTip(
   model: GraphPaneModel,
   node: GraphNode,
@@ -66,6 +70,7 @@ function foldedNodeTip(
   const [head, ...lines] = graph
     ? [
         foldedNodeTitle(graph, node),
+        ...nodeEventLines(graph, model.threadEvents, node.id),
         ...foldedNodeLines(graph, node),
         ...model.siteNameLines(node.id),
       ]
@@ -206,12 +211,20 @@ function hoverTip(
         return end ? nodeEndLabel(graph, end, strand, side) : `${id}${strand}`
       },
     )
-    // a link that skips reference sequence says how much in the key's words
+    // a link that skips reference sequence says how much in the key's words,
+    // under the label the tube maps print for the event a fold drew it for
     const reference = referenceLabel(graph)
     const share = linkShareText(graph, edge)
+    const events = linkEventLines(graph, model.threadEvents, hovered)
     return {
       body: (
         <>
+          {events.map(line => (
+            <span key={line}>
+              <strong>{line}</strong>
+              <br />
+            </span>
+          ))}
           {text.deletion ? (
             <>
               {deletionHoverText(text.deletion.bp, reference)}

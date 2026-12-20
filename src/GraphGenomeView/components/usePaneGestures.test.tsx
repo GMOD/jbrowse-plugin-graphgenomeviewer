@@ -106,6 +106,7 @@ test('a pointer over a node or link the drawing folded finds neither, so neither
     positionsVersion: 0,
     nodeInk: undefined,
     hoverLightsEverything: true,
+    hoverFindsLinks: true,
     effectiveDrawPaths: false,
     nodePositions: {
       r1: [
@@ -260,6 +261,7 @@ test('a link is hovered where the drawing draws it, joining the ends its strands
     positionsVersion: 0,
     nodeInk: undefined,
     hoverLightsEverything: true,
+    hoverFindsLinks: true,
     effectiveDrawPaths: false,
     nodePositions,
     graph,

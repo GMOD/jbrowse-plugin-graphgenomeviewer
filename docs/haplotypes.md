@@ -25,6 +25,15 @@ and `visitCount` still counts them all. On a graph folded to threads, a node at
 a site lists the haplotypes whose own sequence there the walk file states, with
 no strand, and a node off any site lists none.
 
+On a graph folded to threads, the hover over a node or skip the fold kept for a
+variant names the variant in the words the tube maps print beside it, under the
+node's length or above the skip's "skips ..." line: "deletion 45.5 kb, 306
+haplotypes", or "deletion 45.5 kb, 263 of 406 haplotypes" where some haplotype
+shown has no walk across the site, as one whose contig ends inside the view. A
+variant drawn as no node or skip of its own, as a deletion that runs on past the
+view, is named on the nodes at its ends: "breakpoint of deletion 86 kb,
+continues past the window, 2 haplotypes".
+
 ## Lifting walks
 
 The Highlight picker lifts walks out of the drawing, and the rest fades to grey.

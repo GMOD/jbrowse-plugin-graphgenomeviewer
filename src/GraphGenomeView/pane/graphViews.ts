@@ -9,6 +9,7 @@ import {
   deletionEdges,
 } from '@jbrowse/bandage-core/deletionEdges'
 import { facetSettingOf } from '@jbrowse/bandage-core/facetGrid'
+import { linkEventLines } from '@jbrowse/bandage-core/foldedHover'
 import { exonStretches } from '@jbrowse/bandage-core/genes/exonOutline'
 import { genePins } from '@jbrowse/bandage-core/genes/genePins'
 import {
@@ -579,6 +580,25 @@ export const withGraphViews = paneBase
       },
       get hoverLightsEverything() {
         return this.chosenHover === 'everything'
+      },
+      // Whether the pointer may hover a link at all: every link on
+      // `everything`, and on `nodes` a fold's deletion skip, which stands for
+      // a variant as a node does
+      get hoverFindsLinks() {
+        return (
+          this.hoverLightsEverything ||
+          (this.chosenHover === 'nodes' && !!self.threadEvents?.length)
+        )
+      },
+      // whether the pointer hovers link `edgeIdx` where it finds one
+      hoversLink(edgeIdx: number) {
+        const graph = self.graph
+        return (
+          this.hoverLightsEverything ||
+          (this.chosenHover === 'nodes' &&
+            !!graph &&
+            linkEventLines(graph, self.threadEvents, edgeIdx).length > 0)
+        )
       },
       // the hovered node, where hovering is to light it
       get litNode() {

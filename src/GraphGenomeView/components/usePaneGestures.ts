@@ -414,7 +414,7 @@ export function usePaneGestures(model: GraphPaneModel) {
             : null,
         )
         model.setHoveredEdge(
-          node || model.layoutResult?.tubeMap || !model.hoverLightsEverything
+          node || model.layoutResult?.tubeMap || !model.hoverFindsLinks
             ? null
             : edgeAt(sx, sy),
         )

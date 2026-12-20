@@ -108,7 +108,7 @@ draw in their own coordinates, fitted to the track.
 | `legend` | an object |  | the key: `placement` `column`, a column of its own at the track's right edge, or `overlay`, at its top right with no column; `show: false` draws none |
 | `legend.show` | `boolean` | `true` | draws the key |
 | `legend.placement` | `column`, `overlay` | `column` | column or overlay |
-| `hover` | `off`, `nodes`, `everything` | `nodes` | what the pointer lights: `nodes` lightens a hovered node and bands its span on the view; `everything` also lights edges, and the node at the view's pointer bp |
+| `hover` | `off`, `nodes`, `everything` | `nodes` | what the pointer lights: `nodes` lightens a hovered node, or a skip a fold to threads keeps for a deletion, and bands its span on the view; `everything` also lights every other edge, and the node at the view's pointer bp |
 | `extent` | `fetched`, `view` | `fetched` | how much of the graph a drawing that follows the view's window draws: `fetched`, the whole stretch fetched around the view, its colour ramp and key over that stretch; or `view`, only what branches inside the view, with lengths, gene pins, the colour ramp and the key's range over the view |
 | `frame` | `view`, `cut` | `view` | what a force drawing sized `fit` is scaled to: `view`, the reference in view and what touches it, the scale following the view; or `cut`, the whole stretch fetched, at one scale while the view pans inside it. Tracks sized `fixed` or `grow`, facet panels, a reversed region and a view of several regions always draw as `cut` |
 | `height` | `number` | `520` | the height of the track the graph is drawn in |

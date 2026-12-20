@@ -1,5 +1,6 @@
 import { deletionEdges } from '@jbrowse/bandage-core/deletionEdges'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
+import { foldThreads } from '@jbrowse/bandage-core/threadFold'
 import { cleanup, render, screen } from '@testing-library/react'
 
 import { geneKey } from '../genes/geneNameThinning'
@@ -756,4 +757,103 @@ test("a link's ends on a fold are places on the reference, and a fold's own sequ
   expect(screen.getByText(/^Edge/).textContent).toBe(
     'Edge: GRCh38 chr6:10 → 8,014 bp',
   )
+})
+
+// GRCh38 reads a, b, c; HG002#1 skips b's 100 bp, HG002#2 reads it and
+// HG005#1 reads 300 bp of its own in place of it
+const EVENTS_GFA = [
+  'S\ta\t*\tLN:i:1000',
+  'S\tb\t*\tLN:i:100',
+  'S\tc\t*\tLN:i:1000',
+  'S\td\t*\tLN:i:300',
+  'L\ta\t+\tb\t+\t0M',
+  'L\tb\t+\tc\t+\t0M',
+  'L\ta\t+\tc\t+\t0M',
+  'L\ta\t+\td\t+\t0M',
+  'L\td\t+\tc\t+\t0M',
+  'W\tGRCh38\t0\tchr1\t0\t2100\t>a>b>c',
+  'W\tHG002\t1\tchr1\t0\t2000\t>a>c',
+  'W\tHG002\t2\tchr1\t0\t2100\t>a>b>c',
+  'W\tHG005\t1\tchr1\t0\t2300\t>a>d>c',
+].join('\n')
+
+test('a folded node and the skip of a deletion the fold kept are headed by the label the tube maps print for their event', () => {
+  const result = foldThreads(
+    loadGraph(EVENTS_GFA, 'events', { referencePath: 'GRCh38#0#chr1' }),
+    50,
+  )
+  if (!result.folded) {
+    throw new Error(result.reason)
+  }
+  const { graph, events } = result
+  const nodeById = new Map(graph.nodes.map(node => [node.id, node]))
+  const inserted = graph.nodes.find(node => node.id.startsWith('ins:'))!
+  const base = {
+    hoveredWalkRowText: undefined,
+    hoveredTubeText: undefined,
+    tooltipRightPx: 8,
+    genePins: [],
+    graph,
+    threadEvents: events,
+    nodeById,
+    hoverNodeById: nodeById,
+    notLoadedNames: new Set(),
+    walkLabel: (name: string) => name,
+    siteNameLines: () => [],
+  }
+  const { container } = render(
+    <HoverTooltip
+      model={
+        {
+          ...base,
+          hoveredNode: inserted.id,
+          hoveredEdge: null,
+          deletions: [],
+        } as unknown as GraphPaneModel
+      }
+      chip={undefined}
+    />,
+  )
+  expect(tipLines(container).slice(0, 3)).toEqual([
+    '300 bp, in place of GRCh38 chr1:1,001-1,100',
+    '300 bp in place of 100 bp, 1 haplotype',
+    '1 haplotype',
+  ])
+  cleanup()
+  const deletions = deletionEdges(graph)
+  const skip = graph.edges.findIndex(
+    edge => edge.from === 'a+' && edge.to === 'c+',
+  )
+  render(
+    <HoverTooltip
+      model={
+        {
+          ...base,
+          hoveredNode: null,
+          hoveredEdge: skip,
+          deletions,
+        } as unknown as GraphPaneModel
+      }
+      chip={undefined}
+    />,
+  )
+  expect(screen.getByText('deletion 100 bp, 1 haplotype').tagName).toBe(
+    'STRONG',
+  )
+  cleanup()
+  // a link no event was drawn for has no such line
+  render(
+    <HoverTooltip
+      model={
+        {
+          ...base,
+          hoveredNode: null,
+          hoveredEdge: graph.edges.findIndex(edge => edge.from === 'a+'),
+          deletions,
+        } as unknown as GraphPaneModel
+      }
+      chip={undefined}
+    />,
+  )
+  expect(screen.queryByText(/haplotypes?$/)).toBeNull()
 })
