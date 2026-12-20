@@ -1,3 +1,10 @@
+## [13.7.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.6.0...v13.7.0) (2026-12-20)
+
+### Other Changes
+
+- Wide views name fewer genes: at 500 bp per px and wider, the drawing names at most one gene per 120 px column, the longest in each, plus any gene the linear view highlights or selects. Exon outlines stay on every gene. The key's "N of M genes named" still counts every gene drawn in M, and a node's hover lists all its genes with a count of those not named at this zoom, e.g. "ACTB, FSCN1, RNF216 (2 not named at this zoom)". Nearer in, gene names are placed as before ([3a87a47](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3a87a47515dff7c7471e1f9e9e9db2cfb0f8e006))
+- A track whose coarse tier, walk file or reads file is named by a relative url draws once its config is rebuilt from a snapshot: the shorthand's derived locations kept the config's folder only on the first load, since `baseUri` is no slot of the tier, and a rebuild resolved them against the page. The E. coli tutorial's pggb and Minigraph-Cactus tracks (coarse `uri: "ecoli_pggb.fold50"`) showed "The index ecoli_pggb.fold50.graph.bed.gz.tbi was not found (HTTP 404)" at every view wider than about 7 kb, asking jbrowse.org/code/jb2/main/ for a file beside the config; they draw the graph ([8400264](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/8400264f0ff29044054c918e976758e4854f0a72))
+
 ## [13.6.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.5.0...v13.6.0) (2026-12-20)
 
 ### Other Changes
