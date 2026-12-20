@@ -1,3 +1,9 @@
+## [13.10.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.9.0...v13.10.0) (2026-12-20)
+
+### Other Changes
+
+- A display or view keeps the genes in `keptGeneNames` named at every zoom, as it keeps the feature selected: they join `highlighted.genes`, which the name thinning from 500 bp/px keeps beside each column's longest gene and core's label layout ranks first. A page that opens the graph for a gene asked for by name writes it on the LinearGraphDisplay track entry, so ACTB keeps its name zoomed out to 1 Mb, where a longer gene took its column. An empty list names what 13.8.0 names ([fc2c650](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/fc2c6509905d730c1bb3584a91a789269de3b387))
+
 ## [13.9.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.8.0...v13.9.0) (2026-12-20)
 
 ### Other Changes
