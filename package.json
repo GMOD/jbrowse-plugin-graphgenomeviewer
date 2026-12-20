@@ -65,7 +65,7 @@
     "@emotion/styled": "^11.14.1",
     "@gmod/bgzf-filehandle": "^6.8.5",
     "@gmod/gfa": "^1.1.0",
-    "@gmod/gfa-tabix": "^14.1.0",
+    "@gmod/gfa-tabix": "^14.4.0",
     "@jbrowse/autogen": "^2.0.1",
     "@jbrowse/bandage-core": "^32.0.0",
     "@jbrowse/cli": "5.0.0-beta.25",
