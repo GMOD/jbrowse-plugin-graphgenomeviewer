@@ -303,6 +303,13 @@ export const paneBase = types
       nodeLayoutTransform: types.maybe(
         types.frozen<readonly TransformStep[]>(),
       ),
+      /**
+       * #property
+       * genes kept named at every zoom, as the selected feature is: a page
+       * that opens the graph for a gene asked for by name lists it here, so
+       * zooming out never gives its name to a longer gene
+       */
+      keptGeneNames: types.optional(types.frozen<readonly string[]>(), []),
     }),
   )
   .volatile(() => ({

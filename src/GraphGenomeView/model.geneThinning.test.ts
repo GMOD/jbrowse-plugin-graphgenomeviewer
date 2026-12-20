@@ -1,6 +1,6 @@
 import { layoutLabels } from '@jbrowse/bandage-core/labelLayout'
 import { readConfObject } from '@jbrowse/core/configuration'
-import { types } from '@jbrowse/mobx-state-tree'
+import { getSnapshot, types } from '@jbrowse/mobx-state-tree'
 
 import {
   GENE_NAME_BIN_PX,
@@ -84,12 +84,15 @@ afterEach(() => {
   mockSession.assemblyNames = []
 })
 
-async function drawn() {
-  const model = types.model({ view: stateModelFactory() }).create({
+const View = types.model({ view: stateModelFactory() })
+
+async function drawn(props: { keptGeneNames?: string[] } = {}) {
+  const model = View.create({
     view: {
       type: 'GraphGenomeView',
       spec: { layout: { mode: 'anchored' } },
       loadedTrackId: 'graph',
+      ...props,
     },
   }).view
   model.setWidth(1600)
@@ -162,4 +165,74 @@ test('zoomed in past the wide threshold, every gene the labels find room for is 
   expect(model.overlayLabels.genes.map(chip => chip.text)).toEqual(
     unthinned(model).genes.map(chip => chip.text),
   )
+})
+
+// A gene asked for by name, a 20 kb one each of whose columns names a 30 kb
+// gene: it keeps its name at every wide zoom, as the selected feature does,
+// beside the names the columns give, and the key counts it among the named
+const KEPT = 'GENE8'
+const chipNames = (model: Awaited<ReturnType<typeof drawn>>) =>
+  model.overlayLabels.genes.map(chip => chip.text)
+const atBpPerPx = (model: Awaited<ReturnType<typeof drawn>>, bp: number) => {
+  model.setTransform(1 / bp, 0, model.translateY)
+}
+
+test('a gene kept by name is named at every wide zoom and after a pan, beside the same names', async () => {
+  const plain = await drawn()
+  const kept = await drawn({ keptGeneNames: [KEPT] })
+  expect(kept.drawnBpPerPx).toBeGreaterThanOrEqual(THIN_GENE_NAMES_BP_PER_PX)
+  expect(chipNames(plain)).not.toContain(KEPT)
+  expect(chipNames(kept).toSorted()).toEqual(
+    [...chipNames(plain), KEPT].toSorted(),
+  )
+  expect(kept.overlayLabels.genesNamed).toMatchObject({
+    named: plain.overlayLabels.genesNamed!.named + 1,
+    of: plain.overlayLabels.genesNamed!.of,
+  })
+  // Ten times wider the whole cut is 154 px, room for two names: the kept one
+  // takes the room of the column's name its own would cover
+  atBpPerPx(plain, 10 * WIDE_BP_PER_PX)
+  atBpPerPx(kept, 10 * WIDE_BP_PER_PX)
+  expect(chipNames(plain)).not.toContain(KEPT)
+  expect(chipNames(kept)).toContain(KEPT)
+  for (const name of chipNames(kept)) {
+    expect([...chipNames(plain), KEPT]).toContain(name)
+  }
+  expect(kept.overlayLabels.genesNamed?.of).toBe(
+    plain.overlayLabels.genesNamed?.of,
+  )
+  atBpPerPx(kept, WIDE_BP_PER_PX)
+  const before = chipNames(kept)
+  kept.setTransform(kept.scale, -GENE_NAME_BIN_PX / 2, kept.translateY)
+  expect(chipNames(kept)).toContain(KEPT)
+  atBpPerPx(kept, WIDE_BP_PER_PX)
+  expect(chipNames(kept)).toEqual(before)
+})
+
+test('the genes kept named survive a saved session, and an empty list names what none does', async () => {
+  const kept = await drawn({ keptGeneNames: [KEPT] })
+  const saved = getSnapshot(kept)
+  expect(saved.keptGeneNames).toEqual([KEPT])
+  expect(View.create({ view: saved }).view.keptGeneNames).toEqual([KEPT])
+  const plain = await drawn()
+  const empty = await drawn({ keptGeneNames: [] })
+  expect(empty.highlighted.genes).toEqual([])
+  expect(chipNames(empty)).toEqual(chipNames(plain))
+  expect(empty.overlayLabels.genesNamed).toEqual(plain.overlayLabels.genesNamed)
+})
+
+test('the genes highlighted are the feature selected and the genes kept named', async () => {
+  const kept = await drawn({ keptGeneNames: [KEPT] })
+  expect(kept.highlighted.genes).toEqual([KEPT])
+  const fields: Record<string, unknown> = {
+    name: 'GENE3',
+    refName: 'chr7',
+    start: 165_000,
+  }
+  Object.assign(mockSession, { selection: { get: (k: string) => fields[k] } })
+  try {
+    expect(kept.highlighted.genes).toEqual(['GENE3', KEPT])
+  } finally {
+    Object.assign(mockSession, { selection: undefined })
+  }
 })
