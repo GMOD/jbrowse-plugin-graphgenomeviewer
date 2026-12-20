@@ -1,3 +1,9 @@
+## [13.11.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.10.1...v13.11.0) (2026-12-20)
+
+### Other Changes
+
+- A page can pin bubble leaders, so a link or a screenshot shows a variant's leader line and its outline in the linear views with no pointer on it: a display's or view's `pinnedLeaders` lists reference spans, as `keptGeneNames` lists genes, each with an optional `node` to pick one of several bubbles in the span and a `label` written beside the bubble and atop its outline. Each pin leads to the innermost bubble on the reference within its span, so a span read off a VCF a bp wider still finds it; a pin that finds none draws nothing. A pinned leader is drawn solid and the pointer's dashed; its outline goes to every linear view of its assembly but the one the graph is a track of, where the line already leads to the span and outlines the height of the view would cross the drawing. A span is outlined once per view though a graph view opened from the track carries the same pins, refNames match with or without "chr", and pins leave the hover band alone. On the BXD Myo5a demo, `pinnedLeaders: [{ refName: "chr9", start: 75087600, end: 75087690, label: "DEL 53 bp" }]` on the graph track opens with the 53 bp deletion led to its column in the genotype view ([9e2a0ad](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9e2a0ad4ca574434849de9e43e02c6c466ed7e92))
+
 ## [13.10.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.10.0...v13.10.1) (2026-12-20)
 
 ### Other Changes
