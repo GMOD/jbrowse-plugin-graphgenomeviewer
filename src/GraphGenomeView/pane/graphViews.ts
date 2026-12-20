@@ -745,6 +745,12 @@ export const withGraphViews = paneBase
     get statedCutFoldBp() {
       return this.modeDrawsNodes ? self.statedFoldBp : undefined
     },
+    // Whether what is hidden is drawn on zooming in: where no fold of 1 bp
+    // or more is stated, as one folding to the zoom or none at all, whose
+    // drawing alone hides sites too small at its scale
+    get foldFollowsZoom() {
+      return !((this.statedCutFoldBp ?? 0) > 0)
+    },
     // Whether a cut with walks folds to threads, as every layout drawing
     // nodes does unless the spec has no fold
     get foldsToThreads() {

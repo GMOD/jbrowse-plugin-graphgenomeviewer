@@ -885,9 +885,10 @@ const FOLDED = /^(.+) under (.+) hidden(?:, (.+) in most haplotypes)?$/
 // figure's key must spell out. A walk's stretch, two or three lines under
 // its name, is its length after the name, the stretch in the row's hover:
 // three lifted walks took nine lines. What a fold hid is one line, with the
-// count most haplotypes carry in its hover. A row core words otherwise is
-// left as it is
-export function screenRow(row: LegendRow): LegendRow {
+// count most haplotypes carry in its hover, which says a zoom in draws them
+// only where the fold follows the zoom. A row core words otherwise is left
+// as it is
+export function screenRow(row: LegendRow, foldFollowsZoom = true): LegendRow {
   const range = row.walk && row.under ? RANGE.exec(row.under) : null
   if (range) {
     const { under, ...rest } = row
@@ -903,9 +904,11 @@ export function screenRow(row: LegendRow): LegendRow {
     ? {
         ...row,
         label: `${folded[1]} < ${folded[2]} hidden`,
-        title: `${folded[1]} under ${folded[2]} are hidden at this zoom${
+        title: `${folded[1]} under ${folded[2]} are hidden${
+          foldFollowsZoom ? ' at this zoom' : ''
+        }${
           folded[3] ? `, ${folded[3]} of them carried by most haplotypes` : ''
-        }. Zoom in to draw them`,
+        }${foldFollowsZoom ? '. Zoom in to draw them' : ''}`,
       }
     : row
 }

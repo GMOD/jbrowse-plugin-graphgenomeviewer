@@ -17,7 +17,10 @@ import { LegendPanel } from '../GraphGenomeView/components/Legend'
 import { PaneSvgLayer } from '../GraphGenomeView/components/PaneLayer'
 import { KeySwitch } from '../GraphGenomeView/components/keyControls'
 import { hostWindow } from '../GraphGenomeView/host'
-import { legendSections } from '../GraphGenomeView/legendSections'
+import {
+  drawnLegendSections,
+  legendSections,
+} from '../GraphGenomeView/legendSections'
 import { MIN_CANVAS_HEIGHT } from '../GraphGenomeView/pane/paneBase'
 import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
 import {
@@ -26,6 +29,7 @@ import {
   forceGraph,
   lgvX,
   screenXOf,
+  shownGraph,
   wait,
 } from './displayTestSupport'
 
@@ -540,4 +544,27 @@ test("the key's switch is drawn on a track after its layout switch and in the gr
   )
   expect(standalone).toContain('data-testid="graph-key-switch"')
   expect(standalone).not.toContain('graph-layout-switch')
+})
+
+// A stated fold folds the cut whatever the zoom, so zooming in draws none of
+// what it hid
+test("the hidden line's hover says a zoom in draws what is hidden only where the fold follows the zoom", async () => {
+  const { pane } = await shownGraph()
+  const legend = () =>
+    renderToStaticMarkup(
+      createElement(LegendPanel, {
+        model: pane,
+        sections: drawnLegendSections(pane),
+      }),
+    )
+  expect(pane.foldFollowsZoom).toBe(true)
+  expect(legend()).toMatch(
+    /variants? under 600 bp are hidden at this zoom\. Zoom in to draw them/,
+  )
+  pane.setTubeMapFold(5000)
+  await wait(SETTLE_MS)
+  expect(pane.foldFollowsZoom).toBe(false)
+  expect(legend()).toMatch(/variants? under [^"]+ are hidden"/)
+  expect(legend()).not.toContain('Zoom in to draw them')
+  expect(legend()).not.toContain('at this zoom')
 })

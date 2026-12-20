@@ -454,6 +454,13 @@ test("the screen's key writes a walk's length after its name with the stretch in
   expect(
     screenRow({ key: 'folded', label: foldedSitesText(1, 0, 340) }).label,
   ).toBe('1 variant < 340 bp hidden')
+  // under a stated fold, which zooming in leaves as it is
+  expect(
+    screenRow({ key: 'folded', label: foldedSitesText(393, 94, 340) }, false)
+      .title,
+  ).toBe(
+    '393 variants under 340 bp are hidden, 94 of them carried by most haplotypes',
+  )
   // a coarse tier's cut, which keeps no record of what its tier folded
   expect(
     screenRow({ key: 'folded', label: 'Variants under 250 kb hidden' }),
