@@ -193,6 +193,9 @@ test('a cut under the size walks fold from, or anchored on a path the user picke
   answer()
   const model = createView()
   await model.cutSubgraph(TRACK.adapter, region, {}, 0)
+  // the file's nodes keep their own reference, so no other is offered
+  expect(model.anchorPaths.length).toBeGreaterThan(1)
+  expect(model.referenceChoosable).toBe(false)
   model.setReferencePath('HG002#2#chr1')
   await model.cutSubgraph(TRACK.adapter, region, {}, 500)
   expect(asked()).toEqual([undefined, undefined])

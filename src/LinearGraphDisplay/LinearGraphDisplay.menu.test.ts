@@ -473,6 +473,7 @@ test('split by walk, two picks on one thread of a fold each have a panel that li
 
 test('a reference picked on a folded graph folds the cut again on it, its walks still in the pickers, and one that revisits a node unfolds it with the reason', async () => {
   const { pane } = await shownGraph({ paths: 'repathable' })
+  expect(pane.referenceChoosable).toBe(true)
   pane.setReferencePath('HG1')
   await wait(SETTLE_MS)
   expect(pane.graph!.referencePath).toBe('HG1')

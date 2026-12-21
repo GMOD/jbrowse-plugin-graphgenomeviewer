@@ -31,6 +31,7 @@ import {
 } from '@jbrowse/core/util'
 import { openLocation } from '@jbrowse/core/util/io'
 import { parseSamplesTsv } from '@jbrowse/core/util/samplesTsv'
+import { getTrackName } from '@jbrowse/core/util/tracks'
 import { flow, isAlive } from '@jbrowse/mobx-state-tree'
 
 import { namesReads } from '../../GetGraphReads'
@@ -880,13 +881,18 @@ export const withLoadActions = withEngineSettings.actions(self => {
     }
   }
 
-  // Features over the cut. A failed read warns and returns undefined, so an
-  // annotation never fails the load.
+  // The tracks said to have failed, each once until it reads again
+  const failedTracks = new Set<string>()
+
+  // Features over the cut. A failed read returns undefined, so an annotation
+  // never fails the load, and says so by `onFailure`, or to the console alone
+  // where the graph is one that ordinarily has no such file.
   function* readFeatures(
     adapterConfig: Record<string, unknown>,
     region: SubgraphRegion,
     what: string,
     signal?: AbortSignal,
+    onFailure?: (e: unknown) => void,
   ) {
     try {
       return yield* whileReading<Feature[]>(
@@ -901,6 +907,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       // a cut the next one replaced aborts its reads, which is not a failure
       if (!signal?.aborted) {
         console.warn(`[GraphGenomeView] no ${what} for this graph`, e)
+        onFailure?.(e)
       }
       return undefined
     }
@@ -983,15 +990,29 @@ export const withLoadActions = withEngineSettings.actions(self => {
     signal?: AbortSignal,
   ) {
     const config = trackId ? self.sessionTrack(trackId) : undefined
-    if (!config) {
+    if (!trackId || !config) {
       return undefined
     }
-    return yield* readFeatures(
+    const features = yield* readFeatures(
       trackAdapterSnapshot(config),
       region,
       what,
       signal,
+      e => {
+        if (!failedTracks.has(trackId)) {
+          failedTracks.add(trackId)
+          const session = getSession(self)
+          session.notify(
+            `${getTrackName(config, session)} is not drawn on the graph: it did not load (${String(e)})`,
+            'warning',
+          )
+        }
+      },
     )
+    if (features) {
+      failedTracks.delete(trackId)
+    }
+    return features
   }
 
   // A haplotype assembly's genes over a span of its own contig, named for

@@ -1247,3 +1247,39 @@ test.each(['force', 'ordered', 'anchored'] as const)(
     )
   },
 )
+
+test('a tube map folding to its px unfolds once its pane is widened', async () => {
+  mockRpcCall.mockReset()
+  // a reference of 40 nodes, every other one a SNP the second walk swaps
+  const nodes = Array.from({ length: 40 }, (_, i) => i + 1)
+  const alt = (i: number) => (i % 2 === 0 ? `${i}a` : `${i}`)
+  const steps = (name: (i: number) => string) =>
+    nodes.map(i => `>${name(i)}`).join('')
+  const gfa = [
+    ...nodes.map(i => `S\t${i}\t${i % 2 === 0 ? 'A' : 'ACGTACGT'}`),
+    ...nodes.filter(i => i % 2 === 0).map(i => `S\t${i}a\tC`),
+    ...nodes
+      .slice(1)
+      .flatMap(i => [
+        `L\t${i - 1}\t+\t${i}\t+\t0M`,
+        `L\t${alt(i - 1)}\t+\t${alt(i)}\t+\t0M`,
+      ]),
+    `W\tGRCh38\t0\tchr1\t0\t180\t${steps(String)}`,
+    `W\tA\t1\tctg\t0\t180\t${steps(alt)}`,
+    '',
+  ].join('\n')
+  const model = attachedModel({
+    spec: {
+      layout: { mode: 'tubemap' },
+      transform: [{ type: 'fold', threshold: 'auto' }, { type: 'merge' }],
+    },
+  })
+  model.setWidth(200)
+  await model.loadGFA(gfa, 'snps')
+  const boxes = () => model.drawnGraph!.nodes.length
+  const narrow = boxes()
+  model.setWidth(1900)
+  await vi.waitFor(() => {
+    expect(boxes()).toBeGreaterThan(narrow)
+  })
+})

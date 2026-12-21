@@ -742,6 +742,14 @@ export const withGraphViews = paneBase
           : (self.cutWalks ?? self.graph?.anchorPaths)) ?? []
       )
     },
+    // Whether x can be put along another path: a graph whose nodes state
+    // their own coordinates, as an rGFA's and a walk file's do, keeps those
+    get referenceChoosable() {
+      return (
+        this.anchorPaths.length > 1 &&
+        (self.unfoldedGraph ?? self.graph)?.anchoredBy === 'paths'
+      )
+    },
     // Every walk the graph carries, named for a picker, whatever the count,
     // and for a graph folded to threads every walk of the cut it was folded
     // from that steps a node here, a pick lighting the threads that hold it
@@ -1548,12 +1556,13 @@ export const withGraphViews = paneBase
       )
       return { ...bars, reference: reference!, rows }
     },
-    // The samples walk rows can show, by name, and those with a walk its
+    // The samples walk rows or the strip can show, by name, and those with a walk its
     // call disagrees with, longest walk first
     get walkRowSampleChoices() {
       const rows = this.cohortWalkRows?.rows ?? []
+      const shown = this.cohortWalkRows ?? self.cutWalkRows
       return {
-        samples: [...new Set(rows.map(r => r.sample))].sort(),
+        samples: [...new Set(shown?.rows.map(r => r.sample))].sort(),
         disagreeing: [
           ...new Set(
             rows.filter(r => r.call?.agrees === false).map(r => r.sample),
@@ -2007,17 +2016,19 @@ export const withGraphViews = paneBase
     },
     // While a lane row is hovered, every tube but its walks' and `kept`'s
     // fades. A panel keeps its reference to compare against; the unsplit map
-    // fades it with the rest.
+    // fades it with the rest. A tube of a route is each walk it bundles.
     fadeUnhovered(
       colors: readonly string[],
-      paths: readonly { name: string }[],
+      paths: readonly { name: string; members?: readonly string[] }[],
       kept?: string,
     ) {
       const hovered = new Set(self.hoveredRowWalks)
+      const walks = new Set(self.hoveredRowWalks.map(w => pathOrigin(w).name))
       return hovered.size > 0
         ? colors.map((color, i) => {
             const name = paths[i]?.name ?? ''
             return hovered.has(name) ||
+              paths[i]?.members?.some(m => walks.has(pathOrigin(m).name)) ||
               (kept !== undefined && pathOrigin(name).name === kept)
               ? color
               : LIFT_BACKDROP_CSS
@@ -2083,7 +2094,7 @@ export const withGraphViews = paneBase
       const paths = self.drawnGraph?.paths
       const keyed = self.layoutResult?.tubeMap
         ? self.tubeColorKind === 'path'
-        : self.drawPaths
+        : self.drawPaths && self.drawsNodes
       return keyed &&
         paths &&
         pathColorsLegible(paths.length) &&

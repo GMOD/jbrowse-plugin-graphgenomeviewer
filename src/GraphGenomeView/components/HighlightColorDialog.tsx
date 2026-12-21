@@ -67,7 +67,7 @@ const HighlightColorDialog = observer(function HighlightColorDialog({
           }
           return (
             <Row
-              key={walk.name}
+              key={picks.join()}
               label={picks.map(name => model.walkLabel(name)).join(', ')}
               field={laneFieldOf(walk.encoding.field)}
               scheme={walk.encoding.scheme}
