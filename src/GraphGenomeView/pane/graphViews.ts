@@ -196,6 +196,10 @@ function walkRowsFromCut(
   return runs ? walkRowsOf(runs, unit) : undefined
 }
 
+// Each cut's graph through the last steps run on it: a cut shown again is the
+// same object, which the force layouts are cached by
+const steppedGraphs = new WeakMap<Graph, { key: string; graph: Graph }>()
+
 const NO_PINS: GenePin[] = []
 
 // the rows' `kept` entry that follows the lifted walks
@@ -411,9 +415,17 @@ export const withGraphViews = paneBase
       // `graph` through graphSteps
       stepped(graph: Graph) {
         const steps = this.graphSteps
-        return steps.length > 0
-          ? transformedGraph(graph, { transform: steps })
-          : graph
+        if (steps.length === 0) {
+          return graph
+        }
+        const key = JSON.stringify(steps)
+        const held = steppedGraphs.get(graph)
+        if (held?.key === key) {
+          return held.graph
+        }
+        const made = transformedGraph(graph, { transform: steps })
+        steppedGraphs.set(graph, { key, graph: made })
+        return made
       },
       // the fold's sites drawn open, a node for each run of similar lengths
       get sitesOpen() {

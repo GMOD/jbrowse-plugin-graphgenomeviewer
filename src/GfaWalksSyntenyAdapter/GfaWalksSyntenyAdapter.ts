@@ -376,7 +376,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     const nameOf = laneNamer(
       assemblyByPanSNPrefix(this),
       haplotypes.length > 0 ? haplotypes : fragments.map(haplotypeOf),
-      opts.targetAssemblyName,
+      [opts.targetAssemblyName, ...(opts.haplotypes ?? [])],
     )
     const laneOf = (walk: { name: string }) => nameOf(haplotypeOf(walk))
     // NA19036#1 skips the IGL locus on one contig and walks it on another

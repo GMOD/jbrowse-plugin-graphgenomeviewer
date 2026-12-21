@@ -1241,6 +1241,9 @@ test.each(['force', 'ordered', 'anchored'] as const)(
     expect(model.error).toBeUndefined()
     expect(model.layoutResult).toBeDefined()
     expect(model.graph!.nodes.length).toBeLessThan(4)
+    // the same cut shown again is the same graph, which its layout is kept by
+    const cut = { nodes: [], edges: [], name: 'cut' } as unknown as Graph
+    expect(model.stepped(cut)).toBe(model.stepped(cut))
     const placed = Object.keys(model.layoutResult!.nodePositions)
     expect(model.graph!.nodes.every(node => placed.includes(node.id))).toBe(
       true,

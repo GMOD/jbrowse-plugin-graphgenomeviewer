@@ -206,6 +206,59 @@ test('where a cut has walks, each opens on the whole stretch it covers, whether 
   ])
 })
 
+test('a haplotype opens on no bare-sample assembly where the other passes a contig of the same name, though it opens on another', () => {
+  const g = {
+    ...graph([node('s1', 'GRCh38#0#chr6', 31000, 5000, 0)]),
+    referencePath: 'GRCh38#0#chr6',
+    paths: ['HG002#1#chr6', 'HG002#2#chr6', 'HG002#2#chr6_alt'].map(name => ({
+      name,
+      nodeIds: ['s1'],
+    })),
+  }
+  const walk = (name: string, length: number) => ({
+    name,
+    sample: 'HG002',
+    start: 100,
+    length,
+  })
+  const contributors = contributingAssemblies(g, {
+    walks: [
+      walk('HG002#1#chr6', 5000),
+      walk('HG002#2#chr6', 200),
+      walk('HG002#2#chr6_alt', 4800),
+    ],
+  })
+  const resolve = (sample: string) =>
+    ({ HG002: 'hg002', GRCh38: 'hg38' })[sample]
+  expect(
+    resolveContributors(contributors, resolve, g).map(c => [
+      c.sample,
+      c.refName,
+    ]),
+  ).toEqual([
+    ['hg38', 'chr6'],
+    ['hg002', 'chr6_alt'],
+  ])
+})
+
+test("a haplotype x is drawn along is offered beside the cut's own reference", () => {
+  const g = {
+    ...graph([node('s1', 'HG002#1#CM1', 100, 5000, 0)]),
+    referencePath: 'HG002#1#CM1',
+  }
+  const ranks = contributingAssemblies(g, {
+    walks: [
+      { name: 'GRCh38#0#chr6', sample: 'GRCh38', start: 31000, length: 5000 },
+      { name: 'HG002#1#CM1', sample: 'HG002', start: 100, length: 5000 },
+    ],
+    reference: 'GRCh38#0#chr6',
+  }).map(c => [c.haplotype, c.rank])
+  expect(ranks).toEqual([
+    ['GRCh38#0', 0],
+    ['HG002#1', 1],
+  ])
+})
+
 test('a node on both haplotypes of a contig name is placed on neither by the bare sample, and on the one an assembly is named for', () => {
   const shared = node('s7', 'B#1#chr1', 104, 6, 1)
   const g = {

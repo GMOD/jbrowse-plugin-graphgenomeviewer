@@ -190,10 +190,14 @@ test("an assembly mapped to a diploid's sample names neither of its two lanes, w
   const lanesOf = async (opts = {}) =>
     (await feats(adapter, opts)).map(f => mateOf(f).assemblyName).sort()
   expect(await lanesOf()).toEqual(['HG002#1', 'HG002#2', 'na'])
-  expect(await lanesOf({ targetAssemblyName: 'hg002' })).toEqual([
-    'hg002',
-    'hg002',
-  ])
+  for (const asked of [
+    { targetAssemblyName: 'hg002' },
+    // as a display showing the lanes its track's assemblyNames lists asks
+    { haplotypes: ['hg002'] },
+  ]) {
+    expect(await lanesOf(asked)).toEqual(['hg002', 'hg002'])
+  }
+  expect(await lanesOf({ haplotypes: ['HG002#2'] })).toEqual(['HG002#2'])
 })
 
 test('an anchor the walk file names under no prefix says to map it, rather than drawing no lanes', async () => {

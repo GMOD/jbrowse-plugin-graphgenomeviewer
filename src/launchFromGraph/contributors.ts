@@ -355,9 +355,15 @@ export function contributingAssemblies(
   {
     maxGap = Infinity,
     walks = [],
-  }: { maxGap?: number; walks?: readonly PathOrigin[] } = {},
+    reference = graph.referencePath,
+  }: {
+    maxGap?: number
+    walks?: readonly PathOrigin[]
+    // the walk on the cut's own assembly, where x is drawn along another
+    reference?: string
+  } = {},
 ): Contributor[] {
-  const walked = walkGroups(walks, graph.referencePath)
+  const walked = walkGroups(walks, reference)
   const walkedNames = new Set(
     [...walked.values()].map(g => g.haplotype ?? g.sample),
   )
@@ -456,8 +462,13 @@ export function resolveLocationAssembly(
 export function resolveContributors(
   contributors: Contributor[],
   resolve: (sample: string) => string | undefined,
+  graph?: Graph,
 ) {
-  const shared = contigsShared(contributors)
+  // a contributor names one contig of its haplotype, the graph every one
+  const shared = new Set([
+    ...contigsShared(contributors),
+    ...(graph ? contigsSharedIn(graph) : []),
+  ])
   const resolved = contributors.flatMap(c => {
     const sample = resolveLocationAssembly(resolve, c, shared)
     return sample === undefined ? [] : [{ ...c, sample }]

@@ -154,6 +154,9 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // what that cut was refused with, shown again where the view returns
       // to a window it covers
       denseError: undefined as unknown,
+      // and the tier it was cut from: a window the other tier answers is its
+      // to cut
+      denseTier: undefined as SubgraphTier | undefined,
       overLimit: new Set<string>(),
       // the fold cutFoldBp rounds, as the view asked for it
       cutWantBp: unknownWant(),
@@ -438,6 +441,13 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
     }))
     .views(self => ({
+      // Whether a cut refused at its size stands for this window too
+      refusedAt(seen: HostWindow) {
+        return (
+          self.denseTier === self.tierAt(seen.bpPerPx) &&
+          denseCovers(self.dense, seen)
+        )
+      },
       get settledCapBp() {
         const seen = self.settledWindow
         return seen ? self.capFor(self.tierAt(seen.bpPerPx)) : Infinity
@@ -583,6 +593,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       setDense(window: SubgraphRegion | undefined) {
         self.dense = window
         self.denseError = window && self.error
+        self.denseTier = window && self.cutTier
       },
       // Cut `cutRegion` again with the current options. A coarse cut hops as
       // a fine one does, since a tier is the same graph folded.
@@ -646,8 +657,22 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
                 } else {
                   this.refuseDenseCut(seen)
                 }
-              } else if (self.narrowsMissedCut()) {
-                this.narrowForAsked(seen)
+              } else {
+                // drawn where one was refused, as under a layout with no
+                // node limit, so the refusal stands no more
+                const { dense } = self
+                if (
+                  dense &&
+                  region?.refName === dense.refName &&
+                  region.start <= dense.start &&
+                  region.end >= dense.end &&
+                  self.error === undefined
+                ) {
+                  self.setDense(undefined)
+                }
+                if (self.narrowsMissedCut()) {
+                  this.narrowForAsked(seen)
+                }
               }
             }
           })
@@ -674,7 +699,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
             !self.loadCanceled &&
             self.tierAt(seen.bpPerPx) === self.cutTier &&
             self.cutHoldsAt(seen)
-          if (denseCovers(self.dense, seen)) {
+          if (self.refusedAt(seen)) {
             if (!held && self.error === undefined) {
               this.refuseAgain()
             }
@@ -751,6 +776,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
             (self.cutStale ||
               cutRuleOf(from) !== cutRuleOf(self.chosenLayoutMode))
           ) {
+            self.setDense(undefined)
             const cut = self.recutAt(seen)
             this.followCut(cut, seen)
             return cut
@@ -1021,7 +1047,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           !self.hasGraph ||
           self.coarseCut ||
           self.regionTooLarge ||
-          denseCovers(self.dense, seen)
+          self.refusedAt(seen)
         ) {
           return undefined
         }

@@ -475,7 +475,7 @@ export default class GbzBaseSyntenyAdapter extends ComparativeAdapterBase<GbzBas
     const nameOf = laneNamer(
       assemblyByPanSNPrefix(this),
       (await this.getHaplotypes(opts)).map(({ prefix }) => prefix),
-      opts.targetAssemblyName,
+      [opts.targetAssemblyName, ...(opts.haplotypes ?? [])],
     )
     const keep = this.keepPredicate(opts.haplotypes, targetPrefix)
     const query = await this.referenceQuery(refName, opts)

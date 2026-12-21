@@ -832,6 +832,42 @@ test('zooming back out to a refused window drops the narrower cut still loading,
   expect(display.dense!.end - display.dense!.start).toBe(1_000_000)
 })
 
+test('a layout switched to after a refusal, which draws the window, is not covered by the old refusal on a zoom out', async () => {
+  const env = await shownWalks(1_000_000, e => {
+    e.setDenseAbove(500_000)
+  })
+  const { view, display, cuts } = env
+  await vi.waitFor(() => {
+    expect(display.dense).toBeDefined()
+  })
+  env.setDenseAbove(Infinity)
+  await display.switchLayout('walkrows')
+  await wait(SETTLE_MS)
+  expect(display.error).toBeUndefined()
+  expect(display.dense).toBeUndefined()
+  const drawn = cuts.length
+  view.zoomTo(1_600_000 / WIDTH_PX)
+  view.scrollTo(4_000_000 / view.bpPerPx)
+  await wait(SETTLE_MS)
+  expect(display.error).toBeUndefined()
+  expect(cuts.length).toBeGreaterThan(drawn)
+})
+
+test('a cut refused on the fine tier does not stand for a window the coarse tier cuts', async () => {
+  const { view, pane, cuts } = await shownGraph()
+  pane.setError(new Error('refused'))
+  pane.refuseDenseCut(pane.settledWindow!)
+  expect(pane.refusedAt(pane.settledWindow!)).toBe(true)
+  const asked = cuts.length
+  view.zoomTo((pane.coarseAboveBpPerPx ?? 0) * 2)
+  await wait(SETTLE_MS)
+  expect(pane.cutTier).toBe('coarse')
+  expect(cuts.length).toBeGreaterThan(asked)
+  await vi.waitFor(() => {
+    expect(pane.error).toBeUndefined()
+  })
+})
+
 test('after a refused cut, haplotypes changed in the config cut the window again', async () => {
   const env = await shownWalks(1_000_000, e => {
     e.setDenseAbove(1_500_000)
