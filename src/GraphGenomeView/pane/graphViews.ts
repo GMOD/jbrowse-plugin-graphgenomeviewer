@@ -1071,9 +1071,10 @@ export const withGraphViews = paneBase
     },
     // Why no node scheme is on screen to pick, for every control that
     // offers one: lifted walks colour their own lanes and grey the rest,
-    // and reads take a tube map's reds and blues
+    // unless drawn as lines over the nodes (threads.mark 'line'), and reads
+    // take a tube map's reds and blues
     get colorSchemeLock() {
-      return this.walkLift
+      return this.walkLift && this.resolvedSpec?.threads?.mark !== 'line'
         ? {
             value: 'By walk',
             why: 'Each highlighted haplotype colours its own lane: set it under Haplotypes, Color highlighted...',

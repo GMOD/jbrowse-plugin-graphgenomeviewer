@@ -5,6 +5,7 @@ import {
   referenceStripZonePx,
   stripBlockAt,
   stripFadedShown,
+  stripLines,
   stripRows,
 } from '@jbrowse/bandage-core/referenceStrip'
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
@@ -215,9 +216,11 @@ export const withHostViews = withWalkRowViews
         : undefined
     },
     // the strip's height: 12 px, or 8 px a lifted walk where several are,
-    // each walk's row staggered
+    // each walk's row staggered; under threads.mark 'line' the 12 px band
+    // and 5 px a lifted walk's line under it
     get referenceStripPx() {
-      return referenceStripPx(stripRows(self.referenceStripBlocks))
+      const blocks = self.referenceStripBlocks
+      return referenceStripPx(stripRows(blocks), { lines: stripLines(blocks) })
     },
     // the strip, and the gap under it. The fit reserves the zone of a strip
     // of one row (layoutFit), which a layout is cached by, so lifting walks
@@ -225,8 +228,11 @@ export const withHostViews = withWalkRowViews
     // gap, and three or more cut the drawing's top at the strip's foot
     // (drawingCut)
     get referenceStripZonePx() {
+      const blocks = self.referenceStripBlocks
       return self.referenceStripShown
-        ? referenceStripZonePx(stripRows(self.referenceStripBlocks))
+        ? referenceStripZonePx(stripRows(blocks), {
+            lines: stripLines(blocks),
+          })
         : 0
     },
   }))

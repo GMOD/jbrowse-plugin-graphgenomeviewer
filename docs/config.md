@@ -95,10 +95,11 @@ draw in their own coordinates, fitted to the track.
 | `sites.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `sites.encoding.lightness` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `sites.ticks.show` | `boolean` | `false` | draws a tick at each length |
-| `threads` | an object |  | a haplotype thread's width, by the `count` of haplotypes that take it, on a `log` or `linear` scale; `minWidth` the least px a lit thread of counted haplotypes is drawn at, and `reversed` how a lit thread shows a run of reference nodes it reads the other way, `step` or `heads` |
+| `threads` | an object |  | a haplotype thread's width, by the `count` of haplotypes that take it, on a `log` or `linear` scale; `minWidth` the least px a lit thread of counted haplotypes is drawn at, and `reversed` how a lit thread shows a run of reference nodes it reads the other way, `step` or `heads`; `mark` how a lifted walk is drawn, `lane` in place of the nodes it visits or `line`, a thin line over nodes that keep their own colours |
 | `threads.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `threads.minWidth` | `maybeNumber` |  | the least px a lit thread of counted haplotypes is drawn at, a number of 0 or more; unset is as wide as its count says |
 | `threads.reversed` | `step`, `heads` |  | step lifts a lit thread off the band over a run of reference nodes it reads the other way; heads, the default, puts heads on its lane there |
+| `threads.mark` | `lane`, `line` |  | lane, the default, draws a lifted walk in its colour in place of the nodes it visits; line draws it as a thin line over them, the nodes and links keeping their own colours and widths |
 | `tubes` | an object |  | a tube map's tubes: `stat: 'route'` draws a tube per route the haplotypes take, `sort: 'route'` a tube per haplotype grouped by route, `encoding.color.field` a sample table column colouring them, `encoding.strokeWidth` their width by `count` or a px `value`, the reference charcoal, and `arrows` where a walk runs a node backwards |
 | `tubes.stat` | `identity`, `route` |  | identity or route |
 | `tubes.sort` | `route` |  | route |

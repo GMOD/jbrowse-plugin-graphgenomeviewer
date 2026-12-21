@@ -23,6 +23,7 @@ import {
   SITE_WIDTH_FIELDS,
   STATS,
   THREAD_FIELDS,
+  THREAD_MARKS,
   THREAD_REVERSED,
   THREAD_WIDTH_SCALES,
   TUBE_SORTS,
@@ -642,7 +643,9 @@ export function configSchemaFactory() {
        * it, on a `log` or `linear` scale; `minWidth` the least px a lit
        * thread of counted haplotypes is drawn at, and `reversed` how a lit
        * thread shows a run of reference nodes it reads the other way, `step`
-       * or `heads`
+       * or `heads`; `mark` how a lifted walk is drawn, `lane` in place of the
+       * nodes it visits or `line`, a thin line over nodes that keep their own
+       * colours
        */
       threads: ConfigurationSchema(
         'GraphThreads',
@@ -671,6 +674,11 @@ export function configSchemaFactory() {
             'GraphThreadsReversed',
             THREAD_REVERSED,
             'step lifts a lit thread off the band over a run of reference nodes it reads the other way; heads, the default, puts heads on its lane there',
+          ),
+          mark: enumSlot(
+            'GraphThreadsMark',
+            THREAD_MARKS,
+            'lane, the default, draws a lifted walk in its colour in place of the nodes it visits; line draws it as a thin line over them, the nodes and links keeping their own colours and widths',
           ),
         },
         {

@@ -384,6 +384,30 @@ test('a drawing that draws only the view follows the window with the reference w
   })
 })
 
+test("under threads.mark 'line' the reference strip keeps its one band and draws each lifted walk as a line under it, and the node scheme stays pickable", async () => {
+  const { pane } = await forceGraph({
+    paths: true,
+    display: {
+      nodes: { encoding: { color: { field: 'position' } } },
+      threads: { mark: 'line' },
+      walks: [
+        { name: REF, encoding: { color: { value: '#7b3294' } } },
+        { name: 'HG1', encoding: { color: { value: '#e66101' } } },
+      ],
+    },
+  })
+  expect(pane.walkLift?.walks).toHaveLength(2)
+  expect(pane.referenceStripShown).toBe(true)
+  const blocks = pane.referenceStripBlocks
+  expect(
+    blocks.every(b => b.colors.length === 1 && b.lines?.length === 2),
+  ).toBe(true)
+  // the 12 px band, a 5 px row per walk's line, and the 8 px gap under it
+  expect(pane.referenceStripPx).toBe(22)
+  expect(pane.referenceStripZonePx).toBe(30)
+  expect(pane.colorSchemeLock).toBeUndefined()
+})
+
 test('faceted by walk, with the reference walk coloured by reference position, a drawing under extent view does not follow the window', async () => {
   const { pane } = await forceGraph({
     paths: true,
