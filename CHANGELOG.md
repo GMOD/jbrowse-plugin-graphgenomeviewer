@@ -1,3 +1,15 @@
+## [13.15.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.14.3...v13.15.0) (2026-12-21)
+
+### Documentation
+
+- Docs/config.md lists strip.tiers.show among the spec keys the display has no slot for, as bandage-core 33.4.1's SPEC_KEYS gives it a description ([7fec54e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/7fec54e1ea3f7a1012d3d4862e6276002289e462))
+
+### Other Changes
+
+- A force layout is sized beside the key's column whether the cut lands before the key is measured or after: the key mounts with the display's lazily loaded component, and a cut that landed first was laid out for the pane without the column, 1388 px where 1160 px is drawn on a 1400 px page, and never laid out again. On HPRC's coarse tier chr13:60-70 Mb drew its band 3 px lower on one load than the next, IGH's FAM30A arches routed their inner nodes two ways, and chr22:17-27, chr1:116-126 and chr15:20-30 Mb flipped too. Until the key is first measured layoutFit takes its column at KEY_MIN_WIDTH_PX, the least it measures; a hidden key, a key in a corner, a faceted pane and a tube map of reads take none, as before. Shot with each order forced, the five views draw what 13.14.3 drew when the key came first, to the pixel ([590a48d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/590a48d6d02500ef92a01ed739295b2e843c98b0))
+- A cut of the coarse tier draws the walk file's own large changes, read from the events file GfaTabixAdapter's new eventsLocation slot names (eventsIndex for its directory; unset reads none): the cut reads the window's rows beside its GFA (GetWalkEvents, the coarse unit alone from 100 kb) and bandage-core's withWalkEvents draws them for the view's bp a px, keyed by the rows the tier prints for its own nodes and skips. A hover over a mark says how many haplotypes take it, their own sequence and the reference it stands in place of, each change drawn on one stroke at its own breakpoints, and that it is read from the walk files; the pointer finds its links on the `nodes` hover as it finds a fold's skips, and a failed read is said once and the cut drawn without them. The marks hold no part of the view's frame, so they move nothing a reader holds against the ruler: at chr15:20-30 Mb a 476 kb skip 70 kb past the right edge had widened the frame, moving ENTREP2's name 54 px and the gene line from "10 of 192" to "9 of 201", the cut itself unchanged. GfaTabixAdapter's reading of an events file is the overview branch's (7a4a4531), its rows under the walk file's name for the sequence ([2bbc6ef](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2bbc6ef443b358b59a9e7306db67366bf7f35d6e))
+- The plugin takes @jbrowse/bandage-core ^33.5.0, whose cut of a coarse tier draws the large changes an events file holds where the tier draws none, and whose long arches no longer leave their node backwards before they climb ([b6cd1df](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b6cd1df91c98cc2ff05705f2e5114475fc091052))
+
 ## [13.14.3](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.14.2...v13.14.3) (2026-12-21)
 
 ### Other Changes
