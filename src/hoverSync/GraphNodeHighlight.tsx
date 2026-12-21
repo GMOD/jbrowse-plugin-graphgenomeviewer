@@ -34,6 +34,9 @@ const useStyles = makeStyles()(theme => ({
     position: 'absolute',
     boxSizing: 'border-box',
     background: alpha(LEADER_COLOR, 0.25),
+    // multiplied over the cells, so a dark cell stays as dark as its
+    // neighbours' and only the paper takes the tint
+    mixBlendMode: 'multiply',
     borderTop: `1px solid ${alpha(LEADER_COLOR, 0.7)}`,
     borderBottom: `1px solid ${alpha(LEADER_COLOR, 0.7)}`,
     pointerEvents: 'none',
