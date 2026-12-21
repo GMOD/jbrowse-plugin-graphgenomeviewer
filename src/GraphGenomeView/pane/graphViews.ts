@@ -842,6 +842,15 @@ export const withGraphViews = paneBase
           : { ...layer, color: { ...layer.color, value: sheet } }
       })
     },
+    // The walks picked, in the colours the screen draws them, and none for a
+    // lane row hovered
+    get pickedWalkLayers(): WalkLayer[] {
+      return self.walkLayers.length === 0
+        ? []
+        : this.facetsWalks
+          ? this.sheetedWalkLayers
+          : this.coloredWalkLayers
+    },
     // Panels lay their walks out without the reads
     get tubeMapReads() {
       const layout = self.layoutResult

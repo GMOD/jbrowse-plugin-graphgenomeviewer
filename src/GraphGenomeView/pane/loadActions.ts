@@ -735,10 +735,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
     alongside?: () => Promise<unknown>,
   ) {
     const { signal } = loadController
-    const { graph } = cut
     const selected = keepSelection ? self.selectedNode : null
     const before = self.abridged
     resetCut(cut)
+    // the graph on screen, which a merge or unstrand step makes another
+    // object than the cut's, with node ids of its own
+    const graph = self.graph ?? cut.graph
     // a re-cut keeps the bubbles still in it open
     const names = new Set(graph.nodes.map(n => n.name))
     self.openBubbles = self.openBubbles.filter(b =>

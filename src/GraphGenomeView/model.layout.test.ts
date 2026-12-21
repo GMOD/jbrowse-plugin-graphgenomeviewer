@@ -5,6 +5,7 @@ import {
   drawnLengthFor,
   layoutScaling,
 } from '@jbrowse/bandage-core/layout/drawnScale'
+import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import { abgrAlpha } from '@jbrowse/bandage-core/renderer/colorBits'
 import { applyPatch, destroy, getSnapshot } from '@jbrowse/mobx-state-tree'
 
@@ -31,6 +32,7 @@ import stateModelFactory from './viewModel'
 
 import type { MenuItem } from './modelTestSupport'
 import type { GraphSpec } from '@jbrowse/bandage-core/grammar/spec'
+import type { EngineRequest } from '@jbrowse/bandage-core/pipeline'
 import type { Graph } from '@jbrowse/bandage-core/types'
 
 vi.mock('@jbrowse/core/util', async () =>
@@ -1205,3 +1207,43 @@ describe('a morph cut short', () => {
     expect(b.nodePositions).toEqual(bEnds)
   })
 })
+
+test.each(['force', 'ordered', 'anchored'] as const)(
+  'a merge step on a %s layout draws the merged graph',
+  async mode => {
+    mockRpcCall.mockImplementation(
+      (_session: unknown, method: string, request: EngineRequest) =>
+        method === 'GraphComputeLayout'
+          ? layoutEngine(request)
+          : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
+    )
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: { layout: { mode }, transform: [{ type: 'merge' }] },
+    })
+    // 1 and 2 are passed as one by both walks
+    await model.loadGFA(
+      [
+        'S\t1\tACGT',
+        'S\t2\tGGCC',
+        'S\t3\tTTTT',
+        'S\t4\tACAC',
+        'L\t1\t+\t2\t+\t0M',
+        'L\t2\t+\t3\t+\t0M',
+        'L\t2\t+\t4\t+\t0M',
+        'L\t3\t+\t4\t+\t0M',
+        'W\tGRCh38\t0\tchr1\t0\t16\t>1>2>3>4',
+        'W\tA\t1\tctg\t0\t12\t>1>2>4',
+        '',
+      ].join('\n'),
+      'merge',
+    )
+    expect(model.error).toBeUndefined()
+    expect(model.layoutResult).toBeDefined()
+    expect(model.graph!.nodes.length).toBeLessThan(4)
+    const placed = Object.keys(model.layoutResult!.nodePositions)
+    expect(model.graph!.nodes.every(node => placed.includes(node.id))).toBe(
+      true,
+    )
+  },
+)

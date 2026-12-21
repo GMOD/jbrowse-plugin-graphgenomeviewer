@@ -764,3 +764,87 @@ test('the track menu offers the layouts, colours and the settings dialog', async
     ]),
   )
 })
+
+test.each(['anchored', 'force'])(
+  'a %s drawing zoomed in from a refused window and back out shows the refusal again, over the narrower cut it drew',
+  async mode => {
+    const env = createEnvironment()
+    env.setDenseAbove(500_000)
+    const { view, cuts } = env
+    view.zoomTo(1_000_000 / WIDTH_PX)
+    view.scrollTo(1_000_000 / view.bpPerPx)
+    view.showTrack(
+      'walks',
+      {},
+      { type: 'LinearGraphDisplay', layout: { mode } },
+    )
+    const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+    display.startRenderingBackend(fakeRenderer())
+    await wait(SETTLE_MS)
+    await vi.waitFor(() => {
+      expect(display.error).toMatchObject({ regionTooLarge: true })
+    })
+    view.zoomTo(60_000 / WIDTH_PX)
+    await wait(SETTLE_MS)
+    await vi.waitFor(() => {
+      expect(display.layoutResult).toBeDefined()
+    })
+    expect(display.error).toBeUndefined()
+    const asked = cuts.length
+
+    view.zoomTo(1_000_000 / WIDTH_PX)
+    await wait(SETTLE_MS)
+    expect(cuts).toHaveLength(asked)
+    expect(display.error).toMatchObject({ regionTooLarge: true })
+    expect(display.displayPhase).toMatch(/error/i)
+
+    view.zoomTo(60_000 / WIDTH_PX)
+    await wait(SETTLE_MS)
+    await vi.waitFor(() => {
+      expect(display.error).toBeUndefined()
+      expect(display.isLoading).toBe(false)
+    })
+  },
+)
+
+test('zooming back out to a refused window drops the narrower cut still loading, which does not clear the notice when it lands', async () => {
+  const env = await shownWalks(1_000_000, e => {
+    e.setDenseAbove(500_000)
+  })
+  const { view, display } = env
+  await vi.waitFor(() => {
+    expect(display.dense).toBeDefined()
+  })
+  const refusal = display.error
+  const answers = env.holdCuts()
+  view.zoomTo(60_000 / WIDTH_PX)
+  await wait(SETTLE_MS)
+  expect(display.isLoading).toBe(true)
+  view.zoomTo(1_000_000 / WIDTH_PX)
+  await wait(SETTLE_MS)
+  expect(display.isLoading).toBe(false)
+  expect(display.error).toBe(refusal)
+  for (const answer of answers.splice(0)) {
+    answer()
+  }
+  await wait(SETTLE_MS)
+  expect(display.error).toBe(refusal)
+  expect(display.dense!.end - display.dense!.start).toBe(1_000_000)
+})
+
+test('after a refused cut, haplotypes changed in the config cut the window again', async () => {
+  const env = await shownWalks(1_000_000, e => {
+    e.setDenseAbove(1_500_000)
+  })
+  const { display, cuts } = env
+  await vi.waitFor(() => {
+    expect(display.dense).toBeDefined()
+  })
+  env.setDenseAbove(Infinity)
+  setConf(display, ['data', 'haplotypes'], ['HG1#1'])
+  expect(cuts).toHaveLength(2)
+  await vi.waitFor(() => {
+    expect(display.hasGraph).toBe(true)
+  })
+  expect(display.error).toBeUndefined()
+})

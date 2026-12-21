@@ -257,7 +257,7 @@ test("a track's tube map arrows switch off in its config and its menu says so", 
   expect(display.hostSpec.tubes?.arrows?.show).not.toBe(false)
 })
 
-test('the graph genome view a track opens takes every pane setting but where its viewport sits', async () => {
+test('the graph genome view a track opens takes every pane setting but its id and where its viewport sits', async () => {
   const { display } = await shownGraph()
   display.setTubeMapFold(50)
   display.setTubeRoutes({ stat: 'route' })
@@ -270,13 +270,13 @@ test('the graph genome view a track opens takes every pane setting but where its
     tubes: { stat: 'route', encoding: { color: { field: 'sample' } } },
     repeats: { data: { track: 'repeats' }, key: 'chr1:1-10' },
   })
-  const viewport = ['scale', 'translateX', 'translateY']
+  const own = ['id', 'scale', 'translateX', 'translateY']
   expect(Object.keys(spec)).toEqual(
     expect.arrayContaining(
-      Object.keys(paneBase.properties).filter(key => !viewport.includes(key)),
+      Object.keys(paneBase.properties).filter(key => !own.includes(key)),
     ),
   )
-  for (const key of viewport) {
+  for (const key of own) {
     expect(spec).not.toHaveProperty(key)
   }
 })

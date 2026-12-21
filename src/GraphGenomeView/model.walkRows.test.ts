@@ -783,6 +783,22 @@ describe('walk rows', () => {
     expect(svg).not.toContain('not on B#1')
   })
 
+  test('the SVG export draws lifted walks in the colours on screen, a pick the cut lacks among them', async () => {
+    rpcRespond()
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: { layout: { mode: 'anchored' } },
+    })
+    await model.loadGFA(WALKS_GFA, 'walks')
+    model.liftWalks(['Z#1#ctg', 'B#1#ctg', 'A#1#ctg'])
+    const drawn = model.walkLift!.walks.map(walk => walk.encoding.value!)
+    expect(new Set(drawn).size).toBe(2)
+    const svg = model.figure()!
+    for (const color of drawn) {
+      expect(svg).toContain(color)
+    }
+  })
+
   test('the SVG export draws the strip of walk rows the pane shows, as the pane keeps them', async () => {
     rpcRespond()
     const model = stateModelFactory().create({
