@@ -319,6 +319,7 @@ function legendSwatch(swatch: GraphKeySwatch): LegendSwatch {
     case 'turn':
     case 'lineEnd':
     case 'ring':
+    case 'tube':
       return { kind: 'motif', motif: keyMotif(swatch) }
     case 'outline':
       return {
