@@ -3,7 +3,8 @@
 // candidate instead of what jbrowse.org serves. Shared by host-compat-probe.mjs.
 // `fixtures` maps a path on the host to a local directory, served the same
 // way, so a figure can draw local data on a hosted JBrowse. `documents` maps a
-// path on the host to a JSON value served in its place.
+// path on the host to a JSON value served in its place. With no dist
+// (undefined), the host loads the published plugin.
 //
 // serveCandidate(page) returns the candidate files it has fulfilled, so a
 // caller can tell a host that loaded the candidate from one that fetched the
@@ -65,7 +66,9 @@ export function candidateServer(distDir, fixtures = {}, documents = {}) {
   // entry would fail in a way that reads as a host incompatibility.
   function candidateFile(url) {
     const { pathname } = new URL(url)
-    return pathname.endsWith('.js') ? distRelative(pathname) : undefined
+    return distDir !== undefined && pathname.endsWith('.js')
+      ? distRelative(pathname)
+      : undefined
   }
 
   function fixtureFile(url) {

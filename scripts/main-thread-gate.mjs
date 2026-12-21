@@ -48,7 +48,7 @@ if (!track) {
 }
 delete track.adapter.defaultHaplotypes
 const serve = candidateServer(
-  values.published ? '/nonexistent' : values.dist,
+  values.published ? undefined : values.dist,
   {},
   { [new URL(HPRC_CONFIG).pathname]: config },
 )
