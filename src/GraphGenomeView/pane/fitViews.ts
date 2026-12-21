@@ -705,9 +705,11 @@ export const withFitViews = withHostViews
       return rough ? frameAt(rough.scale, false) : undefined
     },
     // The lanes of the lifted walks side by side, which a link's drawing
-    // spreads across its centre line and a skip they take arches clear of
+    // spreads across its centre line and a skip they take arches clear of,
+    // as under threads.mark 'line' does one they do not take of at least the
+    // spec's fold threshold
     get liftedLanes() {
-      return laneBandOf(self.walkLift, self.contigThickness)
+      return laneBandOf(self.walkLift, self.contigThickness, self.resolvedSpec)
     },
     // Whether the layout holds the reference straight (stress, the anchored
     // and ordered modes), which lifts a link that turns strand into a loop;
