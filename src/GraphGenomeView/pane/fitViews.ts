@@ -31,10 +31,7 @@ import {
   referenceReach,
   shownBounds,
 } from '@jbrowse/bandage-core/pipeline'
-import {
-  REFERENCE_STRIP_PX,
-  REFERENCE_STRIP_ZONE_PX,
-} from '@jbrowse/bandage-core/referenceStrip'
+import { REFERENCE_STRIP_ZONE_PX } from '@jbrowse/bandage-core/referenceStrip'
 import {
   buildGeometry,
   drawnOf,
@@ -861,7 +858,7 @@ export const withFitViews = withHostViews
       return this.followsWindow && this.keyColumnPx > 0
     },
     get drawingCut() {
-      const top = self.referenceStripShown ? REFERENCE_STRIP_PX : 0
+      const top = self.referenceStripShown ? self.referenceStripPx : 0
       const right = this.showsKeyRule ? self.paneWidth - this.drawingWidth : 0
       return this.followsWindow && (top > 0 || right > 0)
         ? { top, right }

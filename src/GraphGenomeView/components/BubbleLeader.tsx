@@ -1,4 +1,3 @@
-import { REFERENCE_STRIP_PX } from '@jbrowse/bandage-core/referenceStrip'
 import { observer } from 'mobx-react'
 
 import { insideNodes, unsigned } from '../bubbleLeader'
@@ -49,7 +48,7 @@ export function leaderLine(model: GraphPaneModel, bubble: MinigraphBubble) {
   }
   return {
     x1: frame.translateX + (frame.scale * (bubble.start + bubble.end)) / 2,
-    y1: REFERENCE_STRIP_PX,
+    y1: model.referenceStripPx,
     x2: translateX + scaleX * cx,
     y2: translateY + scaleY * cy,
     // the lowest of the bubble's drawn nodes, which a label goes under

@@ -1,9 +1,11 @@
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
 import {
-  REFERENCE_STRIP_ZONE_PX,
   referenceStripBlocks,
+  referenceStripPx,
+  referenceStripZonePx,
   stripBlockAt,
   stripFadedShown,
+  stripRows,
 } from '@jbrowse/bandage-core/referenceStrip'
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { referenceBoxes } from '@jbrowse/bandage-core/tubeMap/axis'
@@ -212,9 +214,20 @@ export const withHostViews = withWalkRowViews
         ? stripBlockAt(self.referenceStripBlocks, frame, sx, sy)
         : undefined
     },
-    // the strip, and the gap the fit leaves under it
+    // the strip's height: 12 px, or 8 px a lifted walk where several are,
+    // each walk's row staggered
+    get referenceStripPx() {
+      return referenceStripPx(stripRows(self.referenceStripBlocks))
+    },
+    // the strip, and the gap under it. The fit reserves the zone of a strip
+    // of one row (layoutFit), which a layout is cached by, so lifting walks
+    // does not lay the graph out again: two walks' 16 px strip takes half the
+    // gap, and three or more cut the drawing's top at the strip's foot
+    // (drawingCut)
     get referenceStripZonePx() {
-      return self.referenceStripShown ? REFERENCE_STRIP_ZONE_PX : 0
+      return self.referenceStripShown
+        ? referenceStripZonePx(stripRows(self.referenceStripBlocks))
+        : 0
     },
   }))
   .views(self => ({
