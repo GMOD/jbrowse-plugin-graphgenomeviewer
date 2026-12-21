@@ -119,8 +119,12 @@ test('a layout switched to force right after a zoom, before the window settles, 
   expect(pane.cutFoldBp).toBe(fresh.pane.cutFoldBp)
 })
 
-test("a coarse tier's cut folded by the zoom also keeps each column's largest site, the columns PICK_COLUMN_PX of its snap level wide, held through a pan inside the cut; a fine tier's cut picks none", async () => {
-  const { view, cuts } = createEnvironment({ contig: 60_000_000 })
+test("a coarse tier's cut folded by the zoom also keeps each column's largest site, the columns PICK_COLUMN_PX of its snap level wide, held through a pan inside the cut; a fine tier's cut and a contig-layout tier's pick none", async () => {
+  // an anchored tier's cut, which says it holds its bubbles whole
+  const { view, cuts } = createEnvironment({
+    contig: 60_000_000,
+    coarseTips: 'whole',
+  })
   view.zoomTo(30_000_000 / WIDTH_PX)
   view.scrollTo(0)
   view.showTrack('graph')
@@ -137,4 +141,14 @@ test("a coarse tier's cut folded by the zoom also keeps each column's largest si
   const fine = await forceGraph()
   expect(fine.pane.cutTier).toBe('fine')
   expect(fine.pane.graph?.variantFold?.columnBp).toBeUndefined()
+  // a contig-layout tier's cut, which does not, picks none either
+  const contig = createEnvironment({ contig: 60_000_000, coarseTips: 'hopped' })
+  contig.view.zoomTo(30_000_000 / WIDTH_PX)
+  contig.view.scrollTo(0)
+  contig.view.showTrack('graph')
+  const hopped = contig.view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  hopped.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  expect(hopped.cutTier).toBe('coarse')
+  expect(hopped.graph?.variantFold?.columnBp).toBeUndefined()
 })
