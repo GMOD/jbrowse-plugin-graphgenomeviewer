@@ -214,11 +214,11 @@ test('a tip drawn where a line continues outside the region has its key row amon
   expect(rowsOf(keyModel(DEPTHS), 'graph-line-end-legend')).toBeUndefined()
 })
 
-test('a link drawn as a turn has its key row among the marks, the loop it draws, and none drawn has none', () => {
+test('an inversion drawn as a lane has its key row among the marks, the lane it draws, and none drawn has none', () => {
   const drawn = keyModel(DEPTHS, { marks: { ...MARKS, turnArc: true } })
   expect(rowsOf(drawn, 'graph-turn-legend')).toMatchObject([
     {
-      label: expect.stringMatching(/^turns to read .* backwards$/),
+      label: 'inversion',
       swatch: {
         kind: 'motif',
         motif: expect.objectContaining({
