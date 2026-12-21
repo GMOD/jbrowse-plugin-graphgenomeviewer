@@ -317,7 +317,8 @@ export const paneBase = types
        * start, as a hovered bubble's are: a page that opens the graph on a
        * variant names its reference span here, so a link or a screenshot
        * shows the line with no pointer on it. `node` picks one bubble where
-       * several lie in the span; `label` is written at both ends
+       * several lie in the span; `label` is written at both ends; `line:
+       * false` draws no line, only the name under the bubble and the outline
        */
       pinnedLeaders: types.optional(
         types.frozen<readonly PinnedLeader[]>(),
