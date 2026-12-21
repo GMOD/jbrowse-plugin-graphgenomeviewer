@@ -1,3 +1,9 @@
+## [13.14.2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.14.1...v13.14.2) (2026-12-21)
+
+### Other Changes
+
+- The plugin takes @jbrowse/bandage-core ^33.4.0, whose "N of M" counts M as a VCF's AN does, the haplotypes aside from the reference's with a walk across the site: at GSTT1 the inversion's rail read "inversion, 89 of 463 hap." and reads "inversion, 89 of 461 hap.", the raw VCF's AN at chr22:23,969,581, and ACTB's "deletion 3.7 kb, 6 of 463 haplotypes" reads 6 of 462, its AN at chr7:5,567,234. graph-fold 4.6.0 joins minimumReleaseAgeExclude ([e5f402a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e5f402a8512e9cfd0f9bc0fffee5b1e412959fae))
+
 ## [13.14.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.14.0...v13.14.1) (2026-12-21)
 
 ### Other Changes
