@@ -1,7 +1,11 @@
 import { loadedInFullText } from '@jbrowse/bandage-core/abridgedKey'
 import { bubbleSegmentIds } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
 import { sameBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
-import { foldedCut, foldsThreads } from '@jbrowse/bandage-core/foldedCut'
+import {
+  columnPick,
+  foldedCut,
+  foldsThreads,
+} from '@jbrowse/bandage-core/foldedCut'
 import { resolveGraphSpec } from '@jbrowse/bandage-core/grammar/resolve'
 import { regionLabel } from '@jbrowse/bandage-core/hoverText'
 import { trimToWindow } from '@jbrowse/bandage-core/layout/trimToWindow'
@@ -542,7 +546,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // `readsOf` fetches the reads over the parsed graph before its one
   // layout, since the tube map lays them out with the paths. `foldBelowBp`
   // is what a host's zoom cannot show: variants under it fold into the
-  // reference, and the drawing is clipped to the region it was cut for.
+  // reference, and the drawing is clipped to the region it was cut for. On
+  // a cut of the coarse tier, a fold the zoom sized also keeps the largest
+  // site in each column of the reference that size draws 12 px wide (core's
+  // columnPick), so a wide view shows where its largest sites lie; a fold
+  // stated in bp keeps what it says, and a cut of the fine tier is folded as
+  // before
   function deriveGraph(
     source: string | WalkCut,
     name: string,
@@ -550,6 +559,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     foldBelowBp: number,
     withReads: boolean,
     whole = false,
+    coarse = false,
   ) {
     const parsed = parseCut(source, name, region, whole)
     const loaded = region ? loadedReference(parsed, region) : undefined
@@ -565,6 +575,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
         threads: self.foldsToThreads,
         sites: self.foldSites,
         encoding: self.chosenSite,
+        ...(coarse && self.foldFollowsZoom && foldBelowBp > 0
+          ? { pick: columnPick(foldBelowBp) }
+          : {}),
       }),
       loadedReferencePath: loaded,
     }
@@ -578,6 +591,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     readsOf?: (graph: Graph) => Promise<GafReads>,
     foldBelowBp = 0,
     haplotypes?: readonly string[],
+    coarse = false,
   ) {
     const { signal } = loadController
     const tables =
@@ -594,7 +608,15 @@ export const withLoadActions = withEngineSettings.actions(self => {
     } =
       typeof source !== 'string' && 'graph' in source
         ? { ...source, loadedReferencePath: undefined }
-        : deriveGraph(source, name, region, foldBelowBp, !!readsOf)
+        : deriveGraph(
+            source,
+            name,
+            region,
+            foldBelowBp,
+            !!readsOf,
+            false,
+            coarse,
+          )
     let readsShown: { shown: number; total: number } | undefined
     if (readsOf) {
       self.setStatusMessage('Reading alignments')
@@ -1344,6 +1366,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   readsOf,
                   foldBelowBp,
                   cutOpts.haplotypes,
+                  cutOpts.tier === 'coarse',
                 )
               : undefined
             const events = eventsRead
