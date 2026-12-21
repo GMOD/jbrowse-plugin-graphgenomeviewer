@@ -65,11 +65,7 @@ export function candidateServer(distDir, fixtures = {}, documents = {}) {
   // entry would fail in a way that reads as a host incompatibility.
   function candidateFile(url) {
     const { pathname } = new URL(url)
-    const relative = distRelative(pathname)
-    if (relative === undefined || !pathname.endsWith('.js')) {
-      return undefined
-    }
-    return fs.existsSync(path.join(distDir, relative)) ? relative : undefined
+    return pathname.endsWith('.js') ? distRelative(pathname) : undefined
   }
 
   function fixtureFile(url) {
@@ -103,17 +99,22 @@ export function candidateServer(distDir, fixtures = {}, documents = {}) {
       return fixtureResponse(fixture, range)
     }
     const candidate = candidateFile(request.url)
-    return candidate === undefined
-      ? undefined
-      : {
-          candidate,
-          responseCode: 200,
-          responseHeaders: [
-            { name: 'Content-Type', value: 'application/javascript' },
-            { name: 'Access-Control-Allow-Origin', value: '*' },
-          ],
-          body: fs.readFileSync(path.join(distDir, candidate)),
-        }
+    if (candidate === undefined) {
+      return undefined
+    }
+    // a file the dist lacks is a 404, never the published one: a run beside a
+    // rebuild of dist otherwise drew the published plugin and said nothing
+    const file = path.join(distDir, candidate)
+    const found = fs.existsSync(file)
+    return {
+      ...(found ? { candidate } : {}),
+      responseCode: found ? 200 : 404,
+      responseHeaders: [
+        { name: 'Content-Type', value: 'application/javascript' },
+        { name: 'Access-Control-Allow-Origin', value: '*' },
+      ],
+      body: found ? fs.readFileSync(file) : '',
+    }
   }
 
   // Fetch patterns on each target's own session rather than
@@ -142,7 +143,7 @@ export function candidateServer(distDir, fixtures = {}, documents = {}) {
         }
       } catch {
         await client
-          .send('Fetch.continueRequest', { requestId })
+          .send('Fetch.failRequest', { requestId, errorReason: 'Failed' })
           .catch(() => {})
       }
     })

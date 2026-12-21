@@ -307,15 +307,13 @@ export async function addTrackThroughMenu(page: Page, url: string) {
   await clickText(page, '[role="menuitem"]', 'Open track')
   await page.waitForSelector('[data-testid="urlInput"]', { timeout: 30_000 })
   await page.type('[data-testid="urlInput"]', url)
-  await page.waitForSelector(
-    '[data-testid="addTrackNextButton"]:not([disabled])',
-  )
-  await page.click('[data-testid="addTrackNextButton"]')
   await page.waitForSelector('[data-testid="trackNameInput"]')
 }
 
 export async function confirmAddTrack(page: Page) {
-  await page.click('[data-testid="addTrackNextButton"]')
+  const button = '[data-testid="addTrackButton"]:not([disabled])'
+  await page.waitForSelector(button)
+  await page.click(button)
 }
 
 // What the open track in a view was built as, read off the live model.
