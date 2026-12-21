@@ -48,6 +48,7 @@ import { DrawLimitError } from '../../nodeLimitError'
 import { foldedRuns } from '../foldedRuns'
 import { geneModelsFrom } from '../genes/geneFeatures'
 import { gfaText } from '../gfaText'
+import { hostWindow } from '../host'
 import { repeatArraysFrom } from '../repeats/repeatFeatures'
 import {
   graphOfPaths,
@@ -552,6 +553,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // columnPick), so a wide view shows where its largest sites lie; a fold
   // stated in bp keeps what it says, and a cut of the fine tier is folded as
   // before
+  // the bp a linear view's window takes in, as the drawing's windowScale
+  // reads it against the pane the layout is sized for
+  function viewBp() {
+    return self.host ? hostWindow(self.host)?.span : undefined
+  }
+
   function deriveGraph(
     source: string | WalkCut,
     name: string,
@@ -576,7 +583,20 @@ export const withLoadActions = withEngineSettings.actions(self => {
         sites: self.foldSites,
         encoding: self.chosenSite,
         ...(coarse && self.foldFollowsZoom && foldBelowBp > 0
-          ? { pick: columnPick(foldBelowBp) }
+          ? {
+              pick: columnPick(foldBelowBp),
+              // how the track draws the cut, which the layout draws kept
+              // sites' rings and arches to scale for
+              ...(region && viewBp()
+                ? {
+                    drawn: {
+                      start: region.start,
+                      end: region.end,
+                      viewBp: viewBp()!,
+                    },
+                  }
+                : {}),
+            }
           : {}),
       }),
       loadedReferencePath: loaded,
