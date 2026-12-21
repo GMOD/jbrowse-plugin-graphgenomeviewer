@@ -1,3 +1,9 @@
+## [13.12.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.12.0...v13.12.1) (2026-12-21)
+
+### Other Changes
+
+- A pinned leader's label sits centred under its bubble's lowest node, and the key and layout buttons over the leaders, so no line or bubble crosses a name and no line crosses a button ([1f2a507](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1f2a507a0bcd9a229acb2d101573747ef088d154))
+
 ## [13.12.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.11.0...v13.12.0) (2026-12-21)
 
 ### Other Changes
