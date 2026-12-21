@@ -57,8 +57,8 @@ import type {
   GraphKey,
   GraphKeyEntry,
 } from '@jbrowse/bandage-core/graphKey'
-import type { LabelLayout } from '@jbrowse/bandage-core/labelLayout'
 import type { KeyCornerBox } from '@jbrowse/bandage-core/keyColumn'
+import type { LabelLayout } from '@jbrowse/bandage-core/labelLayout'
 import type { Box } from '@jbrowse/bandage-core/overlayLabels'
 import type { Bounds } from '@jbrowse/bandage-core/pipeline'
 import type { Graph } from '@jbrowse/bandage-core/types'

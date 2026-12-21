@@ -1,4 +1,5 @@
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
+import { stripReferenceLabel } from '@jbrowse/bandage-core/reference'
 import {
   referenceStripBlocks,
   referenceStripPx,
@@ -9,7 +10,6 @@ import {
   stripLines,
   stripRows,
 } from '@jbrowse/bandage-core/referenceStrip'
-import { stripReferenceLabel } from '@jbrowse/bandage-core/reference'
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { referenceBoxes } from '@jbrowse/bandage-core/tubeMap/axis'
 import { deviationMarks } from '@jbrowse/bandage-core/tubeMap/deviations'
