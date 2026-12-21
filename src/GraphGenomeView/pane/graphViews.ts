@@ -1007,7 +1007,14 @@ export const withGraphViews = paneBase
     // What the keys call the reference, the graph's key and the walk rows' alike
     get keyReference() {
       const graph = self.drawnGraph
-      return graph ? keyReferenceName(graph, self.graphRegion) : 'the reference'
+      return graph
+        ? keyReferenceName(
+            graph,
+            self.graphRegion,
+            undefined,
+            self.fullSpec.labels?.reference,
+          )
+        : 'the reference'
     },
     // The window a lane coloured by reference position spans, by name
     get walkReference() {
@@ -1533,7 +1540,8 @@ export const withGraphViews = paneBase
     // The source track's samples TSV, where its adapter names one
     get walkRowSamplesTsv(): FileLocation | undefined {
       const location = self.sourceAdapter?.samplesTsvLocation as
-        FileLocation | undefined
+        | FileLocation
+        | undefined
       return location && locationIsSet(location) ? location : undefined
     },
     // the source track's samples TSV as a spec names its sample table
