@@ -127,7 +127,8 @@ function gfaWalksSyntenyAdapterSchema(name: string) {
        * #slot
        * Maps a JBrowse assembly name to its PanSN prefix in the graph, sample or
        * haplotype level (`{ hg38: 'GRCh38', 'HG002.1': 'HG002#1' }`). An
-       * assembly not listed maps to itself.
+       * assembly not listed maps to itself. One mapped to a sample the graph
+       * holds two haplotypes of names neither lane, so map each haplotype.
        */
       assemblyNameToPanSN: {
         type: 'frozen',

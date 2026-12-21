@@ -70,3 +70,30 @@ export function laneAssemblyName(
 ) {
   return asmByPrefix[prefix] ?? asmByPrefix[panSNSample(prefix)] ?? prefix
 }
+
+/**
+ * Names each haplotype's lane among the graph's `haplotypes`, no two alike:
+ * laneAssemblyName's, except that an assembly mapped to a sample names no
+ * lane of a sample the graph holds two haplotypes of, since one lane cannot
+ * hold both, and each keeps its own prefix. A fetch for one `target`
+ * assembly, as a pairwise view makes, still answers under the name it asked.
+ */
+export function laneNamer(
+  asmByPrefix: Record<string, string>,
+  haplotypes: Iterable<string>,
+  target?: string,
+) {
+  const held = new Map<string, number>()
+  for (const prefix of new Set(haplotypes)) {
+    const sample = panSNSample(prefix)
+    held.set(sample, (held.get(sample) ?? 0) + 1)
+  }
+  return (prefix: string) => {
+    const name = laneAssemblyName(asmByPrefix, prefix)
+    return asmByPrefix[prefix] === undefined &&
+      name !== target &&
+      (held.get(panSNSample(prefix)) ?? 0) > 1
+      ? prefix
+      : name
+  }
+}
