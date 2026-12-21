@@ -538,9 +538,9 @@ export const withGraphViews = paneBase
       get showReferenceStrip() {
         return !!this.fullSpec.strip?.show
       },
-      // strip.tiers.show: false draws the strip's blocks in one band
-      get referenceStripTiers() {
-        return this.fullSpec.strip?.tiers?.show !== false
+      // strip.collapsed draws the strip's blocks in one band
+      get referenceStripCollapsed() {
+        return this.fullSpec.strip?.collapsed === true
       },
       get showLengths() {
         return !!this.fullSpec.labels?.lengths?.show

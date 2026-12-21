@@ -553,7 +553,7 @@ export function configSchemaFactory() {
       /**
        * #slot
        * reference segments at their bp, over a drawing in its own
-       * coordinates; `tiers.show: false` draws them in one band, where
+       * coordinates; `collapsed: true` draws them in one band, where
        * touching ones alternate between two tiers by default, and
        * `walks.show: false` draws no line per lifted walk under the band
        * under threads.mark line
@@ -568,11 +568,13 @@ export function configSchemaFactory() {
               'draws the reference strip over a drawing in its own coordinates',
             plot: true,
           },
-          tiers: shownSchema(
-            'GraphStripTiers',
-            'draws touching blocks on the strip in two alternating tiers, as a feature track stacks features that would touch',
-            SHOWN.stripTiers,
-          ),
+          collapsed: {
+            type: 'boolean',
+            defaultValue: GRAPH_DEFAULTS.strip.collapsed,
+            description:
+              'draws every block on the strip in one band, as a feature track’s records.collapsed packs features onto one row; false alternates touching blocks between two tiers',
+            plot: true,
+          },
           walks: shownSchema(
             'GraphStripWalks',
             'under threads.mark line, draws a line per lifted walk under the strip’s band, broken where the walk skips a segment',
