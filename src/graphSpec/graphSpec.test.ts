@@ -545,6 +545,8 @@ test.each([
   [{ threads: { reversed: 'heads' } }],
   [{ tubes: { encoding: { strokeWidth: { value: 4 } } } }],
   [{ nodes: { encoding: { width: { scale: { type: 'linear' } } } } }],
+  [{ axis: { ticks: { show: true } } }],
+  [{ axis: { ticks: { show: true, interval: 10_000 } } }],
 ])('a display config passes %j into the spec', stated => {
   const read = configSpec(
     configSchemaFactory().create({
@@ -583,6 +585,7 @@ test.each([
   ['layout.separation', -1],
   ['threads.minWidth', -1],
   ['labels.loops.max', 0],
+  ['axis.ticks.interval', 0.5],
   ['genes.data.names', ['']],
   ['data.frequencies', { a: -1 }],
 ])(

@@ -335,6 +335,23 @@ export const GraphPane = withLaunchActions
     get labels() {
       return self.fullSpec.labels
     },
+    // the spec's axis, whose ticks mark reference coordinates along the
+    // reference's nodes, where the canvas draws them and not a tube map
+    get axis() {
+      return self.drawsNodes && !self.layoutResult?.tubeMap
+        ? self.fullSpec.axis
+        : undefined
+    },
+    // the stretch an unstated tick interval is chosen for: the linear view's
+    // window, else the region cut
+    get tickRegion() {
+      return self.viewWindow ?? self.graphRegion
+    },
+    // the linear view's zoom, whose ruler the ticks write their coordinates
+    // as
+    get rulerBpPerPx() {
+      return self.host?.bpPerPx
+    },
   }))
   // The bp a px of the drawing spans: the linear view's zoom where one hosts
   // the pane, else the drawing's own where its x is reference bp, else none

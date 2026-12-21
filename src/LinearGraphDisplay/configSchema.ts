@@ -505,12 +505,49 @@ export function configSchemaFactory() {
       ),
       /**
        * #slot
-       * a scale bar at the lower right, on a layout whose x is reference bp
+       * a scale bar at the lower right, on a layout whose x is reference bp;
+       * `ticks` coordinate ticks along the reference's own nodes on any
+       * layout, each `interval` bp, written as the linear view's ruler writes
+       * them
        */
-      axis: shownSchema(
+      axis: ConfigurationSchema(
         'GraphAxis',
-        'draws a scale bar at the lower right on a layout whose x is reference bp',
-        false,
+        {
+          show: {
+            type: 'boolean',
+            defaultValue: false,
+            description:
+              'draws a scale bar at the lower right on a layout whose x is reference bp',
+            plot: true,
+          },
+          ticks: ConfigurationSchema(
+            'GraphAxisTicks',
+            {
+              show: {
+                type: 'boolean',
+                defaultValue: false,
+                description:
+                  'draws a tick across the reference at each round coordinate, labelled as the ruler labels it',
+                plot: true,
+              },
+              interval: {
+                ...boundedSlot(
+                  'GraphAxisTicksInterval',
+                  BOUNDS.count,
+                  'the bp between ticks, a whole number of 1 or more, which shows them unless show is false; unset puts 3 to 8 ticks over the region at 1, 2 or 5 times a power of ten',
+                ),
+                plot: true,
+              },
+            },
+            {
+              ...partOptions,
+              preProcessSnapshot: withoutRefused('GraphAxisTicks', {
+                interval: BOUNDS.count,
+              }),
+            },
+          ),
+        },
+        partOptions,
       ),
       /**
        * #slot
