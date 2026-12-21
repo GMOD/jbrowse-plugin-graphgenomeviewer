@@ -982,8 +982,10 @@ export function configSchemaFactory() {
       /**
        * #slot
        * the key: `placement` `column`, a column of its own at the track's
-       * right edge, or `overlay`, at its top right with no column; `show:
-       * false` draws none; `compact` lays it in two lines where it can, and
+       * right edge, `overlay`, at its top right with no column, or `corner`,
+       * over the drawing in the first corner its ink leaves clear, bottom
+       * right first, with the drawing fitted as with no key; `show: false`
+       * draws none; `compact` lays it in two lines where it can, and
        * `counts: false` leaves the counts out of it
        */
       legend: ConfigurationSchema(
@@ -1001,7 +1003,7 @@ export function configSchemaFactory() {
               ...LEGEND_PLACEMENTS,
             ]),
             defaultValue: 'column',
-            description: 'column or overlay',
+            description: 'column, overlay or corner',
             plot: true,
           },
           compact: {

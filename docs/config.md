@@ -133,9 +133,9 @@ draw in their own coordinates, fitted to the track.
 | `facet.field` | `maybeString` |  | `walk` or `sample` for a panel each under a node layout, or a sample table column walk rows stack a section per value of |
 | `facet.sort` | `stringArray` | `[]` | The values whose sections come first, in order |
 | `facet.columns` | `maybeNumber` |  | Panels per row of a node layout's grid, a whole number; unset fits them to the track. |
-| `legend` | an object |  | the key: `placement` `column`, a column of its own at the track's right edge, or `overlay`, at its top right with no column; `show: false` draws none; `compact` lays it in two lines where it can, and `counts: false` leaves the counts out of it |
+| `legend` | an object |  | the key: `placement` `column`, a column of its own at the track's right edge, `overlay`, at its top right with no column, or `corner`, over the drawing in the first corner its ink leaves clear, bottom right first, with the drawing fitted as with no key; `show: false` draws none; `compact` lays it in two lines where it can, and `counts: false` leaves the counts out of it |
 | `legend.show` | `boolean` | `true` | draws the key |
-| `legend.placement` | `column`, `overlay` | `column` | column or overlay |
+| `legend.placement` | `column`, `overlay`, `corner` | `column` | column, overlay or corner |
 | `legend.compact` | `boolean` | `false` | lays the key in two lines where it can |
 | `legend.counts` | `boolean` | `true` | keys counts: a lifted thread’s count line, the width entry and the count of folded sites |
 | `hover` | `off`, `nodes`, `everything` | `nodes` | what the pointer lights: `nodes` lightens a hovered node, or a skip a fold to threads keeps for a deletion, and bands its span on the view; `everything` also lights every other edge, and the node at the view's pointer bp |
