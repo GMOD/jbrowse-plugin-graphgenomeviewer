@@ -50,8 +50,8 @@
     - The **key** button over the key hides it, column and all, and shows it
       again. With the key hidden, the track's top right holds only the
       **haplotypes** button and **key**; the layout switch (**FMMM**,
-      **stress**, **Tube map** and **more**) comes back with the key, on the
-      same row to their left. The Layout menu switches layouts either way
+      **stress**, **Tube map** and **more**) is the key's first row and comes
+      back with it. The Layout menu switches layouts either way
     - `legend.placement: corner` lays the key over the drawing, its groups in
       two columns, and scales the drawing as with the key hidden. Where the
       track is tall enough for both, the key takes a band along the track's foot

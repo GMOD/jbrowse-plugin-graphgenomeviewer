@@ -573,7 +573,7 @@ test("the key's switch, at the top right with the haplotypes, takes the key, its
   unmount()
 })
 
-test("on a track the layout switch shares the controls' row, left of the key's switch, over the key, and a track with its key hidden draws no layout switch; the graph genome view's pane draws none", async () => {
+test("on a track the layout switch is the key's first row, under the key's switch, and a track with its key hidden draws no layout switch; the graph genome view's pane draws none", async () => {
   const { pane } = await forceGraph()
   const onTrack = () =>
     renderToStaticMarkup(
@@ -584,11 +584,9 @@ test("on a track the layout switch shares the controls' row, left of the key's s
     )
   const shown = onTrack()
   const at = shown.indexOf('graph-layout-switch')
-  expect(at).toBeGreaterThan(-1)
-  expect(shown.indexOf('graph-key-switch')).toBeGreaterThan(at)
-  expect(shown.indexOf('-legend"')).toBeGreaterThan(
-    shown.indexOf('graph-key-switch'),
-  )
+  expect(shown.indexOf('graph-key-switch')).toBeGreaterThan(-1)
+  expect(at).toBeGreaterThan(shown.indexOf('graph-key-switch'))
+  expect(shown.indexOf('-legend"')).toBeGreaterThan(at)
   pane.setShown(['legend'], false)
   const hidden = onTrack()
   expect(hidden).toContain('data-testid="graph-key-switch"')
@@ -606,7 +604,7 @@ const keyPlaced = (pane: LinearGraphDisplayModel) =>
 
 // Myo5a's key took a column a third of the track wide, and the drawing beside
 // it shrank to fit; empty paper lay under the backbone at the bottom right
-test('a key in a corner lies over the drawing where its ink leaves room, with the drawing fitted as with no key, the controls and the layout switch at the top right, and the labels kept out of both', async () => {
+test('a key in a corner lies over the drawing where its ink leaves room, with the drawing fitted as with no key, the controls alone at the top right, the layout switch heading the key, and the labels kept out of both', async () => {
   const hidden = await forceGraph({ display: { legend: { show: false } } })
   const { pane } = await forceGraph({
     display: { legend: { placement: 'corner' } },
@@ -650,12 +648,12 @@ test('a key in a corner lies over the drawing where its ink leaves room, with th
   expect(box.style.left).toBe(`${placed.x0}px`)
   expect(box.style.top).toBe(`${placed.y0}px`)
   expect(box.querySelector('[data-testid$="-legend"]')).not.toBeNull()
-  expect(box.querySelector('[data-testid="graph-layout-switch"]')).toBeNull()
+  expect(
+    box.querySelector('[data-testid="graph-layout-switch"]'),
+  ).not.toBeNull()
   const stack = screen.getByTestId('graph-legend-stack')
   expect(stack.querySelector('[data-testid="graph-key-switch"]')).not.toBeNull()
-  expect(
-    stack.querySelector('[data-testid="graph-layout-switch"]'),
-  ).not.toBeNull()
+  expect(stack.querySelector('[data-testid="graph-layout-switch"]')).toBeNull()
   expect(stack.querySelector('[data-testid$="-legend"]')).toBeNull()
 })
 

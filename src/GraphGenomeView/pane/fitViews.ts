@@ -849,12 +849,15 @@ export const withFitViews = withHostViews
               (this.drawingWidth - t.translateX) / t.scale,
             )
           : undefined
-      // below the controls at the top right as well as the strip's pad
+      // below the controls at the top right as well as the strip's pad, by
+      // the room a link's arch over the nodes takes, which their reach leaves
+      // out
       const top = Math.max(
         this.followPads.padTop,
         self.referenceStripZonePx +
           self.keyControlsSize.height +
-          2 * LEGEND_INSET_PX,
+          LEGEND_INSET_PX +
+          KEY_BAND_GAP_PX,
       )
       return t &&
         reach &&
