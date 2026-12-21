@@ -206,6 +206,7 @@ export const GraphPane = withLaunchActions
             unlabelled: self.labelsNodeSizes ? 'reserved' : undefined,
             genesNamed: 'reserved',
             abridged: self.drawnAbridged,
+            counts: spec.legend?.counts !== false,
           })
         : []
     }
