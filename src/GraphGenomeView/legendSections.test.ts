@@ -1,6 +1,7 @@
 import { COMPRESSED_KEY } from '@jbrowse/bandage-core/bubbleSpreads'
 import { resolvedSpecOf } from '@jbrowse/bandage-core/grammar/resolve'
 import {
+  NOT_EVERY_CHANGE,
   drawnMarks,
   foldedSitesText,
   graphKey,
@@ -461,15 +462,10 @@ test("the screen's key writes a walk's length after its name with the stretch in
   ).toBe(
     '393 variants under 340 bp are hidden, 94 of them carried by most haplotypes',
   )
-  // a coarse tier's cut, which keeps no record of what its tier folded
-  expect(
-    screenRow({ key: 'folded', label: 'Variants under 250 kb hidden' }),
-  ).toEqual({
-    key: 'folded',
-    label: 'Variants < 250 kb hidden',
-    title:
-      'Variants under 250 kb are hidden at this zoom. Zoom in to draw them',
-  })
+  // a coarse tier's cut, which keeps no record of what its tier folded, says
+  // only that not every change is drawn, and reads as core words it
+  const coarse = { key: 'folded', label: NOT_EVERY_CHANGE }
+  expect(screenRow(coarse)).toBe(coarse)
   const other = { key: 'folded', label: 'something core words otherwise' }
   expect(screenRow(other)).toBe(other)
 
