@@ -304,6 +304,7 @@ export const SHOWN = {
   ends: GRAPH_DEFAULTS.ends.show,
   strip: GRAPH_DEFAULTS.strip.show,
   stripTiers: GRAPH_DEFAULTS.strip.tiers.show,
+  stripWalks: GRAPH_DEFAULTS.strip.walks.show,
   links: GRAPH_DEFAULTS.links.show,
   genes: GRAPH_DEFAULTS.genes.show,
   rows: GRAPH_DEFAULTS.rows.show,

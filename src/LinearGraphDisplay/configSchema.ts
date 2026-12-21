@@ -554,7 +554,9 @@ export function configSchemaFactory() {
        * #slot
        * reference segments at their bp, over a drawing in its own
        * coordinates; `tiers.show: false` draws them in one band, where
-       * touching ones alternate between two tiers by default
+       * touching ones alternate between two tiers by default, and
+       * `walks.show: false` draws no line per lifted walk under the band
+       * under threads.mark line
        */
       strip: ConfigurationSchema(
         'GraphStrip',
@@ -570,6 +572,11 @@ export function configSchemaFactory() {
             'GraphStripTiers',
             'draws touching blocks on the strip in two alternating tiers, as a feature track stacks features that would touch',
             SHOWN.stripTiers,
+          ),
+          walks: shownSchema(
+            'GraphStripWalks',
+            'under threads.mark line, draws a line per lifted walk under the strip’s band, broken where the walk skips a segment',
+            SHOWN.stripWalks,
           ),
         },
         partOptions,
