@@ -733,15 +733,16 @@ export function configSchemaFactory() {
        * the walks highlighted, each lifted out of the drawing as a lane of
        * its own while the rest fade; a walk's `encoding.color` takes a lane
        * `field` (`progress`, `walk`, `position` or `pass`) and a
-       * `scale.scheme`
+       * `scale.scheme`, and its `label` is the name a reader sees, in the
+       * key, the reference strip, a loop's names and its copy of a gene's
        * ```js
-       * { walks: [{ name: 'GRCh38#0#chr6' }, { name: 'HG00133#1#CM090045.1' }] }
+       * { walks: [{ name: 'GRCh38#0#chr6' }, { name: 'HG00133#1#CM090045.1', label: 'HG00133' }] }
        * ```
        */
       walks: {
         type: 'frozen',
         defaultValue: [],
-        description: 'the walks lifted, each { name, encoding, passes }',
+        description: 'the walks lifted, each { name, label, encoding, passes }',
         plot: true,
       },
       /**

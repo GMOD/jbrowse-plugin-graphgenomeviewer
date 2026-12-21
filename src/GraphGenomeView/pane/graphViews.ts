@@ -78,6 +78,7 @@ import { threadLayers, threadPicks } from '@jbrowse/bandage-core/threadFold'
 import { tubeMapNodeColors } from '@jbrowse/bandage-core/tubeMap/nodeColors'
 import { axisScaleOf } from '@jbrowse/bandage-core/viewport'
 import { facetLifts, walkLift } from '@jbrowse/bandage-core/walkHighlight'
+import { liftedLabelOf, liftedLabelsOf } from '@jbrowse/bandage-core/walkLabels'
 import SerializableFilterChain from '@jbrowse/core/pluggableElementTypes/renderers/util/serializableFilterChain'
 import {
   getContainingTrack,
@@ -1017,13 +1018,23 @@ export const withGraphViews = paneBase
     get liftedWalks() {
       return this.walkLift?.walks.map(walk => walk.name)
     },
+    // the lifted walks' walks[].labels, which name their copies of genes,
+    // a loop's walks and every other place a walk is named
+    get liftedLabels() {
+      return liftedLabelsOf(this.walkLift?.walks)
+    },
     // A label per walk, which the pickers, the keys and a bubble's label all
     // read, so a walk name repeated across records reads the same everywhere
     get walkLabels() {
       return walkLabelsOf(this.walkChoices)
     },
+    // a lifted walk's walks[].label where it states one
     walkLabel(name: string) {
-      return this.walkLabels.get(name) ?? name
+      return (
+        liftedLabelOf(this.liftedLabels, name) ??
+        this.walkLabels.get(name) ??
+        name
+      )
     },
     // the thickness nodes are drawn at, where widths take one value, and
     // the top of their scale's range over a scale's

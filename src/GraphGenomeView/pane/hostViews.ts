@@ -5,6 +5,7 @@ import {
   referenceStripZonePx,
   stripBlockAt,
   stripFadedShown,
+  stripLabels,
   stripLines,
   stripRows,
 } from '@jbrowse/bandage-core/referenceStrip'
@@ -209,6 +210,11 @@ export const withHostViews = withWalkRowViews
         ? nodeId
         : null
     },
+    // under threads.mark 'line', each lifted walk's label, or its sample,
+    // written at the left end of its line on the strip
+    get referenceStripLabels() {
+      return stripLabels(self.walkLift?.walks)
+    },
     referenceStripNodeAt(sx: number, sy: number) {
       const frame = self.hostBpFrame
       return self.referenceStripShown && frame
@@ -217,7 +223,7 @@ export const withHostViews = withWalkRowViews
     },
     // the strip's height: 12 px, or 8 px a lifted walk where several are,
     // each walk's row staggered; under threads.mark 'line' the 12 px band
-    // and 5 px a lifted walk's line under it
+    // and an 11 px row a lifted walk under it, its line and its label
     get referenceStripPx() {
       const blocks = self.referenceStripBlocks
       return referenceStripPx(stripRows(blocks), { lines: stripLines(blocks) })

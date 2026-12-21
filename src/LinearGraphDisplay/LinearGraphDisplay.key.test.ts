@@ -392,7 +392,11 @@ test("under threads.mark 'line' the reference strip keeps its one band and draws
       threads: { mark: 'line' },
       walks: [
         { name: REF, encoding: { color: { value: '#7b3294' } } },
-        { name: 'HG1', encoding: { color: { value: '#e66101' } } },
+        {
+          name: 'HG1',
+          label: 'Strain one',
+          encoding: { color: { value: '#e66101' } },
+        },
       ],
     },
   })
@@ -402,9 +406,14 @@ test("under threads.mark 'line' the reference strip keeps its one band and draws
   expect(
     blocks.every(b => b.colors.length === 1 && b.lines?.length === 2),
   ).toBe(true)
-  // the 12 px band, a 5 px row per walk's line, and the 8 px gap under it
-  expect(pane.referenceStripPx).toBe(22)
-  expect(pane.referenceStripZonePx).toBe(30)
+  // the 12 px band, an 11 px row per walk's line and label, and the 8 px
+  // gap under it
+  expect(pane.referenceStripPx).toBe(34)
+  expect(pane.referenceStripZonePx).toBe(42)
+  // each line labelled by the walk's label, or else its sample
+  const hg1 = pane.walkLift!.walks.findIndex(w => w.name.startsWith('HG1'))
+  expect(pane.referenceStripLabels[hg1]).toBe('Strain one')
+  expect(pane.walkLabel(pane.walkLift!.walks[hg1]!.name)).toBe('Strain one')
   expect(pane.colorSchemeLock).toBeUndefined()
 })
 

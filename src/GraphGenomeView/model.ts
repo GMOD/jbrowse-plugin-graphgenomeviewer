@@ -354,6 +354,7 @@ export const GraphPane = withLaunchActions
         bpPerPx: self.drawnBpPerPx,
         pxPerUnit: Math.abs(self.axisScale.scaleX),
         liftedWalks: self.liftedWalks,
+        liftedLabels: self.liftedLabels,
         highlighted: self.highlighted,
       })
     },
@@ -422,6 +423,7 @@ export const GraphPane = withLaunchActions
             self.genePins,
             self.liftedWalks,
             self.overlayLabels.genes,
+            self.liftedLabels,
           )
         : NO_GENES
     },
