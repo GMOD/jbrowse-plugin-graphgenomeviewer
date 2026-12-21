@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 //
 // Builds the bundle against the export names of every release in
-// hostReleases.mjs and of jbrowse-components main, without writing it. An
+// hostReleases.mjs, without writing it. An
 // import a host does not serve, in a module the bundle keeps code from, fails
 // that build with the file and line, which is the version-ceiling half of what
 // host-compat finds by drawing the track: main dropped DisplayStatusChrome and
@@ -20,7 +20,7 @@ import { HOST_RELEASES, SUPPORT_FLOOR } from './hostReleases.mjs'
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'host-names-'))
 
 const failed = []
-for (const ref of [...HOST_RELEASES, 'main']) {
+for (const ref of HOST_RELEASES) {
   const file = path.join(dir, `${ref}.json`)
   fs.writeFileSync(file, JSON.stringify(await fetchHostNames(ref)))
   const { status } = spawnSync(

@@ -32,6 +32,7 @@ import {
 import { frameProblems, frameStateIn, inkProblems } from './frameClauses.mjs'
 import { paneFitProblems } from './paneFitClauses.mjs'
 import { candidateServer } from './serveCandidate.mjs'
+import { NEWEST_HOST } from './hostReleases.mjs'
 
 // Each floor is nine tenths of the scale bandage-core 31.7.0 draws under
 // stress, the track's default engine, at 520 px with oneEnded nodes left out of
@@ -191,7 +192,7 @@ for (const { name, loc, width, floors } of loci) {
     const session = encodeURIComponent(JSON.stringify(sessionOf(loc)))
     await gotoHosted(
       page,
-      'main',
+      NEWEST_HOST,
       `config=${encodeURIComponent(HPRC_CONFIG)}&session=spec-${session}`,
     )
     await sleep(3000)

@@ -17,12 +17,13 @@ import {
   waitGraphPainted,
 } from './hostedBrowser.mjs'
 import { candidateServer } from './serveCandidate.mjs'
+import { NEWEST_HOST } from './hostReleases.mjs'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     dist: { type: 'string', default: 'dist' },
-    version: { type: 'string', default: 'main' },
+    version: { type: 'string', default: NEWEST_HOST },
     width: { type: 'string', default: '1400' },
     height: { type: 'string', default: '900' },
     timeout: { type: 'string', default: '120000' },

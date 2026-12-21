@@ -36,6 +36,7 @@ import {
   waitGraphPainted,
 } from './hostedBrowser.mjs'
 import { candidateServer } from './serveCandidate.mjs'
+import { NEWEST_HOST } from './hostReleases.mjs'
 
 const FIXTURES = '/__figure_fixtures__/'
 const FIXTURES_URL = `https://jbrowse.org${FIXTURES}`
@@ -1106,7 +1107,7 @@ const { values, positionals } = parseArgs({
   options: {
     out: { type: 'string' },
     dist: { type: 'string', default: 'dist' },
-    version: { type: 'string', default: 'main' },
+    version: { type: 'string', default: NEWEST_HOST },
     compare: { type: 'string' },
     svg: { type: 'string' },
     legends: { type: 'string' },

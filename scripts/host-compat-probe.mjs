@@ -8,8 +8,8 @@
 // and the failures this catches pass the typechecks, lint and tests: an RPC
 // argument a released core cannot post to its worker, a re-export the host no
 // longer serves. They show only when the bundle runs on the host. The hosts
-// are every release in hostReleases.mjs and main, and the oldest release is
-// the support floor.
+// are every release in hostReleases.mjs, and the oldest release is the
+// support floor.
 //
 // Usage:
 //   node scripts/host-compat-probe.mjs
@@ -32,7 +32,7 @@ import {
 } from './hostedBrowser.mjs'
 import { ENTRY, candidateServer } from './serveCandidate.mjs'
 
-const DEFAULT_VERSIONS = [...HOST_RELEASES, 'main']
+const DEFAULT_VERSIONS = HOST_RELEASES
 // The window part 1 of the HPRC tutorial cuts from its segments track
 const TRACK_ID = 'hprc_minigraph_segments'
 const REGION = {

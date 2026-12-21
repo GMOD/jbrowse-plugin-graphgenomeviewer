@@ -74,6 +74,7 @@ import {
   zoomProblems,
 } from './panSteadyClauses.mjs'
 import { candidateServer } from './serveCandidate.mjs'
+import { NEWEST_HOST } from './hostReleases.mjs'
 
 const LOCI = [
   {
@@ -230,7 +231,7 @@ async function opened(browser, query, width) {
   const page = await browser.newPage()
   await page.setViewport({ width, height: 1500, deviceScaleFactor: 1 })
   await candidateServer(values.dist)(page)
-  await gotoHosted(page, 'main', query)
+  await gotoHosted(page, NEWEST_HOST, query)
   await settled(page)
   if (query.includes('session=spec-')) {
     await page.evaluate(

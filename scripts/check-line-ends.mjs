@@ -34,6 +34,7 @@ import {
   waitGraphPainted,
 } from './hostedBrowser.mjs'
 import { candidateServer } from './serveCandidate.mjs'
+import { NEWEST_HOST } from './hostReleases.mjs'
 
 const LOCI = [
   { name: 'chr18', loc: 'chr18:20,921,496-20,991,490' },
@@ -380,7 +381,7 @@ try {
     await candidateServer(values.dist)(page)
     await gotoHosted(
       page,
-      'main',
+      NEWEST_HOST,
       `config=${encodeURIComponent(HPRC_CONFIG)}&session=spec-${encodeURIComponent(JSON.stringify(sessionOf(locus.loc)))}`,
     )
     await settle(page)
