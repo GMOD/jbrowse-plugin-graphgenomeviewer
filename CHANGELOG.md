@@ -1,3 +1,9 @@
+## [13.12.2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.12.1...v13.12.2) (2026-12-21)
+
+### Other Changes
+
+- The plugin takes @jbrowse/bandage-core ^33.0.1, whose thread fold no longer joins a haplotype's two walk records across 1 kb or more of its own sequence the graph lacks: at GSTT1, HG02583#1 drew as one thread across 15,804 bp of it, read as the two ends touching, and is "2 pieces here" again, as 13.5.0 drew it ([a60af39](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a60af399886832bbb0a4f0f1a7d5ff0606ae94ee))
+
 ## [13.12.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.12.0...v13.12.1) (2026-12-21)
 
 ### Other Changes
