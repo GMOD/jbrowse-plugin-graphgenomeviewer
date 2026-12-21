@@ -500,17 +500,27 @@ render-core's `spanMark` (`walkRowSpans.ts`). A layout that draws nodes parses
 the cut whole (`wholeGraph`). ADR-043 records the decision.
 
 A graph folded to threads skips it too. Where the track's zoom folds walks to
-threads (`foldsThreads`), the pane asks for the window's walks as runs
-(`foldRuns` in the cut options), which graph-walks reads from the tiles' rows
-and blocks units without decoding a step: `walkByteBudget` bounds the read and
-the node limit bounds the fold. The runs are read contained, and bandage-core's
-`foldThreadRuns` folds them to the graph `foldThreads` draws of the window's
-contained cut. A file whose header does not state `revisited:i:0`, runs
-graph-fold refuses, a reference path the user picked, walk rows, tube maps and
-reads keep the cut. A runs fold has no unfolded graph: the pickers, the path
-count and a row's hover list the cut's walks from the runs (`cutWalks`), and a
-folded node's hover counts only the reference nodes it holds, since sequence off
-the reference has no node names in runs.
+threads (`foldsThreads`), the pane asks for the fold (`foldBelowBp` in the cut
+options), and the worker reads the window's walks as runs, which graph-walks
+takes from the tiles' rows and blocks units without decoding a step:
+`walkByteBudget` bounds the read and the node limit bounds the fold. The runs
+are read contained, and bandage-core's `foldThreadRuns` folds them to the graph
+`foldThreads` draws of the window's contained cut. A file whose header does not
+state `revisited:i:0`, runs graph-fold refuses, a reference path the user
+picked, walk rows, tube maps and reads keep the cut. A runs fold has no unfolded
+graph: the pickers, the path count and a row's hover list the cut's walks from
+the runs (`cutWalks`), and a folded node's hover counts only the reference nodes
+it holds, since sequence off the reference has no node names in runs.
+
+The fold is made in the worker (`foldedRuns`, called by `GetSubgraph`) because
+it takes seconds over the cut a wide view holds. At chr12:65.6-66.4 Mb, every
+HPRC haplotype, plugin 13.15.0 made it on the main thread and held the page 10.5
+s to draw 9 nodes. The graph crosses as `SentFold`, whose `PathVisits` goes as
+its columns, since a structured clone drops a class's methods, and
+`receivedFold` builds it again. `scripts/main-thread-gate.mjs` fails where a
+task holds the page over 2 s. The fold a cut takes on the main thread
+(`foldedCut`) is the one left there: a GBZ cut's, and that of a window whose
+runs are refused.
 
 The cut crosses to the main thread as bandage-core's `GraphTables`, not GFA
 text: node, link and step arrays, every link end and step an index into the node

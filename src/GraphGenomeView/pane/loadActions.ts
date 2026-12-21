@@ -45,7 +45,7 @@ import {
 } from '../../hollowWalks'
 import { locationIsSet } from '../../locationName.ts'
 import { DrawLimitError } from '../../nodeLimitError'
-import { foldedRuns } from '../foldedRuns'
+import { receivedFold } from '../../sentFold.ts'
 import { geneModelsFrom } from '../genes/geneFeatures'
 import { gfaText } from '../gfaText'
 import { hostWindow } from '../host'
@@ -67,9 +67,10 @@ import {
 import { withSettingActions } from './settingActions'
 
 import type { SubgraphCutOptions, SubgraphRegion } from '../../GetSubgraph'
-import type { RunsCut, WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
+import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
 import type { GafReads } from '../../gaf/gafFile'
 import type { AbridgedCut } from '../../hollowWalks'
+import type { FoldCut } from '../../sentFold.ts'
 import type { PaneLayout } from '../tubeMapPanels'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import type { FoldedCut } from '@jbrowse/bandage-core/foldedCut'
@@ -135,11 +136,6 @@ export function atViewBp(graph: Graph, viewBp: number | undefined) {
 
 // A window's runs folded to threads, with what their read left hollow
 type FoldedRuns = FoldedCut & { abridged?: AbridgedCut }
-
-const withAbridged = (
-  folded: ReturnType<typeof foldedRuns>,
-  abridged: AbridgedCut,
-) => ('refusal' in folded ? folded : { ...folded, abridged })
 
 interface ParsedCut {
   graph: Graph
@@ -1390,37 +1386,31 @@ export const withLoadActions = withEngineSettings.actions(self => {
                 fetchMs += performance.now() - fetchStart
               })
           }
-          // A fold to threads of the walks on the file's own reference reads
-          // them as runs, whichever of them it reads in full; where
-          // graph-fold refuses the runs, the window is cut so it is drawn
-          // whole with the reason, as a refused cut is
-          const asRuns =
+          // A fold to threads of the walks on the file's own reference is
+          // made in the worker, from their runs, whichever of them it reads in
+          // full; where graph-fold refuses the runs, the worker cuts the
+          // window so it is drawn whole with the reason, as a refused cut is
+          const foldOpts =
             !readsOf &&
             !self.referencePath &&
             !opts.walkRows &&
             foldsThreads(foldBelowBp ?? 0, self.foldsToThreads)
+              ? {
+                  foldBelowBp,
+                  sites: self.foldSites,
+                  site: self.chosenSite,
+                }
+              : {}
           const readCut = function* (cutOpts: SubgraphCutOptions) {
             const eventsRead = eventsOf?.()
-            const fetched = (yield fetchCut(
-              asRuns ? { ...cutOpts, foldRuns: true } : cutOpts,
-            )) as string | WalkCut | RunsCut
-            const read =
-              typeof fetched === 'string' || !('runs' in fetched)
-                ? fetched
-                : withAbridged(
-                    foldedRuns(
-                      fetched.runs,
-                      foldBelowBp ?? 0,
-                      regionLabel(region),
-                      self.foldSites,
-                      self.chosenSite,
-                    ),
-                    fetched.abridged,
-                  )
+            const fetched = (yield fetchCut({
+              ...cutOpts,
+              ...foldOpts,
+            })) as string | WalkCut | FoldCut
             const source =
-              typeof read !== 'string' && 'refusal' in read
-                ? ((yield fetchCut(cutOpts)) as string | WalkCut)
-                : read
+              typeof fetched !== 'string' && 'fold' in fetched
+                ? receivedFold(fetched, regionLabel(region))
+                : fetched
             if (isLive() && !source) {
               throw new Error(
                 'Adapter returned no GFA — region may be outside indexed data or the adapter does not implement getSubgraph',

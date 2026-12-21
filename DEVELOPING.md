@@ -72,7 +72,7 @@ Three tiers, from the cheapest:
 ```console
 pnpm check        # both typechecks and the unit tests importing what differs from origin/main
 pnpm check:push   # format, both typechecks, lint and every unit test
-pnpm check:gates  # build, pan-steady-gate, pane-fit-gate, figures against img/
+pnpm check:gates  # build, the pan-steady, pane-fit and main-thread gates, figures against img/
 ```
 
 GitHub's Push workflow runs `check:push`'s checks, the build, `host-names`,

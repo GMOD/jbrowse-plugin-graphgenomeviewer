@@ -2,7 +2,7 @@ name: Gates
 
 # The checks that open the hosted HPRC files in a headless Chrome with this
 # commit's bundle standing in for the published one: pan-steady-gate,
-# pane-fit-gate and the figures compared with img/. They read only public
+# pane-fit-gate, main-thread-gate and the figures compared with img/. They read only public
 # files, so a runner can run them; they run on a release tag or by hand, never
 # on a push or a pull request. Moved figures fail nothing; their old | new |
 # diff strips are uploaded.
@@ -27,6 +27,8 @@ jobs:
             run: node scripts/pan-steady-gate.mjs --dist dist --jobs 2
           - check: pane-fit-gate
             run: node scripts/pane-fit-gate.mjs --dist dist
+          - check: main-thread-gate
+            run: node scripts/main-thread-gate.mjs --dist dist
           - check: figures
             run: node scripts/shoot-figures.mjs --compare figure-diffs
     steps:
