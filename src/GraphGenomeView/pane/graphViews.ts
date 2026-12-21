@@ -10,7 +10,11 @@ import {
 } from '@jbrowse/bandage-core/deletionEdges'
 import { facetSettingOf } from '@jbrowse/bandage-core/facetGrid'
 import { linkEventLines } from '@jbrowse/bandage-core/foldedHover'
-import { exonStretches } from '@jbrowse/bandage-core/genes/exonOutline'
+import {
+  exonOutlineStyle,
+  exonStretches,
+  outlinedCopies,
+} from '@jbrowse/bandage-core/genes/exonOutline'
 import { genePins } from '@jbrowse/bandage-core/genes/genePins'
 import {
   isDepthLinear,
@@ -1528,8 +1532,7 @@ export const withGraphViews = paneBase
     // The source track's samples TSV, where its adapter names one
     get walkRowSamplesTsv(): FileLocation | undefined {
       const location = self.sourceAdapter?.samplesTsvLocation as
-        | FileLocation
-        | undefined
+        FileLocation | undefined
       return location && locationIsSet(location) ? location : undefined
     },
     // the source track's samples TSV as a spec names its sample table
@@ -1774,15 +1777,18 @@ export const withGraphViews = paneBase
           self.graph &&
           genes.length > 0 &&
           positions
-          ? ownPinsInWindow(
-              genePins(
-                self.graph,
-                genes,
-                positions,
-                self.layoutResult?.stranded,
+          ? outlinedCopies(
+              ownPinsInWindow(
+                genePins(
+                  self.graph,
+                  genes,
+                  positions,
+                  self.layoutResult?.stranded,
+                ),
+                new Set(own),
+                self.outsideView,
               ),
-              new Set(own),
-              self.outsideView,
+              self.fullSpec.genes?.copies,
             )
           : NO_PINS
       },
@@ -1806,6 +1812,10 @@ export const withGraphViews = paneBase
       // wide are outlined as one and one shorter is lengthened to that width,
       // a capsule, as its round caps would draw a ring. An open bubble rings
       // only its own exons
+      // genes.encoding's line and opacity for the exon outlines
+      get exonOutlineStyle() {
+        return exonOutlineStyle(self.fullSpec.genes)
+      },
       get exonOutlines() {
         const { genePins, walkLift, nodeInk } = self
         const focus = walkLift ? undefined : self.openBubbleFocus
@@ -1824,6 +1834,7 @@ export const withGraphViews = paneBase
           undefined,
           self.notDrawn,
           settledAxis.get(),
+          this.exonOutlineStyle.linePx,
         )
       },
     }

@@ -428,7 +428,10 @@ function unslottedBlock(): Block {
   ].filter(
     path =>
       !slotted.has(path) &&
-      ![...slotted].some(slot => path.startsWith(`${slot}.`)),
+      // a slot over the key, or, for a channel, one of its own members
+      ![...slotted].some(
+        slot => path.startsWith(`${slot}.`) || slot.startsWith(`${path}.`),
+      ),
   )
   return {
     file: FILE,

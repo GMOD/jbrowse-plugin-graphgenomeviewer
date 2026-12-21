@@ -406,10 +406,10 @@ test("under threads.mark 'line' the reference strip keeps its one band and draws
   expect(
     blocks.every(b => b.colors.length === 1 && b.lines?.length === 2),
   ).toBe(true)
-  // the 12 px band, an 11 px row per walk's line and label, and the 8 px
+  // the 12 px band, a 15 px row per walk's line and its 11 px label's box, and the 8 px
   // gap under it
-  expect(pane.referenceStripPx).toBe(34)
-  expect(pane.referenceStripZonePx).toBe(42)
+  expect(pane.referenceStripPx).toBe(42)
+  expect(pane.referenceStripZonePx).toBe(50)
   // each line labelled by the walk's label, or else its sample
   const hg1 = pane.walkLift!.walks.findIndex(w => w.name.startsWith('HG1'))
   expect(pane.referenceStripLabels[hg1]).toBe('Strain one')

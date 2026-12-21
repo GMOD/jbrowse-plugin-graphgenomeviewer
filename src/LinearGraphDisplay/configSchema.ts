@@ -7,6 +7,7 @@ import {
   DELETION_WIDTH_FIELDS,
   EXTENTS,
   FRAMES,
+  GENE_COPIES,
   HOVERS,
   LAYOUT_TABLES,
   LEGEND_PLACEMENTS,
@@ -563,7 +564,10 @@ export function configSchemaFactory() {
        * #slot
        * the session's genes, exons along the nodes that carry them, read
        * from `data.track`, or the assembly's annotation track where unset;
-       * `data.names` draws only the genes it lists
+       * `data.names` draws only the genes it lists, `copies: 'reference'`
+       * outlines only the reference's copies, so an insertion's loop is not
+       * outlined, and `encoding.strokeWidth.value` and
+       * `encoding.opacity.value` set the outlines' px line and opacity
        */
       genes: ConfigurationSchema(
         'GraphGenes',
@@ -602,6 +606,49 @@ export function configSchemaFactory() {
                 names: BOUNDS.names,
               }),
             },
+          ),
+          copies: enumSlot(
+            'GraphGenesCopies',
+            GENE_COPIES,
+            "the copies whose exons are outlined: all, or reference, the reference's alone; unset is all",
+          ),
+          encoding: ConfigurationSchema(
+            'GraphGenesEncoding',
+            {
+              strokeWidth: ConfigurationSchema(
+                'GraphGenesStrokeWidth',
+                {
+                  value: boundedSlot(
+                    'GraphGenesStrokeWidthValue',
+                    BOUNDS.width,
+                    'the px of each exon outline’s line, a number of 0 or more; unset is 2',
+                  ),
+                },
+                {
+                  ...partOptions,
+                  preProcessSnapshot: withoutRefused('GraphGenesStrokeWidth', {
+                    value: BOUNDS.width,
+                  }),
+                },
+              ),
+              opacity: ConfigurationSchema(
+                'GraphGenesOpacity',
+                {
+                  value: boundedSlot(
+                    'GraphGenesOpacityValue',
+                    BOUNDS.unit,
+                    'the exon outlines’ opacity, from 0 to 1; unset is 1',
+                  ),
+                },
+                {
+                  ...partOptions,
+                  preProcessSnapshot: withoutRefused('GraphGenesOpacity', {
+                    value: BOUNDS.unit,
+                  }),
+                },
+              ),
+            },
+            partOptions,
           ),
         },
         partOptions,

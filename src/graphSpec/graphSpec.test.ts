@@ -547,6 +547,14 @@ test.each([
   [{ nodes: { encoding: { width: { scale: { type: 'linear' } } } } }],
   [{ axis: { ticks: { show: true } } }],
   [{ axis: { ticks: { show: true, interval: 10_000 } } }],
+  [
+    {
+      genes: {
+        copies: 'reference',
+        encoding: { strokeWidth: { value: 1.5 }, opacity: { value: 0.6 } },
+      },
+    },
+  ],
 ])('a display config passes %j into the spec', stated => {
   const read = configSpec(
     configSchemaFactory().create({
@@ -587,6 +595,9 @@ test.each([
   ['labels.loops.max', 0],
   ['axis.ticks.interval', 0.5],
   ['genes.data.names', ['']],
+  ['genes.copies', 'some'],
+  ['genes.encoding.strokeWidth.value', -1],
+  ['genes.encoding.opacity.value', 1.5],
   ['data.frequencies', { a: -1 }],
 ])(
   'a display config writes at %s what core reads there: %j is refused',

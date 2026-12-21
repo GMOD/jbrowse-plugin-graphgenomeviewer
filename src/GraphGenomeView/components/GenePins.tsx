@@ -21,6 +21,7 @@ const GenePins = observer(function GenePins({
     width: model.paneWidth,
     height: model.canvasHeight,
     transform: PANE_TRANSFORM,
+    ...model.exonOutlineStyle,
   })
   return tree ? (
     <PaneSvgLayer model={model} zIndex={2} testId="graph-gene-pins">
