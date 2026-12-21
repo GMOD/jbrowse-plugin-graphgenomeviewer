@@ -119,7 +119,7 @@ test('a layout switched to force right after a zoom, before the window settles, 
   expect(pane.cutFoldBp).toBe(fresh.pane.cutFoldBp)
 })
 
-test("a coarse tier's cut folded by the zoom also keeps each column's largest site, the columns 12 px of its snap level wide, held through a pan inside the cut; a fine tier's cut picks none", async () => {
+test("a coarse tier's cut folded by the zoom also keeps each column's largest site, the columns PICK_COLUMN_PX of its snap level wide, held through a pan inside the cut; a fine tier's cut picks none", async () => {
   const { view, cuts } = createEnvironment({ contig: 60_000_000 })
   view.zoomTo(30_000_000 / WIDTH_PX)
   view.scrollTo(0)

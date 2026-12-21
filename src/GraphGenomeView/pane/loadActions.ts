@@ -548,7 +548,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // is what a host's zoom cannot show: variants under it fold into the
   // reference, and the drawing is clipped to the region it was cut for. On
   // a cut of the coarse tier, a fold the zoom sized also keeps the largest
-  // site in each column of the reference that size draws 12 px wide (core's
+  // site in each column of the reference that size draws 24 px wide (core's
   // columnPick), so a wide view shows where its largest sites lie; a fold
   // stated in bp keeps what it says, and a cut of the fine tier is folded as
   // before
