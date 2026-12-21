@@ -54,11 +54,7 @@ import {
   layoutModeByValue,
   modeUsesLayoutEngine,
 } from '@jbrowse/bandage-core/layoutModes'
-import {
-  NO_FOLD,
-  nodesNotDrawn,
-  referencePxPerBpAt,
-} from '@jbrowse/bandage-core/levelOfDetail'
+import { NO_FOLD, nodesNotDrawn } from '@jbrowse/bandage-core/levelOfDetail'
 import { assemblyByPanSNPrefix } from '@jbrowse/bandage-core/pansn'
 import {
   isReferenceWalk,
@@ -684,7 +680,11 @@ export const withGraphViews = paneBase
     // a fact about the graph (measured 6.9 ms an allocation on a 30k-node cut).
     get nodeLengths() {
       const graph = self.drawnGraph
-      const lengths = labelledNodeLengths(graph, self.fullSpec.labels)
+      const lengths = labelledNodeLengths(
+        graph,
+        self.fullSpec.labels,
+        self.layoutResult?.kept?.rings,
+      )
       return graph
         ? lengthsInWindow(lengths, graph, self.outsideView, self.viewWindow)
         : lengths
@@ -1852,21 +1852,35 @@ export const withGraphViews = paneBase
             }))
           : genePins
         const axis = settledAxis.get()
-        const positions = self.layoutResult?.nodePositions
-        const graph = self.drawnGraph
+        const layout = self.layoutResult
+        // a site drawn as a ring or an arch is drawn larger than its scale,
+        // so its exons are not outlined along it
+        const kept = layout?.kept
+        const notOutlined = kept
+          ? new Set([
+              ...self.notDrawn,
+              ...Object.keys(kept.rings),
+              ...kept.arches,
+            ])
+          : self.notDrawn
+        let minX = Infinity
+        let maxX = -Infinity
+        for (const points of Object.values(layout?.nodePositions ?? {})) {
+          for (const { x } of points) {
+            minX = Math.min(minX, x)
+            maxX = Math.max(maxX, x)
+          }
+        }
         return exonStretches(
           pins,
           nodeInk?.halfWidthPx ?? (() => 0),
           walkLift,
           undefined,
-          self.notDrawn,
+          notOutlined,
           axis,
           this.exonOutlineStyle.linePx,
-          // an exon on a site drawn larger than its scale is measured by its
-          // bp at the reference's scale
-          axis && positions && graph
-            ? referencePxPerBpAt(graph.nodes, positions, axis)
-            : undefined,
+          // the px the drawing spans, over which the genes are told apart
+          axis && maxX > minX ? (maxX - minX) * axis.scaleX : undefined,
         )
       },
       // under threads.mark 'line', the lifted walks' lines and casings over
