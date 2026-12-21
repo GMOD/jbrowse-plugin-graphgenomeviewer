@@ -57,6 +57,7 @@ import {
 } from '../tubeMapPanels'
 import { walkRowsGraph } from '../walkRowsCut.ts'
 import { holdReference } from './fitViews'
+import { mirroredLayout } from './mirrored'
 import {
   EMPTY_BATCH,
   TUBE_MAP_MODES,
@@ -433,12 +434,20 @@ export const withLoadActions = withEngineSettings.actions(self => {
       layoutError = undefined
       const previous = self.layoutResult
       const before = self.screenTransform
+      const result =
+        computed.mode === 'force' && self.hostReversed
+          ? mirroredLayout(computed.result)
+          : computed.result
+      const laidFor = laidOutFor.get(computed.result)
+      if (laidFor) {
+        laidOutFor.set(result, laidFor)
+      }
       if (self.snapsHostCut) {
-        holdReference(graph, computed.result, self.graphRegion)
+        holdReference(graph, result, self.graphRegion)
       }
       self.laidOutGraph = graph
       self.laidOutAbridged = self.abridged
-      self.layoutResult = computed.result
+      self.layoutResult = result
       self.drawnLayoutMode = computed.mode
       self.setLayoutMs(computed.duration)
       self.followNewLayout(previous)

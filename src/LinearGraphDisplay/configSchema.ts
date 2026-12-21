@@ -1078,8 +1078,8 @@ export function configSchemaFactory() {
        * what a force drawing sized `fit` is scaled to: `view`, the reference
        * in view and what touches it, the scale following the view; or `cut`,
        * the whole stretch fetched, at one scale while the view pans inside
-       * it. Tracks sized `fixed` or `grow`, facet panels, a reversed region
-       * and a view of several regions always draw as `cut`
+       * it. Tracks sized `fixed` or `grow`, facet panels and a view of
+       * several regions always draw as `cut`
        */
       frame: {
         type: 'stringEnum',

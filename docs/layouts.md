@@ -21,7 +21,8 @@
   held while the view stays inside its cut, so a pan lays nothing out again
   until the view crosses to the next cut. The track keeps its last four cuts, so
   a pan back draws one again without a fetch. Where a cut is over the node limit
-  the window is cut alone, and in a flipped view every pan cuts the window alone
+  the window is cut alone. In a flipped view the drawing is mirrored, so it
+  reads the way the ruler does
   - **Track sizing** in the track menu sets how the drawing meets the track:
     - **Fit graph around the view to track** (the default) draws the reference
       in view, and every variant and link whose place on the reference touches
@@ -36,8 +37,8 @@
       the track taller to hold it
     - **Reference fills track, rest clipped** scales the reference in view to
       the track's height
-    - Facet panels, a flipped view and a view of several regions always fit the
-      whole loaded graph
+    - Facet panels and a view of several regions always fit the whole loaded
+      graph. A graph is drawn for one region, the widest, which the key names
     - A session saved before framing around the view became the default, or
       opened from a link that names no sizing, opens framed around the view
     - Panning past the loaded graph's end keeps the frame of its last view width

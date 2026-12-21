@@ -513,6 +513,11 @@ function foldRows(model: GraphPaneModel): LegendRow[] {
   return note ? [{ key: 'fold', label: note }] : []
 }
 
+function regionRows(model: GraphPaneModel): LegendRow[] {
+  const note = model.regionNote
+  return note ? [{ key: 'region', label: note }] : []
+}
+
 function tierRows(model: GraphPaneModel): LegendRow[] {
   const note = model.tierNote
   return note ? [{ key: 'tier', label: note }] : []
@@ -828,6 +833,7 @@ export function legendSections(
     core('graph-compressed-legend', 'compressed'),
     { testid: 'graph-fold-legend', rows: foldRows(model) },
     { testid: 'graph-tier-legend', rows: tierRows(model) },
+    { testid: 'graph-region-legend', rows: regionRows(model) },
     { testid: 'graph-asked-legend', rows: askedRows(model) },
     { testid: 'graph-missed-legend', rows: missedRows(model) },
   ].filter(section => section.rows.length > 0)
