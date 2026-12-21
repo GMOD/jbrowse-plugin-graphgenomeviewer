@@ -37,26 +37,34 @@ draw in their own coordinates, fitted to the track.
 
 | Slot | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `layout` | an object |  | where the nodes are placed: `mode` is `force`, which `engine` draws (`stress`, which holds the reference straight, or Bandage's `fmmm`), or `anchored`, whose x is reference bp `{ layout: { mode: 'anchored' } }` |
+| `layout` | an object |  | where the nodes are placed: `mode` is `force`, which `engine` draws (`stress`, which holds the reference straight, or Bandage's `fmmm`), or `anchored`, whose x is reference bp; `spacing` and `separation` scale a force layout's link length and the gap between its disconnected parts, and `along` names the walk it is drawn along `{ layout: { mode: 'anchored' } }` |
 | `layout.mode` | `anchored`, `samplerows`, `walkrows`, `ordered`, `tubemap`, `tubemapref`, `force` | `force` | the layout the track opens in |
 | `layout.engine` | `fmmm`, `stress` | `stress` | the engine that draws force: stress, which holds the reference level and keeps alleles on their side of it across a zoom, or fmmm, which opens out tangled repeats |
 | `layout.quality` | `integer` | `2` | FMMM's iteration budget, 0 to 4 |
 | `layout.spread` | `auto`, `open`, `wide`, `compress` | `auto` | how far the force layout opens a bubble |
 | `layout.linear` | `boolean` | `false` | the force layout laid out along one line |
+| `layout.spacing` | `maybeNumber` |  | the length of links as a multiple of the default, a number above 0; unset is 1 |
+| `layout.separation` | `maybeNumber` |  | the gap between disconnected parts of the graph as a multiple of the default, a number above 0; unset is 1 |
+| `layout.along` | `maybeString` |  | the walk the layout is drawn along, named as data.reference names its own; unset is data.reference |
+| `resolve` | an object |  | how scales are shared: `scale.strokeWidth` `shared` (nodes and links by walks on one width scale) or `independent`; `scale.color` `independent` (each lifted walk a colour family of its own) or `shared` (every lifted walk on one scale) `{ resolve: { scale: { color: 'shared' } } }` |
+| `resolve.scale.strokeWidth` | `shared`, `independent` |  | shared or independent; unset is shared |
+| `resolve.scale.color` | `shared`, `independent` |  | shared or independent; unset is independent |
 | `transform` | `frozen` | `[{"type":"fold","threshold":"auto"}]` | the steps run on the graph before layout. The fold to threads, `{ type: 'fold', threshold: 'auto' }`, folds the differences too small for the zoom into the reference and draws one line per route the haplotypes take; with no fold the variation graph is drawn as Bandage draws it. A tube map folds variants under a threshold in bp, or under `auto` the fewest that leave each column room in its width. `sites: 'open'`, or a list of `{ leaves, rejoins }`, opens collapsed sites `{ transform: [] }` or `{ transform: [{ type: 'fold', threshold: 'auto', sites: 'open' }] }` |
-| `data` | an object |  | what the cut reads: `links`, `walked` (those the haplotypes shown walk) or `between` (also those any other haplotype takes between the nodes shown); `reference`, the path the anchored layouts put on x; `haplotypes`, the haplotypes a GBZ or walk-indexed cut is for; `unabridged`, the haplotypes a walk file reads in full; `hops`, the links an rGFA cut from segment rows follows past the region; `context`, the bp a GBZ or walk-file cut keeps past the region's ends, over the track's own; `limits.nodes` and `limits.bp`, the caps |
+| `data` | an object |  | what the cut reads: `links`, `walked` (those the haplotypes shown walk) or `between` (also those any other haplotype takes between the nodes shown); `reference`, the path the anchored layouts put on x; `haplotypes`, the haplotypes a GBZ or walk-indexed cut is for; `unabridged`, the haplotypes a walk file reads in full; `hops`, the links an rGFA cut from segment rows follows past the region; `context`, the bp a GBZ or walk-file cut keeps past the region's ends, over the track's own; `frequencies`, each segment's frequency by name; `limits.nodes` and `limits.bp`, the caps |
 | `data.links` | `walked`, `between` | `walked` | walked or between |
 | `data.reference` | `maybeString` |  | the path the anchored layouts put on x |
 | `data.haplotypes` | `maybeFrozen` |  | the haplotypes cut; unset is the track’s, empty every one |
+| `data.frequencies` | `maybeFrozen` |  | each segment’s frequency by segment name, such as { "146684935": 0.5 }, each a number of 0 or more, which stands in place of its AF tag and of the share its walks give |
 | `data.unabridged` | `frozen` | `auto` | the haplotypes a walk file reads in full where they carry long extra sequence: auto, as many as fit; all, every one; none; a list of samples (HG002), haplotypes (HG002#1) or walks (HG002#1#chr6), read first and then as many others as fit; or { only } with such a list, read with no others |
 | `data.hops` | `maybeNumber` |  | the links an rGFA cut from segment rows follows past the region, a whole number of 0 or more; unset is 1 |
 | `data.context` | `maybeNumber` |  | the bp a GBZ or walk-file cut keeps past the region’s ends, a whole number of 0 or more; unset is the track’s |
 | `data.limits.nodes` | `maybeNumber` |  | the most nodes drawn, a whole number; unset is 20,000 |
 | `data.limits.bp` | `maybeNumber` |  | the widest fine cut in bp, a whole number; unset is 5 Mb |
-| `nodes` | an object |  | the nodes' channels: `color` by a field (`node`, `order`, `depth`, `haplotypes`, `length`, `rank`, `position`, `frequency`) through a scale of core's schemes, or a CSS `value`; unset colours an anchored graph by position. `strokeWidth` by `depth` (linear counts walks, sqrt thickens around the mean), `haplotypes` or `frequency`, or a px `value`. `opacity` fades by `lifted` `{ nodes: { encoding: { color: { field: 'depth' } } } }` or `{ nodes: { encoding: { strokeWidth: { field: 'depth', scale: { type: 'sqrt' } } } } }` |
+| `nodes` | an object |  | the nodes' channels: `color` by a field (`node`, `order`, `depth`, `haplotypes`, `length`, `rank`, `position`, `frequency`) through a scale of core's schemes, or a CSS `value`; unset colours an anchored graph by position. `strokeWidth` by `depth` (linear counts walks, sqrt thickens around the mean), `haplotypes` or `frequency`, or a px `value`. `opacity` fades by `lifted`. `width` is a tube map box's length along the map, by `scale.type` `log`, `linear` or `identity` `{ nodes: { encoding: { color: { field: 'depth' } } } }` or `{ nodes: { encoding: { strokeWidth: { field: 'depth', scale: { type: 'sqrt' } } } } }` |
 | `nodes.encoding.color` | a channel: `value`, `field`, `scale`, `legend` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `nodes.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `nodes.encoding.opacity` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
+| `nodes.encoding.width.scale.type` | `log`, `linear`, `identity` |  | log, linear (100 bp a character) or identity (a base a character) |
 | `links` | an object |  | the links: `show`, and `encoding.strokeWidth` by `depth` (on the scale nodes by walks are drawn on) or a px `value` |
 | `links.show` | `boolean` | `true` | draws the links |
 | `links.encoding.color` | a channel: `value`, `field`, `scale`, `legend` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
@@ -71,11 +79,14 @@ draw in their own coordinates, fitted to the track.
 | `paths.show` | `boolean` | `false` | draws a ribbon per walk |
 | `ends` | an object |  | a small tip where a line's sequence continues outside the region |
 | `ends.show` | `boolean` | `true` | draws a tip where the sequence continues outside the region |
+| `axis` | an object |  | a scale bar at the lower right, on a layout whose x is reference bp |
+| `axis.show` | `boolean` | `false` | draws a scale bar at the lower right on a layout whose x is reference bp |
 | `strip` | an object |  | reference segments at their bp, over a drawing in its own coordinates |
 | `strip.show` | `boolean` | `true` | draws the reference strip over a drawing in its own coordinates |
-| `genes` | an object |  | the session's genes, exons along the nodes that carry them, read from `data.track`, or the assembly's annotation track where unset |
+| `genes` | an object |  | the session's genes, exons along the nodes that carry them, read from `data.track`, or the assembly's annotation track where unset; `data.names` draws only the genes it lists |
 | `genes.show` | `boolean` | `true` | draws the genes |
 | `genes.data.track` | `maybeString` |  | the track the genes come from |
+| `genes.data.names` | `maybeFrozen` |  | the genes drawn, by name as the annotation writes it; unset draws every one |
 | `repeats` | an object |  | the tandem repeat arrays walk rows measure between: read from `data.track`, or a track whose name says repeats where unset; `key` names the array the rows tile by |
 | `repeats.data.track` | `maybeString` |  | the track the repeat arrays come from |
 | `repeats.key` | `maybeString` |  | the array the walk rows measure between and tile by |
@@ -84,13 +95,16 @@ draw in their own coordinates, fitted to the track.
 | `sites.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `sites.encoding.lightness` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `sites.ticks.show` | `boolean` | `false` | draws a tick at each length |
-| `threads` | an object |  | a haplotype thread's width, by the `count` of haplotypes that take it, on a `log` or `linear` scale |
+| `threads` | an object |  | a haplotype thread's width, by the `count` of haplotypes that take it, on a `log` or `linear` scale; `minWidth` the least px a lit thread of counted haplotypes is drawn at, and `reversed` how a lit thread shows a run of reference nodes it reads the other way, `step` or `heads` |
 | `threads.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
-| `tubes` | an object |  | a tube map's tubes: `stat: 'route'` draws a tube per route the haplotypes take, `sort: 'route'` a tube per haplotype grouped by route, `encoding.color.field` a sample table column colouring them, the reference charcoal, and `arrows` where a walk runs a node backwards |
+| `threads.minWidth` | `maybeNumber` |  | the least px a lit thread of counted haplotypes is drawn at, a number of 0 or more; unset is as wide as its count says |
+| `threads.reversed` | `step`, `heads` |  | step lifts a lit thread off the band over a run of reference nodes it reads the other way; heads, the default, puts heads on its lane there |
+| `tubes` | an object |  | a tube map's tubes: `stat: 'route'` draws a tube per route the haplotypes take, `sort: 'route'` a tube per haplotype grouped by route, `encoding.color.field` a sample table column colouring them, `encoding.strokeWidth` their width by `count` or a px `value`, the reference charcoal, and `arrows` where a walk runs a node backwards |
 | `tubes.stat` | `identity`, `route` |  | identity or route |
 | `tubes.sort` | `route` |  | route |
 | `tubes.arrows.show` | `boolean` | `true` | draws arrows along a stretch a walk runs backwards through a node |
 | `tubes.encoding.color` | a channel: `value`, `field`, `scale`, `legend` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
+| `tubes.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `walks` | `frozen` | `[]` | the walks highlighted, each lifted out of the drawing as a lane of its own while the rest fade; a walk's `encoding.color` takes a lane `field` (`progress`, `walk`, `position` or `pass`) and a `scale.scheme` `{ walks: [{ name: 'GRCh38#0#chr6' }, { name: 'HG00133#1#CM090045.1' }] }` |
 | `rows` | an object |  | walk rows: `show` draws them under a node layout, `kept` names the samples or `sample#haplotype` haplotypes shown (`lifted` those of the lifted walks), `sort: 'shared'` stacks each row under the one it shares the most sequence with, and `ribbons` and `blocks` are the rows' own parts |
 | `rows.show` | `boolean` | `false` | draws walk rows under a node layout |
@@ -98,16 +112,26 @@ draw in their own coordinates, fitted to the track.
 | `rows.sort` | `shared` |  | shared |
 | `rows.ribbons.show` | `boolean` | `false` | draws a ribbon between neighbouring rows where they walk the same nodes |
 | `rows.blocks.show` | `boolean` | `false` | letters each stretch off the reference two or more rows walk |
-| `labels` | an object |  | the labels: `lengths.show` writes each node's length on it, and `repeats.show` names a collapsed site by its repeat family |
+| `labels` | an object |  | the labels: `lengths.show` writes each node's length on it, and `repeats.show` names a collapsed site by its repeat family; `shares.show` writes the share of haplotypes that walk what some leave out; `loops` writes each loop's length (`show`), the names of the walks on it (`field`, at most `max`, in `encoding.color`); and `reference` names the reference in the key by `field` or `value` |
 | `labels.lengths.show` | `boolean` | `true` | writes each node's length on it |
 | `labels.repeats.show` | `boolean` | `false` | names a collapsed site by the RepeatMasker family covering most of one haplotype's own sequence there |
+| `labels.shares.show` | `boolean` | `false` | writes the share of the drawn haplotypes that walk a node or loop some of them leave out, after its length |
+| `labels.loops.show` | `boolean` | `true` | writes each loop off the reference its length, or its share alone where lengths are off |
+| `labels.loops.field` | `walk`, `sample`, `haplotype` |  | writes before each loop’s length the names of the walks stepping on exactly its nodes, by walk, sample or haplotype |
+| `labels.loops.max` | `maybeNumber` |  | the most names a loop writes before counting the rest as +N, a whole number of 1 or more; unset is 3 |
+| `labels.loops.encoding.color.value` | `maybeColor` |  | a CSS colour the loops’ names are written in |
+| `labels.loops.encoding.color.field` | `walk`, `sample`, `haplotype` |  | writes the names in the colour the nodes take by this field that only walks of the loop’s one value of it step on |
+| `labels.reference.field` | `assembly`, `walk` |  | names the reference in the key by its sample or by its walk; stated beside value, it is refused |
+| `labels.reference.value` | `maybeString` |  | the reference’s name in the key, such as hg38 chr6 |
 | `facet` | an object |  | one section per value of a field: a node layout draws a panel per `walk` or `sample`, and walk rows stack into a section per value of a sample table column, as `{ field, sort, columns }` |
 | `facet.field` | `maybeString` |  | `walk` or `sample` for a panel each under a node layout, or a sample table column walk rows stack a section per value of |
 | `facet.sort` | `stringArray` | `[]` | The values whose sections come first, in order |
 | `facet.columns` | `maybeNumber` |  | Panels per row of a node layout's grid, a whole number; unset fits them to the track. |
-| `legend` | an object |  | the key: `placement` `column`, a column of its own at the track's right edge, or `overlay`, at its top right with no column; `show: false` draws none |
+| `legend` | an object |  | the key: `placement` `column`, a column of its own at the track's right edge, or `overlay`, at its top right with no column; `show: false` draws none; `compact` lays it in two lines where it can, and `counts: false` leaves the counts out of it |
 | `legend.show` | `boolean` | `true` | draws the key |
 | `legend.placement` | `column`, `overlay` | `column` | column or overlay |
+| `legend.compact` | `boolean` | `false` | lays the key in two lines where it can |
+| `legend.counts` | `boolean` | `true` | keys counts: a lifted thread’s count line, the width entry and the count of folded sites |
 | `hover` | `off`, `nodes`, `everything` | `nodes` | what the pointer lights: `nodes` lightens a hovered node, or a skip a fold to threads keeps for a deletion, and bands its span on the view; `everything` also lights every other edge, and the node at the view's pointer bp |
 | `extent` | `fetched`, `view` | `fetched` | how much of the graph a drawing that follows the view's window draws: `fetched`, the whole stretch fetched around the view, its colour ramp and key over that stretch; or `view`, only what branches inside the view, with lengths, gene pins, the colour ramp and the key's range over the view |
 | `frame` | `view`, `cut` | `view` | what a force drawing sized `fit` is scaled to: `view`, the reference in view and what touches it, the scale following the view; or `cut`, the whole stretch fetched, at one scale while the view pans inside it. Tracks sized `fixed` or `grow`, facet panels, a reversed region and a view of several regions always draw as `cut` |
@@ -135,7 +159,7 @@ The display has no slot for these keys of the spec, which a view's `spec` takes:
 
 <!-- generated by scripts/autogen/configDoc.ts: unslotted -->
 <!-- prettier-ignore-start -->
-`$schema`, `width`, `data.url`, `data.index`, `data.format.type`, `data.region`, `data.snarls`, `data.resolution`, `data.frequencies`, `data.samples.url`, `data.nodes.url`, `layout.spacing`, `layout.separation`, `layout.along`, `resolve.scale.strokeWidth`, `resolve.scale.color`, `nodes.encoding.width`, `axis.show`, `genes.data.url`, `genes.data.index`, `genes.data.format.type`, `genes.data.names`, `genes.data.hubs`, `genes.data.assembly`, `genes.data.contigs`, `threads.reversed`, `threads.minWidth`, `tubes.encoding.strokeWidth`, `labels.shares.show`, `labels.loops.show`, `labels.loops.field`, `labels.loops.max`, `labels.loops.encoding.color`, `labels.reference.field`, `labels.reference.value`, `labels.nodes.field`, `legend.compact`, `legend.counts`
+`$schema`, `width`, `data.url`, `data.index`, `data.format.type`, `data.region`, `data.snarls`, `data.resolution`, `data.samples.url`, `data.nodes.url`, `nodes.encoding.width`, `genes.data.url`, `genes.data.index`, `genes.data.format.type`, `genes.data.hubs`, `genes.data.assembly`, `genes.data.contigs`, `labels.loops.encoding.color`, `labels.nodes.field`
 <!-- prettier-ignore-end -->
 <!-- end generated: unslotted -->
 
