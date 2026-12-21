@@ -1,3 +1,13 @@
+## [13.13.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.12.2...v13.13.0) (2026-12-21)
+
+### Other Changes
+
+- The key's row for an inversion reads "inversion", as bandage-core words it, in place of "turns to read GRCh38 chrX backwards" ([5c9c727](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/5c9c7276a085a1ed5b7273127af8f3638db18a37))
+- The hit tests' own tests read against a bandage-core whose Drawn carries how wide the nodes are drawn (Drawn.widths, 33.1.0, which drawnOf fills) and one before it ([7eba708](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/7eba70851fab4f7eeeeaafef9c5d71d1bb9b3592))
+- The plugin resolves its spec with the picks it lifts, so a haplotype picked alone shades along its contig in one piece or several, as bandage-core's walkLift does; and a folded node's hover, where a piece of it ends or starts, says how much of its contig the graph lacks there: "62,760 bp of HG03017#2's contig is not in the graph here" beside chr7:13,506,579 ([6e6e546](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6e6e546e94d8a8af4daa6602921167ffafc535e8))
+- A coarse tier's cut keys what it hides as bandage-core words it, "Not every change is drawn at this zoom", which the legend shows as it is: the tier's "Variants under 440 kb hidden" stated a size the tier cannot back (chr15:23.29 Mb, haplotypes 501 to 556 kb longer than GRCh38) ([eec7cf9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/eec7cf94354e2060213c2fb9888de757673864f9))
+- The plugin takes bandage-core 33.2.0: a site where a route can read a segment again is drawn whole on wide views, a coarse tier's cut keys what it hides as "Not every change is drawn at this zoom", and a haplotype picked alone shades along its contig across the pieces a thread fold leaves apart ([2508a80](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2508a8036a6d7ab3f77598d9757ce175919176b1))
+
 ## [13.12.2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.12.1...v13.12.2) (2026-12-21)
 
 ### Other Changes
