@@ -1,3 +1,10 @@
+## [13.12.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.11.0...v13.12.0) (2026-12-21)
+
+### Other Changes
+
+- On bandage-core 33 the hit tests take the model's drawn, drawnOf's Drawn read off the options the drawing was built from and the batch it gave, in place of eleven getters passed one by one, held on core-next until the plugin moves to 33 ([9a7e095](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9a7e095c02590293fdd2f6e3403f8464fcf7e238))
+- The plugin takes @jbrowse/bandage-core ^33.0.0, whose hit tests take drawnOf's Drawn ([17ce3e0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/17ce3e0f5d3d73b5c53a88815732be28a3da7078))
+
 ## [13.11.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.10.1...v13.11.0) (2026-12-20)
 
 ### Other Changes
