@@ -68,6 +68,17 @@ const keyRuleStyle: CSSProperties = {
   zIndex: 2,
 }
 
+// The controls' row at the top right and the layout switch left of them, the
+// key's button held at the right end. A pane too narrow for both wraps the
+// switch under the controls, which keep the top line
+const toolbarStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap-reverse',
+  justifyContent: 'flex-end',
+  alignItems: 'center',
+  gap: 4,
+}
+
 // Under a transparent canvas, from below the reference strip down, so the
 // linear view's gridlines show only behind the strip
 const paperStyle = {
@@ -240,10 +251,11 @@ function useMeasured(
 // none gives way to one that is not drawn.
 //
 // `children`, the controls, stand at the top right whether the key is drawn
-// or not; `heading`, the layout switch, stands under them while the key is
-// drawn, at the key's head, and goes with it. Under legend.placement 'corner'
-// the key lies in the corner the model finds clear of the drawing, measured
-// apart from the controls and the switch, which keep the top right
+// or not; `heading`, the layout switch, stands left of them on their row
+// while the key is drawn, over the key, and goes with it. Under
+// legend.placement 'corner' the key lies in the corner the model finds clear
+// of the drawing, measured apart from the controls and the switch, which keep
+// the top right
 export const Legends = observer(function Legends({
   model,
   heading,
@@ -271,7 +283,11 @@ export const Legends = observer(function Legends({
   useMeasured(cornerRef, model, shape, corner ? 'key' : undefined)
   const top = LEGEND_INSET_PX + model.referenceStripZonePx
   const key = model.legendShown ? (
-    <LegendPanel model={model} sections={drawnLegendSections(model)} />
+    <LegendPanel
+      model={model}
+      sections={drawnLegendSections(model)}
+      columns={corner}
+    />
   ) : null
   const box = corner ? (model.keyCorner ?? model.keyUnderControls) : undefined
   return (
@@ -292,8 +308,10 @@ export const Legends = observer(function Legends({
           maxHeight: model.canvasHeight - LEGEND_INSET_PX - top,
         }}
       >
-        {children}
-        {model.legendShown ? heading : null}
+        <div style={toolbarStyle}>
+          {model.legendShown ? heading : null}
+          {children}
+        </div>
         {box ? null : key}
         {model.legendShown && model.legendPlacement === 'column' ? (
           <div

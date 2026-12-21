@@ -573,7 +573,7 @@ test("the key's switch, at the top right with the haplotypes, takes the key, its
   unmount()
 })
 
-test("on a track the key's switch comes before the layout switch, which heads the key under it, and a track with its key hidden draws no layout switch; the graph genome view's pane draws none", async () => {
+test("on a track the layout switch shares the controls' row, left of the key's switch, over the key, and a track with its key hidden draws no layout switch; the graph genome view's pane draws none", async () => {
   const { pane } = await forceGraph()
   const onTrack = () =>
     renderToStaticMarkup(
@@ -583,8 +583,10 @@ test("on a track the key's switch comes before the layout switch, which heads th
       }),
     )
   const shown = onTrack()
-  expect(shown.indexOf('graph-key-switch')).toBeGreaterThan(-1)
-  expect(shown.indexOf('graph-layout-switch')).toBeGreaterThan(
+  const at = shown.indexOf('graph-layout-switch')
+  expect(at).toBeGreaterThan(-1)
+  expect(shown.indexOf('graph-key-switch')).toBeGreaterThan(at)
+  expect(shown.indexOf('-legend"')).toBeGreaterThan(
     shown.indexOf('graph-key-switch'),
   )
   pane.setShown(['legend'], false)
@@ -615,7 +617,12 @@ test('a key in a corner lies over the drawing where its ink leaves room, with th
   expect(pane.keyInCorner).toBe(true)
   expect(pane.keyColumnPx).toBe(0)
   expect(pane.drawingWidth).toBe(pane.paneWidth)
-  expect(pane.screenTransform).toEqual(hidden.pane.screenTransform)
+  // the drawing as with no key, but for a band along the foot (below)
+  expect(pane.screenTransform).toMatchObject({
+    scaleX: hidden.pane.screenTransform.scaleX,
+    scaleY: hidden.pane.screenTransform.scaleY,
+    translateX: hidden.pane.screenTransform.translateX,
+  })
   const corner = pane.keyCorner
   if (!corner) {
     throw new Error('no corner is clear')
@@ -650,6 +657,42 @@ test('a key in a corner lies over the drawing where its ink leaves room, with th
     stack.querySelector('[data-testid="graph-layout-switch"]'),
   ).not.toBeNull()
   expect(stack.querySelector('[data-testid$="-legend"]')).toBeNull()
+})
+
+test('a key in a corner on a track tall enough for both takes a band along its foot, the drawing centred in the room above by a translation alone, and the key a corner of that band', async () => {
+  const display = { heightMode: 'fixed', height: 900 }
+  const hidden = await forceGraph({
+    display: { ...display, legend: { show: false } },
+  })
+  const { pane } = await forceGraph({
+    display: { ...display, legend: { placement: 'corner' } },
+  })
+  pane.setKeyControlsSize({ width: 150, height: 20 })
+  pane.setLegendSize({ width: 120, height: 60 })
+  await wait(SETTLE_MS)
+  const t = pane.screenTransform
+  const shown = hidden.pane.screenTransform
+  expect(t.scaleX).toBe(shown.scaleX)
+  expect(t.scaleY).toBe(shown.scaleY)
+  expect(t.translateX).toBe(shown.translateX)
+  expect(t.translateY).toBeLessThan(shown.translateY)
+  const foot = pane.keyFootBand(pane.followedTransform)
+  if (!foot) {
+    throw new Error('no band')
+  }
+  expect(foot.px).toBeGreaterThan(60 + 2 * LEGEND_INSET_PX)
+  const ys = Object.values(pane.nodePositions ?? {})
+    .flat()
+    .map(p => pane.toScreen(p).y)
+  expect(ys.every(y => y < pane.canvasHeight - foot.px)).toBe(true)
+  expect(pane.keyCorner?.corner).toBe('bottom-right')
+
+  pane.setLegendSize({ width: 120, height: pane.canvasHeight })
+  await wait(SETTLE_MS)
+  expect(pane.keyFootBand(pane.followedTransform)).toBeUndefined()
+  expect(pane.screenTransform.translateY).toBe(
+    pane.followedTransform?.translateY,
+  )
 })
 
 test('a key in a corner where no corner is clear lies under the controls at the top right', async () => {

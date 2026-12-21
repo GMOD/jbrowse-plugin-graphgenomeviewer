@@ -983,8 +983,9 @@ export function configSchemaFactory() {
        * #slot
        * the key: `placement` `column`, a column of its own at the track's
        * right edge, `overlay`, at its top right with no column, or `corner`,
-       * over the drawing in the first corner its ink leaves clear, bottom
-       * right first, with the drawing fitted as with no key; `show: false`
+       * over the drawing scaled as with no key: in a band along the track's
+       * foot with the drawing moved up above it where the track holds both,
+       * else in the first corner its ink leaves clear; `show: false`
        * draws none; `compact` lays it in two lines where it can, and
        * `counts: false` leaves the counts out of it
        */

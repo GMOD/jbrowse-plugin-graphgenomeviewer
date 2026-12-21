@@ -50,12 +50,14 @@
     - The **key** button over the key hides it, column and all, and shows it
       again. With the key hidden, the track's top right holds only the
       **haplotypes** button and **key**; the layout switch (**FMMM**,
-      **stress**, **Tube map** and **more**) heads the key and comes back with
-      it. The Layout menu switches layouts either way
-    - `legend.placement: corner` lays the key over the drawing in a corner the
-      drawing leaves clear, bottom right first, and fits the drawing as it is
-      with the key hidden. The buttons and the layout switch stay at the top
-      right. Where no corner is clear, the key lies under them
+      **stress**, **Tube map** and **more**) comes back with the key, on the
+      same row to their left. The Layout menu switches layouts either way
+    - `legend.placement: corner` lays the key over the drawing, its groups in
+      two columns, and scales the drawing as with the key hidden. Where the
+      track is tall enough for both, the key takes a band along the track's foot
+      and the drawing moves up into the room above it, under the buttons;
+      otherwise the key takes a corner the drawing leaves clear, bottom right
+      first, or lies under the buttons where none is
   - A pinch that starts on a node zooms the drawing itself. The drawing then
     stops following the view until the next cut lands
   - A dragged node keeps its place while its cut is one of the four kept. Once
