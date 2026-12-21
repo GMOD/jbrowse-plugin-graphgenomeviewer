@@ -553,12 +553,26 @@ export function configSchemaFactory() {
       /**
        * #slot
        * reference segments at their bp, over a drawing in its own
-       * coordinates
+       * coordinates; `tiers.show: false` draws them in one band, where
+       * touching ones alternate between two tiers by default
        */
-      strip: shownSchema(
+      strip: ConfigurationSchema(
         'GraphStrip',
-        'draws the reference strip over a drawing in its own coordinates',
-        SHOWN.strip,
+        {
+          show: {
+            type: 'boolean',
+            defaultValue: SHOWN.strip,
+            description:
+              'draws the reference strip over a drawing in its own coordinates',
+            plot: true,
+          },
+          tiers: shownSchema(
+            'GraphStripTiers',
+            'draws touching blocks on the strip in two alternating tiers, as a feature track stacks features that would touch',
+            SHOWN.stripTiers,
+          ),
+        },
+        partOptions,
       ),
       /**
        * #slot

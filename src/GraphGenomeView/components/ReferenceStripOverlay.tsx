@@ -24,6 +24,7 @@ export function paintReferenceStrip(
       dpr,
       labels: model.referenceStripLabels,
       referenceLabel: model.referenceStripReferenceLabel,
+      tiers: model.referenceStripTiers,
     })
   }
 }

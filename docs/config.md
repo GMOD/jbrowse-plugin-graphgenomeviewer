@@ -83,8 +83,9 @@ draw in their own coordinates, fitted to the track.
 | `axis.show` | `boolean` | `false` | draws a scale bar at the lower right on a layout whose x is reference bp |
 | `axis.ticks.show` | `boolean` | `false` | draws a tick across the reference at each round coordinate, labelled as the ruler labels it |
 | `axis.ticks.interval` | `maybeNumber` |  | the bp between ticks, a whole number of 1 or more, which shows them unless show is false; unset puts 3 to 8 ticks over the region at 1, 2 or 5 times a power of ten |
-| `strip` | an object |  | reference segments at their bp, over a drawing in its own coordinates |
+| `strip` | an object |  | reference segments at their bp, over a drawing in its own coordinates; `tiers.show: false` draws them in one band, where touching ones alternate between two tiers by default |
 | `strip.show` | `boolean` | `true` | draws the reference strip over a drawing in its own coordinates |
+| `strip.tiers.show` | `boolean` | `true` | draws touching blocks on the strip in two alternating tiers, as a feature track stacks features that would touch |
 | `genes` | an object |  | the session's genes, exons along the nodes that carry them, read from `data.track`, or the assembly's annotation track where unset; `data.names` draws only the genes it lists, `copies: 'reference'` outlines only the reference's copies, so an insertion's loop is not outlined, and `encoding.strokeWidth.value` and `encoding.opacity.value` set the outlines' px line and opacity |
 | `genes.show` | `boolean` | `true` | draws the genes |
 | `genes.data.track` | `maybeString` |  | the track the genes come from |
