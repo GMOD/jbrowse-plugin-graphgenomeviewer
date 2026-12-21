@@ -92,9 +92,46 @@ import type { FileLocation } from '@jbrowse/core/util/types'
 // a host panning back and forth over a few snapped cuts
 const KEPT_CUTS = 4
 
-// The width of the pane each force layout was fitted to, which a cut whose
-// kept sites the layout sizes in px is laid out again for when it changes
-export const laidOutWidth = new WeakMap<object, number>()
+// The width of the pane each force layout was fitted to and the bp the host's
+// window took in, which a cut whose kept sites the layout sizes in px is laid
+// out again for when either changes
+export const laidOutFor = new WeakMap<
+  object,
+  { width: number; viewBp: number | undefined }
+>()
+
+// A view zoomed within a held cut by more than this share of the bp its
+// window took in when the cut was laid out has its kept sites laid out again
+export const KEPT_VIEW_SLACK = 0.05
+
+const atViews = new WeakMap<Graph, Map<number, Graph>>()
+
+/**
+ * The graph as a host draws it with its window taking in `viewBp`: a cut
+ * whose fold kept sites, with its fold's `drawn` at that bp, so the layout
+ * sizes their rings and arches in px at the scale the track now draws, as a
+ * view zooms within a held cut; one graph a bp, so the force cache holds
+ */
+export function atViewBp(graph: Graph, viewBp: number | undefined) {
+  const fold = graph.variantFold
+  const bp = viewBp === undefined ? undefined : Math.round(viewBp)
+  if (
+    !fold?.drawn ||
+    bp === undefined ||
+    bp <= 0 ||
+    bp === Math.round(fold.drawn.viewBp)
+  ) {
+    return graph
+  }
+  const held = atViews.get(graph) ?? new Map<number, Graph>()
+  atViews.set(graph, held)
+  const at = held.get(bp) ?? {
+    ...graph,
+    variantFold: { ...fold, drawn: { ...fold.drawn, viewBp: bp } },
+  }
+  held.set(bp, at)
+  return at
+}
 
 // A window's runs folded to threads, with what their read left hollow
 type FoldedRuns = FoldedCut & { abridged?: AbridgedCut }
@@ -291,18 +328,23 @@ export const withLoadActions = withEngineSettings.actions(self => {
     assertDrawable(graph)
     const settings = self.engineSettings
     const fit = self.layoutFit
-    const hit = forceLayouts.ready(graph, settings, fit)
+    // kept sites sized at the scale the track draws now, which a zoom within
+    // a held cut changes
+    const bp = viewBp()
+    const atView = atViewBp(graph, bp)
+    const laidFor = { width: fit.width, viewBp: bp }
+    const hit = forceLayouts.ready(atView, settings, fit)
     if (hit) {
       awaitRun()
-      laidOutWidth.set(hit, fit.width)
+      laidOutFor.set(hit, laidFor)
       return {
         result: hit,
         duration: performance.now() - start,
         mode: 'force' as const,
       }
     }
-    const forced = yield* forceRun(graph, settings, fit, wanted)
-    laidOutWidth.set(forced.result, fit.width)
+    const forced = yield* forceRun(atView, settings, fit, wanted)
+    laidOutFor.set(forced.result, laidFor)
     return { ...forced, mode: 'force' as const }
   }
 
