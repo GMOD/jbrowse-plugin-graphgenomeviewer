@@ -745,6 +745,7 @@ export const GraphPane = withLaunchActions
         ...(self.statedCutFoldBp === undefined
           ? {}
           : { fold: self.statedCutFoldBp }),
+        ...(self.stripReadsFoldedWalks ? { strip: true } : {}),
       })
     },
   }))

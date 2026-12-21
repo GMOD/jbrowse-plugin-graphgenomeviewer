@@ -1,3 +1,4 @@
+import { foldsThreads } from '@jbrowse/bandage-core/foldedCut'
 import { liftedRowInks } from '@jbrowse/bandage-core/layout/rowInks'
 import {
   placeRowGenes,
@@ -73,6 +74,16 @@ export const withWalkRowViews = withLaunchViews
           rows: mode.drawsNodes ? self.fullSpec.rows : undefined,
           host: !!self.host,
         })
+      )
+    },
+    // Whether a cut folded to threads keeps the walks it was folded from: the
+    // strip draws a row for each, where the fold has a path per thread
+    get stripReadsFoldedWalks() {
+      return (
+        !self.host &&
+        self.modeDrawsNodes &&
+        !!self.fullSpec.rows?.show &&
+        foldsThreads(self.statedCutFoldBp ?? 0, self.foldsToThreads)
       )
     },
     // Where each walk passes the hovered node, or the selected one

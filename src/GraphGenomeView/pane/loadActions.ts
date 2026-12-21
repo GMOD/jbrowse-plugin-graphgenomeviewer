@@ -1421,11 +1421,13 @@ export const withLoadActions = withEngineSettings.actions(self => {
           // A fold to threads of the walks on the file's own reference is
           // made in the worker, from their runs, whichever of them it reads in
           // full; where graph-fold refuses the runs, the worker cuts the
-          // window so it is drawn whole with the reason, as a refused cut is
+          // window so it is drawn whole with the reason, as a refused cut is.
+          // The strip draws each walk of the cut, which the runs' fold drops
           const foldOpts =
             !readsOf &&
             !self.referencePath &&
             !opts.walkRows &&
+            !self.stripReadsFoldedWalks &&
             foldsThreads(foldBelowBp ?? 0, self.foldsToThreads)
               ? {
                   foldBelowBp,

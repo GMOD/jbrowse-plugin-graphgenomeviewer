@@ -1363,8 +1363,10 @@ export const withGraphViews = paneBase
       return self.graph ? graphBackbone(self.graph) : undefined
     },
     // Each walk sliced to the window, for walk rows and the strip; a repeat
-    // pick slices again by its own array
+    // pick slices again by its own array. A graph folded to threads holds a
+    // path per thread, so its rows are those of the cut it was folded from
     get cutWalkRows() {
+      const whole = self.unfoldedGraph ?? self.graph
       const cut = self.walkCut
       const runs = cut?.walkRowRuns
       const visits = this.rowVisitsNeeded
@@ -1372,8 +1374,8 @@ export const withGraphViews = paneBase
         ? walkRowsFromCut(cut, self.graphRegion, undefined, true)
         : runs
           ? walkRowsOf(runs)
-          : self.graph
-            ? walkRows(self.graph, self.graphRegion, undefined, { visits })
+          : whole
+            ? walkRows(whole, self.graphRegion, undefined, { visits })
             : undefined
     },
     // Ribbons, shared blocks and the shared order compare the rows node by
