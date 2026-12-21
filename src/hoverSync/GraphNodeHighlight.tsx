@@ -11,7 +11,9 @@ import type { LinearGenomeViewModel } from '@jbrowse/plugin-linear-genome-view'
 const LEADER_COLOR = '#c2185b'
 const LEADER_GAP = 4
 // a pinned span's fill is at least this wide, so a tiny insertion still shows
-const PINNED_MIN_PX = 8
+// beside the 3 px a genotype track's cell may be (JBrowse's variant display
+// draws a mark at least 1 px wide)
+const PINNED_MIN_PX = 14
 
 const useStyles = makeStyles()(theme => ({
   highlight: {
@@ -24,13 +26,16 @@ const useStyles = makeStyles()(theme => ({
     zIndex: 10,
   },
   // A graph's leader bubble: where a page pinned it, a wash of the leader's
-  // colour light enough that the cells inside keep theirs, with no edge lines
-  // to read as features; where the pointer leads, a dashed outline, as the
-  // line in the graph is
+  // colour the cells inside still show through, edged at its top and bottom
+  // only, so no line stands beside a cell to read as a feature; where the
+  // pointer leads, a dashed outline, as the line in the graph is
   pinned: {
     height: '100%',
     position: 'absolute',
-    background: alpha(LEADER_COLOR, 0.15),
+    boxSizing: 'border-box',
+    background: alpha(LEADER_COLOR, 0.25),
+    borderTop: `1px solid ${alpha(LEADER_COLOR, 0.7)}`,
+    borderBottom: `1px solid ${alpha(LEADER_COLOR, 0.7)}`,
     pointerEvents: 'none',
     zIndex: 10,
   },
