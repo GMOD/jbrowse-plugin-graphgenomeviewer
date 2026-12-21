@@ -1,3 +1,9 @@
+## [13.14.3](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.14.2...v13.14.3) (2026-12-21)
+
+### Other Changes
+
+- A link drawn for a fold's event no longer adds a share of the haplotypes drawn under the event's label, which already counts them: ACTB's 3.7 kb deletion read "deletion 3.7 kb, 6 of 462 haplotypes" and then "1% of the 464 haplotypes drawn", counting the same six again among a total that takes in GRCh38 and the haplotypes whose walks break on the site. A link no event was drawn for keeps its share ([c77cf08](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c77cf08cdc09b98130bdd3569a5036973fc21e7e))
+
 ## [13.14.2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.14.1...v13.14.2) (2026-12-21)
 
 ### Other Changes
