@@ -200,6 +200,8 @@ export const GraphPane = withLaunchActions
             fileHaplotypes: self.haplotypeNames?.length,
             marks,
             coarseTier: self.coarseTierCut,
+            // a linear view's gridlines cross the strip as ticks
+            stripTicks: !!self.host && self.referenceStripShown,
             genePins: self.genePins,
             exons: self.exonOutlines,
             halos: self.bubbleHalos,
