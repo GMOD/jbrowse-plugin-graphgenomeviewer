@@ -1,3 +1,9 @@
+## [13.14.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.14.0...v13.14.1) (2026-12-21)
+
+### Other Changes
+
+- The plugin takes bandage-core 33.3.1: a node's hover no longer says an inversion inside the window continues past it, and drops an inversion's own line where its line of haplotypes running opposite to the reference already names every carrier (GSTT1's 2,159 bp node) ([94dd62d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/94dd62d5de105a4c785a544fb868420f0ddc83f0))
+
 ## [13.14.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.13.0...v13.14.0) (2026-12-21)
 
 ### Other Changes
