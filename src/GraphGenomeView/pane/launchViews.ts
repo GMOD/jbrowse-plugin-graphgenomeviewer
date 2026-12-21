@@ -120,6 +120,7 @@ export const withLaunchViews = withGraphViews
       return graph
         ? contributingAssemblies(graph, {
             maxGap: backbone.length > 0 ? backboneSpan(backbone) : Infinity,
+            walks: self.anchorPaths,
           })
         : []
     },

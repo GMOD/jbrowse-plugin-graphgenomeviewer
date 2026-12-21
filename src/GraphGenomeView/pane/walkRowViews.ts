@@ -14,7 +14,10 @@ import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
 import { passBars } from '@jbrowse/bandage-core/passBar'
 import { nodeAnchor } from '@jbrowse/bandage-core/referenceStrip'
 
-import { resolveLocationAssembly } from '../../launchFromGraph/contributors'
+import {
+  contigsSharedIn,
+  resolveLocationAssembly,
+} from '../../launchFromGraph/contributors'
 import { measureReadout } from '../readoutMeasure'
 import { withLaunchViews } from './launchViews'
 import { WALK_GENE_ROWS } from './paneBase'
@@ -93,7 +96,11 @@ export const withWalkRowViews = withLaunchViews
       }
       return {
         ...named,
-        assembly: resolveLocationAssembly(self.assemblyResolver, named),
+        assembly: resolveLocationAssembly(
+          self.assemblyResolver,
+          { ...named, refName: axis.contig },
+          self.graph && contigsSharedIn(self.graph),
+        ),
         span: { refName: axis.contig, ...rowSpan(axis, row.bp) },
       }
     },
