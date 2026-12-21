@@ -873,7 +873,8 @@ export function configSchemaFactory() {
        * `shares.show` writes the share of haplotypes that walk what some
        * leave out; `loops` writes each loop's length (`show`), the names of
        * the walks on it (`field`, at most `max`, in `encoding.color`); and
-       * `reference` names the reference in the key by `field` or `value`
+       * `reference` names the reference in the key by `field` or `value`,
+       * and under threads.mark line its band on the reference strip
        */
       labels: ConfigurationSchema(
         'GraphLabels',
@@ -957,12 +958,12 @@ export function configSchemaFactory() {
               field: enumSlot(
                 'GraphReferenceLabelField',
                 REFERENCE_LABEL_FIELDS,
-                'names the reference in the key by its sample or by its walk; stated beside value, it is refused',
+                'names the reference in the key by its sample or by its walk, and under threads.mark line the reference strip’s band, by default by its sample alone; stated beside value, it is refused',
               ),
               value: {
                 type: 'maybeString',
                 description:
-                  'the reference’s name in the key, such as hg38 chr6',
+                  'the reference’s name in the key, such as hg38 chr6, and under threads.mark line at the left end of the reference strip’s band, as each lifted walk’s label is written on its line',
                 plot: true,
               },
             },

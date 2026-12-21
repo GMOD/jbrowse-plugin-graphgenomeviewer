@@ -9,6 +9,7 @@ import {
   stripLines,
   stripRows,
 } from '@jbrowse/bandage-core/referenceStrip'
+import { stripReferenceLabel } from '@jbrowse/bandage-core/reference'
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { referenceBoxes } from '@jbrowse/bandage-core/tubeMap/axis'
 import { deviationMarks } from '@jbrowse/bandage-core/tubeMap/deviations'
@@ -214,6 +215,18 @@ export const withHostViews = withWalkRowViews
     // written at the left end of its line on the strip
     get referenceStripLabels() {
       return stripLabels(self.walkLift?.walks)
+    },
+    // under threads.mark 'line', what the reference's band is labelled at
+    // its left end: labels.reference's value, else the backbone's sample
+    get referenceStripReferenceLabel() {
+      const graph = self.drawnGraph
+      return graph
+        ? stripReferenceLabel(
+            graph,
+            self.graphRegion,
+            self.fullSpec.labels?.reference,
+          )
+        : undefined
     },
     referenceStripNodeAt(sx: number, sy: number) {
       const frame = self.hostBpFrame

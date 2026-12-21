@@ -11,6 +11,7 @@ import {
 import { facetSettingOf } from '@jbrowse/bandage-core/facetGrid'
 import { linkEventLines } from '@jbrowse/bandage-core/foldedHover'
 import {
+  exonCuts,
   exonOutlineStyle,
   exonStretches,
   outlinedCopies,
@@ -1836,6 +1837,21 @@ export const withGraphViews = paneBase
           settledAxis.get(),
           this.exonOutlineStyle.linePx,
         )
+      },
+      // under threads.mark 'line', the lifted walks' lines and casings over
+      // the exon outlines, which the outlines are cut along so the lines run
+      // on unbroken over them
+      get exonCuts() {
+        const axis = settledAxis.get()
+        return axis
+          ? exonCuts(
+              self.settledBatch,
+              this.exonOutlines,
+              axis,
+              undefined,
+              this.exonOutlineStyle.linePx,
+            )
+          : []
       },
     }
   })

@@ -118,7 +118,7 @@ draw in their own coordinates, fitted to the track.
 | `rows.sort` | `shared` |  | shared |
 | `rows.ribbons.show` | `boolean` | `false` | draws a ribbon between neighbouring rows where they walk the same nodes |
 | `rows.blocks.show` | `boolean` | `false` | letters each stretch off the reference two or more rows walk |
-| `labels` | an object |  | the labels: `lengths.show` writes each node's length on it, and `repeats.show` names a collapsed site by its repeat family; `shares.show` writes the share of haplotypes that walk what some leave out; `loops` writes each loop's length (`show`), the names of the walks on it (`field`, at most `max`, in `encoding.color`); and `reference` names the reference in the key by `field` or `value` |
+| `labels` | an object |  | the labels: `lengths.show` writes each node's length on it, and `repeats.show` names a collapsed site by its repeat family; `shares.show` writes the share of haplotypes that walk what some leave out; `loops` writes each loop's length (`show`), the names of the walks on it (`field`, at most `max`, in `encoding.color`); and `reference` names the reference in the key by `field` or `value`, and under threads.mark line its band on the reference strip |
 | `labels.lengths.show` | `boolean` | `true` | writes each node's length on it |
 | `labels.repeats.show` | `boolean` | `false` | names a collapsed site by the RepeatMasker family covering most of one haplotype's own sequence there |
 | `labels.shares.show` | `boolean` | `false` | writes the share of the drawn haplotypes that walk a node or loop some of them leave out, after its length |
@@ -127,8 +127,8 @@ draw in their own coordinates, fitted to the track.
 | `labels.loops.max` | `maybeNumber` |  | the most names a loop writes before counting the rest as +N, a whole number of 1 or more; unset is 3 |
 | `labels.loops.encoding.color.value` | `maybeColor` |  | a CSS colour the loops’ names are written in |
 | `labels.loops.encoding.color.field` | `walk`, `sample`, `haplotype` |  | writes the names in the colour the nodes take by this field that only walks of the loop’s one value of it step on |
-| `labels.reference.field` | `assembly`, `walk` |  | names the reference in the key by its sample or by its walk; stated beside value, it is refused |
-| `labels.reference.value` | `maybeString` |  | the reference’s name in the key, such as hg38 chr6 |
+| `labels.reference.field` | `assembly`, `walk` |  | names the reference in the key by its sample or by its walk, and under threads.mark line the reference strip’s band, by default by its sample alone; stated beside value, it is refused |
+| `labels.reference.value` | `maybeString` |  | the reference’s name in the key, such as hg38 chr6, and under threads.mark line at the left end of the reference strip’s band, as each lifted walk’s label is written on its line |
 | `facet` | an object |  | one section per value of a field: a node layout draws a panel per `walk` or `sample`, and walk rows stack into a section per value of a sample table column, as `{ field, sort, columns }` |
 | `facet.field` | `maybeString` |  | `walk` or `sample` for a panel each under a node layout, or a sample table column walk rows stack a section per value of |
 | `facet.sort` | `stringArray` | `[]` | The values whose sections come first, in order |

@@ -23,6 +23,7 @@ export function paintReferenceStrip(
       lit,
       dpr,
       labels: model.referenceStripLabels,
+      referenceLabel: model.referenceStripReferenceLabel,
     })
   }
 }
