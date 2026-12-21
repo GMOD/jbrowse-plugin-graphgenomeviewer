@@ -54,7 +54,11 @@ import {
   layoutModeByValue,
   modeUsesLayoutEngine,
 } from '@jbrowse/bandage-core/layoutModes'
-import { NO_FOLD, nodesNotDrawn } from '@jbrowse/bandage-core/levelOfDetail'
+import {
+  NO_FOLD,
+  nodesNotDrawn,
+  referencePxPerBpAt,
+} from '@jbrowse/bandage-core/levelOfDetail'
 import { assemblyByPanSNPrefix } from '@jbrowse/bandage-core/pansn'
 import {
   isReferenceWalk,
@@ -1847,14 +1851,22 @@ export const withGraphViews = paneBase
               ),
             }))
           : genePins
+        const axis = settledAxis.get()
+        const positions = self.layoutResult?.nodePositions
+        const graph = self.drawnGraph
         return exonStretches(
           pins,
           nodeInk?.halfWidthPx ?? (() => 0),
           walkLift,
           undefined,
           self.notDrawn,
-          settledAxis.get(),
+          axis,
           this.exonOutlineStyle.linePx,
+          // an exon on a site drawn larger than its scale is measured by its
+          // bp at the reference's scale
+          axis && positions && graph
+            ? referencePxPerBpAt(graph.nodes, positions, axis)
+            : undefined,
         )
       },
       // under threads.mark 'line', the lifted walks' lines and casings over

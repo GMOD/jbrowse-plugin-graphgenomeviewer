@@ -253,6 +253,7 @@ test('exons land on the backbone stretch they cover, and the name at the midpoin
           { x: 60, y: 0 },
         ],
       ],
+      bps: [4],
     },
     {
       nodeId: 'v2+',
@@ -263,6 +264,7 @@ test('exons land on the backbone stretch they cover, and the name at the midpoin
           { x: 100, y: 80 },
         ],
       ],
+      bps: [6],
     },
   ])
   expect(pin!.at).toEqual({ x: 100, y: 0 })
