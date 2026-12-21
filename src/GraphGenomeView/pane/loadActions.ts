@@ -92,6 +92,10 @@ import type { FileLocation } from '@jbrowse/core/util/types'
 // a host panning back and forth over a few snapped cuts
 const KEPT_CUTS = 4
 
+// The width of the pane each force layout was fitted to, which a cut whose
+// kept sites the layout sizes in px is laid out again for when it changes
+export const laidOutWidth = new WeakMap<object, number>()
+
 // A window's runs folded to threads, with what their read left hollow
 type FoldedRuns = FoldedCut & { abridged?: AbridgedCut }
 
@@ -290,6 +294,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     const hit = forceLayouts.ready(graph, settings, fit)
     if (hit) {
       awaitRun()
+      laidOutWidth.set(hit, fit.width)
       return {
         result: hit,
         duration: performance.now() - start,
@@ -297,6 +302,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       }
     }
     const forced = yield* forceRun(graph, settings, fit, wanted)
+    laidOutWidth.set(forced.result, fit.width)
     return { ...forced, mode: 'force' as const }
   }
 

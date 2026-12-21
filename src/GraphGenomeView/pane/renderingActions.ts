@@ -21,7 +21,7 @@ import { walksForRow } from '../../hoverSync/rowWalks'
 import { liveViewIds } from '../../launchFromGraph/linearViewTarget'
 import { trackedDpr } from '../trackedDpr'
 import { routesToLoad } from '../unloadedWalks'
-import { withLoadActions } from './loadActions'
+import { laidOutWidth, withLoadActions } from './loadActions'
 import { EMPTY_BATCH, TUBE_MAP_MODES, dependOn } from './paneBase'
 
 import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
@@ -583,6 +583,36 @@ export const withRenderingActions = withLoadActions
               a.engine === b.engine &&
               a.maxNodes === b.maxNodes,
           },
+        ),
+      )
+      // A coarse cut's kept sites are laid out as rings and arches sized in
+      // px for the pane the layout is fitted to (bandage-core's keptRings),
+      // so the cut is laid out again wherever the pane's width is not the one
+      // its layout was fitted to, as when the key's column first takes its
+      // width while the layout runs
+      addDisposer(
+        self,
+        reaction(
+          () => {
+            const laid = self.layoutResult
+            return self.graph?.variantFold?.drawn &&
+              self.usesLayoutEngine &&
+              laid
+              ? {
+                  now: Math.round(self.layoutFit.width),
+                  was: laidOutWidth.get(laid),
+                }
+              : undefined
+          },
+          widths => {
+            if (
+              widths?.was !== undefined &&
+              Math.abs(widths.was - widths.now) > 1
+            ) {
+              void self.recomputeLayout()
+            }
+          },
+          { equals: (a, b) => a?.now === b?.now && a?.was === b?.was },
         ),
       )
       // a tube map lays out again for its fold, its panels, its routes and
