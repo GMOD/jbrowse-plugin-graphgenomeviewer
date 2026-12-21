@@ -2131,7 +2131,7 @@ export const withGraphViews = paneBase
       const region = self.graphRegion
       return region
         ? this.pinnedLeaderBubbles.flatMap(({ pin, bubble }) =>
-            bubble
+            bubble && pin.outline !== false
               ? [
                   {
                     refName: region.refName,
