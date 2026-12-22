@@ -548,7 +548,12 @@ test('a display config passes the slots that state core spec keys into the spec 
     nodes: { encoding: { width: { scale: { type: 'identity' } } } },
     axis: { show: true },
     genes: { data: { names: ['HLA-A', 'HLA-B'] } },
-    threads: { minWidth: 3, reversed: 'step' },
+    threads: {
+      reversed: 'step',
+      encoding: {
+        strokeWidth: { field: 'count', scale: { type: 'linear', rangeMin: 3 } },
+      },
+    },
     tubes: {
       encoding: { strokeWidth: { field: 'count', scale: { type: 'log' } } },
     },
@@ -581,6 +586,35 @@ test.each([
   [{ threads: { reversed: 'heads' } }],
   [{ tubes: { encoding: { strokeWidth: { value: 4 } } } }],
   [{ nodes: { encoding: { width: { scale: { type: 'linear' } } } } }],
+  [{ nodes: { encoding: { width: { value: 84 } } } }],
+  [
+    {
+      nodes: {
+        encoding: {
+          width: { scale: { type: 'linear', domain: [0, 50], range: [0, 1] } },
+        },
+      },
+    },
+  ],
+  [
+    {
+      tubes: {
+        encoding: {
+          strokeWidth: {
+            field: 'count',
+            scale: { type: 'linear', domain: [0, 2], range: [0, 9] },
+          },
+        },
+      },
+    },
+  ],
+  [
+    {
+      tubes: {
+        encoding: { strokeWidth: { scale: { type: 'log', invalid: 9 } } },
+      },
+    },
+  ],
   [{ axis: { ticks: { show: true } } }],
   [{ axis: { ticks: { show: true, interval: 10_000 } } }],
   [
@@ -627,7 +661,9 @@ test('a display config leaves the new spec keys out of the spec while it states 
 test.each([
   ['layout.spacing', 0],
   ['layout.separation', -1],
-  ['threads.minWidth', -1],
+  ['threads.encoding.strokeWidth.scale.rangeMin', -1],
+  ['tubes.encoding.strokeWidth.scale.range', [1, 5]],
+  ['nodes.encoding.width.scale.domain', [0, 0]],
   ['labels.loops.max', 0],
   ['axis.ticks.interval', 0.5],
   ['genes.data.names', ['']],
