@@ -1,3 +1,18 @@
+## [13.25.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.24.1...v13.25.0) (2026-12-22)
+
+### Bug Fixes
+
+- A tube map's zoom floor finds the reference's tube by its walk, not as the first the layout lists, which the next bandage-core lists by where they draw ([4fc098c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4fc098c0f86a38a55513b908efc142adfcf50e5e))
+- A tube of one haplotype has no ×1 on a bundled tube map, which tubes tall enough for a count now wrote over the lengths beside them ([03f5f93](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/03f5f9359b13885768fcd50cf39ebf9ff02f7064))
+
+### Documentation
+
+- The tube map figures drawn again with bandage-core 36.0.0 ([f1ee636](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f1ee636f439a446faecaa04bf458cdc0d3f81bdb))
+
+### Other Changes
+
+- Bandage-core 36.0.0, whose tube maps draw the same routes narrower with fewer crossings ([4dbdeb2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4dbdeb2d9d191803d8d92863689fbe1c2bb00892))
+
 ## [13.24.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.24.0...v13.24.1) (2026-12-22)
 
 ### Documentation
