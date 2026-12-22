@@ -1,3 +1,10 @@
+## [13.21.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.20.0...v13.21.0) (2026-12-22)
+
+### Other Changes
+
+- The tube map's test reads each backbone box's colour at its middle on a ramp over the whole reference, as bandage-core 34.1.0 draws it: the ramp ran from the first node's middle to the last one's ([0c4b9f9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/0c4b9f9c955ca7c97600ab49b71f72a453d57e2c))
+- The plugin takes @jbrowse/bandage-core ^34.1.0: a coarse cut keeps a large change made of several small alleles, and a colour ramp by reference position runs from the reference's start to its end ([cbe3a62](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/cbe3a62233230f1465a7023c4dc5e591657ac387))
+
 ## [13.20.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.19.0...v13.20.0) (2026-12-22)
 
 ### Other Changes
