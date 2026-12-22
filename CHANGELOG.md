@@ -1,3 +1,13 @@
+## [13.24.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.23.1...v13.24.0) (2026-12-22)
+
+### Bug Fixes
+
+- A drawing laid on the linear view's own bp goes below a key that would cover it. Anchored and the tube map on the reference run the track's whole width, centred with no regard to the key over their right end: at UGT2B17 with three haplotypes lifted, one more row in the key hid GRCh38's strand and half an exon. Where the track holds both, the drawing's top row now goes a padding below the key, and it stays where it was under a key already clear of it ([4a1b6c9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4a1b6c944c1469f320e78bc13e05caf7afa5243e))
+
+### Other Changes
+
+- Bandage-core 35.2.0, which draws a highlighted haplotype's strand thinner along reference it skips and keys it ([698968b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/698968bae8de3d4a7c370a2590515c6264500cdc))
+
 ## [13.23.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.23.0...v13.23.1) (2026-12-22)
 
 ### Bug Fixes
