@@ -1,3 +1,4 @@
+import { withDefaults } from '@jbrowse/bandage-core/grammar/defaults'
 import { THREAD_CONTIG_THICKNESS } from '@jbrowse/bandage-core/nodeWidths'
 import { refusingUndeclaredKeys, setConf } from '@jbrowse/core/configuration'
 import { getSnapshot } from '@jbrowse/mobx-state-tree'
@@ -344,6 +345,24 @@ test('ggvSpec states GGV defaults where a spec states none: threads folded, Band
     { type: 'merge' },
   ])
   expect(ggvSpec({ layout: { mode: 'tubemapref' } }).frame).toBe('view')
+})
+
+test("a width stating only its scale maps core's default field through it, where the one width Bandage draws unfolded was laid under the scale and won", () => {
+  const { nodes, links } = withDefaults(
+    ggvSpec({
+      transform: [],
+      nodes: { encoding: { strokeWidth: { scale: { range: [1, 10] } } } },
+      links: { encoding: { strokeWidth: { scale: { range: [1, 3] } } } },
+    }),
+  )
+  expect(nodes?.encoding?.strokeWidth).toEqual({
+    field: 'depth',
+    scale: { type: 'linear', range: [1, 10] },
+  })
+  expect(links?.encoding?.strokeWidth).toEqual({
+    field: 'depth',
+    scale: { type: 'linear', range: [1, 3] },
+  })
 })
 
 test('ggvSpec leaves what a spec states', () => {
