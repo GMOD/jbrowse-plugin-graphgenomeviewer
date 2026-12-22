@@ -843,8 +843,9 @@ describe('annotation reads beside a cut', () => {
   })
 
   // Re-cuts of one pane, its bubble index failing as `errors` has it and
-  // reading after, and how many reads of the index each cut has made by then
-  async function bubbleReadsOver(cuts: number, errors: Error[]) {
+  // reading where that has none, and how many reads of the index each cut has
+  // made by then
+  async function bubbleReadsOver(cuts: number, errors: (Error | undefined)[]) {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const respond = mockRpcCall.getMockImplementation()!
     let asked = 0
@@ -889,6 +890,20 @@ describe('annotation reads beside a cut', () => {
     expect(
       await bubbleReadsOver(5, Array.from({ length: 5 }, offline)),
     ).toEqual([1, 2, 3, 3, 3])
+  })
+
+  test('a bubble index that reads starts its count of failures again', async () => {
+    const offline = new Error('Failed to fetch')
+    expect(
+      await bubbleReadsOver(6, [
+        offline,
+        offline,
+        undefined,
+        offline,
+        offline,
+        undefined,
+      ]),
+    ).toEqual([1, 2, 3, 4, 5, 6])
   })
 
   test('a cut too large to draw still reads its genes, for when the limit is raised', async () => {

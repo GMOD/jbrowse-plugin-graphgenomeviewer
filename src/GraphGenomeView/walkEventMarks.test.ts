@@ -164,7 +164,8 @@ async function cutAwaitingEvents(keep: boolean) {
     ADAPTER,
     REGION,
     { tier: 'coarse' },
-    1000,
+    // folds nothing, so its three nodes are over a limit of one
+    0,
     keep,
     50,
   )
