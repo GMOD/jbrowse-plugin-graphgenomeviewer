@@ -558,12 +558,16 @@ function showsInk(img) {
 
 // The track as painted once three shots that show anything, each
 // STEADY_GAP_MS after the last, agree, so neither a paint still on its way
-// nor a capture that came back blank is read as the drawing
+// nor a capture that came back blank is read as the drawing. The capture is of
+// the viewport as it stands: puppeteer's default shrinks the window to 1 px for
+// a clip, on which JBrowse unmounts the view and mounts a new canvas.
 async function steadyShot(page, clip) {
   let last
   let agreed = 0
   for (let i = 0; i < STEADY_TRIES && agreed < 3; i++) {
-    const next = Buffer.from(await page.screenshot({ clip }))
+    const next = Buffer.from(
+      await page.screenshot({ clip, captureBeyondViewport: false }),
+    )
     if (showsInk(decodePng(next))) {
       agreed = last && next.equals(last) ? agreed + 1 : 1
       last = next
@@ -735,7 +739,7 @@ export async function inkProblems(page, source, where) {
           ]
         : []),
       ...(through === undefined
-        ? [`${where}: the strip's band never came back from a capture`]
+        ? [`${where}: no capture showed the track with its drawing hidden`]
         : []),
       ...(through > STRIP_NOISE_PX
         ? [
@@ -750,42 +754,18 @@ export async function inkProblems(page, source, where) {
 
 const STRIP_NOISE_PX = 3
 
-// How many px above the strip's lower edge change when the drawing's canvas
-// is hidden: the strip's lower edge is the drawing's top edge, so none should
-async function drawnAboveStrip(page, img, clip, band) {
-  const rows = Math.min(img.height, Math.floor(band - clip.y))
-  if (rows <= 0) {
-    return 0
-  }
-  await page.evaluate(() => {
-    document.querySelector(
-      '[data-testid="graph-genome-canvas"]',
-    ).style.visibility = 'hidden'
-  })
-  const bare = await steadyShot(page, { ...clip, height: rows })
-  if (!bare) {
-    await page.evaluate(() => {
-      document.querySelector(
-        '[data-testid="graph-genome-canvas"]',
-      ).style.visibility = ''
-    })
-    return undefined
-  }
-  await page.evaluate(() => {
-    document.querySelector(
-      '[data-testid="graph-genome-canvas"]',
-    ).style.visibility = ''
-  })
+// The px of two shots of one clip that differ, over rows from to until
+function changedPx(a, b, from, until) {
   let changed = 0
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < img.width; x++) {
-      const i = (y * img.width + x) * img.channels
-      const j = (y * bare.width + x) * bare.channels
+  for (let y = from; y < until; y++) {
+    for (let x = 0; x < a.width; x++) {
+      const i = (y * a.width + x) * a.channels
+      const j = (y * b.width + x) * b.channels
       if (
         Math.max(
-          Math.abs(img.data[i] - bare.data[j]),
-          Math.abs(img.data[i + 1] - bare.data[j + 1]),
-          Math.abs(img.data[i + 2] - bare.data[j + 2]),
+          Math.abs(a.data[i] - b.data[j]),
+          Math.abs(a.data[i + 1] - b.data[j + 1]),
+          Math.abs(a.data[i + 2] - b.data[j + 2]),
         ) > 16
       ) {
         changed++
@@ -793,4 +773,31 @@ async function drawnAboveStrip(page, img, clip, band) {
     }
   }
   return changed
+}
+
+const showDrawing = (page, shown) =>
+  page.evaluate(
+    visibility => {
+      document.querySelector(
+        '[data-testid="graph-genome-canvas"]',
+      ).style.visibility = visibility
+    },
+    shown ? '' : 'hidden',
+  )
+
+// How many px above the strip's lower edge change when the drawing's canvas
+// is hidden: the strip's lower edge is the drawing's top edge, so none should.
+// Undefined where the drawing below the strip is still in the capture, which
+// then says nothing about what is above it.
+async function drawnAboveStrip(page, img, clip, band) {
+  const rows = Math.min(img.height, Math.floor(band - clip.y))
+  if (rows <= 0) {
+    return 0
+  }
+  await showDrawing(page, false)
+  const bare = await steadyShot(page, clip)
+  await showDrawing(page, true)
+  return bare && changedPx(img, bare, rows, img.height) > 0
+    ? changedPx(img, bare, 0, rows)
+    : undefined
 }
