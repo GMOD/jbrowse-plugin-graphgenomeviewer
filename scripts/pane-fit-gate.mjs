@@ -48,7 +48,10 @@ const LOCI = [
     name: 'chr15-23213108',
     loc: 'chr15:23,213,108-23,313,108',
     width: 3000,
-    floors: { cut: 1.72, view: 2.492 },
+    // `view` is nine tenths of what bandage-core 34.3.0 draws, 1.7736, where 34.2.0 drew 2.7690. A scale is px per unit
+    // of the layout, and 34.3.0's skips that run past the read no longer stretch the layout, so its units grew: on
+    // screen the same reference takes 1.4 times the px
+    floors: { cut: 1.72, view: 1.596 },
   },
   {
     name: 'LPA',
