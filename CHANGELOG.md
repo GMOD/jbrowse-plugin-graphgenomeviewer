@@ -1,3 +1,13 @@
+## [13.24.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.24.0...v13.24.1) (2026-12-22)
+
+### Documentation
+
+- Figures drawn again with bandage-core 35.2.1; a highlighted haplotype is thinner along reference it skips ([3f7b356](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3f7b3568b99db058ca9dbb0c93b557f74c73ffc7))
+
+### Other Changes
+
+- Bandage-core 35.2.1, whose folded tube map draws an inverted stretch as one box read backwards, whatever variants it carries ([a195b1e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a195b1e0aa7ee506009c073036ed3e0958b892f5))
+
 ## [13.24.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.23.1...v13.24.0) (2026-12-22)
 
 ### Bug Fixes
