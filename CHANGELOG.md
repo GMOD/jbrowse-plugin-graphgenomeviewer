@@ -1,3 +1,9 @@
+## [13.19.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.18.0...v13.19.0) (2026-12-22)
+
+### Other Changes
+
+- A tube map coloured by a sample table column takes its scale's domain, range and unknown: the key lists domain's values first, each in its range colour, where the scale was accepted and ignored and the values took the default hues in sorted order ([bf68ce6](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/bf68ce625d454ee2e8fc5d6755b6d3cf23dde5d4))
+
 ## [13.18.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.17.0...v13.18.0) (2026-12-22)
 
 ### Other Changes
