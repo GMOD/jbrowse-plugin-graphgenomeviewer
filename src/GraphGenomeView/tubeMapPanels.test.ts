@@ -10,6 +10,7 @@ import {
   graphOfPaths,
   memberAt,
   panelWalksThrough,
+  referenceTubePx,
   NO_VALUE_TUBE,
   tubeMapPanelGroups,
   valueTubePalette,
@@ -53,6 +54,19 @@ test('a panel per sample holds its haplotypes, per walk each walk alone', () => 
   expect(
     tubeMapPanelGroups(g, { by: 'sample', sort: ['B'] }).map(p => p.key),
   ).toEqual(['B', 'A'])
+})
+
+test("the reference's tube is found wherever the layout lists it", () => {
+  const { graph: drawn, layout } = tubeMapReferenceLayout(graph())!.tubeMap!
+  const tracks = layout.tracks.map(t => ({
+    ...t,
+    width: drawn.paths![t.id]!.name === 'ref' ? 3 : 7,
+  }))
+  for (const listed of [tracks, tracks.toReversed()]) {
+    expect(
+      referenceTubePx({ graph: drawn, layout: { ...layout, tracks: listed } }),
+    ).toBe(3)
+  }
 })
 
 // a haplotype's own row wins over its sample's; a sample in no row goes last

@@ -1,5 +1,6 @@
 import { parsePanSN } from '@jbrowse/bandage-core/alleleProjection/projectAlleles'
 import { formatBp } from '@jbrowse/bandage-core/graphLabels'
+import { referenceWalkName } from '@jbrowse/bandage-core/layout/walkRows'
 import { panSNHaplotype, panSNSample } from '@jbrowse/bandage-core/pansn'
 import { pathOrigin } from '@jbrowse/bandage-core/pathAnchoring'
 import { drawTubeMapHighlight } from '@jbrowse/bandage-core/tubeMap/draw'
@@ -66,6 +67,17 @@ export interface TubeMapPanel extends TubeMapPanelGroup {
 export type PaneLayout = LayoutResult & { tubeMapPanels?: TubeMapPanel[] }
 
 const walkOf = (name: string) => pathOrigin(name).name
+
+// How wide the reference's tube is. A tube's id is its walk's index among the
+// graph's paths; the layout may list its tubes in any order
+export function referenceTubePx({
+  graph,
+  layout,
+}: Pick<TubeMapDrawing, 'graph' | 'layout'>) {
+  const name = referenceWalkName(graph)
+  const id = graph.paths?.findIndex(p => walkOf(p.name) === name)
+  return (layout.tracks.find(t => t.id === id) ?? layout.tracks[0])?.width
+}
 
 // A tube coloured by its role where no key could name a hue per walk: the
 // reference charcoal and the haplotypes blue, or grey beside tinted boxes,
