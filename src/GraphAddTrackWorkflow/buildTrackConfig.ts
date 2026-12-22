@@ -210,6 +210,18 @@ export function buildAdapterConfig({
       ...panSN(assembly, sample),
     }
   }
+  // as in the config `gfa-to-tabix build` writes: the walk file up close, and
+  // the tier past where that is drawn
+  if (manifest?.walks) {
+    const walks = besideSegments(loc, manifest.walks)
+    return {
+      type: 'GfaTabixAdapter',
+      walksLocation: walks,
+      walksIndex: sibling(walks, '.idx'),
+      ...referencePanSN(assembly, sample, manifest.reference),
+      ...coarseTier(loc, indexLoc, manifest.tier),
+    }
+  }
   if (locationName(loc).endsWith(GRAPH_SUFFIX)) {
     return {
       type: 'GfaTabixAdapter',

@@ -50,7 +50,9 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
 - A walk file opens as `GfaWalksSyntenyAdapter`: the graph, and from the track
   menu a lane per haplotype. Pick **GFA tabix adapter** to open it without lanes
 - **Add pangenome graph track** also reads `<prefix>.graph.json` for the coarse
-  tier and the reference's PanSN sample. Without it the track has no coarse tier
+  tier, the reference's PanSN sample and the walk file. Where it names a walk
+  file, the track draws from that in place of the graph index opened. Without a
+  `.graph.json` the track has no coarse tier
 - A walk file's name gives its reference sample: `chr22.GRCh38.walks.gz` opened
   on `hg38` reads `hg38` as `GRCh38`. A name ending in a version, such as
   `pg.GCA_000005845.2.walks.gz`, does not mark where the sample starts and gives
@@ -102,14 +104,19 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
   `{ "type": "GfaTabixAdapter", "uri": "https://example.com/hprc", "coarse": { "uri": "https://example.com/hprc.fold10000", "foldBelowBp": 10000 } }`
   reads `<uri>.graph.bed.gz` and its `.tbi`. Past `aboveBpPerPx` (default
   `foldBelowBp / 10`) the track uses the `coarse` tier (`gfa-to-tabix fold`)
-- **Plain GFA (pggb, base-level Minigraph-Cactus):** `gfa-to-tabix build` 2.4.0
-  and later index it and fold its tier in the contig layout, so `uri` is
-  `<prefix>` as for an rGFA. An index from an earlier `build` has the anchored
-  layout at `<prefix>` and the contig layout at `<prefix>.contig`; point `uri`
-  at `<prefix>.contig` and refold the tier with `--layout contig`. The anchored
-  layout files a segment under every reference position its branch spans, which
-  on pggb's collapsed repeats is megabases, so a force layout draws segments
-  from across the chromosome in every window
+- **Plain GFA (pggb, base-level Minigraph-Cactus):** `gfa-to-tabix build` after
+  6.4.1 also writes its walk file, and its config draws from that up close and
+  from the coarse tier zoomed out. The tier is folded under 10 kb in the
+  anchored layout, or under 50 bp in the contig layout where the reference
+  passes a segment twice, as in pggb's graphs, since the track then can't fold
+  the walks it draws
+- **Its index alone:** `build` 2.4.0 and later write it in the contig layout, so
+  `uri` is `<prefix>` as for an rGFA. An index from an earlier `build` has the
+  anchored layout at `<prefix>` and the contig layout at `<prefix>.contig`;
+  point `uri` at `<prefix>.contig` and refold the tier with `--layout contig`.
+  The anchored layout files a segment under every reference position its branch
+  spans, which on pggb's collapsed repeats is megabases, so a force layout draws
+  segments from across the chromosome in every window
 - gfa-to-tabix writes a plain GFA's carriers as bits in each format 2 node row,
   so the track reads a fraction of format 1's text for a window
 - **Format 1:** `"format": 1` reads `<uri>.segs.bed.gz`, `<uri>.links.bed.gz`

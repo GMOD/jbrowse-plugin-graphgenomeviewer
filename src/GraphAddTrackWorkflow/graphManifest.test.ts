@@ -74,6 +74,16 @@ test('a null reference, tier and companions leave those out', () => {
   ).toEqual({})
 })
 
+test('reads the walk file, and refuses one outside the directory', () => {
+  expect(parse({ ...manifest, walks: 'out.GRCh38.walks.gz' })?.walks).toBe(
+    'out.GRCh38.walks.gz',
+  )
+  expect(parse({ ...manifest, walks: null })).not.toHaveProperty('walks')
+  expect(
+    parse({ ...manifest, walks: '../out.GRCh38.walks.gz' }),
+  ).toBeUndefined()
+})
+
 test('refuses malformed JSON and any schema but 1', () => {
   expect(parseGraphManifest('{"schema": 1,')).toBeUndefined()
   expect(parseGraphManifest('[]')).toBeUndefined()

@@ -328,6 +328,32 @@ describe('buildTrackConfig', () => {
       expect(conf.adapter).not.toHaveProperty('coarse.segmentsLocation')
     })
 
+    it('draws from the walk file it names, with the index left out', () => {
+      const { adapter } = buildTrackConfig({
+        ...args,
+        loc: { ...segs, uri: 'https://example.com/hprc.graph.bed.gz?sig=1' },
+        manifest: {
+          reference: 'GRCh38',
+          tier: { ...tier, format: 2 },
+          walks: 'hprc.GRCh38.walks.gz',
+        },
+      })
+      expect(adapter).toEqual({
+        type: 'GfaTabixAdapter',
+        walksLocation: at('hprc.GRCh38.walks.gz'),
+        walksIndex: at('hprc.GRCh38.walks.gz.idx'),
+        assemblyNameToPanSN: { hg38: 'GRCh38' },
+        coarse: {
+          foldBelowBp: 10000,
+          graphLocation: at('hprc.fold10000.graph.bed.gz'),
+          graphIndex: {
+            indexType: 'TBI',
+            location: at('hprc.fold10000.graph.bed.gz.tbi'),
+          },
+        },
+      })
+    })
+
     it('maps the assembly onto its reference unless the user named one', () => {
       const reference = { reference: 'GRCh38' }
       expect(

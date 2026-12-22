@@ -18,6 +18,9 @@ export interface GraphManifest {
   // `format: 2` when the tier is one `<prefix>.graph.bed.gz`, as gfa-to-tabix
   // 2 writes it, rather than a segments and links pair
   tier?: { prefix: string; foldBelowBp: number; format?: 2 }
+  // the walk file of a graph with haplotype paths, which its tier is folded to
+  // take over from
+  walks?: string
 }
 
 export const FETCH_TIMEOUT_MS = 5000
@@ -55,12 +58,12 @@ export function parseGraphManifest(text: string): GraphManifest | undefined {
   if (!isPlainRecord(json) || json.schema !== 1) {
     return undefined
   }
-  const { reference, tier, index, contig, bubbles, alleles } = json
+  const { reference, tier, index, contig, bubbles, alleles, walks } = json
   const valid =
     (isAbsent(reference) ||
       (typeof reference === 'string' && reference.trim() !== '')) &&
     (isAbsent(tier) || isTier(tier)) &&
-    [index, contig, bubbles, alleles].every(
+    [index, contig, bubbles, alleles, walks].every(
       f => isAbsent(f) || isSiblingName(f),
     )
   if (!valid) {
@@ -77,6 +80,7 @@ export function parseGraphManifest(text: string): GraphManifest | undefined {
           },
         }
       : {}),
+    ...(isSiblingName(walks) ? { walks } : {}),
   }
 }
 
