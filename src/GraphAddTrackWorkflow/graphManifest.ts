@@ -26,9 +26,11 @@ export interface GraphManifest {
 
 export const FETCH_TIMEOUT_MS = 5000
 
-// A bare file name beside the manifest: no directory, scheme or leading dot
+// A bare file name beside the manifest: no directory, query or leading dot. A
+// walk file is named for its reference, which a cut locus's range can be part of:
+// `out.chr6:101-115.walks.gz`
 function isSiblingName(name: unknown): name is string {
-  return typeof name === 'string' && /^[\w+-][\w.+-]*$/.test(name)
+  return typeof name === 'string' && /^[^\s./\\?#%][^\s/\\?#%]*$/.test(name)
 }
 
 function isAbsent(value: unknown) {
@@ -88,7 +90,11 @@ export function parseGraphManifest(text: string): GraphManifest | undefined {
 
 // A file the manifest names, in the directory of the segments file opened
 export function besideSegments(segs: FileLocation, fileName: string) {
-  return renamed(segs, name => name.replace(/[^/\\]*$/, fileName))
+  return renamed(segs, name => {
+    const directory = name.replace(/[^/\\]*$/, '')
+    // with no directory before it, a `:` would end a scheme
+    return `${directory === '' && fileName.includes(':') ? './' : directory}${fileName}`
+  })
 }
 
 // The suffix of a gfa-to-tabix index file: format 1's segments BED or format

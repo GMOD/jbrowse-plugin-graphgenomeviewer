@@ -1,4 +1,5 @@
 import {
+  besideSegments,
   manifestLocation,
   parseGraphManifest,
   readGraphManifest,
@@ -92,6 +93,27 @@ test('reads the walk file, and refuses one outside the directory', () => {
   expect(
     parse({ ...manifest, walks: '../out.GRCh38.walks.gz' }),
   ).toBeUndefined()
+})
+
+test("reads a walk file named for a cut locus's range", () => {
+  for (const walks of [
+    'out.chr6:101-115.walks.gz',
+    'out.gi|568815592:32578768-32589835.walks.gz',
+  ]) {
+    expect(parse({ ...manifest, walks })?.walks).toBe(walks)
+  }
+})
+
+test('a name with a colon stays a file beside the one opened', () => {
+  const uri = (opened: string) =>
+    besideSegments(
+      { uri: opened, locationType: 'UriLocation' },
+      'https:example.org',
+    )
+  expect(uri('https://example.com/g/out.graph.bed.gz')).toMatchObject({
+    uri: 'https://example.com/g/https:example.org',
+  })
+  expect(uri('out.graph.bed.gz')).toMatchObject({ uri: './https:example.org' })
 })
 
 test('refuses malformed JSON and any schema but 1', () => {
