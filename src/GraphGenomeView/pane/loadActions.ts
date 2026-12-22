@@ -532,6 +532,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
   function* wholeReadsOnto(
     graph: Graph,
     readsOf: (graph: Graph) => Promise<GafReads>,
+    // the load's own, since by the time a replaced load's read aborts
+    // loadController is the next one's
+    signal: AbortSignal,
   ) {
     self.setStatusMessage('Reading alignments')
     try {
@@ -546,7 +549,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       }
       lastReadsFailure = undefined
     } catch (e) {
-      if (!loadController.signal.aborted) {
+      if (!signal.aborted) {
         readsFailed(e)
       }
     }
@@ -1516,9 +1519,10 @@ export const withLoadActions = withEngineSettings.actions(self => {
     // that follows to draw
     readWholeReads() {
       const graph = self.graph
-      const readsOf = wholeReadsOf(loadController.signal)
+      const { signal } = loadController
+      const readsOf = wholeReadsOf(signal)
       return graph && readsOf && graph.reads === undefined
-        ? flow(wholeReadsOnto)(graph, readsOf)
+        ? flow(wholeReadsOnto)(graph, readsOf, signal)
         : undefined
     },
     // A track change re-reads that annotation alone. The graph, its layout

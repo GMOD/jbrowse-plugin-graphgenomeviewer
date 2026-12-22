@@ -532,6 +532,45 @@ describe('loadGFAFromLocation', () => {
     expect(model.graph).toBe(redrawn)
   })
 
+  test.each([
+    [
+      'cleared',
+      (model: ReturnType<typeof createModel>) => {
+        model.clearGraph()
+        return Promise.resolve()
+      },
+    ],
+    [
+      'replaced',
+      async (model: ReturnType<typeof createModel>) => {
+        await model.loadGFA(SIMPLE_GFA, 'another graph')
+      },
+    ],
+  ])(
+    'a graph %s while its reads load says nothing of them',
+    async (_how, act) => {
+      rpcRespond()
+      mockSession.notify.mockReset()
+      mockReadFile.mockImplementation(
+        (_opts: unknown, { uri }: { uri: string }) =>
+          uri === reads.uri
+            ? new Promise<string>(() => {})
+            : Promise.resolve(
+                'S\ts1\tACGT\nS\ts2\tGGCC\nL\ts1\t+\ts2\t+\t0M\n',
+              ),
+      )
+      const model = stateModelFactory().create({ type: 'GraphGenomeView' })
+      await model.openGfaLocation(location, reads)
+      const switched = model.switchLayout('tubemap')
+      await vi.waitFor(() => {
+        expect(readsFetched()).toBe(true)
+      })
+      await act(model)
+      await switched
+      expect(mockSession.notify).not.toHaveBeenCalled()
+    },
+  )
+
   test('the GAF is fetched beside the GFA, not after it', async () => {
     rpcRespond()
     let respond = (_text: string) => {}
