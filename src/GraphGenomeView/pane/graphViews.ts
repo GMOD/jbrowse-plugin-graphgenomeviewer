@@ -1786,6 +1786,12 @@ export const withGraphViews = paneBase
     get labelsNodeSizes() {
       return this.drawsNodes && !self.layoutResult?.tubeMap && !self.walkLift
     },
+    // A lifted strand runs along a deletion as wide as it does along sequence.
+    // One that ends in view is an arc; one that runs past the window is level
+    // over the exons it skips, and its label says it is none
+    get labelsOpenSkips() {
+      return this.drawsNodes && !self.layoutResult?.tubeMap
+    },
     // The bubbles as halos along their drawn nodes, and none for a bubble
     // the drawing folds whole. Reads positionsVersion so a dragged node
     // takes its halo with it.
