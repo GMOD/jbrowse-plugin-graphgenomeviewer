@@ -350,6 +350,9 @@ route and `"sort": "route"` groups tubes by route):
 **Layout → Tube color** (or
 `"tubes": { "encoding": { "color": { "field": "superpopulation" } } }`) paints
 tubes by a sample table column, with the reference charcoal and a key per value.
+A `scale` beside the `field` sets the order and the hues: `domain` lists the
+values the key shows first, `range` the colour of each, and `unknown` the colour
+of every value `domain` leaves out.
 
 The map draws thirty HPRC samples over C4A and C4B as a tube per route coloured
 by superpopulation. The main route, five strands wide, skips the 6.4 kb HERV-K
