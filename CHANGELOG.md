@@ -1,3 +1,11 @@
+## [13.22.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.21.0...v13.22.0) (2026-12-22)
+
+### Other Changes
+
+- A tube map's colour scale deals the range colours past its domain to the values domain leaves out, where it dropped and withheld them, and a value listed twice keeps its colour ([3261aac](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3261aac412170f1e2a398e364152f83365dd5ef5))
+- A hovered link that turns strand on the reference says it is an inversion, how many bp it turns and where, in the key's word, where it read "Edge: s3069+ → s3726-" ([6c8947d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6c8947d35cb3b6f95d1d42721d14a9ab2e8a1cee))
+- The plugin takes @jbrowse/bandage-core ^34.2.0: an inversion's line has small open chevrons, reads at any zoom and is named wherever there is room ([fb62895](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/fb62895532709596202c2f62b444dae73a26ab42))
+
 ## [13.21.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.20.0...v13.21.0) (2026-12-22)
 
 ### Other Changes
