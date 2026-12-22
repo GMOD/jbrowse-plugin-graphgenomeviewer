@@ -1476,8 +1476,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
             const events = eventsRead
               ? ((yield eventsRead) as WalkEvents | undefined)
               : undefined
+            // a load begun while the events were read has the pane now
+            if (!isLive()) {
+              return undefined
+            }
             const marked =
-              parsed && events && eventsBpPerPx !== undefined && isLive()
+              parsed && events && eventsBpPerPx !== undefined
                 ? {
                     ...parsed,
                     graph: withWalkEvents(parsed.graph, events, {
