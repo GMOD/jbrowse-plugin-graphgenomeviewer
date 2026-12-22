@@ -1,3 +1,13 @@
+## [13.20.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.19.0...v13.20.0) (2026-12-22)
+
+### Other Changes
+
+- The key and the drawing follow bandage-core 34: a small site a coarse cut kept is a capsule on its own links, as other nodes off the reference are, where it was a ring in one of three sizes, and the key names it by one row, "off GRCh38 chr15's path", in place of a row for each ring size ([a1827f6](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a1827f60a8e28db33b437638730b11f2eb4e4af9))
+- A hovered link that turns strand on the reference says it is an inversion, how many bp it turns and where, in the key's word, where it read "Edge: s3069+ → s3726-" ([ce9bdd8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ce9bdd840d0d44dda7486d6dd20998380492733d))
+- Revert "A hovered link that turns strand on the reference says it is an inversion, how many bp it turns and where, in the key's word, where it read "Edge: s3069+ → s3726-"" ([e77c011](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e77c011df839c9b5ff1c7d796d5b77b74795b203))
+- The plugin takes @jbrowse/bandage-core ^34.0.0: a small site a coarse cut kept is a capsule in one of two lengths, under 50 kb and 50 kb or more, each with a key row, where it was a ring; one of many nodes stays a capsule until its sequence takes 38 px; and a skip or site on a node the reference walks twice is measured at the visits its links join ([95a52c9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/95a52c96864fe788047472afb24dd9f68285d0bf))
+- 28 figures redrawn with bandage-core 34: C4's key counts 440 hidden variants, where it counted 408, and a key states node and link thickness apart where their scales differ ([0dcc7da](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/0dcc7da236b320c7fd2033614c822a00bd0bd09a))
+
 ## [13.19.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.18.0...v13.19.0) (2026-12-22)
 
 ### Other Changes
