@@ -45,6 +45,7 @@ import {
   regionTooLargeFor,
 } from '../../hollowWalks'
 import { locationIsSet } from '../../locationName.ts'
+import { isMissingFile } from '../../missingFile.ts'
 import { DrawLimitError } from '../../nodeLimitError'
 import { receivedFold } from '../../sentFold.ts'
 import { geneModelsFrom } from '../genes/geneFeatures'
@@ -913,9 +914,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
     }
   }
 
-  // Bubble indexes a read failed on, so a graph without one, the ordinary
-  // case, is not asked again on every re-cut of a pan
-  const missingBubbleIndexes = new Set<string>()
+  // Failed reads in a row of each bubble index, so a graph without one, the
+  // ordinary case, is not asked again on every re-cut of a pan. A missing file
+  // spends every try at once; any other error may pass, or may be a server
+  // that answers a missing file without CORS
+  const BUBBLE_INDEX_TRIES = 3
+  const bubbleIndexFailures = new Map<string, number>()
 
   // The bubble index that the hosted HPRC build keeps beside its segments,
   // `<prefix>.bubbles.bed.gz`, read through the bubble adapter over the same
@@ -937,7 +941,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     if (
       adapterTypeName(adapterConfig.type) !== 'GfaTabixAdapter' ||
       prefix === undefined ||
-      missingBubbleIndexes.has(uri)
+      (bubbleIndexFailures.get(uri) ?? 0) >= BUBBLE_INDEX_TRIES
     ) {
       return
     }
@@ -951,9 +955,17 @@ export const withLoadActions = withEngineSettings.actions(self => {
       region,
       'bubble index',
       signal,
+      e => {
+        bubbleIndexFailures.set(
+          uri,
+          isMissingFile(e)
+            ? BUBBLE_INDEX_TRIES
+            : (bubbleIndexFailures.get(uri) ?? 0) + 1,
+        )
+      },
     )
-    if (features === undefined && !signal?.aborted) {
-      missingBubbleIndexes.add(uri)
+    if (features) {
+      bubbleIndexFailures.delete(uri)
     }
     if (features && isLive()) {
       self.indexBubbles = features.flatMap(f => {
