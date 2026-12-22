@@ -644,13 +644,15 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       let followed = 0
       return {
         // An outrun cut resolves without touching the error, so the error
-        // is this cut's only while no later one has started
+        // is this cut's only while no later one has started. One the user
+        // stopped drew nothing to answer: it neither lifts a refusal nor
+        // asks for a narrower cut
         followCut(cut: ReturnType<typeof self.cut>, seen: HostWindow) {
           const latest = ++followed
           const region = self.cutRegion
           const snapped = self.cutSnapped
           void Promise.resolve(cut).then(overNodeLimit => {
-            if (isAlive(self) && followed === latest) {
+            if (isAlive(self) && followed === latest && !self.loadCanceled) {
               if (overNodeLimit === true || isNodeLimitError(self.error)) {
                 if (snapped && region) {
                   this.refuseSnappedCut(region, seen)
