@@ -1,3 +1,9 @@
+## [13.23.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.23.0...v13.23.1) (2026-12-22)
+
+### Bug Fixes
+
+- A gene whose GFF3 name is a list no longer breaks the graph track. ET-86.4's annotation names one gene over three of TAIR10's, and zoomed out past 500 bp per px the Arabidopsis demo's track drew `e.trim is not a function` in place of the graph. Such a gene is named by all of its names ([e72af9c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e72af9c5e19af1e3a3827d1bef40e38abfa3d93e))
+
 ## [13.23.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.22.0...v13.23.0) (2026-12-22)
 
 ### Other Changes
