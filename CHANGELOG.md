@@ -1,3 +1,9 @@
+## [13.18.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.17.0...v13.18.0) (2026-12-22)
+
+### Other Changes
+
+- Over a whole sequence drawn from the coarse tier the key goes in the corner, so the drawing lines up with the ruler: in its column whole HPRC chr1's marks stood a median 28 Mb off ([3988e4f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3988e4ffc92d122e6b66b95f79febbd6695b843c))
+
 ## [13.17.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.16.0...v13.17.0) (2026-12-22)
 
 ### Other Changes
