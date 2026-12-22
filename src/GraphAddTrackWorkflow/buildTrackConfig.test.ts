@@ -354,6 +354,35 @@ describe('buildTrackConfig', () => {
       })
     })
 
+    it("draws from the index for a sample other than the walk file's", () => {
+      const read = (sample: string) =>
+        buildTrackConfig({
+          ...args,
+          loc: { ...segs, uri: 'https://example.com/hprc.graph.bed.gz' },
+          sample,
+          manifest: { reference: 'GRCh38', walks: 'hprc.GRCh38.walks.gz' },
+        }).adapter
+      expect(read('GRCh38#0')).toHaveProperty('walksLocation')
+      expect(read('CHM13')).not.toHaveProperty('walksLocation')
+      expect(read('CHM13')).toHaveProperty('graphLocation')
+    })
+
+    it("takes the tier's kind of index from the manifest over the one opened", () => {
+      const conf = buildTrackConfig({
+        ...args,
+        indexLoc: { ...segs, uri: `${segs.uri}.csi` },
+        manifest: { tier: { ...tier, format: 2, csi: false } },
+      })
+      expect(conf.adapter).toMatchObject({
+        coarse: {
+          graphIndex: {
+            indexType: 'TBI',
+            location: at('hprc.fold10000.graph.bed.gz.tbi'),
+          },
+        },
+      })
+    })
+
     it('maps the assembly onto its reference unless the user named one', () => {
       const reference = { reference: 'GRCh38' }
       expect(

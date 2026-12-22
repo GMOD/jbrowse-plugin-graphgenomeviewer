@@ -53,11 +53,21 @@ test('reads a format 2 tier', () => {
   expect(
     parse({
       ...manifest,
-      tier: { prefix: 'out.fold10000', foldBelowBp: 10000, format: 2 },
+      tier: {
+        prefix: 'out.fold10000',
+        foldBelowBp: 10000,
+        format: 2,
+        csi: false,
+      },
     }),
   ).toEqual({
     reference: 'GRCh38',
-    tier: { prefix: 'out.fold10000', foldBelowBp: 10000, format: 2 },
+    tier: {
+      prefix: 'out.fold10000',
+      foldBelowBp: 10000,
+      format: 2,
+      csi: false,
+    },
   })
 })
 

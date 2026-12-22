@@ -16,8 +16,9 @@ import type { FileLocation } from '@jbrowse/core/util'
 export interface GraphManifest {
   reference?: string
   // `format: 2` when the tier is one `<prefix>.graph.bed.gz`, as gfa-to-tabix
-  // 2 writes it, rather than a segments and links pair
-  tier?: { prefix: string; foldBelowBp: number; format?: 2 }
+  // 2 writes it, rather than a segments and links pair. `csi` is the kind of the
+  // tier's own index, where the manifest states it
+  tier?: { prefix: string; foldBelowBp: number; format?: 2; csi?: boolean }
   // the walk file of a graph with haplotype paths, which its tier is folded to
   // take over from
   walks?: string
@@ -77,6 +78,7 @@ export function parseGraphManifest(text: string): GraphManifest | undefined {
             prefix: tier.prefix,
             foldBelowBp: tier.foldBelowBp,
             ...(tier.format === 2 ? { format: 2 as const } : {}),
+            ...(typeof tier.csi === 'boolean' ? { csi: tier.csi } : {}),
           },
         }
       : {}),
