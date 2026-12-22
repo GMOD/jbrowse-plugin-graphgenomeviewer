@@ -296,7 +296,8 @@ const MIN_COUNT_RUN_PX = 80
 const MIN_COUNT_TUBE_PX = 9
 
 // Each bundle's count on its tube, along every straight run wide and tall
-// enough to hold it, so the count stands where its route parts from others
+// enough to hold it, so the count stands where its route parts from others. A
+// lone haplotype's tube shares its route with none and has no count
 export function drawBundleCounts(
   ctx: CanvasRenderingContext2D,
   picture: TubeMapPicture,
@@ -308,9 +309,9 @@ export function drawBundleCounts(
     return
   }
   const counts = new Map<number, number>()
-  paths.forEach((p, i) => {
-    if (walkOf(p.name) !== graph.referencePath) {
-      counts.set(i, p.members?.length ?? 1)
+  paths.forEach(({ name, members = [] }, i) => {
+    if (walkOf(name) !== graph.referencePath && members.length > 1) {
+      counts.set(i, members.length)
     }
   })
   ctx.font = COUNT_FONT
