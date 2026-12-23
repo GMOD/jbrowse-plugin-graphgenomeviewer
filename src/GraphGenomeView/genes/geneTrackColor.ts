@@ -27,7 +27,7 @@ export interface GeneColorSource {
   channel: GeneChannel
   // the text the channel's field has for a gene, or null where the feature
   // track gives the gene's transcripts or parts several
-  textOf?: (features: readonly Feature[]) => string | null
+  textOf?: (gene: Pick<TrackGene, 'features' | 'name'>) => string | null
   problem?: string
 }
 
@@ -127,7 +127,10 @@ export function statedGeneColor(
     const read = textReader(field, jexl)
     return {
       channel: titled(channel),
-      textOf: features => only(features.flatMap(f => [...trackTexts(f, read)])),
+      textOf: ({ features, name }) => {
+        const text = only(features.flatMap(f => [...trackTexts(f, read)]))
+        return text === '' && field === 'gene' ? name : text
+      },
     }
   } catch (e) {
     return {
@@ -160,7 +163,7 @@ export function trackGeneColor(
       scale: { type: 'identity' },
       legend: { title: `colored as in ${trackName}` },
     },
-    textOf: features => only(features.flatMap(colorsOf).map(coreColor)),
+    textOf: ({ features }) => only(features.flatMap(colorsOf).map(coreColor)),
   })
   const reader = (text: string): Read => {
     try {
@@ -208,7 +211,7 @@ export function trackGeneColor(
       },
       ...(legend.title ? { legend: { title: legend.title } } : {}),
     }),
-    textOf: features =>
+    textOf: ({ features }) =>
       only(
         features.flatMap(f =>
           Array.from(trackTexts(f, read), text => classes.key(text)),
@@ -227,6 +230,6 @@ export function withColorValue(
     ? genes
     : genes.map(gene => ({
         ...gene,
-        fields: { [field]: textOf(gene.features) },
+        fields: { [field]: textOf(gene) },
       }))
 }

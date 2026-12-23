@@ -168,6 +168,16 @@ test('a field named gene is the attribute, on the track and on the graph track',
   expect(inkOf(statedGeneColor(color, jexl), [lacZ])).toBe(cssAbgr(RED))
 })
 
+test("a colour the graph states by `gene` reads the name of a gene with no such attribute, and the track's own does not", () => {
+  const named = gene({ name: 'IS1' }, coding('t', {}))
+  const color = {
+    field: 'gene',
+    scale: { domain: ['IS1'], range: [RED], invalid: NO_VALUE },
+  }
+  expect(inkOf(statedGeneColor(color, jexl), [named])).toBe(cssAbgr(RED))
+  expect(mirrored(color, named)).toBe(cssAbgr(NO_VALUE))
+})
+
 test('an expression names itself in no key, and one that does not compile is named and colours nothing', () => {
   const field = "jexl:feature.biotype + ''"
   const scale = { domain: ['a'], range: [RED] }
