@@ -25,7 +25,10 @@ Commitment, not size, separates an item here from a proposal in
 
 ## Needs a visual call
 
-| Item                                                       | Area     | First move                                                                                                                        |
-| ---------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [Halo behind arrowheads](todo/halo-behind-arrowheads.md)   | drawing  | Prototype the barb-only stroke and look at an abutting joint.                                                                     |
-| [The tube map's arrow marks](todo/tube-map-arrow-marks.md) | tube map | Start the heads past a bundle count of drawBundleCounts, or move the count, and shoot a route-bundled inversion before and after. |
+| Item                                                                   | Area     | First move                                                                                                                                |
+| ---------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [Halo behind arrowheads](todo/halo-behind-arrowheads.md)               | drawing  | Prototype the barb-only stroke and look at an abutting joint.                                                                             |
+| [The tube map's arrow marks](todo/tube-map-arrow-marks.md)             | tube map | Start the heads past a bundle count of drawBundleCounts, or move the count, and shoot a route-bundled inversion before and after.         |
+| [Marks beside the docked key](todo/docked-key-off-the-ruler.md)        | key      | Draw arabidopsis Chr1:19.6 Mb at 3 Mb and human CTRB in stress with `legend.placement: 'overlay'`, and compare each arrow with the ruler. |
+| [The tube map names no inversion](todo/tube-map-names-no-inversion.md) | tube map | Label the inversion at human CTRB, chr16:75.195-75.235 Mb, in the tube map and show it before and after.                                  |
+| [Link overlaps in the key](todo/say-link-overlaps-in-the-key.md)       | key      | Draw `walkOverlapsText(graph.walkOverlaps)` as a note in the key, where `walkOverlaps` is set, and show it before and after.              |
