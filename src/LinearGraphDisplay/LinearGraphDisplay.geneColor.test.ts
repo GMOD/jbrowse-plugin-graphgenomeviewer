@@ -1,6 +1,7 @@
 import { EXON_COLOR } from '@jbrowse/bandage-core/genes/exonOutline'
 import { cssAbgr } from '@jbrowse/bandage-core/grammar/scale'
 import { render } from '@testing-library/react'
+import { autorun } from 'mobx'
 import { createElement } from 'react'
 
 import GenePins from '../GraphGenomeView/components/GenePins'
@@ -15,6 +16,8 @@ const BY_PREFIX = {
   scale: { domain: ['ins'], range: [RED], unknown: GREY },
   legend: { title: 'Gene name' },
 }
+
+const stating = (color: Record<string, unknown>) => ({ encoding: { color } })
 
 async function colored({
   lane = {},
@@ -111,13 +114,71 @@ test("a colour picked on the gene track's lane is the graph's while the lane is 
   expect(inks()).toEqual({ IS1: ink('#1f77b4'), insB5: ink('#1f77b4') })
 })
 
+test('genes whose colour alone changes are drawn in the new one', async () => {
+  const { pane, inks, markup } = await colored({ genes: stating(BY_PREFIX) })
+  const stop = autorun(() => pane.genePins)
+  expect(inks()).toEqual({ IS1: ink(GREY), insB5: ink(RED) })
+  pane.writeSpec(
+    ['genes', 'encoding', 'color', 'field'],
+    "jexl:feature.name=='IS1' ? 'ins' : 'no'",
+  )
+  expect(inks()).toEqual({ IS1: ink(RED), insB5: ink(GREY) })
+  expect(markup()).toContain('rgba(214,39,40,1)')
+  stop()
+})
+
+test('a lane showing a display other than the first one listed gives its own colour', async () => {
+  const { view, inks } = await colored({ lane: { value: RED } })
+  view.showTrack('K12_genes', {}, { type: 'OtherGeneLaneDisplay' })
+  expect(inks()).toEqual({ IS1: undefined, insB5: undefined })
+})
+
+test('a filled gene lights with its node, hovered or selected, and an outlined one leaves that to the node', async () => {
+  const lane = { value: RED }
+  const { pane } = await colored({ lane })
+  const { nodeId } = pane.genePins[0]!.exonsByNode[0]!
+  const lit = () => {
+    const { container, unmount } = render(
+      createElement(GenePins, { model: pane }),
+    )
+    const paths = container.querySelectorAll(
+      '[data-testid="graph-lit-genes"] path',
+    )
+    const opacities = [...paths].map(path =>
+      path.getAttribute('stroke-opacity'),
+    )
+    unmount()
+    return opacities.map(opacity => Number(opacity).toFixed(2))
+  }
+  expect(lit()).toEqual([])
+  pane.setHoveredNode(nodeId)
+  expect(lit()).toEqual(['0.13'])
+  pane.setSelectedNode(nodeId)
+  expect(lit()).toEqual(['0.38'])
+
+  const ramp = { nodes: { encoding: { color: { field: 'position' } } } }
+  const outlined = await colored({ lane, nodes: ramp })
+  outlined.pane.setHoveredNode(nodeId)
+  expect(outlined.pane.litGenes).toEqual([])
+})
+
+test('an expression that does not compile is said in the corner and draws gold', async () => {
+  const { pane, markup } = await colored({
+    genes: stating({ ...BY_PREFIX, field: 'jexl:feature.(' }),
+  })
+  expect(pane.notices).toEqual([
+    expect.stringMatching(/^genes\.encoding\.color\.field does not compile/),
+  ])
+  expect(markup()).toContain(EXON_COLOR)
+})
+
 test('the genes fill nodes of one colour, and outline nodes whose colours tell something', async () => {
   const lane = { value: RED }
-  expect((await colored({ lane })).pane.geneColors?.filled).toBe(true)
+  const filled = ({ pane }: Awaited<ReturnType<typeof colored>>) =>
+    pane.genePins.map(pin => pane.geneColors?.fills(pin.gene, pin.onReference))
+  expect(filled(await colored({ lane }))).toEqual([true, true])
   const ramp = { nodes: { encoding: { color: { field: 'position' } } } }
-  expect((await colored({ lane, nodes: ramp })).pane.geneColors?.filled).toBe(
-    false,
-  )
+  expect(filled(await colored({ lane, nodes: ramp }))).toEqual([false, false])
 })
 
 test("the SVG export draws the genes in the track's colours", async () => {

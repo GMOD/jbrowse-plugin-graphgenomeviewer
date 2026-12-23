@@ -272,31 +272,33 @@ export function addGeneLaneTypes(pluginManager: PluginManager) {
         getAdapterClass: () => Promise.reject(new Error('read by the RPC')),
       }),
   )
-  pluginManager.addDisplayType(() => {
-    const configSchema = ConfigurationSchema(
-      'GeneLaneDisplay',
-      {
-        filter: { type: 'stringArray', defaultValue: [] },
-        encoding: featureEncodingConfigSchema,
-      },
-      { explicitIdentifier: 'displayId', explicitlyTyped: true },
-    )
-    return new DisplayType({
-      name: 'GeneLaneDisplay',
-      configSchema,
-      stateModel: types.compose(
-        'GeneLaneDisplay',
-        BaseDisplay,
-        types.model({
-          type: types.literal('GeneLaneDisplay'),
-          configuration: ConfigurationReference(configSchema),
-        }),
-      ),
-      trackType: 'GeneLaneTrack',
-      viewType: 'LinearGenomeView',
-      ReactComponent: () => null,
+  for (const name of ['GeneLaneDisplay', 'OtherGeneLaneDisplay']) {
+    pluginManager.addDisplayType(() => {
+      const configSchema = ConfigurationSchema(
+        name,
+        {
+          filter: { type: 'stringArray', defaultValue: [] },
+          encoding: featureEncodingConfigSchema,
+        },
+        { explicitIdentifier: 'displayId', explicitlyTyped: true },
+      )
+      return new DisplayType({
+        name: name,
+        configSchema,
+        stateModel: types.compose(
+          name,
+          BaseDisplay,
+          types.model({
+            type: types.literal(name),
+            configuration: ConfigurationReference(configSchema),
+          }),
+        ),
+        trackType: 'GeneLaneTrack',
+        viewType: 'LinearGenomeView',
+        ReactComponent: () => null,
+      })
     })
-  })
+  }
 }
 
 // K12's annotation over the IS1 at 1,978,503, moved into the cut's window:

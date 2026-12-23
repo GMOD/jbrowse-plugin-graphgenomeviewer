@@ -635,7 +635,7 @@ export function configSchemaFactory() {
                 'genes.encoding.color',
                 undefined,
                 "what colours the genes: gene, its name, or an attribute of the gene track's features or a jexl expression over feature, as the track's own encoding.color takes",
-                { ofFeature: true },
+                { namesInvalid: true, ofFeature: true },
               ),
               strokeWidth: ConfigurationSchema(
                 'GraphGenesStrokeWidth',

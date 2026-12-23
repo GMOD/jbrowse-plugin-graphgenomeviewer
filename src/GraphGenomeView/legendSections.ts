@@ -507,6 +507,10 @@ function missedRows(model: GraphPaneModel): LegendRow[] {
   return [
     { key: 'unmatched', label: model.unmatchedNote },
     { key: 'missed', label: model.missedNote },
+    {
+      key: 'gene-color-problem',
+      label: model.host ? undefined : model.geneColorSource?.problem,
+    },
   ].flatMap(({ key, label }) => (label ? [{ key, label }] : []))
 }
 

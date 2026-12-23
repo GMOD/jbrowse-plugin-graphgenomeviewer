@@ -70,7 +70,7 @@ export function colorChannelSchema<const F extends string>(
   path: string,
   fields: readonly F[] | undefined,
   description: string,
-  { invalid = true, ofFeature = false } = {},
+  { invalid = true, namesInvalid = false, ofFeature = false } = {},
 ) {
   return ConfigurationSchema(
     name,
@@ -108,7 +108,19 @@ export function colorChannelSchema<const F extends string>(
       ),
       legend: ConfigurationSchema(
         `${name}Legend`,
-        { ...colorTitleSlot, ...colorDescendingSlot },
+        {
+          ...colorTitleSlot,
+          ...colorDescendingSlot,
+          ...(namesInvalid
+            ? {
+                invalid: {
+                  type: 'maybeString' as const,
+                  description:
+                    "the key's row for what the field has no value for",
+                },
+              }
+            : {}),
+        },
         colorLegendOptions,
       ),
     },

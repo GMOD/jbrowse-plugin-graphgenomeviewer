@@ -3,8 +3,11 @@ import {
   mergedIntervals,
 } from '@jbrowse/bandage-core/genes/geneFiles'
 import { hydrateTrackConfig, readConfObject } from '@jbrowse/core/configuration'
-import { colorSnapshotOf } from '@jbrowse/display-kit/colorConfigSchema'
-import { isStateTreeNode } from '@jbrowse/mobx-state-tree'
+import {
+  colorConfigSchema,
+  colorSnapshotOf,
+} from '@jbrowse/display-kit/colorConfigSchema'
+import { getType, isStateTreeNode } from '@jbrowse/mobx-state-tree'
 
 import { REPEAT_TRACK_HINT } from '../repeats/repeatFeatures'
 import { namedTrack, ownField, trackLabel } from '../trackFeatures'
@@ -17,10 +20,7 @@ import type {
   AnyTrackConfig,
 } from '@jbrowse/core/configuration'
 import type { Feature } from '@jbrowse/core/util'
-import type {
-  ColorSetting,
-  colorConfigSchema,
-} from '@jbrowse/display-kit/colorConfigSchema'
+import type { ColorSetting } from '@jbrowse/display-kit/colorConfigSchema'
 import type { Instance } from '@jbrowse/mobx-state-tree'
 
 // The adapters whose tracks hold gene models, in the order the session's
@@ -99,28 +99,27 @@ export function laneFilters(view: object, trackId: string | undefined) {
     : []
 }
 
-const colorSetting = (display: AnyConfigurationModel): ColorSetting[] => {
-  const { encoding } = display as { encoding?: { color?: unknown } }
-  return isStateTreeNode(encoding?.color)
-    ? [colorSnapshotOf(encoding.color as FeatureColor)]
-    : []
-}
+const isFeatureColor = (color: unknown): color is FeatureColor =>
+  isStateTreeNode(color) && getType(color).name === colorConfigSchema.name
 
-// The gene track's `encoding.color`: its lane's in `view`, as a reader may
-// have changed it there, else the one its config opens on
+// The gene track's `encoding.color`, off its lane in `view`, which may show a
+// display other than the one its config opens on. A display with a colour
+// object of another kind paints by rules of its own, so it gives none
 export function trackColorSetting(
   view: object | undefined,
   track: AnyTrackConfig,
   pluginManager: PluginManager,
-) {
-  const lane = view && laneConfig(view, track.trackId)
+): ColorSetting | undefined {
   const config = isStateTreeNode(track)
     ? track
     : hydrateTrackConfig(pluginManager, track)
-  const { displays = [] } = (config ?? {}) as {
+  const { displays } = (config ?? {}) as {
     displays?: readonly AnyConfigurationModel[]
   }
-  return (lane ? [lane] : displays).flatMap(colorSetting)[0]
+  const display = (view && laneConfig(view, track.trackId)) ?? displays?.[0]
+  const color = (display as { encoding?: { color?: unknown } } | undefined)
+    ?.encoding?.color
+  return isFeatureColor(color) ? colorSnapshotOf(color) : undefined
 }
 
 // Records spanning a whole sequence, the types the GFF3 adapter declines to
@@ -136,7 +135,7 @@ const WHOLE_SEQUENCE_TYPES = new Set([
 
 // JBrowse's BED parser splits a coding BED12 block into CDS and UTR parts and
 // keeps `exon` for non-coding ones, so all of them are exon
-const EXON_PARTS = new Set([
+export const EXON_PARTS = new Set([
   'exon',
   'CDS',
   'five_prime_UTR',
@@ -158,27 +157,9 @@ function exonsOf(f: FeatureLike, into: { start: number; end: number }[]) {
   }
 }
 
-// The part of a gene a feature track draws a box for, which its colour callback
-// reads: the first coding part, else the first exon, else the gene itself
-export function paintedPart(gene: Feature): Feature {
-  const parts = [gene]
-  let exon: Feature | undefined
-  for (const part of parts) {
-    const type = part.get('type')
-    if (type === 'CDS') {
-      return part
-    }
-    exon ??= type !== undefined && EXON_PARTS.has(type) ? part : undefined
-    for (const child of part.get('subfeatures') ?? []) {
-      parts.push(child)
-    }
-  }
-  return exon ?? gene
-}
-
-// A gene and the feature it was made of, which its colour is read off
+// A gene and the track's features it was made of, a BED track's transcripts
 export interface TrackGene extends GeneModel {
-  feature: FeatureLike
+  features: readonly Feature[]
 }
 
 // A GFF3 attribute with commas in it arrives as a list: an annotation carried
@@ -223,8 +204,20 @@ export function geneModelsFrom(features: FeatureLike[]): TrackGene[] {
       end,
       strand: (ownField(f, 'strand') as number | undefined) ?? 0,
       exons: exons.length ? mergedIntervals(exons) : [{ start, end }],
-      feature: f,
+      features: [f as Feature],
     })
   }
-  return mergeOverlappingByName(genes)
+  const byName = Map.groupBy(genes, g => g.name)
+  return mergeOverlappingByName(genes).map(gene => ({
+    ...gene,
+    features: (byName.get(gene.name) ?? [])
+      .filter(
+        g =>
+          g.refName === gene.refName &&
+          g.strand === gene.strand &&
+          g.start < gene.end &&
+          g.end > gene.start,
+      )
+      .flatMap(g => g.features),
+  }))
 }

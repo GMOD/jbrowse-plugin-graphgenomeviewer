@@ -117,12 +117,15 @@ setting. A track that sets none leaves the gold outlines.
 
 - **What is carried over.** A CSS colour, a `jexl:` callback, or a field whose
   `scale.domain` lists its values, as in JBrowse's
-  [Customizing feature colors](https://jbrowse.org/jb2/docs/config_guides/customizing_feature_colors/)
-- **What is not.** A field with no `scale.domain`, and a colour ramp, take their
-  colours from the features the track has loaded, so the graph could give a gene
-  another one. The outlines stay gold. A value that a `scale.domain` leaves out,
-  with no `scale.unknown`, is grey on the graph. A BED file's `itemRgb` is not
-  read either
+  [Customizing feature colors](https://jbrowse.org/jb2/docs/config_guides/customizing_feature_colors/).
+  A field is read off a gene's transcripts first and then off the gene, as the
+  track reads it, and a callback off the coding parts
+- **What stays gold.** A gene the graph can't be sure of: one whose transcripts
+  the track gives different colours, or whose value `scale.domain` leaves out
+  with no `scale.unknown`. A field with no `scale.domain`, and a colour ramp,
+  take their colours from the features the track has loaded, so they colour no
+  gene here. A BED file's `itemRgb` and a view colouring its CDS by reading
+  frame are not read either
 - **Where it is read.** The gene track's lane in the graph's linear view, with a
   colour picked from its menu, or the track's config where the view has no such
   lane
@@ -150,7 +153,8 @@ charcoal insertions:
           "unknown": "#3b3f46",
           "invalid": "#3b3f46",
           "names": ["reference"]
-        }
+        },
+        "legend": { "invalid": "not in K12" }
       }
     }
   },
@@ -171,8 +175,9 @@ charcoal insertions:
 ```
 
 Over a reference of one colour, as here, the genes are filled. Over the default
-rainbow, or under a highlighted haplotype's lane, a fill would hide the colours
-below it, so only the outlines take the genes' colours. bandage-core's
+rainbow, on an insertion, or under a highlighted haplotype's lane, a fill would
+hide the colours below it, so only the outlines take the genes' colours.
+bandage-core's
 [Gene colours](https://github.com/GMOD/bandage-core/blob/main/docs/genes.md#gene-colours)
 has the rest.
 

@@ -1979,11 +1979,7 @@ export const withGraphViews = paneBase
       get geneColors() {
         const spec = self.resolvedSpec
         return spec
-          ? geneColors(
-              { ...spec, genes: self.genesSpec },
-              [...(self.backboneGenes ?? []), ...self.ownGenes],
-              !!self.walkLift,
-            )
+          ? geneColors({ ...spec, genes: self.genesSpec }, !!self.walkLift)
           : undefined
       },
       // Each exon's stretch of drawn node, in layout units, so a pan does not
