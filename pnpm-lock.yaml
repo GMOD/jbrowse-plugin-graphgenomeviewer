@@ -55,8 +55,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       '@jbrowse/bandage-core':
-        specifier: ^38.0.0
-        version: 38.0.0
+        specifier: ^39.0.0
+        version: 39.0.0
       '@jbrowse/cli':
         specifier: 5.0.0-beta.25
         version: 5.0.0-beta.25
@@ -514,8 +514,8 @@ packages:
     resolution: {integrity: sha512-4jGUWxOCBSg3i9qgrXTJK7ZONxFZwoHgujc4gYIB6L5ltGBexN98pz3rlAzrVWkZjDicc7W5XhlPK8sLBMYmFA==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@38.0.0':
-    resolution: {integrity: sha512-P+TZ3VDNYMHXk4zmHmcTAKYpdHozrTLwcrnWOb8kFrp/WurVYNZSW9wUk6hB3TXfyDk4ayOthy0/yhI+MjbPhg==}
+  '@jbrowse/bandage-core@39.0.0':
+    resolution: {integrity: sha512-vwR68C/V8SB/IY2q0iI6VHQsDUst8K5aq/oR0vdJ1ARgz6n1B+KiPSFIm7XU5fgmX6RDUoGXROmo8upE4Gc/ag==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -2919,7 +2919,7 @@ snapshots:
     dependencies:
       typescript: 7.1.1-rc
 
-  '@jbrowse/bandage-core@38.0.0':
+  '@jbrowse/bandage-core@39.0.0':
     dependencies:
       '@gmod/gbz-base': 7.4.1
       '@gmod/gfa': 1.2.0
