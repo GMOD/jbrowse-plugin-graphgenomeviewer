@@ -1,3 +1,29 @@
+## [14.2.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.1.0...v14.2.0) (2026-12-23)
+
+### Bug Fixes
+
+- A gene on the graph takes the colour its track gives it or stays gold. A field is read off the transcripts before the gene, as the track reads it, a callback off the coding parts, and a gene with no value takes the track's own colour for one. A gene whose transcripts the track paints apart, or whose value it deals a colour, keeps its gold outline. A filled gene lights with its node, hovered or selected. No key prints an expression, one that does not compile is said in the track's corner, and `legend.invalid` names a colour key's row for what has no value ([20cf27a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/20cf27ad70094d2491096882c6df2e3661c44894))
+- The graph track's nodes.encoding.color takes legend.invalid, which docs/genes.md states and the track refused with its whole node colour ([5f3b6f1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/5f3b6f17681b18585cc5514fa70eddfb5b7e144d))
+- A gene colour stated by `gene` reads the gene's name where its row has no such attribute, where it was greyed ([dafd192](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/dafd19291dde4907f138a2df90dc04cbdd045765))
+- A gene on the graph takes the colour JBrowse paints its boxes, compared as colours and not as values, so a pseudogene, a childless transcript, a CDS with a colour of its own or two transcripts that both fall under `unknown` match the track above. `genes.encoding.color` is a gene track's own `encoding.color`, colour names, schemes and presets included. Each gene of an operon is drawn, named and coloured as its own ([a3bbbc0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a3bbbc0e4f9e4dc79884b7593c6956522c386f77))
+
+### Documentation
+
+- GeneModelsFrom's comment says what it admits ([8d0af74](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/8d0af742aade5b46bea8688f6bde28ff70f3d46a))
+- Six figures drawn again: a gene's name points at its own box, and the maize founders' graph has its skips' sizes ([a1c2deb](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a1c2deb6d8de7984dbdd289ceedaca2d05c9c2ea))
+
+### Features
+
+- Genes on the graph take the gene track's own colours where it sets `encoding.color`, a CSS colour, a callback or a field's listed values, so a gene matches the linear view above. `genes.encoding.color` on the graph track wins, and takes a feature attribute or a `jexl:` expression as its field. Over nodes of one colour the genes are filled, and over the rainbow or a highlighted haplotype outlined. A track with the stock colour keeps the gold outlines. Needs the bandage-core release with `genes.encoding.color` ([723cc92](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/723cc92615a1529a9cc83b38dd905bc9870a543f))
+
+### Other Changes
+
+- Bandage-core 39.1.0, whose genes take the colours the plugin reads off the gene track, whose gene names point at their own boxes, and which counts the haplotypes an inversion's one link stands for ([68ae02f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/68ae02fb6dde14e6a54edead36a58f70dd43b667))
+
+### Tests
+
+- The gene the key counts for a deeper zoom is looked for at 3x, where its name stands on its own box. At 2x it had room only on a line that ended outside the box, which bandage-core no longer draws ([ffa3a0a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ffa3a0a934dd31533e58d4fa119d1ed8026f4ca0))
+
 ## [14.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.0.0...v14.1.0) (2026-12-23)
 
 ### Bug Fixes
