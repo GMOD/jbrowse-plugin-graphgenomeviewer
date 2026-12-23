@@ -190,12 +190,13 @@ function rowsOf(f: FeatureLike): FeatureLike[] {
 }
 
 // Genes from a track's features: every top-level feature but a whole-sequence
-// record, an operon's genes each their own, and those `admits` passes, named by the first of gene_name, name, gene and gene_id it carries,
-// with the exons found anywhere under it merged. A feature with no exons is one exon,
-// its whole span. A BED track gives one feature per transcript, so a name's
-// overlapping features merge, while its copies down the contig stay apart.
-// UCSC's ncbiRefSeq.gff gene records carry their symbol only as gene_id. A
-// feature with none of those names is left out: its raw ID, RefSeq's
+// record, an operon's genes each as their own, that `admits` passes. A gene is
+// named by the first of gene_name, name, gene and gene_id it carries, and the
+// exons found anywhere under it are merged. A feature with no exons is one
+// exon, its whole span. A BED track gives one feature per transcript, so a
+// name's overlapping features merge, while its copies down the contig stay
+// apart. UCSC's ncbiRefSeq.gff gene records carry their symbol only as gene_id.
+// A feature with none of those names is left out: its raw ID, RefSeq's
 // `id-NC_000913.3:1978503..1979270`, only restates where it is.
 export function geneModelsFrom(
   features: FeatureLike[],
