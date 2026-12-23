@@ -379,6 +379,7 @@ export function configSchemaFactory() {
                 'nodes.encoding.color',
                 NODE_COLOR_FIELDS,
                 'the node field the colour maps',
+                { namesInvalid: true },
               ),
               strokeWidth: numberChannelSchema(
                 'GraphNodeStrokeWidth',

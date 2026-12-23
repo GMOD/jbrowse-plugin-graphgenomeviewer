@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { EXON_COLOR } from '@jbrowse/bandage-core/genes/exonOutline'
 import { cssAbgr } from '@jbrowse/bandage-core/grammar/scale'
 import { render } from '@testing-library/react'
@@ -179,6 +181,17 @@ test('the genes fill nodes of one colour, and outline nodes whose colours tell s
   expect(filled(await colored({ lane }))).toEqual([true, true])
   const ramp = { nodes: { encoding: { color: { field: 'position' } } } }
   expect(filled(await colored({ lane, nodes: ramp }))).toEqual([false, false])
+})
+
+test("docs/genes.md's graph track is taken whole, its two keys' words included", async () => {
+  const [, json] =
+    /```json\n(\{\s+"type": "LinearGraphDisplay"[^]*?)```/.exec(
+      readFileSync('docs/genes.md', 'utf8'),
+    ) ?? []
+  const { type: _, ...stated } = JSON.parse(json!) as Record<string, unknown>
+  const { pane } = await forceGraph({ display: stated })
+  expect(pane.specProblems).toEqual([])
+  expect(pane.statedSpec).toMatchObject(stated)
 })
 
 test("the SVG export draws the genes in the track's colours", async () => {
