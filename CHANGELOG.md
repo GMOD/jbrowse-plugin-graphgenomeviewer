@@ -1,3 +1,22 @@
+## [14.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.25.0...v14.0.0) (2026-12-23)
+
+### Bug Fixes
+
+- A node or link width stating only its scale is drawn by it where a track folds nothing: `strokeWidth: { scale: { range: [1, 10] } }` beside `transform: []` drew every node at Bandage's 12 px, since that one width was laid under the scale and a channel with a value maps nothing. It is by depth over the range stated, as in bandage-core. The order of the transform steps and the fields a facet takes with no sample table are read from bandage-core's tables, where each was written out again here ([f80cc47](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f80cc47e3badd7ab9d95f5dfec6ee7cab9b17dcb))
+- A hover over either of two blocks some haplotypes carry in swapped order says it is swapped with the other, where it said the block was skipped ([6251dfd](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6251dfd09ee347d87f790e91dc71cf9dcbab9d63))
+
+### Features
+
+- **BREAKING** The track config takes bandage-core's new spellings: threads.encoding.strokeWidth.scale.rangeMin in place of threads.minWidth, tubes.encoding.strokeWidth.scale with domain and range from 0, and nodes.encoding.width with a value, a domain and a range ([79615eb](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/79615eb0ce472d7edcfeafe0422f86c19656970a))
+
+### Other Changes
+
+- Bandage-core 37.0.0, whose tube maps draw a tube that turns around at its full width, and which takes the thread and tube map widths' new spellings ([23f441a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/23f441a894d352357e68454163073a02a7c9fa5e))
+- Add pangenome graph track draws from the walk file a .graph.json names, as the config gfa-to-tabix build writes does. Its tier is folded for a track that does, and the index alone would read thousands of ranges before the tier takes over ([25e71b0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/25e71b061a78a2073ca31270480b04fc72f91e13))
+- Add pangenome graph track reads the index, not the walk file, for a sample the walk file is not on, and takes the kind of the tier's index from the manifest ([aa7ef46](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/aa7ef46aafeed7d2a8787f51fa480d7b51575277))
+- Add pangenome graph track takes a .graph.json whose walk file is named for a cut locus's range, as out.chr6:101-115.walks.gz, where it ignored the whole file ([496eb4a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/496eb4a4f0e5056a6ff3c039a06fcc872d1dbd2e))
+- Bandage-core 38.0.0, which draws an inversion with a small piece at its breakpoint as one arrow in place of an insertion or a skipped arch, and labels two neighbouring blocks that some haplotypes carry in swapped order, which drew as two deletions ([502e879](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/502e879f603e8288273c41e05d4e0ada7c28990f))
+
 ## [13.25.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.24.1...v13.25.0) (2026-12-22)
 
 ### Bug Fixes
