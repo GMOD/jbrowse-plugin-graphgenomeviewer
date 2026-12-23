@@ -1,3 +1,21 @@
+## [14.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.0.0...v14.1.0) (2026-12-23)
+
+### Bug Fixes
+
+- A hover over a link that turns strand says how much of the reference is read backwards, where bandage-core can tell, as the drawing's arrow shows it ([4039876](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/403987657061b4f046bb4a4fb3d84613fbc8bf47))
+
+### Documentation
+
+- To-dos for marks beside the docked key, the inversion a tube map doesn't name, and link overlaps the key doesn't mention ([2af59f4](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2af59f4faeaede57898e191271cffc0d8ec8a3e4))
+
+### Other Changes
+
+- Bandage-core 39.0.0, whose force layout opens each small variant as a loop on the reference, where it could fold into a hook, and whose inversion arrow lies over what some haplotype reads backwards. Five figures drawn again ([eb49460](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/eb4946054bb1bce3ad58d32bf3b6af927ee074a8))
+
+### Tests
+
+- The launch and layout tests take bandage-core 39's node ids, which the file's first walk orients, and its stated layout options ([9971ebe](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9971ebeb23ab56908b67861e578dd76da9a1d7ee))
+
 ## [14.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v13.25.0...v14.0.0) (2026-12-23)
 
 ### Bug Fixes
