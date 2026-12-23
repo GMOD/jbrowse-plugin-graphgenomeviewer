@@ -92,7 +92,7 @@ draw in their own coordinates, fitted to the track.
 | `genes.data.track` | `maybeString` |  | the track the genes come from |
 | `genes.data.names` | `maybeFrozen` |  | the genes drawn, by name as the annotation writes it; unset draws every one |
 | `genes.copies` | `all`, `reference` |  | the copies whose exons are outlined: all, or reference, the reference's alone; unset is all |
-| `genes.encoding.color` | a channel: `value`, `field`, `scale`, `legend` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
+| `genes.encoding.color` | a channel: `value`, `field`, `scale`, `legend` |  | Its keys are a gene track's; see [Gene colours](genes.md#gene-colours) |
 | `genes.encoding.strokeWidth.value` | `maybeNumber` |  | the px of each exon outline’s line, a number of 0 or more; unset is 2 |
 | `genes.encoding.opacity.value` | `maybeNumber` |  | the exon outlines’ opacity, from 0 to 1; unset is 1 |
 | `repeats` | an object |  | the tandem repeat arrays walk rows measure between: read from `data.track`, or a track whose name says repeats where unset; `key` names the array the rows tile by |

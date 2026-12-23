@@ -111,33 +111,31 @@ differ in that setting alone.
 
 ## Gene colours
 
-A gene track that sets its own `encoding.color` colours the graph's genes the
-same, so a gene on the graph matches the gene in the linear view with no second
-setting. A track that sets none leaves the gold outlines.
+A gene takes the colour its gene track paints it, so it matches the linear view
+with no second setting. With no colour set on the track, genes are outlined in
+gold.
 
-- **What is carried over.** A CSS colour, a `jexl:` callback, or a field whose
-  `scale.domain` lists its values, as in JBrowse's
-  [Customizing feature colors](https://jbrowse.org/jb2/docs/config_guides/customizing_feature_colors/).
-  A field is read off a gene's transcripts first and then off the gene, as the
-  track reads it, and a callback off the coding parts
-- **What stays gold.** A gene the graph can't be sure of: one whose transcripts
-  the track gives different colours, or whose value `scale.domain` leaves out
-  with no `scale.unknown`. A field with no `scale.domain`, and a colour ramp,
-  take their colours from the features the track has loaded, so they colour no
-  gene here. A BED file's `itemRgb` and a view colouring its CDS by reading
-  frame are not read either
-- **Where it is read.** The gene track's lane in the graph's linear view, with a
-  colour picked from its menu, or the track's config where the view has no such
-  lane
+- **Any `encoding.color`** of the track is followed, as in JBrowse's
+  [Customizing feature colors](https://jbrowse.org/jb2/docs/config_guides/customizing_feature_colors/):
+  a colour, a `jexl:` callback, or a field and its scale. A pick from the
+  track's menu is followed too. A coding gene takes the colour of its CDS, not
+  its UTRs
+- **A gene stays gold** where the track paints its transcripts in different
+  colours, or picks the colour itself: a value missing from `scale.domain` with
+  no `scale.unknown`, a field with no `scale.domain`, or a ramp without
+  `domainMin` and `domainMax`
+- **Not followed:** the gene track's reading-frame colours, its
+  `utrs.encoding.color`, and a BED file's `itemRgb` unless the track sets
+  `scale.type` to `identity`
+- **A haplotype's own genes** take the reference track's colours, not those of
+  their own track
 
-`genes.encoding.color` on the graph track wins over the gene track's colour. Use
-it where another track's display holds the colours, such as a
-`MultiWaySyntenyDisplay`. It takes what bandage-core's
-[channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels)
-take, and its `field` is an attribute of the gene or a `jexl:` expression, which
-that display's `encoding.color` is written with too. This graph track gives _E.
-coli_'s _cyn_, _lac_ and _mhp_ genes a colour each, over a grey reference with
-charcoal insertions:
+`genes.encoding.color` on the graph track wins over the gene track's colour, and
+is written the same way, with two differences. The field `gene` is a gene's name
+where it has no `gene` attribute, and a field with no scale gives each value a
+hue of its own. Use it where another display holds the colours, such as a
+`MultiWaySyntenyDisplay`. This graph track colours _E. coli_'s _cyn_, _lac_ and
+_mhp_ genes, over a grey reference with charcoal insertions:
 
 ```json
 {
@@ -147,12 +145,11 @@ charcoal insertions:
       "color": {
         "field": "rank",
         "scale": {
-          "type": "ordinal",
-          "domain": [0],
-          "range": ["#c9ced6"],
-          "unknown": "#3b3f46",
-          "invalid": "#3b3f46",
-          "names": ["reference"]
+          "type": "threshold",
+          "domain": [1],
+          "range": ["#c9ced6", "#3b3f46"],
+          "names": ["K12", "not in K12"],
+          "invalid": "#3b3f46"
         },
         "legend": { "invalid": "not in K12" }
       }
@@ -174,12 +171,8 @@ charcoal insertions:
 }
 ```
 
-Over a reference of one colour, as here, the genes are filled. Over the default
-rainbow, on an insertion, or under a highlighted haplotype's lane, a fill would
-hide the colours below it, so only the outlines take the genes' colours.
-bandage-core's
-[Gene colours](https://github.com/GMOD/bandage-core/blob/main/docs/genes.md#gene-colours)
-has the rest.
+Genes are filled over a reference of one colour, as here. Elsewhere a fill would
+hide the node's own colour, so only the outline takes the gene's.
 
 ## Haplotype assemblies
 

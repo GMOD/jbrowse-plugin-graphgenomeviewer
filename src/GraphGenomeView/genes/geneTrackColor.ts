@@ -1,16 +1,23 @@
 import { featureDefaultColor } from '@jbrowse/core/ui/palette'
+import { isGeneLikeType } from '@jbrowse/core/util'
 import { MISCONFIGURED_COLOR } from '@jbrowse/core/util/color'
-import { abgrToCssRgba, cssColorToABGR } from '@jbrowse/core/util/colorBits'
+import {
+  abgrToCssRgba,
+  cssColorToABGR,
+  featureBedColor,
+} from '@jbrowse/core/util/colorBits'
+import { universalPresetOf } from '@jbrowse/core/util/colorScale'
 import { fieldReader } from '@jbrowse/core/util/fieldReader'
+import { valueText } from '@jbrowse/core/util/groupKeys'
 import { isJexl } from '@jbrowse/core/util/jexlStrings'
+import { NOT_A_NUMBER_LABEL } from '@jbrowse/core/util/thresholdScale'
 import {
   FEATURE_FIELD_PRESETS,
   colorFieldOf,
   featureColorEncoding,
   withPreset,
 } from '@jbrowse/display-kit/colorConfigSchema'
-
-import { EXON_PARTS } from './geneFeatures'
+import { rampEncodingOf, valueRampOf } from '@jbrowse/display-kit/valueRamp'
 
 import type { TrackGene } from './geneFeatures'
 import type {
@@ -21,32 +28,114 @@ import type { Feature } from '@jbrowse/core/util'
 import type { JexlInstance } from '@jbrowse/core/util/jexlStrings'
 import type { ColorSetting } from '@jbrowse/display-kit/colorConfigSchema'
 
-type GeneChannel = MarkColorChannel<GeneColumn>
+type ColoredGene = Pick<TrackGene, 'features' | 'name'>
 
 export interface GeneColorSource {
-  channel: GeneChannel
-  // the text the channel's field has for a gene, or null where the feature
-  // track gives the gene's transcripts or parts several
-  textOf?: (gene: Pick<TrackGene, 'features' | 'name'>) => string | null
+  // what bandage-core draws the genes by, none where they stay gold
+  channel?: MarkColorChannel<GeneColumn>
+  // a gene's text for the channel's field, null where its boxes are painted
+  // several colours or one that can't be known
+  textOf?: (gene: ColoredGene) => string | null
   problem?: string
 }
 
-const coreColor = (css: string) => abgrToCssRgba(cssColorToABGR(css))
-
-const childrenOf = (feature: Feature) => feature.get('subfeatures') ?? []
-const isCoding = (feature: Feature) => feature.get('type') === 'CDS'
-// a CDS of CDS rows is one of a gene's several proteins, drawn as a transcript is
-const isPart = (feature: Feature) =>
-  EXON_PARTS.has(feature.get('type') ?? '') && childrenOf(feature).length === 0
-
-const only = (values: Iterable<string>) => {
-  const [first = '', ...others] = new Set(values)
-  return others.length > 0 ? null : first
+// A box a feature track draws, and the feature a field is read off first: a
+// part's transcript, or the box itself
+interface Box {
+  feature: Feature
+  level: Feature
 }
 
-type Read = (feature: Feature) => string
+const CLEAVAGE_PRODUCTS = new Set([
+  'mature_protein_region_of_cds',
+  'signal_peptide_region_of_cds',
+  'propeptide_region_of_cds',
+  'mature_protein_region',
+  'signal_peptide',
+  'mat_peptide',
+  'sig_peptide',
+  'transit_peptide',
+  'propeptide',
+])
 
-function inherited(feature: Feature, read: Read) {
+const typeOf = (f: Feature) => (f.get('type') ?? '').toLowerCase()
+const childrenOf = (f: Feature) => f.get('subfeatures') ?? []
+const isCds = (f: Feature) => typeOf(f) === 'cds'
+const isUtr = (f: Feature) =>
+  /(\b[35]?utr|_utr|untranslated[_\s]region)\b/.test(typeOf(f))
+const isProduct = (f: Feature) => CLEAVAGE_PRODUCTS.has(typeOf(f))
+const isPolyprotein = (f: Feature) => {
+  const parts = childrenOf(f)
+  return (
+    parts.some(isProduct) &&
+    (isCds(f) ||
+      (parts.some(isCds) && parts.every(p => isCds(p) || isProduct(p))))
+  )
+}
+const isProtein = (f: Feature) =>
+  isCds(f) && childrenOf(f).some(isCds) && !isPolyprotein(f)
+
+// JBrowse exports none of this: findGlyph, getSubparts and stackedChildren in
+// plugins/features' RenderFeatureDataRPC, every transcript drawn
+function boxesOf(feature: Feature, top = true): Box[] {
+  const parts = childrenOf(feature)
+  const proteins = parts.some(isProtein)
+  if (isPolyprotein(feature)) {
+    return parts.filter(isProduct).map(p => ({ feature: p, level: p }))
+  }
+  if (
+    proteins ||
+    parts.some(isPolyprotein) ||
+    (top && parts.some(p => childrenOf(p).length > 0))
+  ) {
+    return parts
+      .filter(
+        p =>
+          !proteins ||
+          childrenOf(p).length > 0 ||
+          isCds(p) ||
+          isUtr(p) ||
+          isGeneLikeType(typeOf(p)),
+      )
+      .flatMap(p => boxesOf(p, false))
+  }
+  const drawn = parts.some(isCds)
+    ? parts.filter(p => isCds(p) || isUtr(p))
+    : isCds(feature)
+      ? []
+      : parts.filter(p => !typeOf(p).endsWith('intron'))
+  return drawn.length > 0
+    ? drawn.map(p => ({ feature: p, level: feature }))
+    : [{ feature, level: feature }]
+}
+
+// The boxes whose colour is the gene's: its UTRs only where it has nothing else
+function geneBoxes(gene: Feature) {
+  const boxes = boxesOf(gene)
+  const solid = boxes.filter(box => !isUtr(box.feature))
+  return solid.length > 0 ? solid : boxes
+}
+
+// What a field or an expression reads, undefined where it does not compile or
+// throws on a feature, as JBrowse paints one
+function safeReader(ref: string, jexl: JexlInstance) {
+  let read: ((feature: Feature) => unknown) | undefined
+  return (feature: Feature) => {
+    try {
+      read ??= fieldReader(ref, jexl)
+      return read(feature)
+    } catch {
+      return undefined
+    }
+  }
+}
+
+function textReader(field: string, jexl: JexlInstance) {
+  const read = safeReader(field, jexl)
+  return (feature: Feature) => valueText(read(feature))
+}
+
+function nearest(feature: Feature, read: (feature: Feature) => string) {
   let text = ''
   for (
     let cur: Feature | undefined = feature;
@@ -58,178 +147,181 @@ function inherited(feature: Feature, read: Read) {
   return text
 }
 
-// A gene's values for a colour field as the feature track reads them: each
-// transcript's own, else its gene's, else each part's
-function* trackTexts(feature: Feature, read: Read): Generator<string> {
-  const children = childrenOf(feature)
-  const parts = children.filter(isPart)
-  const text = inherited(feature, read)
-  if (children.length === 0 || (parts.length > 0 && text !== '')) {
-    yield text
-  } else {
-    yield* parts.map(read)
-  }
-  for (const child of children) {
-    if (!isPart(child)) {
-      yield* trackTexts(child, read)
-    }
-  }
+type BoxText = (box: Box, gene: ColoredGene) => string
+
+// A field's text for a box: its transcript's, else its gene's, else its own
+function boxTextReader(field: string, jexl: JexlInstance): BoxText {
+  const read = textReader(field, jexl)
+  return ({ feature, level }) => nearest(level, read) || read(feature)
 }
 
-function partsUnder(feature: Feature): Feature[] {
-  return childrenOf(feature).flatMap(child =>
-    isPart(child) ? [child] : partsUnder(child),
-  )
-}
-
-// The boxes a feature track calls a colour callback on, the coding ones alone
-// where a gene has any
-function drawnBoxes(gene: Feature) {
-  const parts = partsUnder(gene)
-  const coding = parts.filter(isCoding)
-  return coding.length > 0 ? coding : parts.length > 0 ? parts : [gene]
-}
-
-const textReader = (field: string, jexl: JexlInstance): Read => {
-  const read = fieldReader(field, jexl)
-  return feature => {
-    try {
-      return String(read(feature) ?? '')
-    } catch {
-      return ''
-    }
+// The text the first box gives, where every box's text paints one colour or is
+// one text, whose colour the key says is not known
+const oneColor =
+  (textOf: BoxText, paint: (text: string) => number | string | undefined) =>
+  (gene: ColoredGene) => {
+    const texts = new Set(
+      gene.features.flatMap(geneBoxes).map(box => textOf(box, gene)),
+    )
+    const [first = ''] = texts
+    const colors = new Set(Array.from(texts, paint))
+    return texts.size > 1 && (colors.size > 1 || colors.has(undefined))
+      ? null
+      : first
   }
-}
 
 // a key names what an expression reads only as its title says
-const titled = (channel: GeneChannel): GeneChannel =>
-  channel.field && isJexl(channel.field)
-    ? {
-        ...channel,
-        legend: {
-          title: 'gene colors',
-          invalid: 'no value',
-          ...channel.legend,
-        },
-      }
-    : channel
+const keyLegend = (field: string, title: string | undefined, other: string) =>
+  isJexl(field)
+    ? { title: title ?? other, invalid: 'no value' }
+    : title
+      ? { title }
+      : {}
 
-/** A colour the graph's own spec states, its field read as a track reads one */
-export function statedGeneColor(
-  channel: GeneChannel,
+const coreColor = (css: string) => abgrToCssRgba(cssColorToABGR(css))
+
+/**
+ * A feature track's colour setting as JBrowse paints it on genes, or undefined
+ * where it sets none or its colours follow the values the track has loaded.
+ * `title` heads the key where no plain field names it.
+ */
+export function geneColor(
+  setting: ColorSetting,
+  title: string,
   jexl: JexlInstance,
-): GeneColorSource {
-  const { field } = channel
-  if (field === undefined) {
-    return { channel }
+  textOf = boxTextReader(setting.field, jexl),
+): GeneColorSource | undefined {
+  const { field, scale } = setting
+  const { legend } = withPreset(setting, FEATURE_FIELD_PRESETS)
+  const encoding = featureColorEncoding(setting)
+  const classes = colorFieldOf(encoding)
+  const ramp = rampEncodingOf(encoding)
+  const painted = (cssOf: BoxText): GeneColorSource => ({
+    channel: {
+      field: 'color',
+      scale: { type: 'identity' },
+      legend: { title: legend.title ?? title },
+    },
+    textOf: oneColor(
+      (box, gene) => coreColor(cssOf(box, gene)),
+      css => css,
+    ),
+  })
+  if (classes) {
+    // a preset's levels keep their colours where the written domain omits them
+    const domain = [
+      ...new Set([
+        ...classes.domain,
+        ...(classes.closed
+          ? [NOT_A_NUMBER_LABEL]
+          : (universalPresetOf(field)?.scale.domain ?? [])),
+      ]),
+    ].filter(key => key !== '' && !classes.unknown?.paints(key))
+    const known = new Set(['', ...domain])
+    return domain.length === 0
+      ? undefined
+      : {
+          channel: {
+            field,
+            scale: {
+              type: 'ordinal',
+              domain,
+              range: domain.map(key => coreColor(classes.color(key))),
+              names: domain.map(classes.label),
+              ...(classes.unknown
+                ? { unknown: coreColor(classes.unknown.color) }
+                : {}),
+              invalid: coreColor(classes.color('')),
+            },
+            legend: keyLegend(field, legend.title, title),
+          },
+          textOf: oneColor(
+            (box, gene) => classes.key(textOf(box, gene)),
+            key =>
+              known.has(key) || classes.unknown
+                ? cssColorToABGR(classes.color(key))
+                : undefined,
+          ),
+        }
   }
+  if (ramp) {
+    const { domainMin, domainMax } = ramp
+    const { colorOf } = valueRampOf(ramp, [])
+    return domainMin === undefined || domainMax === undefined
+      ? undefined
+      : painted((box, gene) => colorOf(textOf(box, gene)))
+  }
+  if (typeof encoding === 'string') {
+    if (!isJexl(encoding)) {
+      return { channel: { value: coreColor(encoding) } }
+    }
+    const read = safeReader(encoding, jexl)
+    return painted(
+      ({ feature }) => (read(feature) ?? MISCONFIGURED_COLOR) as string,
+    )
+  }
+  const own = field
+    ? textReader(field, jexl)
+    : (f: Feature) => featureBedColor(f, true) ?? ''
+  return scale.type === 'identity'
+    ? painted(({ feature }) => nearest(feature, own) || featureDefaultColor)
+    : undefined
+}
+
+function compileError({ field, value }: ColorSetting, jexl: JexlInstance) {
   try {
-    const read = textReader(field, jexl)
-    return {
-      channel: titled(channel),
-      textOf: ({ features, name }) => {
-        const text = only(features.flatMap(f => [...trackTexts(f, read)]))
-        return text === '' && field === 'gene' ? name : text
-      },
-    }
+    fieldReader(field || (value ?? ''), jexl)
+    return undefined
   } catch (e) {
-    return {
-      channel: {},
-      problem: `genes.encoding.color.field does not compile, so the genes are outlined in gold: ${String(e)}`,
-    }
+    return String(e)
   }
 }
 
 /**
- * A gene track's `encoding.color` as core paints it: its constant, what its
- * callback returns, or the colours it lists for a field's values. Undefined
- * where it states none, or where its colours follow the values it has loaded,
- * a ramp's or an unlisted domain's.
+ * `genes.encoding.color` as the graph's own spec states it: a feature track's
+ * colour setting, but `gene` is a gene's name where it has no such attribute,
+ * and a field with no scale takes hues hashed from its values. Undefined where
+ * it states nothing that paints.
  */
-export function trackGeneColor(
+export function statedGeneColor(
   setting: ColorSetting,
-  trackName: string,
   jexl: JexlInstance,
 ): GeneColorSource | undefined {
-  const { value, field, scale, legend } = withPreset(
-    setting,
-    FEATURE_FIELD_PRESETS,
-  )
-  const itself = (
-    colorsOf: (feature: Feature) => string[],
-  ): GeneColorSource => ({
-    channel: {
-      field: 'color',
-      scale: { type: 'identity' },
-      legend: { title: `colored as in ${trackName}` },
-    },
-    textOf: ({ features }) => only(features.flatMap(colorsOf).map(coreColor)),
-  })
-  const reader = (text: string): Read => {
-    try {
-      return textReader(text, jexl)
-    } catch {
-      return () => ''
+  const { field, scale, legend } = setting
+  const error = compileError(setting, jexl)
+  if (error) {
+    return {
+      problem: `genes.encoding.color does not compile, so the genes are outlined in gold: ${error}`,
     }
   }
-  if (!field || (scale.type === 'identity' && value !== undefined)) {
-    if (value === undefined) {
-      return undefined
-    }
-    if (!isJexl(value)) {
-      return { channel: { value: coreColor(value) } }
-    }
-    const read = reader(value)
-    return itself(gene =>
-      drawnBoxes(gene).map(box => read(box) || MISCONFIGURED_COLOR),
-    )
-  }
-  const read = reader(field)
-  if (scale.type === 'identity') {
-    return itself(gene =>
-      Array.from(trackTexts(gene, read), css => css || featureDefaultColor),
-    )
-  }
-  const classes =
-    scale.domain.length > 0
-      ? colorFieldOf(featureColorEncoding(setting))
-      : undefined
-  if (!classes) {
-    return undefined
-  }
-  const { domain, unknown } = classes
-  return {
-    channel: titled({
-      field,
-      scale: {
-        type: 'ordinal',
-        domain,
-        range: domain.map(key => coreColor(classes.color(key))),
-        names: domain.map(key => classes.label(key)),
-        ...(unknown ? { unknown: coreColor(unknown.color) } : {}),
-        invalid: coreColor(classes.color(classes.key(undefined))),
-      },
-      ...(legend.title ? { legend: { title: legend.title } } : {}),
-    }),
-    textOf: ({ features }) =>
-      only(
-        features.flatMap(f =>
-          Array.from(trackTexts(f, read), text => classes.key(text)),
-        ),
-      ),
-  }
+  const read = boxTextReader(field, jexl)
+  const textOf: BoxText =
+    field === 'gene' ? (box, gene) => read(box, gene) || gene.name : read
+  const source = geneColor(setting, 'gene colors', jexl, textOf)
+  const listsColors = scale.range.length > 0 || scale.scheme !== undefined
+  return source || !field
+    ? source
+    : listsColors || rampEncodingOf(featureColorEncoding(setting))
+      ? {
+          problem:
+            'genes.encoding.color states no scale.domain, or domainMin and domainMax for a ramp, so its colours would follow the genes loaded: they are outlined in gold',
+        }
+      : {
+          channel: {
+            field,
+            legend: keyLegend(field, legend.title, 'gene colors'),
+          },
+          textOf: oneColor(textOf, text => text),
+        }
 }
 
 export function withColorValue(
   genes: TrackGene[],
   source: GeneColorSource | undefined,
 ): TrackGene[] {
-  const field = source?.channel.field
+  const field = source?.channel?.field
   const textOf = source?.textOf
   return field === undefined || !textOf
     ? genes
-    : genes.map(gene => ({
-        ...gene,
-        fields: { [field]: textOf(gene) },
-      }))
+    : genes.map(gene => ({ ...gene, fields: { [field]: textOf(gene) } }))
 }

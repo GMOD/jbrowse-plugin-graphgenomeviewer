@@ -70,7 +70,7 @@ export function colorChannelSchema<const F extends string>(
   path: string,
   fields: readonly F[] | undefined,
   description: string,
-  { invalid = true, namesInvalid = false, ofFeature = false } = {},
+  { invalid = true, namesInvalid = false } = {},
 ) {
   return ConfigurationSchema(
     name,
@@ -81,12 +81,10 @@ export function colorChannelSchema<const F extends string>(
       },
       field: fields
         ? enumSlot(`${name}Field`, fields, description)
-        : ofFeature
-          ? { type: 'featureField', defaultValue: '', description }
-          : {
-              type: 'maybeString',
-              description,
-            },
+        : {
+            type: 'maybeString',
+            description,
+          },
       scale: ConfigurationSchema(
         `${name}Scale`,
         {

@@ -104,7 +104,11 @@ import {
   openSitesOf,
   sitesOpen,
 } from '../../graphSpec/hostSpec'
-import { specWith } from '../../graphSpec/specPath'
+import {
+  geneColorSetting,
+  specWith,
+  withGeneColor,
+} from '../../graphSpec/specPath'
 import { trackAdapterSnapshot } from '../../graphTrackConfig'
 import { askedNames, statedUnabridged } from '../../hollowWalks'
 import {
@@ -125,8 +129,8 @@ import {
   trackColorSetting,
 } from '../genes/geneFeatures'
 import {
+  geneColor,
   statedGeneColor,
-  trackGeneColor,
   withColorValue,
 } from '../genes/geneTrackColor'
 import { hostWindow, isLinearHost } from '../host'
@@ -336,7 +340,7 @@ export const withGraphViews = paneBase
       computed(derive, {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
       })
-    const stated = byValue(() => self.hostSpec)
+    const stated = byValue(() => withGeneColor(self.hostSpec, undefined))
     const full = byValue(() => withDefaults(stated.get()))
     const facet = byValue(() => facetSettingOf(stated.get().facet))
     const groupBy = byValue(() => {
@@ -348,7 +352,8 @@ export const withGraphViews = paneBase
     )
     const openSites = byValue(() => openSitesOf(stated.get()))
     return {
-      // the spec as the host states it, whole, relative to core's defaults
+      // the spec as the host states it, relative to core's defaults, less its
+      // genes' colour, which geneColorSource reads
       get statedSpec() {
         return stated.get()
       },
@@ -1482,22 +1487,20 @@ export const withGraphViews = paneBase
     },
     // the colour the spec states for the genes, else the gene track's own
     get geneColorSource() {
-      const stated = self.statedSpec.genes?.encoding?.color
-      if (stated && !isAutoColor(stated)) {
-        return statedGeneColor(stated, getEnv(self).pluginManager.jexl)
-      }
+      const stated = geneColorSetting(self.hostSpec)
+      const source =
+        stated && statedGeneColor(stated, getEnv(self).pluginManager.jexl)
       const track = self.geneTrack
       const config = track && self.sessionTrack(track.trackId)
-      if (!config) {
-        return undefined
+      if (source || !config) {
+        return source
       }
       const { pluginManager } = getEnv(self)
-      const setting = trackColorSetting(
-        self.containingView,
-        config,
-        pluginManager,
+      const lane = trackColorSetting(self.containingView, config, pluginManager)
+      return (
+        lane &&
+        geneColor(lane, `colored as in ${track.name}`, pluginManager.jexl)
       )
-      return setting && trackGeneColor(setting, track.name, pluginManager.jexl)
     },
     // the genes over the cut that the lane admits
     get geneFeatures() {
@@ -1505,9 +1508,7 @@ export const withGraphViews = paneBase
       const lane = this.geneLaneFilter
       return features
         ? withColorValue(
-            geneModelsFrom(
-              lane ? features.filter(f => lane.passes(f)) : features,
-            ),
+            geneModelsFrom(features, f => lane?.passes(f) ?? true),
             this.geneColorSource,
           )
         : undefined
@@ -1519,9 +1520,12 @@ export const withGraphViews = paneBase
     // the drawn spec's genes, in the colour above
     get genesSpec() {
       const { genes } = self.drawnSpec
-      const color = this.geneColorSource?.channel
-      return color
-        ? { ...genes, encoding: { ...genes?.encoding, color } }
+      const source = this.geneColorSource
+      return source
+        ? {
+            ...genes,
+            encoding: { ...genes?.encoding, color: source.channel },
+          }
         : genes
     },
     // The genes on the drawn backbone under its own refNames. The track's

@@ -2,13 +2,17 @@ import { readFileSync } from 'node:fs'
 
 import { EXON_COLOR } from '@jbrowse/bandage-core/genes/exonOutline'
 import { cssAbgr } from '@jbrowse/bandage-core/grammar/scale'
+import { getSnapshot } from '@jbrowse/mobx-state-tree'
 import { render } from '@testing-library/react'
 import { autorun } from 'mobx'
 import { createElement } from 'react'
 
 import GenePins from '../GraphGenomeView/components/GenePins'
 import { drawnLegendSections } from '../GraphGenomeView/legendSections'
+import { restoredView } from '../GraphGenomeView/modelTestSupport'
 import { forceGraph, wait } from './displayTestSupport'
+
+import type { GraphSpec } from '@jbrowse/bandage-core/grammar/spec'
 
 const RED = '#d62728'
 const GREY = '#9a9a9a'
@@ -100,6 +104,10 @@ test("the graph track's own genes.encoding.color wins over the gene track's", as
   })
   expect(stated.inks()).toEqual({ IS1: ink('#1f77b4'), insB5: ink('#1f77b4') })
 
+  const named = await colored({ genes: stating({ value: 'tomato' }) })
+  expect(named.pane.specProblems).toEqual([])
+  expect(named.inks()).toEqual({ IS1: ink('#ff6347'), insB5: ink('#ff6347') })
+
   const byField = await colored({ genes: { encoding: { color: BY_PREFIX } } })
   expect(byField.pane.specProblems).toEqual([])
   expect(byField.inks()).toEqual({ IS1: ink(GREY), insB5: ink(RED) })
@@ -169,7 +177,7 @@ test('an expression that does not compile is said in the corner and draws gold',
     genes: stating({ ...BY_PREFIX, field: 'jexl:feature.(' }),
   })
   expect(pane.notices).toEqual([
-    expect.stringMatching(/^genes\.encoding\.color\.field does not compile/),
+    expect.stringMatching(/^genes\.encoding\.color does not compile/),
   ])
   expect(markup()).toContain(EXON_COLOR)
 })
@@ -183,6 +191,15 @@ test('the genes fill nodes of one colour, and outline nodes whose colours tell s
   expect(filled(await colored({ lane, nodes: ramp }))).toEqual([false, false])
 })
 
+test('the view a track opens keeps the colour the track states, saved and read back', async () => {
+  const color = { field: 'type', scale: { domain: ['gene'], scheme: 'set1' } }
+  const { pane } = await colored({ genes: stating(color) })
+  const spec = JSON.parse(JSON.stringify(pane.graphViewSpec!.spec)) as GraphSpec
+  expect(getSnapshot(restoredView({ spec }))).toMatchObject({
+    spec: { genes: stating(color) },
+  })
+})
+
 test("docs/genes.md's graph track is taken whole, its two keys' words included", async () => {
   const [, json] =
     /```json\n(\{\s+"type": "LinearGraphDisplay"[^]*?)```/.exec(
@@ -191,7 +208,7 @@ test("docs/genes.md's graph track is taken whole, its two keys' words included",
   const { type: _, ...stated } = JSON.parse(json!) as Record<string, unknown>
   const { pane } = await forceGraph({ display: stated })
   expect(pane.specProblems).toEqual([])
-  expect(pane.statedSpec).toMatchObject(stated)
+  expect(pane.hostSpec).toMatchObject(stated)
 })
 
 test("the SVG export draws the genes in the track's colours", async () => {

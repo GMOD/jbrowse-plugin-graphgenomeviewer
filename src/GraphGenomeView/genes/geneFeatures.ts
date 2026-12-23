@@ -135,13 +135,16 @@ const WHOLE_SEQUENCE_TYPES = new Set([
 
 // JBrowse's BED parser splits a coding BED12 block into CDS and UTR parts and
 // keeps `exon` for non-coding ones, so all of them are exon
-export const EXON_PARTS = new Set([
+const EXON_PARTS = new Set([
   'exon',
   'CDS',
   'five_prime_UTR',
   'three_prime_UTR',
   'UTR',
 ])
+
+const childrenOf = (f: FeatureLike) =>
+  (ownField(f, 'subfeatures') as FeatureLike[] | undefined) ?? []
 
 function exonsOf(f: FeatureLike, into: { start: number; end: number }[]) {
   const type = ownField(f, 'type')
@@ -151,8 +154,7 @@ function exonsOf(f: FeatureLike, into: { start: number; end: number }[]) {
       end: ownField(f, 'end') as number,
     })
   }
-  const children = ownField(f, 'subfeatures') as FeatureLike[] | undefined
-  for (const child of children ?? []) {
+  for (const child of childrenOf(f)) {
     exonsOf(child, into)
   }
 }
@@ -174,17 +176,35 @@ function nameOf(f: FeatureLike) {
   return Array.isArray(name) ? name.join(', ') : (name as string | undefined)
 }
 
+const isGene = (f: FeatureLike) =>
+  /gene(_segment)?$/i.test((ownField(f, 'type') as string | undefined) ?? '')
+
+const isOrHoldsGene = (f: FeatureLike): boolean =>
+  isGene(f) || childrenOf(f).some(isOrHoldsGene)
+
+// The genes of a row that is none and holds some, as a GFF3 operon does, as
+// JBrowse draws them (groupedGenes.ts in plugins/features); else the row
+function rowsOf(f: FeatureLike): FeatureLike[] {
+  const genes = isGene(f) ? [] : childrenOf(f).filter(isOrHoldsGene)
+  return genes.length > 0 ? genes.flatMap(rowsOf) : [f]
+}
+
 // Genes from a track's features: every top-level feature but a whole-sequence
-// record, named by the first of gene_name, name, gene and gene_id it carries,
+// record, an operon's genes each their own, and those `admits` passes, named by the first of gene_name, name, gene and gene_id it carries,
 // with the exons found anywhere under it merged. A feature with no exons is one exon,
 // its whole span. A BED track gives one feature per transcript, so a name's
 // overlapping features merge, while its copies down the contig stay apart.
 // UCSC's ncbiRefSeq.gff gene records carry their symbol only as gene_id. A
 // feature with none of those names is left out: its raw ID, RefSeq's
 // `id-NC_000913.3:1978503..1979270`, only restates where it is.
-export function geneModelsFrom(features: FeatureLike[]): TrackGene[] {
+export function geneModelsFrom(
+  features: FeatureLike[],
+  admits: (f: Feature) => boolean = () => true,
+): TrackGene[] {
   const genes: TrackGene[] = []
-  for (const f of features) {
+  for (const f of features
+    .flatMap(rowsOf)
+    .filter(row => admits(row as Feature))) {
     const name = nameOf(f)
     const start = ownField(f, 'start') as number
     const end = ownField(f, 'end') as number

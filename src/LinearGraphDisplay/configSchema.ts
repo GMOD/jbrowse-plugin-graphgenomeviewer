@@ -36,7 +36,10 @@ import { LAYOUT_ENGINE_VALUES } from '@jbrowse/bandage-core/layoutEngines'
 import { LAYOUT_MODE_VALUES } from '@jbrowse/bandage-core/layoutModes'
 import { DEFAULT_TRACK_FIT } from '@jbrowse/bandage-core/trackFit'
 import { ConfigurationSchema, refuseOnWrite } from '@jbrowse/core/configuration'
-import { encodingOptions } from '@jbrowse/display-kit/colorConfigSchema'
+import {
+  colorConfigSchema,
+  encodingOptions,
+} from '@jbrowse/display-kit/colorConfigSchema'
 import { heightModeConfigSchemaFields } from '@jbrowse/display-kit/heightModeConfigSchemaFields'
 import { trackHeightConfigSchemaFields } from '@jbrowse/display-kit/trackHeightConfigSchemaFields'
 import { types } from '@jbrowse/mobx-state-tree'
@@ -631,13 +634,7 @@ export function configSchemaFactory() {
           encoding: ConfigurationSchema(
             'GraphGenesEncoding',
             {
-              color: colorChannelSchema(
-                'GraphGenesColor',
-                'genes.encoding.color',
-                undefined,
-                "what colours the genes: gene, its name, or an attribute of the gene track's features or a jexl expression over feature, as the track's own encoding.color takes",
-                { namesInvalid: true, ofFeature: true },
-              ),
+              color: colorConfigSchema,
               strokeWidth: ConfigurationSchema(
                 'GraphGenesStrokeWidth',
                 {

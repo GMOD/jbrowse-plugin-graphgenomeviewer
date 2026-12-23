@@ -206,7 +206,13 @@ const isChannel = (keys: readonly string[]) =>
 
 type Slot =
   | { kind: 'slot'; path: string; doc?: string; entry: ConfigSlotDefinition }
-  | { kind: 'channel' | 'object'; path: string; doc?: string; keys: string[] }
+  | {
+      kind: 'channel' | 'object'
+      path: string
+      doc?: string
+      keys: string[]
+      schema: string
+    }
 
 // every slot of a schema, a sub-schema's by its path, a channel as one
 function slotsOf(schema: IAnyType, file: string, prefix = ''): Slot[] {
@@ -223,13 +229,14 @@ function slotsOf(schema: IAnyType, file: string, prefix = ''): Slot[] {
           ? { type: entry, metadata: getConfigurationSchemaMetadata(entry) }
           : undefined
       const keys = Object.keys(inner?.metadata?.definition ?? {})
+      const schemaName = inner?.metadata?.name ?? ''
       return isSlotDefinitionEntry(entry)
         ? [{ kind: 'slot', path, doc, entry }]
         : inner?.metadata && isChannel(keys)
-          ? [{ kind: 'channel', path, doc, keys }]
+          ? [{ kind: 'channel', path, doc, keys, schema: schemaName }]
           : inner?.metadata
             ? [
-                { kind: 'object', path, doc, keys },
+                { kind: 'object', path, doc, keys, schema: schemaName },
                 ...slotsOf(inner.type, file, `${path}.`),
               ]
             : []
@@ -252,7 +259,11 @@ function slotRow(slot: Slot) {
           code(slot.path),
           `a channel: ${slot.keys.map(k => code(k)).join(', ')}`,
           '',
-          `${oneLine(slot.doc ?? '')} Its keys are bandage-core's; see [Channels](${CORE_SPEC})`.trim(),
+          `${oneLine(slot.doc ?? '')} ${
+            slot.schema === 'FeatureColor'
+              ? "Its keys are a gene track's; see [Gene colours](genes.md#gene-colours)"
+              : `Its keys are bandage-core's; see [Channels](${CORE_SPEC})`
+          }`.trim(),
         ]
       : [code(slot.path), 'an object', '', oneLine(slot.doc ?? '')]
 }
