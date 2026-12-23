@@ -7,7 +7,7 @@ import { PaneSvgLayer } from './PaneLayer'
 import type { GraphPaneModel } from '../model'
 
 // The session's genes drawn onto the graph: each exon outlined round its
-// stretch of node, as core's exonOutlineTree draws it for every host, moved by
+// stretch of node, or filled in its gene's colour, as core's exonOutlineTree draws it for every host, moved by
 // the same transform the halos use, and cut along the walks' lines under
 // threads.mark 'line' so the lines run on over them. Their names are LabelLayer's.
 
@@ -23,6 +23,7 @@ const GenePins = observer(function GenePins({
     height: model.canvasHeight,
     transform: PANE_TRANSFORM,
     ...model.exonOutlineStyle,
+    colors: model.geneColors,
     cuts: model.exonCuts,
   })
   return tree ? (

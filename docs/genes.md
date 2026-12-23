@@ -14,7 +14,8 @@ then with the RefSeq track's genes:
 ## What a gene track adds
 
 - **Exon outlines.** Each exon is a gold outline around the stretch of node it
-  lies on, and the key lists the mark as "exon"
+  lies on, and the key lists the mark as "exon". A gene track with colours of
+  its own gives them to the graph ([Gene colours](#gene-colours))
 - **Gene names.** A label under the gene's midpoint gives its name. For a gene
   partly inside the region, hovering the label gives how much of the gene the
   region holds, such as `15 of 15.9 kb`
@@ -108,6 +109,73 @@ To turn the marks off, untick **Show → Show genes on the backbone** in the sam
 menu, or set `genes.show` to `false`. The two figures at the top of this page
 differ in that setting alone.
 
+## Gene colours
+
+A gene track that sets its own `encoding.color` colours the graph's genes the
+same, so a gene on the graph matches the gene in the linear view with no second
+setting. A track that sets none leaves the gold outlines.
+
+- **What is carried over.** A CSS colour, a `jexl:` callback, or a field whose
+  `scale.domain` lists its values, as in JBrowse's
+  [Customizing feature colors](https://jbrowse.org/jb2/docs/config_guides/customizing_feature_colors/)
+- **What is not.** A field with no `scale.domain`, and a colour ramp, take their
+  colours from the features the track has loaded, so the graph could give a gene
+  another one. The outlines stay gold. A value that a `scale.domain` leaves out,
+  with no `scale.unknown`, is grey on the graph. A BED file's `itemRgb` is not
+  read either
+- **Where it is read.** The gene track's lane in the graph's linear view, with a
+  colour picked from its menu, or the track's config where the view has no such
+  lane
+
+`genes.encoding.color` on the graph track wins over the gene track's colour. Use
+it where another track's display holds the colours, such as a
+`MultiWaySyntenyDisplay`. It takes what bandage-core's
+[channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels)
+take, and its `field` is an attribute of the gene or a `jexl:` expression, which
+that display's `encoding.color` is written with too. This graph track gives _E.
+coli_'s _cyn_, _lac_ and _mhp_ genes a colour each, over a grey reference with
+charcoal insertions:
+
+```json
+{
+  "type": "LinearGraphDisplay",
+  "nodes": {
+    "encoding": {
+      "color": {
+        "field": "rank",
+        "scale": {
+          "type": "ordinal",
+          "domain": [0],
+          "range": ["#c9ced6"],
+          "unknown": "#3b3f46",
+          "invalid": "#3b3f46",
+          "names": ["reference"]
+        }
+      }
+    }
+  },
+  "genes": {
+    "encoding": {
+      "color": {
+        "field": "jexl:substring(feature.name || '', 0, 3)",
+        "scale": {
+          "domain": ["cyn", "lac", "mhp"],
+          "range": ["#ff7f0e", "#d62728", "#1f77b4"],
+          "unknown": "#9a9a9a"
+        },
+        "legend": { "title": "Gene name" }
+      }
+    }
+  }
+}
+```
+
+Over a reference of one colour, as here, the genes are filled. Over the default
+rainbow, or under a highlighted haplotype's lane, a fill would hide the colours
+below it, so only the outlines take the genes' colours. bandage-core's
+[Gene colours](https://github.com/GMOD/bandage-core/blob/main/docs/genes.md#gene-colours)
+has the rest.
+
 ## Haplotype assemblies
 
 Genes are drawn on the sequence they are annotated on. The reference's genes
@@ -200,8 +268,10 @@ The KIV-2 array tiled by its 5.5 kb unit, from the curated VNTR track:
 
 ## Limitations
 
-- **Node colour.** Genes are outlines and labels. The colour schemes take a
-  node's position, depth, length or walks, and none of them takes a gene
+- **Node colour.** The nodes' colour schemes take a node's position, depth,
+  length or walks, and none of them takes a gene. A gene's colour is drawn over
+  the stretch of node under its exons ([Gene colours](#gene-colours))
+- **Rows and tube maps.** Walk rows and tube maps draw genes in one colour
 - **The reference's genes stay on the reference.** The plugin projects no gene
   from one assembly onto another haplotype's sequence. A haplotype is annotated
   from a gene track on that haplotype's assembly, which

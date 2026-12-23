@@ -16,6 +16,7 @@ import {
   exonStretches,
   outlinedCopies,
 } from '@jbrowse/bandage-core/genes/exonOutline'
+import { geneColors } from '@jbrowse/bandage-core/genes/geneColor'
 import { genePins } from '@jbrowse/bandage-core/genes/genePins'
 import {
   isDepthLinear,
@@ -121,7 +122,13 @@ import {
   geneModelsFrom,
   laneFilters,
   pickGeneTrack,
+  trackColorSetting,
 } from '../genes/geneFeatures'
+import {
+  statedGeneColor,
+  trackGeneColor,
+  withColorValue,
+} from '../genes/geneTrackColor'
 import { hostWindow, isLinearHost } from '../host'
 import { pickColors } from '../pickColors'
 import {
@@ -211,6 +218,7 @@ function samePin(a: GenePin, b: GenePin) {
     a.gene.refName === b.gene.refName &&
     a.gene.start === b.gene.start &&
     a.gene.end === b.gene.end &&
+    JSON.stringify(a.gene.fields) === JSON.stringify(b.gene.fields) &&
     a.exons === b.exons &&
     a.at.x === b.at.x &&
     a.at.y === b.at.y &&
@@ -1472,13 +1480,49 @@ export const withGraphViews = paneBase
           })
         : undefined
     },
+    // the colour the spec states for the genes, else the gene track's own
+    get geneColorSource() {
+      const stated = self.statedSpec.genes?.encoding?.color
+      if (stated && !isAutoColor(stated)) {
+        return statedGeneColor(stated, getEnv(self).pluginManager.jexl)
+      }
+      const track = self.geneTrack
+      const config = track && self.sessionTrack(track.trackId)
+      if (!config) {
+        return undefined
+      }
+      const { pluginManager } = getEnv(self)
+      const setting = trackColorSetting(
+        self.containingView,
+        config,
+        pluginManager,
+      )
+      return setting && trackGeneColor(setting, track.name, pluginManager.jexl)
+    },
     // the genes over the cut that the lane admits
     get geneFeatures() {
       const features = self.geneTrackFeatures
       const lane = this.geneLaneFilter
       return features
-        ? geneModelsFrom(lane ? features.filter(f => lane.passes(f)) : features)
+        ? withColorValue(
+            geneModelsFrom(
+              lane ? features.filter(f => lane.passes(f)) : features,
+            ),
+            this.geneColorSource,
+          )
         : undefined
+    },
+    // each haplotype's own genes, coloured as the reference's
+    get ownGenes() {
+      return withColorValue(self.ownGeneFeatures ?? [], this.geneColorSource)
+    },
+    // the drawn spec's genes, in the colour above
+    get genesSpec() {
+      const { genes } = self.drawnSpec
+      const color = this.geneColorSource?.channel
+      return color
+        ? { ...genes, encoding: { ...genes?.encoding, color } }
+        : genes
     },
     // The genes on the drawn backbone under its own refNames. The track's
     // config puts its reference on the cut's assembly, whatever the walk's
@@ -1872,7 +1916,7 @@ export const withGraphViews = paneBase
         dependOn(self.positionsVersion)
         const positions = self.layoutResult?.nodePositions
         // each haplotype's own genes ride its nodes off the reference
-        const own = self.ownGeneFeatures ?? []
+        const own = self.ownGenes
         const genes = [
           ...genesInWindow(self.backboneGenes ?? [], self.viewWindow),
           ...own,
@@ -1931,6 +1975,17 @@ export const withGraphViews = paneBase
       },
     )
     return {
+      // the genes' colours, or undefined where the outlines are gold
+      get geneColors() {
+        const spec = self.resolvedSpec
+        return spec
+          ? geneColors(
+              { ...spec, genes: self.genesSpec },
+              [...(self.backboneGenes ?? []), ...self.ownGenes],
+              !!self.walkLift,
+            )
+          : undefined
+      },
       // Each exon's stretch of drawn node, in layout units, so a pan does not
       // rebuild them; at the settled zoom, exons closer than their outline is
       // wide are outlined as one and one shorter is lengthened to that width,

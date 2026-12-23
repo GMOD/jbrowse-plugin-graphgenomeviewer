@@ -16,6 +16,7 @@ import {
 } from '@jbrowse/core/pluggableElementTypes/models'
 import { LAUNCH_LABEL } from '@jbrowse/core/ui'
 import SimpleFeature from '@jbrowse/core/util/simpleFeature'
+import { featureEncodingConfigSchema } from '@jbrowse/display-kit/featureEncodingConfigSchema'
 import { types } from '@jbrowse/mobx-state-tree'
 import { linearGenomeViewStateModelFactory } from '@jbrowse/plugin-linear-genome-view'
 import { fireEvent, screen } from '@testing-library/react'
@@ -256,7 +257,7 @@ export const wait = (ms: number) =>
   new Promise(resolve => setTimeout(resolve, ms))
 
 // What a gene lane needs for this file: a GFF3 adapter type to name, and a
-// display with the `filter` slot the canvas display reads, on a track type of
+// display with the `filter` and `encoding` the canvas display reads, on a track type of
 // its own so no other track here can be shown with it
 export function addGeneLaneTypes(pluginManager: PluginManager) {
   pluginManager.addAdapterType(
@@ -274,7 +275,10 @@ export function addGeneLaneTypes(pluginManager: PluginManager) {
   pluginManager.addDisplayType(() => {
     const configSchema = ConfigurationSchema(
       'GeneLaneDisplay',
-      { filter: { type: 'stringArray', defaultValue: [] } },
+      {
+        filter: { type: 'stringArray', defaultValue: [] },
+        encoding: featureEncodingConfigSchema,
+      },
       { explicitIdentifier: 'displayId', explicitlyTyped: true },
     )
     return new DisplayType({
@@ -318,6 +322,7 @@ export function createEnvironment({
   coarse = COARSE_TIER,
   paths = NO_PATHS,
   geneLaneFilter = undefined as string[] | undefined,
+  geneLaneColor = undefined as Record<string, unknown> | undefined,
   contig = CONTIG,
   loopAtStart = false,
   loopInside = false,
@@ -468,7 +473,7 @@ export function createEnvironment({
     bareTrackConfig,
     aliasTrackConfig,
   ]
-  if (geneLaneFilter) {
+  if (geneLaneFilter ?? geneLaneColor) {
     trackConfigs.push(
       trackSchema.create(
         {
@@ -481,7 +486,8 @@ export function createEnvironment({
             {
               type: 'GeneLaneDisplay',
               displayId: 'K12_genes-GeneLaneDisplay',
-              filter: geneLaneFilter,
+              ...(geneLaneFilter ? { filter: geneLaneFilter } : {}),
+              ...(geneLaneColor ? { encoding: { color: geneLaneColor } } : {}),
             },
           ],
         },
@@ -814,6 +820,7 @@ export async function forceGraph({
   zigzag = 0,
   display = {},
   geneLaneFilter = undefined as string[] | undefined,
+  geneLaneColor = undefined as Record<string, unknown> | undefined,
 } = {}) {
   const env = createEnvironment({
     paths,
@@ -822,6 +829,7 @@ export async function forceGraph({
     loopInside,
     zigzag,
     geneLaneFilter,
+    geneLaneColor,
   })
   const { view } = env
   view.zoomTo(windowBp / WIDTH_PX)

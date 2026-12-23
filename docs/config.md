@@ -87,11 +87,12 @@ draw in their own coordinates, fitted to the track.
 | `strip.show` | `boolean` | `true` | draws the reference strip over a drawing in its own coordinates |
 | `strip.collapsed` | `boolean` | `false` | draws every block on the strip in one band, as a feature track’s records.collapsed packs features onto one row; false alternates touching blocks between two tiers |
 | `strip.walks.show` | `boolean` | `true` | draws a row per lifted walk on the strip, or under threads.mark line a line under its band, broken where the walk skips a segment |
-| `genes` | an object |  | the session's genes, exons along the nodes that carry them, read from `data.track`, or the assembly's annotation track where unset; `data.names` draws only the genes it lists, `copies: 'reference'` outlines only the reference's copies, so an insertion's loop is not outlined, and `encoding.strokeWidth.value` and `encoding.opacity.value` set the outlines' px line and opacity |
+| `genes` | an object |  | the session's genes, exons along the nodes that carry them, read from `data.track`, or the assembly's annotation track where unset; `data.names` draws only the genes it lists, `copies: 'reference'` outlines only the reference's copies, so an insertion's loop is not outlined, `encoding.color` gives each gene a colour, the gene track's own `encoding.color` where unset, and `encoding.strokeWidth.value` and `encoding.opacity.value` set the outlines' px line and opacity |
 | `genes.show` | `boolean` | `true` | draws the genes |
 | `genes.data.track` | `maybeString` |  | the track the genes come from |
 | `genes.data.names` | `maybeFrozen` |  | the genes drawn, by name as the annotation writes it; unset draws every one |
 | `genes.copies` | `all`, `reference` |  | the copies whose exons are outlined: all, or reference, the reference's alone; unset is all |
+| `genes.encoding.color` | a channel: `value`, `field`, `scale`, `legend` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `genes.encoding.strokeWidth.value` | `maybeNumber` |  | the px of each exon outline’s line, a number of 0 or more; unset is 2 |
 | `genes.encoding.opacity.value` | `maybeNumber` |  | the exon outlines’ opacity, from 0 to 1; unset is 1 |
 | `repeats` | an object |  | the tandem repeat arrays walk rows measure between: read from `data.track`, or a track whose name says repeats where unset; `key` names the array the rows tile by |

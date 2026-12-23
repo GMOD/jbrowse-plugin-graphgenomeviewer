@@ -164,7 +164,8 @@ Opened, the KIV-2 array takes the whole ramp:
 
 ## Genes
 
-The view draws each of the session's exons as a goldenrod outline around the
+The view draws each of the session's exons as a goldenrod outline, or in the
+gene track's own colours ([Gene colours](genes.md#gene-colours)), around the
 stretch of node it sits on, and pins the gene's name under its midpoint.
 [Genes on the graph](genes.md) covers where the genes come from: how to add a
 gene track, which track the plugin reads, and how to choose another under

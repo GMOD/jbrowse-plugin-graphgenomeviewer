@@ -580,7 +580,8 @@ export function configSchemaFactory() {
        * from `data.track`, or the assembly's annotation track where unset;
        * `data.names` draws only the genes it lists, `copies: 'reference'`
        * outlines only the reference's copies, so an insertion's loop is not
-       * outlined, and `encoding.strokeWidth.value` and
+       * outlined, `encoding.color` gives each gene a colour, the gene track's
+       * own `encoding.color` where unset, and `encoding.strokeWidth.value` and
        * `encoding.opacity.value` set the outlines' px line and opacity
        */
       genes: ConfigurationSchema(
@@ -629,6 +630,13 @@ export function configSchemaFactory() {
           encoding: ConfigurationSchema(
             'GraphGenesEncoding',
             {
+              color: colorChannelSchema(
+                'GraphGenesColor',
+                'genes.encoding.color',
+                undefined,
+                "what colours the genes: gene, its name, or an attribute of the gene track's features or a jexl expression over feature, as the track's own encoding.color takes",
+                { ofFeature: true },
+              ),
               strokeWidth: ConfigurationSchema(
                 'GraphGenesStrokeWidth',
                 {
