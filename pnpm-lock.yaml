@@ -55,8 +55,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       '@jbrowse/bandage-core':
-        specifier: ^36.0.0
-        version: 36.0.0
+        specifier: ^37.0.0
+        version: 37.0.0
       '@jbrowse/cli':
         specifier: 5.0.0-beta.25
         version: 5.0.0-beta.25
@@ -477,6 +477,9 @@ packages:
   '@gmod/gfa@1.1.0':
     resolution: {integrity: sha512-Vpza0jyB/2ByWamj8w0XhMuuV6Ba9gppqzdbKCzazQZF2B6cfF9J6XQYVh+2tsVSF8FehcQei/lcs/7D0RcPgw==}
 
+  '@gmod/gfa@1.2.0':
+    resolution: {integrity: sha512-E68MnmRId2wj7ePBtWmQn0blj2T3gt3AtoSRe/W6LKEuONmDSHuUcafvGZpn7TWY/YF49iggQXcUByrj8SIEHg==}
+
   '@gmod/hclust@6.0.0':
     resolution: {integrity: sha512-/vCkUXOhCcNmLp13Alw8Vyf+48tYg8La4SfziOJkpgX0HrHCHa6xJZQSenpYuhYCc++kK0X+mQCbSTESKGanIg==}
 
@@ -511,8 +514,8 @@ packages:
     resolution: {integrity: sha512-4jGUWxOCBSg3i9qgrXTJK7ZONxFZwoHgujc4gYIB6L5ltGBexN98pz3rlAzrVWkZjDicc7W5XhlPK8sLBMYmFA==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@36.0.0':
-    resolution: {integrity: sha512-dwG2I/HnaKUCRqw0fNmNrdqxu217IVockAq4eHgp7YbD9M4IhX3t2+3Y4BEgFSMAq6QTkoON9jNMyPI+lyOpmQ==}
+  '@jbrowse/bandage-core@37.0.0':
+    resolution: {integrity: sha512-5p7IThKr5NlOT6jgvXSx7onbzuUou9nCGZ4I54aoXS/nNPmcW+GnsK5gUU5X0TCr8bmIhbZOliDhY0/ZJh04cQ==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -616,8 +619,8 @@ packages:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@jbrowse/tubemap-core@7.1.1':
-    resolution: {integrity: sha512-S6jtSSB6TdbrUzGOfW6inJTaV2ME5lifhKeAG/cZ3sSwOxl6ensakniD00O+XszxXe6UfltXYza7Iv8oZ/obWA==}
+  '@jbrowse/tubemap-core@9.0.0':
+    resolution: {integrity: sha512-3meLdlLkU7iEvkz744KZOSCcmmZy7ITPd2YrHq0+yLfTRSR/ewVOMQMYWS+e04/hYxeUvGYstptkqp3wMpi77g==}
 
   '@jbrowse/wiggle-core@5.0.0-beta.25':
     resolution: {integrity: sha512-2iUa3sum/W3l7/5uZfreUHAVQG0HxgtX1B/AlpTv5P6HiG9zeV6R+1CcuVb1GhfFcUhdhceP/7wtz8DOhsVLSg==}
@@ -2866,6 +2869,8 @@ snapshots:
 
   '@gmod/gfa@1.1.0': {}
 
+  '@gmod/gfa@1.2.0': {}
+
   '@gmod/hclust@6.0.0':
     dependencies:
       '@gmod/newick': 1.1.0
@@ -2914,16 +2919,16 @@ snapshots:
     dependencies:
       typescript: 7.1.1-rc
 
-  '@jbrowse/bandage-core@36.0.0':
+  '@jbrowse/bandage-core@37.0.0':
     dependencies:
       '@gmod/gbz-base': 7.4.1
-      '@gmod/gfa': 1.1.0
+      '@gmod/gfa': 1.2.0
       '@gmod/gfa-tabix': 14.4.1
       '@gmod/tabix': 3.13.2
       '@jbrowse/graph-fmmm-layout': 1.2.1
       '@jbrowse/graph-fold': 5.0.0
       '@jbrowse/graph-stress-layout': 1.1.0
-      '@jbrowse/tubemap-core': 7.1.1
+      '@jbrowse/tubemap-core': 9.0.0
 
   '@jbrowse/cigar-utils@5.0.0-beta.25': {}
 
@@ -3176,7 +3181,7 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@jbrowse/tubemap-core@7.1.1': {}
+  '@jbrowse/tubemap-core@9.0.0': {}
 
   '@jbrowse/wiggle-core@5.0.0-beta.25(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)':
     dependencies:
