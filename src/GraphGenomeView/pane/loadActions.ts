@@ -512,6 +512,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // hoveredNode/selectedNode are ids, which would point the tooltip and the
   // highlight at whatever sits there in the new graph.
   function resetCut(cut?: ParsedCut) {
+    self.cutGraph = cut?.graph
     self.graph = cut && self.stepped(cut.graph)
     self.walkCut = cut?.walkCut
     self.abridged = cut?.abridged
@@ -554,6 +555,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         if (self.laidOutGraph === graph) {
           self.laidOutGraph = read
         }
+        self.cutGraph = read
         self.graph = read
         self.readsShown = { shown: records.length, total }
       }

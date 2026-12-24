@@ -88,6 +88,7 @@ const WIDTH_PATHS = [
 export const withSettingActions = withTubeMapViews
   .actions(self => ({
     showFold(cut: FoldedCut) {
+      self.cutGraph = cut.graph
       self.graph = self.stepped(cut.graph)
       self.foldedBelowBp = cut.foldedBelowBp
       self.foldRefusal = cut.foldRefusal
@@ -323,7 +324,7 @@ export const withSettingActions = withTubeMapViews
     // a refusal is the new reference's
     anchorOnReferencePath() {
       const shown = self.graph
-      const graph = self.unfoldedGraph ?? shown
+      const graph = self.unfoldedGraph ?? self.cutGraph
       const anchored =
         graph?.anchoredBy === 'paths'
           ? anchorFromPaths(
@@ -354,9 +355,10 @@ export const withSettingActions = withTubeMapViews
     // The graph's walks folded as the layout now chosen folds them, for a
     // graph that is not cut again: at the bp the spec states in a layout
     // drawing nodes, and whole in one drawing each walk, as a tube map does,
-    // which alone draws the reads kept on the whole graph
+    // which alone draws the reads kept on the whole graph. The merge and
+    // unstrand steps run again, a tube map having none.
     refold() {
-      const whole = self.unfoldedGraph ?? self.graph
+      const whole = self.unfoldedGraph ?? self.cutGraph
       const belowBp = self.statedCutFoldBp ?? 0
       if (whole?.paths?.length && belowBp !== self.cutFoldBelowBp) {
         self.cutFoldBelowBp = belowBp
@@ -372,6 +374,8 @@ export const withSettingActions = withTubeMapViews
           ...cut,
           unfoldedGraph: cut.unfoldedGraph && whole,
         })
+      } else if (self.cutGraph) {
+        self.graph = self.stepped(self.cutGraph)
       }
     },
     // a part drawn or not, as its `show` says

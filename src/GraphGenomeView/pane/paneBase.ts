@@ -413,6 +413,9 @@ export const paneBase = types
     // the graph the one on screen was thread-folded from, and the fold the cut
     // was asked for, so a change of layout or reference can fold it again
     unfoldedGraph: undefined as Graph | undefined,
+    // the graph on screen before the transform's merge and unstrand steps,
+    // which a tube map does not take from a layout drawing nodes
+    cutGraph: undefined as Graph | undefined,
     // the walks a fold of runs was made of, which has no unfolded graph
     cutWalks: undefined as PathOrigin[] | undefined,
     cutFoldBelowBp: 0,

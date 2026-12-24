@@ -11,6 +11,8 @@ import {
   fakeRenderer,
 } from './modelTestSupport'
 
+import type { TransformStep } from '@jbrowse/bandage-core/grammar/spec'
+
 vi.mock('@jbrowse/core/util', async () =>
   (await import('./modelTestMocks')).coreUtilMock(),
 )
@@ -236,4 +238,90 @@ test('a walk picked for x keeps the fold of a layout switched to, as of one open
   await model.switchLayout('tubemap')
   expect(model.foldedBelowBp).toBeUndefined()
   expect(model.graph!.reads).toHaveLength(1)
+})
+
+// b0 and b00 are passed as one by both walks, so a merge joins them
+const CHAIN_GFA = [
+  'H\tVN:Z:1.1',
+  'S\tb0\t*\tLN:i:3000',
+  'S\tb00\t*\tLN:i:3000',
+  'S\tr1\t*\tLN:i:100',
+  'S\ta1\t*\tLN:i:120',
+  'S\tb1\t*\tLN:i:3000',
+  'L\tb0\t+\tb00\t+\t0M',
+  'L\tb00\t+\tr1\t+\t0M',
+  'L\tb00\t+\ta1\t+\t0M',
+  'L\tr1\t+\tb1\t+\t0M',
+  'L\ta1\t+\tb1\t+\t0M',
+  'W\tGRCh38\t0\tchr1\t0\t9100\t>b0>b00>r1>b1',
+  'W\tA\t1\tctg\t0\t9120\t>b0>b00>a1>b1',
+  '',
+].join('\n')
+
+const MERGED = ['a1', 'b0', 'b1', 'r1']
+const UNMERGED = ['a1', 'b0', 'b00', 'b1', 'r1']
+
+describe("a force layout's merge", () => {
+  // `reads` on b00, which a merge joins to b0
+  const openMerged = async (
+    transform: readonly TransformStep[],
+    reads?: typeof READS_URL,
+  ) => {
+    answerLayouts()
+    mockReadFile.mockImplementation((_options: unknown, location: unknown) =>
+      Promise.resolve(
+        (location as { uri: string }).uri === READS_URL.uri
+          ? 'r1\t6\t0\t6\t+\t>b00>r1\t3100\t2997\t3003\t6\t6\t60'
+          : CHAIN_GFA,
+      ),
+    )
+    const model = attachedModel({
+      spec: ggvSpec({ layout: { mode: 'force' }, transform }),
+    })
+    model.setWidth(800)
+    await model.openGfaLocation(GFA_URL, reads)
+    return model
+  }
+  const names = (model: Awaited<ReturnType<typeof openMerged>>) =>
+    model.graph!.nodes.map(node => node.name).toSorted()
+
+  test.each<[string, readonly TransformStep[]]>([
+    ['alone', [{ type: 'merge' }]],
+    ['under a fold', [{ type: 'fold', threshold: 1000 }, { type: 'merge' }]],
+  ])(
+    '%s is left behind in a tube map, and is back in force',
+    async (_, steps) => {
+      const model = await openMerged(steps)
+      const merged = names(model)
+      expect(merged).not.toContain('b00')
+      await model.switchLayout('tubemap')
+      expect(names(model)).toEqual(UNMERGED)
+      await model.switchLayout('force')
+      expect(names(model)).toEqual(merged)
+    },
+  )
+
+  test('is left behind after a walk is picked for x', async () => {
+    const model = await openMerged([{ type: 'merge' }])
+    model.setReferencePath('A#1#ctg')
+    await model.recomputeLayout()
+    expect(model.activeReferencePath).toBe('A#1#ctg')
+    expect(names(model)).toEqual(MERGED)
+    await model.switchLayout('tubemap')
+    expect(model.activeReferencePath).toBe('A#1#ctg')
+    expect(names(model)).toEqual(UNMERGED)
+  })
+
+  test('takes no reads off the tube map', async () => {
+    const model = await openMerged([{ type: 'merge' }], READS_URL)
+    const toTubeMapAndBack = async () => {
+      await model.switchLayout('tubemap')
+      expect(model.graph!.reads!.map(read => read.name)).toEqual(['r1'])
+      expect(names(model)).toEqual(UNMERGED)
+      await model.switchLayout('force')
+      expect(names(model)).toEqual(MERGED)
+    }
+    await toTubeMapAndBack()
+    await toTubeMapAndBack()
+  })
 })
