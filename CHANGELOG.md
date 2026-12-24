@@ -1,3 +1,32 @@
+## [14.3.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.2.0...v14.3.0) (2026-12-24)
+
+### Bug Fixes
+
+- A coarse cut whose events file did not load is read again when next asked for, where it was kept without its large changes for as long as the pane was open. A gene track whose filter does not compile or run leaves every gene on the graph and says so in the track's corner, where the graph's genes, key and SVG export all threw ([ab35b83](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ab35b8302d26f17e30969848f8a3ad0c6e4317f2))
+- "Loading HG002#1" is no longer said after that load is stopped, its graph closed or its layout replaced by a change of setting, where the next file opened said it throughout ([1b5b190](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1b5b190599fb42a90cc2e5d2b78bbd77b67aa383))
+- Lanes of paths named sample#contig go by the sample, as the walk file lists them, a reference guessed from a file's name gives way to the one the file holds, files picked in Chrome and Edge count as files, and a synteny view of two regions draws no deletion between them ([6d9d9cf](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6d9d9cfa6020a2af678fc13610149a99cd782ddf))
+- An SVG export draws a tube map's faint outlines faint, pinned leaders, and no key where the key is hidden. Choose samples keeps the samples picked that this cut does not hold, and a loop's name is drawn where it is the only label ([38ecda1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/38ecda1a269213e95e8cc14f41815fb3e516071f))
+- The graph view places what it draws, hovers and opens on the right bp: on a merged or folded tube map box, with x along another walk, and for genes named by another spelling of their contig ([5ced49a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/5ced49abb3c74557c2f520b4968a6aa397672615))
+- A pan or node drag whose release never reached the page ends on the first move with no button down, as after the browser's menu a Mac's ctrl+click opens, where the drawing went on following the pointer ([3cf0641](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3cf0641f098d8ad839094ade3a179a50f9f5094f))
+- A whole GFA drawn merged in a force layout is drawn with all its boxes and reads in a tube map, as when opened in one, where the merge carried over and took the reads on the joined segments off ([6f66cb7](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6f66cb76ec29cf336fa458bbd64c17c6b9325341))
+- Over a graph folded to threads, pointing at any row of the strip finds the node that draws it, and a node is marked on every haplotype that passes it, where haplotypes sharing a thread had one row that answered ([a24fc8e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a24fc8ec89678fbfd14210a7bf600589271c390c))
+
+### Features
+
+- The graph track names, in its config notice, a key it states that changes nothing in any window, such as a scale beside a value or an order of panels with no panels, where it was ignored with no word. A key of a layout or part that is off, or a haplotype the window lacks, is not named ([f9b6e16](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f9b6e16ab5916900f501ffca44618cd6bb703499))
+- The graph track names layout.along, data.frequencies, axis.show and legend.compact in its config notice where a config states one, which it keeps for the tools that share its spec and does not draw ([5b2b06a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/5b2b06a7554356eea2dd19259511c00acf2cbef0))
+
+### Other Changes
+
+- Bandage-core 39.2.0, whose big insertions are smooth loops, whose force layout is drawn 2.1 to 2.5 times faster and keeps its sides as a track pans, and which needs a browser with WebAssembly SIMD: Chrome 91, Firefox 89, Safari 16.4 or later. The gene colour tests take an ink written as rgba() or as hex ([4ca86fd](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4ca86fd694e3f11c2f8ede9e3df83e16cebffe16))
+- Bandage-core 39.3.0, whose changes are to the haplotype figure, which the plugin does not draw, and to how a gene's colour is written in an SVG figure ([6c1fa8a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6c1fa8a631a299b0485eeb9f03dd3ab35529bbca))
+- Bandage-core 40.0.0 and gfa-tabix 14.4.2: a fold's labels count the haplotypes that span the variant, a folded tube map has each haplotype where it is on its own contig, an unrolled one keeps to the reference's own nodes, and a cancelled read of a one-file graph no longer fails the reads waiting beside it ([3b8b68f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3b8b68fc41c79ddc449b08da4d6498837925fb81))
+- The @jbrowse packages the plugin builds on are 5.0.0-rc.2, the newest release and the oldest host it supports, in place of 5.0.0-beta.25 ([85aeb6e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/85aeb6ebb7a8c1a980429dcd83e0bf48f588b7de))
+
+### Tests
+
+- The end-to-end suites run by default on the newest JBrowse release in scripts/hostReleases.mjs, 5.0.0-rc.2, as CI's do, where they ran on 5.0.0-beta.20, older than the plugin supports ([b2b47e7](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b2b47e7f951728779b755560afe85f104d5b954f))
+
 ## [14.2.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.1.0...v14.2.0) (2026-12-23)
 
 ### Bug Fixes
