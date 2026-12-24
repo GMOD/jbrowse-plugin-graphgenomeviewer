@@ -615,11 +615,13 @@ export const withSettingActions = withTubeMapViews
         hover && bars
           ? [bars.reference, ...bars.rows].find(r => r.name === hover.row)
           : undefined
+      const read = self.walkStripGraph
       const node =
-        row && frame && self.graph
-          ? segmentAt(self.graph, row, hover!.offset, frame.scaleX)
+        row && frame && read
+          ? segmentAt(read, row, hover!.offset, frame.scaleX)
           : undefined
-      self.hoveredNode = node ?? null
+      self.hoveredNode =
+        node === undefined ? null : (self.walkStripHolders?.get(node) ?? null)
     },
     setAnsweredKeyFloor(floor: number) {
       self.answeredKeyFloor = floor

@@ -2327,7 +2327,7 @@ export const withGraphViews = paneBase
     },
     // The cut, and the nodes of it a drawn node stands for: those a tube map
     // merged or folded into its box, and else itself. Not the fold's graph,
-    // which counts each walk's bp from 0.
+    // where a walk's bp past a variant folded away are off by its length.
     nodeMembers(
       node: GraphNode,
       drawing: TubeMapDrawing | undefined = self.layoutResult?.tubeMap,
