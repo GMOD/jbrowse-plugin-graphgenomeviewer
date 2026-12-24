@@ -37,7 +37,7 @@ import {
 import { GraphPane, formatSpanBp } from '../GraphGenomeView/model'
 import { paneBase } from '../GraphGenomeView/pane/paneBase'
 import { configSpec } from '../graphSpec/configSpec'
-import { ggvSpec } from '../graphSpec/hostSpec'
+import { ggvDefaults, ggvSpec } from '../graphSpec/hostSpec'
 import { specWith } from '../graphSpec/specPath'
 import { viewSpecOf } from '../graphSpec/viewSpec'
 import {
@@ -590,7 +590,14 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // link, Edit plot and Reset track settings all see it
       writeSpec(path: SpecPath, value: unknown) {
         const conf: AnyConfigurationModel = self.configuration
-        setConf(conf, [...path], value)
+        // the transform a layout has unset is left unset, or a config set to
+        // another layout later would keep this one's
+        const own = ggvDefaults(self.chosenLayoutMode, false).transform
+        const unset =
+          path.length === 1 &&
+          path[0] === 'transform' &&
+          JSON.stringify(value) === JSON.stringify(own)
+        setConf(conf, [...path], unset ? undefined : value)
       },
       setFrame(frame: Frame) {
         setConf(self, 'frame', frame)
@@ -755,7 +762,12 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         // screen where a refused cut left no region
         recut() {
           const seen = self.settledWindow
-          if (self.cutRegion && !this.rungOutgrown(seen)) {
+          // an edit of the track's adapter may drop the tier the held region
+          // was cut on, when `cutTier` no longer says which that was, and
+          // another tier cuts a region of its own
+          const sameTier =
+            !seen || self.coarseCut === (self.tierAt(seen.bpPerPx) === 'coarse')
+          if (self.cutRegion && sameTier && !this.rungOutgrown(seen)) {
             this.reload()
           } else if (seen) {
             self.cutRegion = undefined

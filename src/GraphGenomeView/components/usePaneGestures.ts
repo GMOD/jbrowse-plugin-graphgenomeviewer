@@ -152,6 +152,20 @@ function pinchOf(points: Map<number, Point>) {
   }
 }
 
+// A pane taken down under a resting pointer, as a banner does in its place,
+// gets no mouseleave, and one still thought to hold the pointer takes no hover
+// from the linear view
+export function usePointerInPane(model: GraphPaneModel) {
+  useEffect(
+    () => () => {
+      if (isAlive(model)) {
+        model.setPointerInPane(false)
+      }
+    },
+    [model],
+  )
+}
+
 // The pointer on a canvas drawing the pane's transform: the pane's own, or any
 // facet panel, since the panels share it. Coordinates are read against the
 // canvas the event is on.
@@ -200,8 +214,6 @@ export function usePaneGestures(model: GraphPaneModel) {
   // whether a press here would drag a node, for the cursor; state rather than
   // a read of `hoveredAt`, which changes on every move over a node
   const [overDraggable, setOverDraggable] = useState(false)
-  const [hoveredChip, setHoveredChip] =
-    useState<ReturnType<typeof chipReadoutAt>>(undefined)
 
   // the event's point in pane px, against the canvas it is on
   function pointerAt(e: React.MouseEvent) {
@@ -361,13 +373,12 @@ export function usePaneGestures(model: GraphPaneModel) {
       return
     }
     const { x: sx, y: sy } = hover
-    const chip = model.facetPanels
-      ? undefined
-      : chipReadoutAt(model.overlayLabels, sx, sy)
-    setHoveredChip(was =>
-      was?.label === chip?.label && was?.readout === chip?.readout ? was : chip,
-    )
     runInAction(() => {
+      model.setHoveredChip(
+        model.facetPanels
+          ? undefined
+          : chipReadoutAt(model.overlayLabels, sx, sy),
+      )
       if (model.walkRowBars) {
         const i = model.walkRowAt(sx, sy)
         model.setHoveredWalkRow(
@@ -486,7 +497,9 @@ export function usePaneGestures(model: GraphPaneModel) {
     if (isOtherPointer(e)) {
       return
     }
-    setHoveredChip(undefined)
+    if (isAlive(model)) {
+      model.setHoveredChip(undefined)
+    }
     setOverDraggable(false)
     if (labelPanRef.current) {
       pendingRef.current.hover = null
@@ -660,7 +673,6 @@ export function usePaneGestures(model: GraphPaneModel) {
       onContextMenu,
     },
     contextMenu,
-    hoveredChip,
     labelHandlers: {
       onPointerDown: onLabelPointerDown,
       onClickCapture: onLabelClickCapture,

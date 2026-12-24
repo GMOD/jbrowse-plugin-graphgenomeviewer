@@ -47,6 +47,7 @@ function fakeModel(state: Record<string, unknown> = {}) {
     setSelectedNode: vi.fn(),
     showNodeDetails: vi.fn(),
     closeBubbles: vi.fn(),
+    setHoveredChip: vi.fn(),
     ...state,
   }
 }
@@ -85,6 +86,7 @@ test('the canvas reads out the gene chip under the pointer, since the chip leave
     anchored: 1,
     body: [],
   }
+  const setHoveredChip = vi.fn()
   const model = fakeModel({
     isPanning: false,
     draggingNode: null,
@@ -92,6 +94,7 @@ test('the canvas reads out the gene chip under the pointer, since the chip leave
     overlayLabels: {
       genes: [{ item: { pin, name: 'LPA' }, x: 100, y: 30, w: 40 }],
     },
+    setHoveredChip,
   })
   const { result } = renderHook(() =>
     usePaneGestures(model as unknown as GraphPaneModel),
@@ -103,12 +106,12 @@ test('the canvas reads out the gene chip under the pointer, since the chip leave
     })
   }
   move(100, 25)
-  expect(result.current.hoveredChip).toEqual({
+  expect(setHoveredChip).toHaveBeenLastCalledWith({
     label: 'LPA',
     readout: 'chr6:160,531,483-160,664,259',
   })
   move(300, 25)
-  expect(result.current.hoveredChip).toBeUndefined()
+  expect(setHoveredChip).toHaveBeenLastCalledWith(undefined)
   vi.unstubAllGlobals()
 })
 

@@ -276,9 +276,10 @@ The KIV-2 array tiled by its 5.5 kb unit, from the curated VNTR track:
   [Liftoff can make](#making-a-gene-track-for-a-haplotype) from the reference's
   genes
 - **Gene files by URL.** The graph grammar the plugin shares with panbandage and
-  bandage-figure has `genes.data.url`, `index`, `format.type`, `names`, `hubs`,
+  bandage-figure has `genes.data.url`, `index`, `format.type`, `hubs`,
   `assembly` and `contigs`, which load a gene file directly. Those tools have no
-  session to read a track from. The plugin reads `genes.show` and
-  `genes.data.track`, and a spec's other `genes.data` keys have no effect in it
+  session to read a track from. The plugin reads `genes.show`,
+  `genes.data.track` and `genes.data.names`, and a spec's other `genes.data`
+  keys have no effect in it
 - **One gene track per assembly.** The marks come from one track. To see two
   annotations together, open both tracks in the linear view above the graph

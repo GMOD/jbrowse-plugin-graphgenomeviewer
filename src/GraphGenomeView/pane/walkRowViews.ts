@@ -205,7 +205,12 @@ export const withWalkRowViews = withLaunchViews
       if (!bars || !self.showGenes) {
         return undefined
       }
-      const byRow = new Map(self.walkGeneFeatures ?? [])
+      const byRow = new Map(
+        [...(self.walkGeneFeatures ?? [])].map(([row, genes]) => [
+          row,
+          self.namedGenes(genes),
+        ]),
+      )
       if (self.geneFeatures && self.genesBindBackbone) {
         byRow.set(bars.reference.name, self.geneFeatures)
       }
