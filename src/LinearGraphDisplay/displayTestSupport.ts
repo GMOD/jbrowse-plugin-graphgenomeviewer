@@ -699,6 +699,8 @@ export function createEnvironment({
             ? assembly
             : undefined,
         has: (name: string) => name === ASM || assembly.aliases.includes(name),
+        getCanonicalAssemblyName: (name: string) =>
+          name === ASM || assembly.aliases.includes(name) ? ASM : undefined,
         waitForAssembly: () => Promise.resolve(assembly),
         isValidRefName: (refName: string) =>
           assemblyRegions.some(r => r.refName === refName),

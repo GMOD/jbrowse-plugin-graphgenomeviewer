@@ -1,7 +1,7 @@
 # Developing
 
 The plugin needs [pnpm](https://pnpm.io/installation) and builds against
-`@jbrowse/*` 5.0.0-beta.25. The oldest host it supports is 5.0.0-rc.2, the first
+`@jbrowse/*` 5.0.0-rc.2, which is also the oldest host it supports, the first
 entry in `scripts/hostReleases.mjs`.
 
 ```console

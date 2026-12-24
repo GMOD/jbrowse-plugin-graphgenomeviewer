@@ -267,8 +267,7 @@ On the own axis, the MICB cut draws as:
 
 ![MICB's exons 2–4 as a tube map track on its own axis](../img/tube_map_micb_track.png)
 
-Hovering a genotype cell of a callset or MAF row lifts that haplotype's walk
-(MAF needs a JBrowse release after 5.0.0-beta.10):
+Hovering a genotype cell of a callset or MAF row lifts that haplotype's walk:
 
 ![HG00133's genotype cell hovered: its tube keeps its colour and the other walks go grey](../img/tube_map_micb_row_hover.png)
 

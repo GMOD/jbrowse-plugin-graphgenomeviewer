@@ -13,7 +13,7 @@
 //
 // Usage:
 //   node scripts/host-compat-probe.mjs
-//   node scripts/host-compat-probe.mjs --versions v5.0.0-beta.13,main --dist dist
+//   node scripts/host-compat-probe.mjs --versions v5.0.0-rc.2,main --dist dist
 //   node scripts/host-compat-probe.mjs --published
 //
 // `--published` leaves the config's own plugin url alone, so the bundle under
