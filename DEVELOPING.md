@@ -107,11 +107,14 @@ pnpm host-names   # builds against each supported host's export names
 
 ## End-to-end tests
 
-Puppeteer boots a real JBrowse Web and loads the built plugin. All 48 tests pass
-on 5.0.0-beta.18, the latest release, as of 2026-10-27.
+Puppeteer boots a real JBrowse Web and loads the built plugin. The host is the
+newest release in `scripts/hostReleases.mjs`, here and in CI, fetched once:
 
 ```console
-JBROWSE_TEST_DIR=/path/to/jbrowse-web/build RUN_E2E=1 pnpm test:e2e
+host=v5.0.0-rc.2
+npx @jbrowse/cli create .test-jbrowse-$host --url \
+  https://s3.amazonaws.com/jbrowse.org/code/jb2/$host/jbrowse-web-$host.zip
+RUN_E2E=1 pnpm test:e2e
 ```
 
 - The suite is opt-in because it needs a jbrowse-web static build to serve.
@@ -124,9 +127,6 @@ JBROWSE_TEST_DIR=/path/to/jbrowse-web/build RUN_E2E=1 pnpm test:e2e
   throws with the `cp -r` line if one is missing, because a host dir is a copy
   that nothing refreshes (`.test-jbrowse-demos` once sat at 2026-07-24 for two
   weeks). Add to `HOST_REQUIRES` when the plugin picks up another new API
-- A stock `jbrowse create .test-jbrowse-nightly --nightly` should also work. The
-  `e2e-tests` CI job stays disabled until someone verifies that the nightly
-  carries the merge
 - The suites share one server and one machine, and a full run has flaked under
   load, a different test each time. Treat a single failure as load until a
   second run agrees, and re-run the file alone before believing it
@@ -138,7 +138,8 @@ JBROWSE_TEST_DIR=/path/to/jbrowse-web/build RUN_E2E=1 pnpm test:e2e
   `.test-jbrowse-<version>`), such as a build newer than the release. The
   harness writes `config.json`, `test.gfa` and `plugin/` into it, so point it at
   a copy
-- `TEST_JBROWSE_VERSION`: names the default dir (`beta20` if unset)
+- `TEST_JBROWSE_VERSION`: names the default dir (the newest release in
+  `scripts/hostReleases.mjs` if unset, as `v5.0.0-rc.2`)
 - `JBROWSE_PORT` (9876): moves the server, so two sessions can run at once
 - `SKIP_BUILD=1`: skips the plugin build and tests whatever `dist/` holds, which
   once made a fixed import look broken
@@ -155,10 +156,10 @@ JBROWSE_TEST_DIR=$PWD/.test-jbrowse-local RUN_E2E=1 pnpm test:e2e
 - Copying a build while something rebuilds it yields a tree with no
   `index.html`, so `serve` shows a directory listing and React never mounts.
   Check that `index.html` and `static/js` exist in the copy
-- The served JBrowse and its fixtures live in the primary checkout's
-  `.test-jbrowse-beta20`. From a git worktree, set
-  `JBROWSE_TEST_DIR=<primary checkout>/.test-jbrowse-beta20`, or the fixture
-  suites (`walkRows`, `walkStrip`) skip without a word
+- From a git worktree, set `JBROWSE_TEST_DIR` to a copy of the primary
+  checkout's `.test-jbrowse-v5.0.0-rc.2`
+- `walkRows` and `walkStrip` skip without a word on a host with no
+  `test_data/graphgenomeview/kiv2_eight.gfa`, as CI's has none
 
 ### Suites
 

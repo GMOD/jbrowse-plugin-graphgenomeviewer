@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 
+import { NEWEST_HOST } from '../scripts/hostReleases.mjs'
 import { waitAppReady } from '../scripts/hostedBrowser.mjs'
 
 import type { Browser, Page } from 'puppeteer'
@@ -12,11 +13,11 @@ export { launchBrowser } from '../scripts/hostedBrowser.mjs'
 // JBROWSE_PORT lets two sessions run the suites at once
 const JBROWSE_PORT = Number(process.env.JBROWSE_PORT ?? 9876)
 
-// The plugin targets the latest JBrowse beta, so the suites run on its build.
+// The suites run on the newest JBrowse release the plugin is checked on.
 // JBROWSE_TEST_DIR points at another, such as a jbrowse-web built from a
 // graph_viz checkout (see forceLayout.test.ts), and TEST_JBROWSE_VERSION picks
 // another `.test-jbrowse-<version>` dir.
-const TEST_JBROWSE_VERSION = process.env.TEST_JBROWSE_VERSION || 'beta20'
+const TEST_JBROWSE_VERSION = process.env.TEST_JBROWSE_VERSION || NEWEST_HOST
 export const TEST_JBROWSE_DIR =
   process.env.JBROWSE_TEST_DIR ??
   path.join(process.cwd(), `.test-jbrowse-${TEST_JBROWSE_VERSION}`)
@@ -114,7 +115,7 @@ export function setupJBrowse({
 } = {}) {
   if (!fs.existsSync(TEST_JBROWSE_DIR)) {
     throw new Error(
-      `JBrowse dir missing at ${TEST_JBROWSE_DIR}. Run: jbrowse create ${TEST_JBROWSE_DIR} --nightly`,
+      `JBrowse dir missing at ${TEST_JBROWSE_DIR}. Run: npx @jbrowse/cli create ${TEST_JBROWSE_DIR} --url https://s3.amazonaws.com/jbrowse.org/code/jb2/${NEWEST_HOST}/jbrowse-web-${NEWEST_HOST}.zip`,
     )
   }
   assertHostIsCurrentEnough()
