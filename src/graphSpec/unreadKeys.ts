@@ -1,6 +1,6 @@
 import { resolveGraphSpec } from '@jbrowse/bandage-core/grammar/resolve'
 
-import { withGeneColor } from './specPath'
+import { specAt, withGeneColor } from './specPath'
 
 import type { Graph } from '@jbrowse/bandage-core'
 import type { GraphSpec } from '@jbrowse/bandage-core/grammar/spec'
@@ -30,9 +30,22 @@ const LEFT_BY_A_MENU = new Set([
   'labels.loops.encoding.color.field',
 ])
 
-// The keys `stated` holds that change nothing drawn, each in core's words. The
-// genes' colour is left out, as geneColorSource reads it and not core
+// What core draws in a figure and the track does not, as configSchema's
+// description of each says
+const FIGURE_ONLY = [
+  'layout.along',
+  'data.frequencies',
+  'axis.show',
+  'legend.compact',
+]
+
+// The keys `stated` holds that change nothing drawn, each in core's words
+// where core reads none of it. The genes' colour is left out, as
+// geneColorSource reads it and not core
 export const unreadKeys = (stated: GraphSpec, graph: Graph) => [
+  ...FIGURE_ONLY.filter(path => specAt(stated, path.split('.'))).map(
+    path => `${path} is not drawn by the graph track`,
+  ),
   ...new Set(
     resolveGraphSpec(withGeneColor(stated, undefined), graph)
       .fallbacks.filter(

@@ -40,7 +40,28 @@ test.each<[string, Record<string, unknown>, string]>([
 )
 
 test.each<[string, Record<string, unknown>]>([
+  ['layout.along', { layout: { along: 'HG002#1#chr1' } }],
+  ['data.frequencies', { data: { frequencies: { s1: 0.5 } } }],
+  ['axis.show', { axis: { show: true } }],
+  ['legend.compact', { legend: { compact: true } }],
+])(
+  'a track names %s, which it keeps for the tools that share its spec',
+  async (path, display) => {
+    expect(await noticesOf(display)).toEqual([
+      `${path} is not drawn by the graph track`,
+    ])
+  },
+)
+
+test.each<[string, Record<string, unknown>]>([
   ['nothing stated', {}],
+  [
+    'a scale bar and a compact key left off',
+    {
+      axis: { show: false },
+      legend: { compact: false },
+    },
+  ],
   ['a key of a layout not picked', { tubes: { stat: 'route' } }],
   ['a key of a part switched off', { rows: { sort: 'shared' } }],
   ['a walk this window lacks', { walks: [{ name: 'HG002#1#chr1' }] }],
