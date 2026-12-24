@@ -760,7 +760,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
     const reads = alongside?.()
     reads?.catch(() => undefined)
     const landed = yield* layoutInto(graph)
-    if (landed) {
+    // a setting changed meanwhile draws the same cut by a layout of its own
+    if (landed || !signal.aborted) {
       sayLoaded(before, self.narrowsMissedCut())
     }
     // a load superseded mid-layout leaves the status to the one replacing it
@@ -1237,6 +1238,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.error = undefined
     self.isLoading = false
     self.loadCanceled = false
+    self.loadingInFull = undefined
     self.statusMessage = ''
     self.clearPerfMetrics()
     // the next graph has nothing to do with where the user left this one
@@ -1279,6 +1281,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         resetCut()
       }
       self.isLoading = false
+      self.loadingInFull = undefined
       self.statusMessage = ''
       self.loadCanceled = true
     },
