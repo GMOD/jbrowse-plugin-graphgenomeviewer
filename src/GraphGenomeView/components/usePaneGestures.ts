@@ -435,6 +435,12 @@ export function usePaneGestures(model: GraphPaneModel) {
     if (isOtherPointer(e) || labelPanRef.current) {
       return
     }
+    // no button is down, so the press ended where the page heard no release,
+    // as in the browser's menu a Mac's ctrl+click opens
+    if (dragPointerRef.current !== undefined && e.buttons === 0) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+      onPointerUp(e)
+    }
     const dx = e.clientX - lastMouseRef.current.x
     const dy = e.clientY - lastMouseRef.current.y
     lastMouseRef.current = { x: e.clientX, y: e.clientY }
@@ -588,6 +594,10 @@ export function usePaneGestures(model: GraphPaneModel) {
     }
     function move(ev: PointerEvent) {
       if (ev.pointerId !== id) {
+        return
+      }
+      if (ev.buttons === 0) {
+        release(ev)
         return
       }
       if (!gesture.moved) {
