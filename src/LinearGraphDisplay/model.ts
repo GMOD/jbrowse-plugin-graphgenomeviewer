@@ -39,6 +39,7 @@ import { paneBase } from '../GraphGenomeView/pane/paneBase'
 import { configSpec } from '../graphSpec/configSpec'
 import { ggvDefaults, ggvSpec } from '../graphSpec/hostSpec'
 import { specWith } from '../graphSpec/specPath'
+import { unreadKeys } from '../graphSpec/unreadKeys'
 import { viewSpecOf } from '../graphSpec/viewSpec'
 import {
   configHaplotypes,
@@ -198,12 +199,18 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       get specProblems() {
         return this.configSpecRead.problems
       },
-      // what the config states that the grammar refuses, and a gene track's
-      // colour or filter that does not run, drawn without them, in
-      // DisplayChrome's corner
+      // the keys the config states that change nothing on the graph drawn
+      get unreadKeys() {
+        const graph = self.drawnGraph
+        return graph ? unreadKeys(this.configSpecRead.spec, graph) : []
+      },
+      // what the config states that the grammar refuses or that changes
+      // nothing, and a gene track's colour or filter that does not run, drawn
+      // without them, in DisplayChrome's corner
       get notices() {
         return [
           ...this.specProblems.map(p => `${p.path} ${p.message}`),
+          ...this.unreadKeys,
           self.geneColorSource?.problem,
           self.geneLaneModels?.problem,
         ].filter(notice => notice !== undefined)

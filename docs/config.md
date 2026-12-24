@@ -17,7 +17,9 @@ lists in full:
   is one of the adapters below
 - Its `LinearGraphDisplay` states the drawing slot by slot, each slot a key of
   the graph spec at the same path. A slot core's reader refuses is left out, and
-  its problem named
+  its problem named in the track's corner, as is a key that changes nothing in
+  any window, such as a `scale` beside a `value`. A key of a layout or part that
+  is off, or a haplotype this window lacks, is not named
 - A `GraphGenomeView` holds a whole graph spec under `spec`, so it takes every
   key of the grammar, the ones the display has no slot for among them
 
