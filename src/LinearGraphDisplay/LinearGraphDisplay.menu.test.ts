@@ -352,6 +352,25 @@ test("the gene chips name what the gene lane draws, and never the molecule's sou
   expect(names()).toEqual(['IS1', 'insB5'])
 })
 
+test.each(['jexl:nofunc(feature)', 'jexl:((('])(
+  'a gene lane whose filter %s does not run leaves every gene on the graph and says so',
+  async filter => {
+    const { view, pane } = await shownGraph({ geneLaneFilter: [filter] })
+    await wait(0)
+    expect(pane.notices).toEqual([])
+    view.showTrack('K12_genes')
+    expect(pane.geneFeatures?.map(g => g.name)).toEqual(['IS1', 'insB5'])
+    expect(pane.notices).toEqual([
+      expect.stringMatching(
+        /^The filter of .+ does not run, so it leaves out no gene/,
+      ),
+    ])
+    expect(
+      renderToStaticMarkup((await pane.renderSvg()) as React.ReactElement),
+    ).toContain('data-testid="graph-pane-svg"')
+  },
+)
+
 test("the linear view's SVG export draws the graph through the screen's transform", async () => {
   const { pane } = await shownGraph()
   pane.setShown(['genes'], false)

@@ -198,14 +198,15 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       get specProblems() {
         return this.configSpecRead.problems
       },
-      // what the config states that the grammar refuses, drawn without it,
-      // in DisplayChrome's corner
+      // what the config states that the grammar refuses, and a gene track's
+      // colour or filter that does not run, drawn without them, in
+      // DisplayChrome's corner
       get notices() {
-        const gene = self.geneColorSource?.problem
         return [
           ...this.specProblems.map(p => `${p.path} ${p.message}`),
-          ...(gene ? [gene] : []),
-        ]
+          self.geneColorSource?.problem,
+          self.geneLaneModels?.problem,
+        ].filter(notice => notice !== undefined)
       },
       // the window last settled on, so a pan redraws what it leaves out only
       // once it ends

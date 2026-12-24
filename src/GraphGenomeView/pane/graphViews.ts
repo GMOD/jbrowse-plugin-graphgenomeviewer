@@ -1502,16 +1502,28 @@ export const withGraphViews = paneBase
         geneColor(lane, `colored as in ${track.name}`, pluginManager.jexl)
       )
     },
-    // the genes over the cut that the lane admits
-    get geneFeatures() {
+    // the genes over the cut that the lane admits, or every one with the
+    // reason where its filter does not compile or throws on a gene
+    get geneLaneModels() {
       const features = self.geneTrackFeatures
-      const lane = this.geneLaneFilter
-      return features
-        ? withColorValue(
-            geneModelsFrom(features, f => lane?.passes(f) ?? true),
-            this.geneColorSource,
-          )
-        : undefined
+      if (!features) {
+        return undefined
+      }
+      try {
+        const lane = this.geneLaneFilter
+        return {
+          models: geneModelsFrom(features, f => lane?.passes(f) ?? true),
+        }
+      } catch (e) {
+        return {
+          models: geneModelsFrom(features, () => true),
+          problem: `The filter of ${self.geneTrack?.name ?? 'the gene track'} does not run, so it leaves out no gene (${String(e)})`,
+        }
+      }
+    },
+    get geneFeatures() {
+      const lane = this.geneLaneModels
+      return lane && withColorValue(lane.models, this.geneColorSource)
     },
     // each haplotype's own genes, coloured as the reference's
     get ownGenes() {
