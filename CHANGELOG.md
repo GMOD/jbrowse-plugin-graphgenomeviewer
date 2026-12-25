@@ -1,3 +1,13 @@
+## [14.5.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.4.1...v14.5.0) (2026-12-25)
+
+### Documentation
+
+- The runs of N a walk file needs come from gfa-to-tabix 6.8.0, which marks the ones inside a contig too ([579f041](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/579f0410a0a4488550c392ece30efce1804d3116))
+
+### Features
+
+- Haplotype lanes state no change across a gap in an assembly that the walk file marks, and a window inside one says so. It needs a JBrowse newer than 5.0.0-rc.2, and an older one draws the lanes as before ([b59b099](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b59b09940ce3f4d5be531f9f4cdbc824686aaf75))
+
 ## [14.4.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.4.0...v14.4.1) (2026-12-25)
 
 ### Bug Fixes
