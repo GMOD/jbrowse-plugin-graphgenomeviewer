@@ -1,3 +1,10 @@
+## [14.3.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.3.0...v14.3.1) (2026-12-25)
+
+### Other Changes
+
+- Bandage-core 40.0.1: two blocks some haplotypes read in swapped order are marked with no fold as with one, and named under FMMM, and a coarse tier's key says not every change is drawn, without "at this zoom" ([78ea6ef](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/78ea6ef4e84b1091575e9d697a0aae5d39dba731))
+- Bandage-core 40.0.2: a name on two swapped blocks no longer covers the length of a deletion, an inversion of two blocks is no swap where strand is dropped, and a haplotype with two contigs there counts once ([8fef196](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/8fef196452cba62057568227694e88484e47ce88))
+
 ## [14.3.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.2.0...v14.3.0) (2026-12-24)
 
 ### Bug Fixes
