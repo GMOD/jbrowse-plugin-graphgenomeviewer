@@ -59,6 +59,10 @@
       and the drawing moves up into the room above it, under the buttons;
       otherwise the key takes a corner the drawing leaves clear, bottom right
       first, or lies under the buttons where none is
+    - Anchored, Sample rows and Tube map on reference sit on the linear view's
+      own bp, so they run the track's full width from its top, and their key
+      floats at the bottom right. A tube map that fills the track squeezes by up
+      to a third to keep clear of it
   - A pinch that starts on a node zooms the drawing itself. The drawing then
     stops following the view until the next cut lands
   - A dragged node keeps its place while its cut is one of the four kept. Once

@@ -18,6 +18,7 @@ import LayoutSwitch from '../GraphGenomeView/components/LayoutSwitch'
 import { LegendPanel } from '../GraphGenomeView/components/Legend'
 import { PaneSvgLayer } from '../GraphGenomeView/components/PaneLayer'
 import { KeySwitch } from '../GraphGenomeView/components/keyControls'
+import { KEY_MIN_WIDTH_PX } from '../GraphGenomeView/components/legendStyles'
 import { hostWindow } from '../GraphGenomeView/host'
 import {
   drawnLegendSections,
@@ -238,36 +239,161 @@ test('a key over the drawing sits in a band above what the pane shows where the 
   expect(pane.keyBandTop).toBeUndefined()
 })
 
-// UGT2B17 with three haplotypes lifted: one more row in the key and it lay over
-// the right end of GRCh38's strand
-test("a drawing on the linear view's own bp goes below a key that would cover it where the track holds both, and stays centred under one clear of it or too tall", async () => {
+// Dropped below its key, a tube map 40 px tall stood 200 px under the genes it
+// lines up with at MHC, and beside it, it would have stood off them
+test("a drawing on the linear view's own bp starts at the top of the track whatever the key's height, shown or hidden, and its key floats over the full width in a clear corner", async () => {
   const { pane } = await shownGraph()
   expect(pane.viewportOwner).toBe('host')
   pane.setHeight(600)
-  await wait(0)
-  const centred = pane.translateY
-  const top = () => pane.toScreen({ x: 0, y: pane.layoutBounds!.minY }).y
-  const { x } = pane.toScreen({ x: 0, y: 0 })
-  // as a layout or a setting measures it, not held as through a pan
+  pane.setKeyControlsSize({ width: 150, height: 20 })
   const measure = async (height: number) => {
     pane.resetKeyFrame()
     pane.setLegendSize({ width: 120, height })
     await wait(0)
   }
+  const top = () => pane.toScreen({ x: 0, y: pane.layoutBounds!.minY }).y
+  const { x } = pane.toScreen({ x: 0, y: 0 })
 
+  for (const height of [40, 300, 560]) {
+    await measure(height)
+    expect(top()).toBeCloseTo(pane.fitPads.top, 6)
+  }
   await measure(40)
-  expect(pane.translateY).toBe(centred)
+  expect(pane.legendPlacement).toBe('corner')
+  expect(pane.drawingWidth).toBe(pane.paneWidth)
+  expect(pane.keyCorner?.corner).toBe('bottom-right')
 
-  const height = Math.ceil(top()) - pane.referenceStripZonePx
-  await measure(height)
-  expect(top()).toBeCloseTo(
-    height + 2 * LEGEND_INSET_PX + pane.referenceStripZonePx + FIT_PADDING,
-    6,
-  )
+  pane.setShown(['legend'], false)
+  await wait(0)
+  expect(top()).toBeCloseTo(pane.fitPads.top, 6)
   expect(pane.toScreen({ x: 0, y: 0 }).x).toBe(x)
+})
 
-  await measure(560)
-  expect(pane.translateY).toBe(centred)
+test('a tube map on the reference has its key at the bottom right, under its tubes', async () => {
+  const { pane } = await shownGraph({ paths: true })
+  await pane.switchLayout('tubemapref')
+  await wait(SETTLE_MS)
+  pane.setHeight(600)
+  pane.setKeyControlsSize({ width: 150, height: 20 })
+  pane.setLegendSize({ width: 120, height: 60 })
+  await wait(0)
+  expect(pane.viewportOwner).toBe('host')
+  expect(pane.keyCorner?.corner).toBe('bottom-right')
+  expect(pane.keyCorner!.y0).toBeGreaterThan(
+    pane.tubeMapFrame!.y(pane.tubeMapPicture!.bounds.maxY),
+  )
+})
+
+// At C4 with 60 haplotypes the tubes fill the track, and the key hid a third
+// of the top routes
+test('a tube map with no room under it for its key squeezes to make some, by a third at most, and the key lies over the foot of what is left', async () => {
+  const { pane } = await shownGraph({ paths: true })
+  await pane.switchLayout('tubemapref')
+  await wait(SETTLE_MS)
+  pane.setHeight(MIN_CANVAS_HEIGHT)
+  pane.setKeyControlsSize({ width: 150, height: 20 })
+  await wait(0)
+  const reach = () => {
+    const { minY, maxY } = pane.tubeMapPicture!.bounds
+    const { y } = pane.tubeMapFrame!
+    return { top: y(minY), foot: y(maxY), px: y(maxY) - y(minY) }
+  }
+  const full = reach()
+  // the key whose top edge, with its inset, comes to y
+  const keyFrom = async (y: number) => {
+    pane.resetKeyFrame()
+    pane.setLegendSize({
+      width: 120,
+      height: MIN_CANVAS_HEIGHT - 2 * LEGEND_INSET_PX - y,
+    })
+    await wait(0)
+    expect(pane.canvasHeight).toBe(MIN_CANVAS_HEIGHT)
+  }
+
+  await keyFrom(full.top + 0.9 * full.px)
+  const squeezed = reach()
+  expect(squeezed.top).toBeCloseTo(full.top, 6)
+  expect(squeezed.px).toBeLessThan(0.9 * full.px)
+  expect(squeezed.px).toBeGreaterThan(0.66 * full.px)
+  expect(pane.keyCorner?.corner).toBe('bottom-right')
+  expect(pane.keyCorner!.y0).toBeGreaterThan(squeezed.foot)
+
+  await keyFrom(full.top + 0.4 * full.px)
+  const least = reach()
+  expect(least.px).toBeCloseTo((2 / 3) * full.px, 6)
+  expect(pane.keyCorner?.corner).toBe('bottom-right')
+  expect(pane.keyCorner!.y0).toBeLessThan(least.foot)
+
+  // the key reads its marks at the height the tubes have without it
+  const { minY, maxY } = pane.tubeMapPicture!.bounds
+  const { y } = pane.tubeMapKeyFrame!
+  expect(y(maxY) - y(minY)).toBeCloseTo(full.px, 6)
+
+  // a key that loses rows gives the height back, once its new rows let go of
+  // the frame a pan holds
+  pane.setKeyFrameHeld(false)
+  pane.setLegendSize({ width: 120, height: 20 })
+  await wait(0)
+  expect(reach()).toEqual(full)
+
+  pane.setShown(['legend'], false)
+  expect(reach()).toEqual(full)
+})
+
+test("a drawing on the linear view's own bp is back at its place when its track, once too short for it, grows", async () => {
+  const { pane } = await shownGraph()
+  pane.setHeight(600)
+  await wait(0)
+  const placed = pane.translateY
+  pane.setTransform(pane.scale, pane.translateX, placed - 20)
+  expect(pane.translateY).not.toBe(placed)
+  pane.setHeight(500)
+  await wait(0)
+  expect(pane.translateY).toBe(placed)
+})
+
+test("a config's own corner still keeps a key off the ink of a drawing on the linear view's own bp", async () => {
+  const { view } = createEnvironment({
+    display: {
+      layout: { mode: 'anchored' },
+      legend: { placement: 'corner' },
+    },
+  })
+  view.zoomTo(60_000 / WIDTH_PX)
+  view.scrollTo(1_000_000 / view.bpPerPx)
+  view.showTrack('graph')
+  const pane = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  pane.startRenderingBackend(fakeRenderer())
+  await wait(SETTLE_MS)
+  expect(pane.viewportOwner).toBe('host')
+  pane.setHeight(MIN_CANVAS_HEIGHT)
+  pane.setKeyControlsSize({ width: 150, height: 20 })
+  // so tall that at the bottom right it lies over the reference at the top
+  pane.setLegendSize({ width: 120, height: 110 })
+  await wait(0)
+  expect(pane.keyAtFoot).toBeDefined()
+  expect(pane.keyCorner).toBeUndefined()
+
+  const floating = await shownGraph()
+  floating.pane.setHeight(MIN_CANVAS_HEIGHT)
+  floating.pane.setKeyControlsSize({ width: 150, height: 20 })
+  floating.pane.setLegendSize({ width: 120, height: 110 })
+  await wait(0)
+  expect(floating.pane.keyCorner).toEqual(floating.pane.keyAtFoot)
+})
+
+test("a force layout picked from a drawing whose key floats is sized beside the key's column", async () => {
+  const { pane } = await shownGraph({ paths: true })
+  await pane.switchLayout('tubemapref')
+  await wait(SETTLE_MS)
+  // two columns of groups side by side, wider than the column would be
+  pane.setLegendSize({ width: 400, height: 60 })
+  await wait(0)
+  expect(pane.legendPlacement).toBe('corner')
+  expect(pane.keyColumnPx).toBe(0)
+  expect(pane.layoutFit.width).toBe(
+    pane.paneWidth - KEY_MIN_WIDTH_PX - 2 * LEGEND_INSET_PX,
+  )
 })
 
 test('a hidden key takes no column', async () => {

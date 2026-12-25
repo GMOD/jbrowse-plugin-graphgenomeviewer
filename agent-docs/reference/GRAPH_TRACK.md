@@ -88,16 +88,24 @@ draws at the ruler's bp. With `key: 'overlay'` it takes no column: the window
 spans the pane edge to edge (`followPads` drops the side padding), and where the
 track is tall enough for the key and what the pane's width shows of the drawing,
 the drawing sits in the room under the key (`keyBandTop`), with labels kept out
-of that band. Where it is not, the key covers the drawing's right end.
-`key: 'hidden'` draws none, and the key's switch (`KeySwitch`), in the row of
-controls over the key, writes `legend.show` to hide the key and bring it back.
-The column is as wide as the key's rows, 228 px at least (`KEY_MIN_WIDTH_PX`):
-the controls over it carry no headings and fit inside that, where with them the
-layout switch set the column at 277 px. The drawing's x is the layout's, not bp,
-so even at the window's scale it lines up with the ruler only as well as the
-layout keeps the reference straight and even (`windowScale` fits the widest
-view-width stretch of the cut): within about 55 px of 1860 on the paper's HPRC
-figures.
+of that band. Where it is not, the key covers the drawing's right end. A drawing
+whose x the host places (`hostPlacesX`: anchored, sample rows, the tube map on
+the reference) is on the ruler's bp, so it takes no column either:
+`legendPlacement` reads `column` as `corner` there, `hostTranslateY` starts the
+drawing at the fit's top margin whether or not a key is shown, and the key keeps
+to the bottom right (`keyAtFoot`), so neither moves as the other changes or the
+view pans. A tube map that fills the track squeezes to leave the key its room,
+by a third at most (`keySqueezePx`): 23% at C4 with 60 haplotypes in 460 px. A
+force layout picked from one is still sized for its column
+(`paneLegendPlacement`, in `layoutFit`). `key: 'hidden'` draws none, and the
+key's switch (`KeySwitch`), in the row of controls over the key, writes
+`legend.show` to hide the key and bring it back. The column is as wide as the
+key's rows, 228 px at least (`KEY_MIN_WIDTH_PX`): the controls over it carry no
+headings and fit inside that, where with them the layout switch set the column
+at 277 px. The drawing's x is the layout's, not bp, so even at the window's
+scale it lines up with the ruler only as well as the layout keeps the reference
+straight and even (`windowScale` fits the widest view-width stretch of the cut):
+within about 55 px of 1860 on the paper's HPRC figures.
 
 The host's hover reaches the pane through `session.hovered`, and a pointer over
 the pane is the host's too. There the host reads its x as bp, which a force or

@@ -305,7 +305,9 @@ export const GraphPane = withLaunchActions
   // Under legend.placement 'corner' the key lies over the drawing, at the fit
   // it has with no key: its controls at the top right, where they are with
   // the key hidden, and the key in the first corner bandage-core's
-  // keyCornerBox finds clear of the drawing's ink and of them, else under them
+  // keyCornerBox finds clear of the drawing's ink and of them, else under them.
+  // A column's key over a drawing the host places keeps to the bottom right
+  // (keyAtFoot)
   .views(self => ({
     get keyInCorner() {
       return (
@@ -326,7 +328,26 @@ export const GraphPane = withLaunchActions
           }
         : undefined
     },
+    // The bottom right corner, where the pane holds the key under its
+    // controls. A drawing the host places starts at the top with its
+    // reference, so its foot is what a key costs least, and one corner
+    // whatever the ink keeps the key still as the drawing slides under it
+    get keyAtFoot(): KeyCornerBox | undefined {
+      const { height } = self.legendSize
+      const y1 = self.canvasHeight - LEGEND_INSET_PX
+      const y0 = y1 - height
+      return height > 0 && y0 >= this.keyUnderControls.y0
+        ? { ...this.keyUnderControls, corner: 'bottom-right', y0, y1 }
+        : undefined
+    },
     get keyCorner(): KeyCornerBox | undefined {
+      if (
+        this.keyInCorner &&
+        self.hostPlacesX &&
+        self.paneLegendPlacement === 'column'
+      ) {
+        return this.keyAtFoot
+      }
       const batch = this.keyInCorner ? self.drawnInk : undefined
       const controls = this.keyControlsBox
       const under =

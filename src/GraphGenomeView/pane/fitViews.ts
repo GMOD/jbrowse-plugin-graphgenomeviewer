@@ -25,7 +25,6 @@ import {
   countedNodes,
   drawingBounds,
   fitTransform,
-  fittedTranslateY,
   followTransform,
   layoutExtent,
   referenceProfile,
@@ -228,6 +227,9 @@ const TOOLTIP_ROOM_PX = 48
 // a name hung under it: a pinned leader's sits 14 px under its bubble and
 // reaches 3 px below its baseline
 const KEY_BAND_GAP_PX = 20
+// The most of a tube map's height its key may take, and the paper between them
+const KEY_SQUEEZE = 1 / 3
+const KEY_SQUEEZE_GAP_PX = 8
 
 export function walkRowGeneKey(
   pitch: RowPitch | undefined,
@@ -354,12 +356,15 @@ export const withFitViews = withHostViews
     get keyColumnPx() {
       return this.keyColumnOf(this.framedLegendSize)
     },
-    keyColumnOf(legendSize: { width: number; height: number }) {
+    keyColumnOf(
+      legendSize: { width: number; height: number },
+      placement = self.legendPlacement,
+    ) {
       const column =
         self.facetPanels ||
         self.tubeMapReads ||
         !self.legendShown ||
-        self.legendPlacement !== 'column'
+        placement !== 'column'
           ? 0
           : keyColumnPx({ legendSize })
       return column < self.paneWidth ? column : 0
@@ -450,7 +455,7 @@ export const withFitViews = withHostViews
     // Room over a tube map for the rows its genes need, one inside the
     // padding and one more for each further gene that overlaps it, and
     // room for the reference strip. The key takes no room here: it has a
-    // column beside the drawing, or hostTranslateY keeps the drawing under it.
+    // column beside the drawing, or lies over it.
     get fitPadTop() {
       const rows = tubeMapGeneRows(self.tubeMapGenes)
       return (
@@ -468,13 +473,19 @@ export const withFitViews = withHostViews
     // loaded component, which a load can do after its cut has landed, and
     // nothing lays the cut out again, so the layout read whichever came
     // first: chr13:60-70 Mb on the HPRC coarse tier drew its band 3 px lower
-    // on one load than on the next
+    // on one load than on the next. A key measured in the corner of the
+    // drawing this layout replaces says nothing of the column either
     get layoutFit() {
       const { width, height } = this.framedLegendSize
+      const placement = self.paneLegendPlacement
+      const measured = placement === self.legendPlacement ? width : 0
       return {
         width:
           self.paneWidth -
-          this.keyColumnOf({ width: width || KEY_MIN_WIDTH_PX, height }),
+          this.keyColumnOf(
+            { width: measured || KEY_MIN_WIDTH_PX, height },
+            placement,
+          ),
         height:
           (self.host ? this.scaleRoom : this.paneCeiling) -
           (self.host?.initialized && self.showReferenceStrip
@@ -617,38 +628,49 @@ export const withFitViews = withHostViews
             bottom: FIT_PADDING,
           }
     },
+    // What a tube map on the ruler's bp gives up at the pane's foot, past the
+    // margin there, so its key lies clear of it: its tubes squeeze to the
+    // height they have. At C4 with 60 haplotypes in 460 px that is 23% of the
+    // drawing, where the key hid the right third of its top routes. It gives
+    // up KEY_SQUEEZE at most, and nothing to a key as tall as its room, which
+    // would hide its right end all the same. A map of reads keys marks that
+    // come and go with that height
+    get keySqueezePx(): number {
+      const { height } = this.framedLegendSize
+      const bounds = this.layoutBounds
+      const { top, bottom } = this.fitPads
+      if (
+        !bounds ||
+        height <= 0 ||
+        !self.hostPlacesX ||
+        !self.layoutResult?.tubeMap ||
+        self.tubeMapReads ||
+        !self.legendShown ||
+        self.legendPlacement !== 'corner'
+      ) {
+        return 0
+      }
+      const foot = height + 2 * LEGEND_INSET_PX + KEY_SQUEEZE_GAP_PX
+      const room = this.viewBox.height - top
+      const drawn = Math.min(bounds.h * self.scaleY, room - bottom)
+      const kept = Math.max(room - foot, (1 - KEY_SQUEEZE) * drawn)
+      return foot < room && kept < drawn ? room - bottom - kept : 0
+    },
     // the view box's height inside the fit's margins
     get usableHeight() {
       const { top, bottom } = this.fitPads
-      return this.viewBox.height - top - bottom
+      return this.viewBox.height - top - bottom - this.keySqueezePx
     },
-    // Where the rows of a drawing whose x the host places go. It runs the
-    // pane's whole width, under the key, so where the key would cover it and
-    // the track holds both, its top row goes a padding below the key. A key in
-    // a corner finds a clear one instead.
+    // Where the rows of a drawing whose x the host places go: from the fit's
+    // top margin down, close under the tracks whose bp it shares, however tall
+    // the track is. The key never moves it: dropping it below the key, as
+    // 13.24.0 did, left 200 px of paper between MHC's genes and a tube map 40
+    // px tall.
     get hostTranslateY() {
       const bounds = this.layoutBounds
-      const { usableHeight } = this
-      if (!bounds || usableHeight <= 0) {
-        return undefined
-      }
-      const { top, bottom } = this.fitPads
-      const centred = fittedTranslateY(bounds, usableHeight, self.scaleY, top)
-      const key =
-        self.legendShown &&
-        self.legendPlacement !== 'corner' &&
-        !self.facetPanels
-          ? keyHeightPx({
-              legendSize: this.framedLegendSize,
-              referenceStripZonePx: self.referenceStripZonePx,
-            })
-          : 0
-      const below = key + FIT_PADDING - bounds.minY * self.scaleY
-      return key > 0 &&
-        key + FIT_PADDING + bounds.h * self.scaleY + bottom <=
-          this.viewBox.height
-        ? Math.max(centred, below)
-        : centred
+      return bounds && this.usableHeight > 0
+        ? this.fitPads.top - bounds.minY * self.scaleY
+        : undefined
     },
     get snapsHostCut() {
       return !!self.host && cutRuleOf(self.chosenLayoutMode) === 'snapped'

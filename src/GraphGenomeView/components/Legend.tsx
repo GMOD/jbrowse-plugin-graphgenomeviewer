@@ -191,7 +191,7 @@ type DrawnSection = ReturnType<typeof drawnLegendSections>[number]
 // into two runs whose taller is as short as it can be: the lines each takes,
 // a row's line under it and a heading counted as lines. One run where there
 // is one group
-function twoRuns(sections: readonly DrawnSection[]) {
+export function twoRuns(sections: readonly DrawnSection[]) {
   const groups: DrawnSection[][] = []
   for (const section of sections) {
     const last = groups.at(-1)
