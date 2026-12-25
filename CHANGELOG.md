@@ -1,3 +1,13 @@
+## [14.4.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.4.0...v14.4.1) (2026-12-25)
+
+### Bug Fixes
+
+- A track is no longer shrunk to hold the whole arrow of an inversion that runs past its cut, or any link that joins reference the cut clipped away: human chr17:45.54-45.60 Mb drew at two thirds of the ruler's scale, its colours and genes off those above it ([a58581e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a58581eed005c79e2a26840f5d7d65cdb324f3f6))
+
+### Other Changes
+
+- Bandage-core 40.1.1: an inversion with an end past the view is drawn again, lost since 14.1.0, with an arrow that runs off the view on that side and the length of the whole inversion ([bffa872](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/bffa8723431adcd2e8e0d95efbd27bdfb3d5e116))
+
 ## [14.4.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.3.1...v14.4.0) (2026-12-25)
 
 ### Features
