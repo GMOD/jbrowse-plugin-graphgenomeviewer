@@ -282,6 +282,11 @@ under the reference, each in the haplotype's own coordinates.
   at the foot of the stack, headed with the stretch's length ("no step on the
   reference across 150 kb"). JBrowse draws the row without coordinates or
   ribbons, below every haplotype that carries the window's sequence
+- If the walk file marks a gap in the haplotype's assembly over the whole
+  window, the row says "gap in the assembly (100 N)" instead. In a window with
+  both sides of a gap, JBrowse draws each side under its own reference and
+  leaves the lane blank between them, because the haplotype's sequence there is
+  unknown
 - The walk file's departure record gives the row: the reference between where
   the walk leaves and rejoins, and where its own sequence between them starts on
   its contig

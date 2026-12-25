@@ -273,7 +273,7 @@ which gfa-to-tabix writes from 5.0, through @gmod/gfa-tabix. Such a
 graph's cut carries
 the haplotypes' walks, and `defaultHaplotypes` names the ones it is cut for
 until the user picks others. Where the assemblies are scaffolds, give
-`gfa-to-tabix` (6.7.0 or later) their runs of N with `--gaps`: a walk then
+`gfa-to-tabix` (6.8.0 or later) their runs of N with `--gaps`: a walk then
 stops at a gap in its assembly, where the reference across it would be drawn
 as deleted.
 
@@ -350,7 +350,9 @@ display's cut. A window on the reference reads the walk rows filed under
 it, and each haplotype is aligned to the reference, or to another
 haplotype, on the nodes both walks visit. No base is compared, so a short
 bubble with equal bases on both sides is written as mismatches and any other
-as an insertion and a deletion.
+as an insertion and a deletion. Where the assemblies are scaffolds, give
+`gfa-to-tabix` (6.8.0 or later) their runs of N with `--gaps`: a lane then
+states no change across a gap in its assembly.
 
 `walksUri` takes the prefix of one reference's walk file, `<prefix>.<sample>`,
 and resolves `<walksUri>.walks.gz` and its directory `<walksUri>.walks.gz.idx`.
