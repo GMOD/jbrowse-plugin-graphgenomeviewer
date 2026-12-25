@@ -279,17 +279,20 @@ A `GfaWalksSyntenyAdapter` track's lanes display stacks a lane per haplotype
 under the reference, each in the haplotype's own coordinates.
 
 - A haplotype with no step on the reference across the whole window gets a row
-  at the foot of the stack, headed with the stretch's length ("no step on the
-  reference across 150 kb"). JBrowse draws the row without coordinates or
-  ribbons, below every haplotype that carries the window's sequence
-- If the walk file marks a gap in the haplotype's assembly over the whole
-  window, the row says "gap in the assembly (100 N)" instead. In a window with
-  both sides of a gap, JBrowse draws each side under its own reference and
-  leaves the lane blank between them, because the haplotype's sequence there is
-  unknown
-- The walk file's departure record gives the row: the reference between where
-  the walk leaves and rejoins, and where its own sequence between them starts on
-  its contig
+  at the foot of the stack, which says "no step on the reference here". JBrowse
+  draws the row without coordinates or ribbons, below every haplotype that
+  carries the window's sequence. JBrowse 5.0.0-rc.2 gives the window's length
+  ("no step on the reference across 20 kb")
+- If the walk file marks a gap in the haplotype's assembly there, the row says
+  "gap in the assembly (100 N)" instead, and if the graph left out some of the
+  haplotype's contig, "the graph lacks 13 kb of it here". Minigraph-Cactus
+  leaves out contig it could not align, so the haplotype can have the
+  reference's sequence there. A contig that jumps back or turns round passes
+  over the window more than once, and the row says what any of the passes lacks
+- In a window with both sides of such a gap or of contig the graph lacks,
+  JBrowse draws each side under its own reference, leaves the lane blank between
+  them and draws no box that says the reference is not in the haplotype. This
+  needs a JBrowse newer than 5.0.0-rc.2 where the graph lacks contig
 - A haplotype that walks the window on another contig draws that contig instead
 - Where a lane's haplotype is too large to read in full, the stretch that was
   not read draws as an insertion of its length, and a click on the lane's ribbon

@@ -321,45 +321,112 @@ export function departureSpans(
 }
 
 /**
- * A haplotype whose departure from the reference spans the whole window, as
- * the record a multi-way display lifts out as a deletion: `spansWindow`, the
- * reference between the departure's ends whole so its length heads the lane,
- * and the haplotype's own sequence between them as its mate, a point where
- * it has none. The record runs the way the walk rejoins the reference, and
- * carries no CIGAR and no identity, so no ramp or identity filter reads it
- * as an alignment. `assemblyGapBp` is how many N the haplotype's assembly has
- * between the ends, where it has any: a gap in it, not a deletion.
+ * A stretch of the reference that a haplotype's walk leaves and rejoins, as a
+ * record a multi-way display lifts out of the placements: `spansWindow`, with
+ * the haplotype's own sequence between the ends as its mate, a point where it
+ * has none. The record runs the way the walk rejoins the reference, and carries
+ * no CIGAR and no identity, so no ramp or identity filter reads it as an
+ * alignment. `cause` is the departure that says what the haplotype lacks there:
+ * `assemblyGapBp`, how many N its assembly has, a gap in it, or else
+ * `missingBp`, how many bases of its contig the graph lacks. With neither the
+ * walk is whole, and the haplotype has its own sequence there or none. Beside N
+ * `missingBp` is left out, since it also counts bases that the graph has.
  */
-export function departureFeature({
+function spanningFeature({
+  id,
   departure,
-  refName,
-  assemblyName,
+  cause,
+  start,
+  end,
+  region: { refName, assemblyName },
   mateAssemblyName,
 }: {
+  id: string
   departure: WalkDeparture
-  refName: string
-  assemblyName: string
+  cause: WalkDeparture
+  start: number
+  end: number
+  region: { refName: string; assemblyName: string }
   mateAssemblyName: string
 }) {
-  const { name, hapStart, ownBp, nBp, leavePos, rejoinPos, rejoinReversed } =
-    departure
-  const id = `${name}:${hapStart}:${leavePos}:departure`
+  const { name, hapStart, ownBp, rejoinReversed } = departure
+  const { nBp, missingBp } = cause
   return new SyntenyFeature({
     uniqueId: id,
     assemblyName,
     refName,
-    start: Math.min(leavePos, rejoinPos),
-    end: Math.max(leavePos, rejoinPos),
+    start,
+    end,
     type: 'departure',
     strand: rejoinReversed ? -1 : 1,
     syntenyId: id,
     spansWindow: true,
-    ...(nBp ? { assemblyGapBp: nBp } : {}),
+    ...(nBp ? { assemblyGapBp: nBp } : missingBp > 0 ? { missingBp } : {}),
     mate: {
       refName: panSNContig(name),
       start: hapStart,
       end: hapStart + ownBp,
       assemblyName: mateAssemblyName,
     },
+  })
+}
+
+/** A departure as a record of its own (`spanningFeature`) */
+export function departureFeature({
+  departure,
+  region,
+  mateAssemblyName,
+}: {
+  departure: WalkDeparture
+  region: { refName: string; assemblyName: string }
+  mateAssemblyName: string
+}) {
+  const { name, hapStart, leavePos, rejoinPos } = departure
+  return spanningFeature({
+    id: `${name}:${hapStart}:${leavePos}:departure`,
+    departure,
+    cause: departure,
+    start: Math.min(leavePos, rejoinPos),
+    end: Math.max(leavePos, rejoinPos),
+    region,
+    mateAssemblyName,
+  })
+}
+
+/**
+ * A haplotype with no step on the reference in the window, as one record of the
+ * window (`spanningFeature`), from its `departures` over it, one or more. A
+ * contig that jumps back, turns round or comes again passes over the window more
+ * than once, and any pass can hold what the others skip, so the record says
+ * what one of them lacks, N first. Its ends are the window's, since how far the
+ * haplotype is off the reference takes every step beyond them to tell. The mate
+ * is of the pass over the least reference.
+ */
+export function passingFeature({
+  departures,
+  region,
+  mateAssemblyName,
+}: {
+  departures: readonly WalkDeparture[]
+  region: { refName: string; assemblyName: string; start: number; end: number }
+  mateAssemblyName: string
+}) {
+  const lengthOf = ({ leavePos, rejoinPos }: WalkDeparture) =>
+    Math.abs(rejoinPos - leavePos)
+  const passes = departures.toSorted((a, b) => lengthOf(a) - lengthOf(b))
+  const departure = passes[0]!
+  const { name, hapStart, leavePos } = departure
+  const { start, end } = region
+  return spanningFeature({
+    id: `${name}:${hapStart}:${leavePos}:departure:${start}-${end}`,
+    departure,
+    cause:
+      passes.find(({ nBp }) => nBp) ??
+      passes.find(({ missingBp }) => missingBp > 0) ??
+      departure,
+    start,
+    end,
+    region,
+    mateAssemblyName,
   })
 }

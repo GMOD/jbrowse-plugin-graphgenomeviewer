@@ -16,10 +16,12 @@ import {
   anchorAligner,
   bubblesAsMismatches,
   lanePairAligner,
+  passingFeature,
 } from './walkLanes.ts'
 
 import type { LaneFeatureOptions } from '../synteny/lanePairs.ts'
 import type { PairChain } from './sharedNodePairs.ts'
+import type { WalkDeparture } from '@gmod/gfa-tabix'
 import type { SyntenyMate } from '@jbrowse/synteny-core'
 
 // Four walks over a 3.6 kb reference of six 600 bp nodes, in 1 kb tiles
@@ -28,21 +30,27 @@ import type { SyntenyMate } from '@jbrowse/synteny-core'
 //   W HG002   1 chr1 >1>2>7>4>5>6   7 (550 bp) replaces 3
 //   W HG002   2 chr1 >1>2>3>4>8>6   8 (20 bp) replaces 5
 //   W HG00097 1 chr1 >1>2>3>4>5>6
-const fixture = (name: string) =>
-  require.resolve(`../GfaTabixAdapter/test_data/walks8/${name}.GRCh38.walks.gz`)
+const fixture = (name: string, reference = 'GRCh38') =>
+  require.resolve(
+    `../GfaTabixAdapter/test_data/walks8/${name}.${reference}.walks.gz`,
+  )
 
-function makeAdapter(slots: Record<string, unknown> = {}, name = 'header') {
+function makeAdapter(
+  slots: Record<string, unknown> = {},
+  name = 'header',
+  reference = 'GRCh38',
+) {
   const local = (path: string) => ({
     localPath: path,
     locationType: 'LocalPathLocation',
   })
-  const walks = fixture(name)
+  const walks = fixture(name, reference)
   return new Adapter(
     configSchema.create({
       walksLocation: local(walks),
       walksIndex: local(`${walks}.idx`),
       assemblyNames: ['hg38'],
-      assemblyNameToPanSN: { hg38: 'GRCh38' },
+      assemblyNameToPanSN: { hg38: reference },
       ...slots,
     }),
   )
@@ -397,8 +405,8 @@ const skipSummary = (f: { get: (k: string) => unknown }) => ({
 const departure = (lane: string, mate: string, strand: number) => ({
   lane,
   refName: 'chr1',
-  start: 2000,
-  end: 5000,
+  start: skipWindow.start,
+  end: skipWindow.end,
   mate,
   cigar: undefined,
   strand,
@@ -411,7 +419,7 @@ const departures = [
   departure('HG007#1', 'ctg:102000-102000', 1),
 ]
 
-test('a haplotype whose departure spans the window is one spansWindow record of the whole stretch, its mate its own sequence between the ends', async () => {
+test('a haplotype whose departure spans the window is one spansWindow record of the window, its mate its own sequence between the ends', async () => {
   const found = await skipFeats()
   expect(found.map(skipSummary)).toEqual([
     {
@@ -429,7 +437,7 @@ test('a haplotype whose departure spans the window is one spansWindow record of 
   expect(found[1]!.get('identity')).toBeUndefined()
 })
 
-test("the display's clip passes a departure through whole, so its extent is the stretch's length", async () => {
+test("the display's clip passes the record of a departure through whole", async () => {
   const found = await skipFeats({
     haplotypes: ['HG002'],
     clipToRegion: true,
@@ -493,8 +501,8 @@ describe("a gap in a haplotype's assembly", () => {
 
   test('a window inside one says so where the same break with no N listed is a departure alone', async () => {
     const inside = [
-      ['HG002#1', 2000, 5000, '2000-2100', 100],
-      ['HG007#1', 2000, 5000, '2000-2100', undefined],
+      ['HG002#1', 3100, 3900, '2000-2100', 100],
+      ['HG007#1', 3100, 3900, '2000-2100', undefined],
     ]
     const ofBoth = (found: Awaited<ReturnType<typeof read>>) =>
       lifted(found).filter(([lane]) => lane === 'HG002#1' || lane === 'HG007#1')
@@ -507,13 +515,239 @@ describe("a gap in a haplotype's assembly", () => {
   })
 })
 
-// HG008 passes node 2 against the reference, >1<2>6, so its sequence stops
-// following the reference at 1000, node 2's start, and the record runs the
-// way it rejoins
-test('a walk passing the node it leaves at inverted departs from where its sequence stops following the reference', async () => {
+// gfa-to-tabix --walks --tile 1000 --gaps of twenty 1 kb reference nodes, a |
+// where a haplotype's contig goes on in another W line:
+//   W HG002 1 ctg  >1>2 | >6>...>20             the graph lacks 10,571 bp
+//   W HG003 1 ctg  >1>...>20
+//   W HG004 1 ctg  >1>2>6>...>20>1>2>7>...>20   passes twice
+//   W HG005 1 ctgA >1>2>7>...>20
+//   W HG005 1 ctgB >3>8>...>20
+//   W HG006 1 ctg  >1>2<20<...<7                turns round
+//   W HG007 1 ctg  >1>2 | >6>...>20             1100 bp, 100 of them N
+describe("where a haplotype's contig leaves the reference", () => {
+  const read = async (
+    [start, end]: readonly [number, number],
+    opts: LaneFeatureOptions,
+    ...file: string[]
+  ) => {
+    const [name = 'lanebreaks', reference = 'GRCh38'] = file
+    const found = await firstValueFrom(
+      makeAdapter({}, name, reference)
+        .getFeaturesInMultipleRegions([{ ...window, start, end }], {
+          readsLanesAgainstAnchor: true,
+          clipToRegion: true,
+          splitAtGapBp: 10_000,
+          ...opts,
+        })
+        .pipe(toArray()),
+    )
+    return found
+      .filter(f => f.get('spansWindow'))
+      .map(f => {
+        const { start, end, assemblyGapBp, missingBp } = f.toJSON()
+        return {
+          lane: `${mateOf(f).assemblyName} ${mateOf(f).refName}`,
+          stretch: [start, end],
+          ...(assemblyGapBp === undefined ? {} : { assemblyGapBp }),
+          ...(missingBp === undefined ? {} : { missingBp }),
+        }
+      })
+  }
+  const readsLaneBreaks = true
+
+  test('a display that reads breaks gets one for each place the graph lacks some of the contig, with how much, and one with N says how many N alone', async () => {
+    expect(await read([0, 20_000], { readsLaneBreaks })).toEqual([
+      { lane: 'HG002#1 ctg', stretch: [2000, 5000], missingBp: 10_571 },
+      { lane: 'HG007#1 ctg', stretch: [2000, 5000], assemblyGapBp: 100 },
+    ])
+  })
+
+  // it would take one for reference deleted across its whole window
+  test('one that does not say so gets the gap in the assembly alone', async () => {
+    expect(await read([0, 20_000], {})).toEqual([
+      { lane: 'HG007#1 ctg', stretch: [2000, 5000], assemblyGapBp: 100 },
+    ])
+  })
+
+  test('over a window a haplotype has no step in, it is one record of the window, whatever the display reads', async () => {
+    const stretch = [3100, 3900]
+    const records = [
+      { lane: 'HG002#1 ctg', stretch, missingBp: 10_571 },
+      { lane: 'HG004#1 ctg', stretch },
+      { lane: 'HG005#1 ctgA', stretch },
+      { lane: 'HG006#1 ctg', stretch },
+      { lane: 'HG007#1 ctg', stretch, assemblyGapBp: 100 },
+    ]
+    expect(await read([3100, 3900], { readsLaneBreaks })).toEqual(records)
+    expect(await read([3100, 3900], {})).toEqual(records)
+  })
+
+  // each passes over the window with its contig whole, and lacks none of the
+  // reference: the one has each copy the reference has, which the writer placed
+  // on later ones, and the other is off it where the graph lacks the reference
+  test.each([
+    ['copies', [2100, 2900]],
+    ['hole', [3500, 4500]],
+  ] as const)(
+    'states no length for a haplotype that passes over a window of %s',
+    async (name, stretch) => {
+      const records = await read(stretch, { readsLaneBreaks }, name, 'R')
+      expect(records).toContainEqual({ lane: 'H1#1 ctg', stretch })
+    },
+  )
+})
+
+describe('the record of a haplotype with no step in the window', () => {
+  const departure = (
+    name: string,
+    hapStart: number,
+    ownBp: number,
+    missingBp: number,
+    [leavePos, rejoinPos]: readonly [number, number],
+    nBp?: number,
+    [leaveReversed, rejoinReversed] = [false, false],
+  ): WalkDeparture => ({
+    name,
+    hapStart,
+    ownBp,
+    missingBp,
+    ...(nBp === undefined ? {} : { nBp }),
+    leavePos,
+    leaveReversed,
+    leavePasses: 1,
+    rejoinPos,
+    rejoinReversed,
+    rejoinPasses: 1,
+    fromSteps: false,
+  })
+  const read = (
+    departures: WalkDeparture[],
+    [start, end]: readonly [number, number],
+  ) => {
+    const { mate, ...record } = passingFeature({
+      departures,
+      region: { refName: 'chr', assemblyName: 'ref', start, end },
+      mateAssemblyName: 'lane',
+    }).toJSON() as Record<string, unknown> & {
+      mate: { start: number; end: number }
+    }
+    return {
+      stretch: [record.start, record.end],
+      assemblyGapBp: record.assemblyGapBp,
+      missingBp: record.missingBp,
+      own: [mate.start, mate.end],
+    }
+  }
+
+  // HPRC NA20503#2 at chr16:15,065,298: its shortest pass skips 120 kb with all
+  // of the contig there, and the 362 kb of contig another pass lacks holds that
+  // 120 kb at 99.86%
+  test('says what the graph lacks on any pass over the window, not on the shortest alone', () => {
+    const contig = 'NA20503#2#CM102485.1'
+    const passes = [
+      departure(
+        contig,
+        15_011_050,
+        361_611,
+        361_611,
+        [14_815_991, 16_352_790],
+        undefined,
+        [false, true],
+      ),
+      departure(
+        contig,
+        16_543_884,
+        1116,
+        0,
+        [15_150_181, 15_030_415],
+        undefined,
+        [true, true],
+      ),
+      departure(
+        contig,
+        16_641_637,
+        102_414,
+        63_301,
+        [14_933_832, 16_399_768],
+        undefined,
+        [true, false],
+      ),
+    ]
+    const window = [15_065_298, 15_115_298] as const
+    const record = {
+      stretch: window,
+      assemblyGapBp: undefined,
+      // of the next shortest, the shortest one that lacks any
+      missingBp: 63_301,
+      own: [16_543_884, 16_545_000],
+    }
+    expect(read(passes, window)).toEqual(record)
+    expect(read(passes.toReversed(), window)).toEqual(record)
+  })
+
+  // dog chrX:59,171,996: the shortest of three passes is whole
+  test('says that the assembly has a gap on any pass, before what the graph lacks', () => {
+    const contig = 'Boxer_Tasha_canFam6#1#chrX'
+    expect(
+      read(
+        [
+          departure(
+            contig,
+            47_638_133,
+            115_077,
+            115_077,
+            [57_027_777, 61_688_808],
+            75,
+          ),
+          departure(
+            contig,
+            48_033_154,
+            107_948,
+            107_948,
+            [61_968_818, 57_033_161],
+            250,
+          ),
+          departure(contig, 50_137_287, 5049, 0, [59_168_072, 59_207_312]),
+        ],
+        [59_171_996, 59_203_388],
+      ),
+    ).toEqual({
+      stretch: [59_171_996, 59_203_388],
+      assemblyGapBp: 75,
+      missingBp: undefined,
+      own: [50_137_287, 50_142_336],
+    })
+  })
+
+  // dog chrX:6.0 Mb in the file written with no list of gaps: the 100 bases are N
+  test('says neither, nor how much reference it is off, where the file states neither', () => {
+    expect(
+      read(
+        [
+          departure(
+            'ShibaInu_2026#1#chrX',
+            5_587_433,
+            100,
+            0,
+            [5_627_451, 6_575_326],
+          ),
+        ],
+        [6_000_000, 6_100_000],
+      ),
+    ).toEqual({
+      stretch: [6_000_000, 6_100_000],
+      assemblyGapBp: undefined,
+      missingBp: undefined,
+      own: [5_587_433, 5_587_533],
+    })
+  })
+})
+
+// HG008 passes node 2 against the reference, >1<2>6
+test('a walk passing the node it leaves at inverted runs the way it rejoins the reference', async () => {
   const found = await skipFeats({ haplotypes: ['HG008'] }, 'skipinv')
   expect(found.map(skipSummary)).toEqual([
-    { ...departure('HG008#1', 'ctg:2000-2000', 1), start: 1000 },
+    departure('HG008#1', 'ctg:2000-2000', 1),
   ])
 })
 
@@ -525,7 +759,7 @@ test('a departing haplotype outside the lanes asked for opens no lane', async ()
 // GfaTabixAdapter/walkFiles.test.ts's skip: HG002#1 >1>2>9>10 over ten
 // 10 bp reference nodes in 10 bp tiles, with its steps either side of the
 // window in the cut
-test('a named haplotype skipping the window is one record of the skipped stretch', async () => {
+test('a named haplotype skipping the window is one record of the window', async () => {
   const found = await firstValueFrom(
     makeAdapter({}, 'skip')
       .getFeatures(
@@ -538,8 +772,8 @@ test('a named haplotype skipping the window is one record of the skipped stretch
     {
       lane: 'HG002#1',
       refName: 'chr1',
-      start: 20,
-      end: 80,
+      start: 31,
+      end: 60,
       mate: 'ctg:20-20',
       cigar: undefined,
       strand: 1,

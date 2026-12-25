@@ -24,6 +24,12 @@ export interface LaneFeatureOptions extends ComparativeOptions {
   queryAssemblyName?: string
   lanePairs?: LanePair[]
   readsLanesAgainstAnchor?: true
+  /**
+   * the display reads a record of a place where the graph lacks some of a
+   * lane's contig (`missingBp`), which one that does not say so takes for a
+   * deletion
+   */
+  readsLaneBreaks?: true
 }
 
 export class PairTargetError extends Error {

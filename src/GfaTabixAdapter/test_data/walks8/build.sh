@@ -36,3 +36,6 @@ BIN=$E build events events.GRCh38.gfa --refs GRCh38 --tile 10000
 # paths named `sample#contig`, with no haplotype field
 BIN=$E build twofield twofield.peach.gfa --refs peach --tile 1000
 BIN=$N build assemblygap assemblygap.GRCh38.gfa --refs GRCh38 --tile 1000 --gaps assemblygap.gaps.bed
+BIN=$N build lanebreaks lanebreaks.GRCh38.gfa --refs GRCh38 --tile 1000 --gaps lanebreaks.gaps.bed
+BIN=$N build copies copies.R.gfa --refs R --tile 1000
+BIN=$N build hole hole.R.gfa --refs R --tile 1000

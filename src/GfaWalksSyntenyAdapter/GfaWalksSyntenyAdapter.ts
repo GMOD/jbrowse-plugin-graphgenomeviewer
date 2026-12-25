@@ -33,6 +33,7 @@ import {
   departureFeature,
   departureSpans,
   lanePairReading,
+  passingFeature,
   stepsInWindow,
   withoutRibbonFeature,
 } from './walkLanes.ts'
@@ -328,12 +329,12 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * haplotype as its mate: read from where the walk file places its steps
    * when the display reads lanes against the reference, and otherwise one
    * record per stretch a haplotype's walk shares with the reference's. A
-   * haplotype with no step on the reference inside the window whose departure
-   * spans it is one `spansWindow` record of the departure's stretch, its mate
-   * the haplotype's own sequence between the departure's ends, a point where
-   * it has none. A display that reads lanes against the reference also gets
-   * one for each gap in the assembly of a haplotype with steps there, so that
-   * it reads no change between the records either side.
+   * haplotype with no step on the reference inside the window that departs over
+   * it is one `spansWindow` record of the window (`passingFeature`). A display
+   * that reads lanes against the reference also gets one of each gap in the
+   * assembly of a haplotype with steps there, and, where it says it reads them
+   * (`readsLaneBreaks`), of each place the graph lacks some of its contig, so
+   * that it reads no change between the records either side.
    */
   private async anchorFeatures(
     refName: string,
@@ -402,25 +403,45 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     }
     const readsLanes = opts.readsLanesAgainstAnchor === true
     const walked = readsLanes ? placedLanes(reading) : alignedLanes(reading)
-    const spanning = departures
-      .filter(
-        departure =>
-          rank(departure) >= 0 &&
-          (walking.has(haplotypeOf(departure))
-            ? readsLanes && departure.nBp !== undefined
-            : departureSpans(departure, region)),
-      )
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(departure => ({
-        rank: rank(departure),
-        features: [
-          departureFeature({
-            departure,
-            refName: region.refName,
-            assemblyName: region.assemblyName,
+    const breaks = departures.filter(
+      departure =>
+        readsLanes &&
+        walking.has(haplotypeOf(departure)) &&
+        (departure.nBp !== undefined ||
+          (opts.readsLaneBreaks === true && departure.missingBp > 0)),
+    )
+    const passing = departures.filter(
+      departure =>
+        !walking.has(haplotypeOf(departure)) &&
+        departureSpans(departure, region),
+    )
+    const spanning = [
+      ...breaks.map(departure => ({
+        departure,
+        feature: departureFeature({
+          departure,
+          region,
+          mateAssemblyName: laneOf(departure),
+        }),
+      })),
+      ...[...new Set(passing.map(haplotypeOf))].map(haplotype => {
+        const over = passing.filter(d => haplotypeOf(d) === haplotype)
+        const departure = over[0]!
+        return {
+          departure,
+          feature: passingFeature({
+            departures: over,
+            region,
             mateAssemblyName: laneOf(departure),
           }),
-        ],
+        }
+      }),
+    ]
+      .filter(({ departure }) => rank(departure) >= 0)
+      .sort((a, b) => a.departure.name.localeCompare(b.departure.name))
+      .map(({ departure, feature }) => ({
+        rank: rank(departure),
+        features: [feature],
       }))
     const notes = new Map(
       lengthOnlyNotes(abridged).map(({ haplotype, note }) => [
