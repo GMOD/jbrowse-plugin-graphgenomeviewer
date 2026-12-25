@@ -1,3 +1,9 @@
+## [14.5.2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.5.1...v14.5.2) (2026-12-25)
+
+### Other Changes
+
+- Bandage-core 40.1.3: reference is no longer drawn as deleted where a contig's alignment breaks off and another picks up further along. Neither steps over what is skipped, and in mouse the strain had it in about two of five: chr6:20.15 Mb said a strain skips 59.6 Mb. Real deletions that only two alignments show lose their label too, as mouse chr14:69.5 Mb's 218 kb. Graphs from Minigraph-Cactus draw as before ([753575e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/753575e4f7aba2c16c090de9139d1119da6d9fd2))
+
 ## [14.5.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.5.0...v14.5.1) (2026-12-25)
 
 ### Bug Fixes
