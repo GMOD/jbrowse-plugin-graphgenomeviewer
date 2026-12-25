@@ -451,6 +451,7 @@ export const withTubeMapViews = withFitViews
           // tubes coloured reference and haplotype rather than per walk
           roles: kind === 'role' || kind === 'tinted',
           haplotypeTube: kind === 'tinted' ? TINTED_TUBES[0]! : PANEL_TUBE,
+          boxes: split || layout?.tubeMap !== undefined,
           logWidths: layout?.tubeMap !== undefined && !layout.referenceAxis,
           // the bp the fold took, which `auto` chose by the width
           foldBp:
@@ -464,8 +465,8 @@ export const withTubeMapViews = withFitViews
       { equals: sameJson },
     )
     return {
-      // What the tube map's legend has to explain: that on the own axis a
-      // box is as wide as the log of its length, the fold its walks' ticks
+      // What the tube map's legend has to explain: what a box is, that on the own
+      // axis one is as wide as the log of its length, the fold its walks' ticks
       // stand for, the reads' strands, and the marks on the reads in view
       get tubeMapKeys() {
         return { ...keys.get(), ...marksInView.get() }
