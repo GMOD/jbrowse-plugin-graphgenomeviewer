@@ -594,7 +594,10 @@ test("a track's Figure export of facet panels draws no strip of walk rows, which
 
 test("a track's Figure export is the scene its pane shows: the drawing to the key's column at the track's height, framed as the screen frames it by the view or the whole cut", async () => {
   for (const frame of ['view', 'cut']) {
-    const { pane, panTo } = await forceGraph({ display: { frame } })
+    // shorter than a view of its own is at most, which it is not drawn at
+    const { pane, panTo } = await forceGraph({
+      display: { frame, height: 500 },
+    })
     await panTo(970_000)
     pane.setLegendSize({ width: 120, height: 40 })
     await wait(0)

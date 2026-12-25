@@ -96,9 +96,11 @@ is laid in as many columns as the width holds, so as to be as flat as it can
   haplotypes in 460 px
 - Anchored and Sample rows stand at the top (`hostTranslateY`), whatever the key
 
-Height is what a tall force drawing lacks, so one that filled the track is
-smaller for the band: at 520 px, 0.87 of its scale beside a column at LPA,
-chr7:102.45 Mb and chr15:23.21 Mb. One the width held back is larger.
+Height is what a tall force drawing lacks, so at the 520 px a track had by
+default to 14.5.3 one that filled it was 0.82 of its scale beside a column, at
+LPA, chr7:102.45 Mb and chr15:23.21 Mb, and LPA lost the lengths of its 22.2 and
+5.5 kb deletions. At 560 px it still did. The default is 600 px, where all three
+are as large as they were and LPA has every length it had.
 
 `legend.placement: column` gives the key a column at the right edge instead,
 which was the default to 14.5.2, and the window's bp fit beside it: the drawing

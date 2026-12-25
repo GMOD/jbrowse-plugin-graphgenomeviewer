@@ -107,22 +107,35 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
         let covered = 0
         let drawn = 0
         let ruled = 0
+        // how far the window's own stretch of the reference reaches
+        const held: number[] = []
         for (const p of pieces) {
           const lo = Math.max(leftBp, p.bp0)
           const hi = Math.min(leftBp + span, p.bp1)
           if (hi > lo) {
             const mid = (lo + hi) / 2
-            const x = p.x0 + ((p.x1 - p.x0) * (mid - p.bp0)) / (p.bp1 - p.bp0)
+            const at = (bp: number) =>
+              p.x0 + ((p.x1 - p.x0) * (bp - p.bp0)) / (p.bp1 - p.bp0)
+            const x = at(mid)
+            held.push(at(lo) * d.scale, at(hi) * d.scale)
             covered += hi - lo
             drawn += (hi - lo) * (x * d.scale + d.translateX)
             ruled += (hi - lo) * (padLeft + (usable * (mid - leftBp)) / span)
           }
         }
         const placed = d.windowTransform
+        // on the ruler, or as near it as holds that stretch whole in the pane
+        const onRuler = d.translateX + (ruled - drawn) / covered
+        const left = -held.reduce((a, b) => Math.min(a, b), Infinity)
+        const right =
+          d.drawingWidth - held.reduce((a, b) => Math.max(a, b), -Infinity)
         return {
           framesView: d.framesView as boolean,
-          drawn: drawn / covered,
-          ruled: ruled / covered,
+          drawnAt: d.translateX as number,
+          ruledAt:
+            left <= right
+              ? Math.min(right, Math.max(left, onRuler))
+              : (left + right) / 2,
           transform: [d.scale, d.translateX, d.translateY],
           placed: [placed?.scale, placed?.translateX, placed?.translateY],
         }
@@ -278,10 +291,10 @@ describe.skipIf(!runE2E)('gestures on a graph track that pans itself', () => {
       const { before, after } = await dragStrip(-1)
       expect(after.offsetPx).toBeGreaterThan(before.offsetPx)
       expect(after.translateX).toBeLessThan(before.translateX)
-      const { framesView, drawn, ruled, transform, placed } =
+      const { framesView, drawnAt, ruledAt, transform, placed } =
         await placedByWindow()
       expect(framesView).toBe(false)
-      expect(drawn).toBeCloseTo(ruled, 6)
+      expect(drawnAt).toBeCloseTo(ruledAt, 6)
       expect(transform).toEqual(placed)
     } finally {
       await setFrame('view')

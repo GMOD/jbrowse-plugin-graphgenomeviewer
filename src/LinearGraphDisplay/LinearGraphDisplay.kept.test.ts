@@ -237,9 +237,9 @@ test("the track's sizing is its heightMode and frame slots, fit around the view 
   expect(checked()).toEqual([TRACK_SIZINGS[0]!.label])
 })
 
-test('by default a cut taller than the track is fitted to its 520 px, and only what hangs off the reference by one end may run past an edge', async () => {
+test('by default a cut taller than the track is fitted to its 600 px, and only what hangs off the reference by one end may run past an edge', async () => {
   const { pane } = await forceGraph({ loopInside: true, paths: 'unfoldable' })
-  expect(pane.height).toBe(520)
+  expect(pane.height).toBe(600)
   expect(pane.scale).toBeCloseTo(
     cutScale(
       pane.heldReference!,
@@ -247,7 +247,7 @@ test('by default a cut taller than the track is fitted to its 520 px, and only w
       pane.viewSpan!,
       pane.heldBounds!,
       pane.drawingWidth,
-      520,
+      600,
       pane.followPads,
     )!,
     9,
@@ -508,7 +508,7 @@ test("at grow the whole cut is scaled into growMaxHeight and the track is as tal
     paths: 'unfoldable',
     display: { heightMode: 'fixed' },
   })
-  expect(pane.height).toBe(520)
+  expect(pane.height).toBe(600)
   pane.setHeightMode('grow')
   expect(pane.scale).toBeCloseTo(
     cutScale(
@@ -535,7 +535,7 @@ test("at grow the whole cut is scaled into growMaxHeight and the track is as tal
       grownHeight(flat.pane.heldBounds!, flat.pane.scale, flat.pane.followPads),
     ),
   )
-  expect(flat.pane.height).toBeLessThan(520)
+  expect(flat.pane.height).toBeLessThan(600)
 })
 
 test('a pan past a held cut morphs into the fresh layout of the new cut: its first frame draws every node the two share where the old drawing showed it, and its last is a cold layout of that cut', async () => {

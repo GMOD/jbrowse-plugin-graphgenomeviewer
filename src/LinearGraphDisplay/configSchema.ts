@@ -1076,7 +1076,10 @@ export function configSchemaFactory() {
         description: 'view or cut',
       },
       ...trackHeightConfigSchemaFields({
-        defaultHeight: 520,
+        // 80 px of it for the key along its foot: at 520, and at 560, LPA lost
+        // the lengths of its 22.2 and 5.5 kb deletions, which a key in a column
+        // left room for
+        defaultHeight: 600,
         height: 'the height of the track the graph is drawn in',
       }),
       ...heightModeConfigSchemaFields({

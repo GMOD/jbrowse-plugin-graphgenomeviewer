@@ -2,7 +2,7 @@
 // reads of the page, so a recorded run can be held to them again with a
 // planted break
 
-export const DEFAULT_TRACK_HEIGHT = 520
+export const DEFAULT_TRACK_HEIGHT = 600
 
 // The scale is no lower than the locus's floor for the frame drawn. Framed
 // by the whole cut, every node the scale counts is inside the track.

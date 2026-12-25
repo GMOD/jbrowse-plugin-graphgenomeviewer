@@ -209,7 +209,7 @@ export function frameStateIn(source, previous) {
     }
   }
   const counted = held.counted
-  let linksCounted = 0
+  let linksInView = 0
   let linkPoints = 0
   // each stretch's start with how far its drawing reaches, in layout units
   const entries = []
@@ -249,7 +249,7 @@ export function frameStateIn(source, previous) {
     if (a && b) {
       const away = outside(Math.min(a.start, b.start), Math.max(a.end, b.end))
       const drawn = drawnLink(i)
-      linksCounted++
+      linksInView += away === 0 ? 1 : 0
       linkPoints += drawn.length
       for (const at of drawn) {
         points.push({ kind: `link ${edge.from}>${edge.to}`, at, away })
@@ -316,7 +316,7 @@ export function frameStateIn(source, previous) {
     pxPerBp,
     counted: counted.size,
     held: points.filter(p => p.away === 0).length,
-    linksCounted,
+    linksInView,
     linkPoints,
     // of what the frame keeps whole, the stretch drawn largest that starts
     // past the view's right end, within a view's width of it and in the cut
@@ -352,9 +352,9 @@ export function frameProblems(s, where) {
         ? [`${name}framed by the view with no held cut or window to frame`]
         : [
             ...(s.held > 0 ? [] : [`${name}nothing in view to hold whole`]),
-            ...(s.buildSettled && s.linksCounted > 0 && s.linkPoints === 0
+            ...(s.buildSettled && s.linksInView > 0 && s.linkPoints === 0
               ? [
-                  `${name}${s.linksCounted} counted links and no point of any drawn link checked`,
+                  `${name}${s.linksInView} counted links in view and no point of any drawn link checked`,
                 ]
               : []),
             ...(s.cutOffCount > 0

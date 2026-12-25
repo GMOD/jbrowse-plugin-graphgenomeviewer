@@ -153,7 +153,7 @@ test('a force track lays out for the pane it fits the drawing to: the width to t
   expect(fits()).toEqual([
     {
       width: display.paneWidth - (KEY_MIN_WIDTH_PX + 2 * LEGEND_INSET_PX),
-      height: 520 - REFERENCE_STRIP_ZONE_PX,
+      height: 600 - REFERENCE_STRIP_ZONE_PX,
     },
   ])
 
@@ -165,7 +165,7 @@ test('a force track lays out for the pane it fits the drawing to: the width to t
   })
   expect(fits()[1]).toEqual({
     width: display.paneWidth - (200 + 2 * LEGEND_INSET_PX),
-    height: 620 - REFERENCE_STRIP_ZONE_PX,
+    height: 700 - REFERENCE_STRIP_ZONE_PX,
   })
   sized.mockRestore()
 })
@@ -208,21 +208,21 @@ test('under grow a force layout is sized for growMaxHeight, never for the height
   sized.mockRestore()
 })
 
-test('the drawing is the track height, 520 px unless set, and resizing the track resizes it', async () => {
+test('the drawing is the track height, 600 px unless set, and resizing the track resizes it', async () => {
   const { display } = await shownGraph()
-  expect(display.height).toBe(520)
-  expect(display.canvasHeight).toBe(520)
+  expect(display.height).toBe(600)
+  expect(display.canvasHeight).toBe(600)
   display.resizeHeight(-100)
-  expect(display.canvasHeight).toBe(420)
+  expect(display.canvasHeight).toBe(500)
 })
 
 // KIV-2 and AMY2A lost the key's last row, the strip's edge tab, to the
 // track's height
 test('a key taller than the track grows the track to show its last row, and a shrink after stays', async () => {
   const { display } = await shownGraph()
-  expect(display.height).toBe(520)
-  display.setLegendSize({ width: 200, height: 550 })
-  expect(display.height).toBe(550 + 2 * LEGEND_INSET_PX)
+  expect(display.height).toBe(600)
+  display.setLegendSize({ width: 200, height: 650 })
+  expect(display.height).toBe(650 + 2 * LEGEND_INSET_PX)
   expect(display.canvasHeight).toBe(display.height)
   // the labels wait for the floor to be answered, which it is at once
   expect(display.answeredKeyFloor).toBe(display.canvasFloor)
@@ -230,7 +230,7 @@ test('a key taller than the track grows the track to show its last row, and a sh
   expect(display.answeredKeyFloor).toBe(display.canvasFloor)
 
   display.resizeHeight(-100)
-  expect(display.height).toBe(462)
+  expect(display.height).toBe(562)
 })
 
 test('a hosted drawing placed by its window lays the window beside the key, not under it', async () => {
