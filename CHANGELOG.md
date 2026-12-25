@@ -1,3 +1,9 @@
+## [14.4.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.3.1...v14.4.0) (2026-12-25)
+
+### Features
+
+- A walk stops at a gap in its assembly, so the reference across one is no longer drawn as deleted. It needs a walk file whose gaps are marked, which gfa-to-tabix 6.7.0 writes with --gaps ([b303b1d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b303b1d2dafa384f87feddd6258c26cd2f713250))
+
 ## [14.3.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.3.0...v14.3.1) (2026-12-25)
 
 ### Other Changes
