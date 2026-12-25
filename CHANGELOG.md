@@ -1,3 +1,13 @@
+## [14.5.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.5.0...v14.5.1) (2026-12-25)
+
+### Bug Fixes
+
+- A tube map's lengths and counts are no longer struck through by its variants' ticks, which are drawn under them, and a count has the white edge a length has. A box's length that the pane's edge would cut, or within 6 px of another, is left out ([6b54658](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6b546587cafdea7b17212cf441ec9f448f316c0c))
+
+### Other Changes
+
+- Bandage-core 40.1.2: small variants and narrow boxes crowded on a tube map shade it, where four samples over human CFHR, 115 kb, had solid black blocks. A tube map on the reference axis keeps boxes and genes near their bp where many short nodes sit beside a long one, and writes gene names beside each other, not over each other. Two costs there: curves are narrower in dense runs, and once the amylase genes' variants merge, AMY2A and AMY1A are drawn up to 81 and 45 px off. A read stored on the reverse strand no longer loops back at an insertion no haplotype shown has ([b5d417d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b5d417d532d9a180f1dac9e4401490a94b48a775))
+
 ## [14.5.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.4.1...v14.5.0) (2026-12-25)
 
 ### Documentation
