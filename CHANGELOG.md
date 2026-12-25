@@ -1,3 +1,9 @@
+## [14.5.3](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.5.2...v14.5.3) (2026-12-25)
+
+### Other Changes
+
+- Bandage-core 40.1.5: a bubble's label says when an allele's length is not known, for a gap in its assembly, as `1 bp or unknown length`, where the file counts such alleles (gfa-to-tabix 6.8.2). A gene's name at the edge of a tube map stays whole, where in a crowded row it was cut off, as ATP6V1G2-DDX39B's was in the HLA region. The cost is that a crowded row leaves out a few names, so that none is cut off. A tube map's box outlines take less time to draw on each frame of a pan or zoom ([176abf1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/176abf18d0fcb879aaef3917bda8523b88dc3456))
+
 ## [14.5.2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.5.1...v14.5.2) (2026-12-25)
 
 ### Other Changes
