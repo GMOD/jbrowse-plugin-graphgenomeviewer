@@ -1,3 +1,28 @@
+## [14.6.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.5.3...v14.6.0) (2026-12-25)
+
+### Bug Fixes
+
+- A size written beside a tube map's narrow box points at that box, and only a box that would be 60 px wide at the ruler's scale has one. Each size lies over the next box and read as that one's, and four samples over CFHR, 115 kb, had a dozen of 1 to 4 kb ([e68b047](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e68b047c824426a6b39abeac120ce3dfaa451050))
+
+### Documentation
+
+- Figures redrawn with the key along each track's foot. In the map of reads the key covers the last 15 px of one box, where it hid a corner 250 by 170 px ([125f36d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/125f36da88ad15da1c148fe42a27b0712118e923))
+
+### Features
+
+- A tube map's key says what its boxes are: DNA the tubes inside share. A first-time reader could not tell what the black outlines were ([7542405](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/75424055a01ea968f424351f66ae933713d6f4cf))
+- Anchored, Sample rows and the tube map on the reference start at the top of the track, close under the genes they line up with, and their key floats at the bottom right without moving them. Since 13.24.0 the drawing went below the key: at the MHC with one haplotype a tube map 40 px tall stood 200 px under its genes, and where the track was shorter the key lay over its right end, an exon of UGT2B17 with it. A tube map that fills the track squeezes by up to a third to stay clear of the key: at C4 with 60 haplotypes in 460 px, by 23%. The SVG export lays a key in a corner in two columns, as the screen does ([77fb457](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/77fb45708d500ce8d0928cb6e5b4ff920fafbd9d))
+- A track's key is a flat strip at its bottom right in every layout, and the drawing has the track's whole width above it. FMMM, stress and the plain tube map gave it a column a fifth of the track wide, or lay under it. The strip lays its groups in as many columns as the width holds, with the layout switch in the corner in one place whatever layout it picks. A tube map that fills the track squeezes clear of it, by 12% at C4 with 60 haplotypes in 460 px, where it squeezed 23% for a key measured before it stopped wrapping. A force drawing is framed over a band for it that a pan does not change. `legend.placement: column` brings the column back ([5d29dd1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/5d29dd1244a33c90bbc320403954889e8cd76790))
+- A graph track is 600 px tall by default, where it was 520, for the key along its foot. At 520, and at 560, LPA lost the lengths of its 22.2 and 5.5 kb deletions, which a key in a column left room for. The pan-steady gate asks for a drawn link only where a counted one is in view ([ca4198d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ca4198d929bd376c2350ae1e4f90c21abddb9519))
+
+### Other Changes
+
+- Bandage-core 40.1.6: a haplotype is no longer said to lack reference, or to have something else in its place, where only a break between two alignments of its contig, or contig the graph lacks, lies between. Mouse chrX:31.4 Mb said 57.9 kb in place of 90.7 Mb. The key says where such haplotypes break off and how much of each the graph lacks ([d0a9f27](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d0a9f27efd5835e298b00273ac4d7cae7fc3da91))
+
+### Tests
+
+- The facet placement test waits up to 10 s for its layout. Its first case loads the layout engine too, and on a busy machine that passed the 1 s default ([3cd4ccb](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3cd4ccb844cc3c0d4cb784676429ef05979b419a))
+
 ## [14.5.3](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.5.2...v14.5.3) (2026-12-25)
 
 ### Other Changes
