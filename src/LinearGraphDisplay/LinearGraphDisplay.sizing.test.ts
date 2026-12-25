@@ -1,10 +1,12 @@
 import { UNIFORM_COLOR } from '@jbrowse/bandage-core/grammar/scale'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/keyColumn'
+import { FIT_PADDING } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import { REFERENCE_STRIP_ZONE_PX } from '@jbrowse/bandage-core/referenceStrip'
 import { setConf } from '@jbrowse/core/configuration'
 
 import { KEY_MIN_WIDTH_PX } from '../GraphGenomeView/components/legendStyles'
 import { hostWindow } from '../GraphGenomeView/host'
+import { KEY_LAYOUT_BAND_PX } from '../GraphGenomeView/pane/fitViews'
 import { forceLayouts } from '../GraphGenomeView/pane/paneBase'
 import {
   REF,
@@ -87,7 +89,11 @@ test('a force layout is sized for the pane drawn, whether the cut lands before t
     view.showTrack(
       'graph',
       {},
-      { type: 'LinearGraphDisplay', layout: { mode: 'force' }, legend },
+      {
+        type: 'LinearGraphDisplay',
+        layout: { mode: 'force' },
+        legend: { placement: 'column', ...legend },
+      },
     )
     const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
     // what the stack measures in the page: a key in a column at its least
@@ -137,6 +143,7 @@ test('a force track lays out for the pane it fits the drawing to: the width to t
       type: 'LinearGraphDisplay',
       layout: { mode: 'force' },
       heightMode: 'fixed',
+      legend: { placement: 'column' },
     },
   )
   const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
@@ -186,7 +193,13 @@ test('under grow a force layout is sized for growMaxHeight, never for the height
     expect(sized.mock.calls.length).toBeGreaterThan(1)
   })
   expect(sized.mock.calls.map(c => c[3]?.height)).toEqual(
-    sized.mock.calls.map(() => display.growMaxHeight - REFERENCE_STRIP_ZONE_PX),
+    // less the band its key takes past the fit's margin
+    sized.mock.calls.map(
+      () =>
+        display.growMaxHeight -
+        REFERENCE_STRIP_ZONE_PX -
+        (display.keyBandIn(KEY_LAYOUT_BAND_PX) - FIT_PADDING),
+    ),
   )
   const grown = display.height
   display.resizeHeight(50)
@@ -221,9 +234,9 @@ test('a key taller than the track grows the track to show its last row, and a sh
 })
 
 test('a hosted drawing placed by its window lays the window beside the key, not under it', async () => {
-  const { pane } = await shownGraph()
-  await pane.switchLayout('force')
-  await wait(SETTLE_MS)
+  const { pane } = await forceGraph({
+    display: { legend: { placement: 'column' } },
+  })
   pane.setLegendSize({ width: 200, height: 100 })
   pane.zoomToFit()
   const seen = hostWindow(pane.host!)!

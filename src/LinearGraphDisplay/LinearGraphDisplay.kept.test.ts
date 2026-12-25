@@ -280,7 +280,7 @@ test("a drawing taller than a fixed track keeps the window's reference between t
   const { pane } = await forceGraph({
     loopInside: true,
     paths: 'unfoldable',
-    display: { heightMode: 'fixed' },
+    display: { heightMode: 'fixed', legend: { placement: 'column' } },
   })
   const { top, bottom } = pane.fitPads
   const ink = windowReferenceInk(pane)
@@ -431,7 +431,7 @@ test("framed by the view, a view running past the held cut frames the cut's last
 
 test("framed by the view, a view past its sequence's start holds the reference in view whole inside the pads", async () => {
   const { view, pane } = await forceGraph({ windowStart: 0 })
-  const { top, bottom, left } = pane.fitPads
+  const { padTop: top, padBottom: bottom, padLeft: left } = pane.followPads
   for (const px of [0, 50, 100]) {
     view.scrollTo(-px)
     await wait(SETTLE_MS)

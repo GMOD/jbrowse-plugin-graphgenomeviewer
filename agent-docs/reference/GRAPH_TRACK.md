@@ -77,35 +77,42 @@ still reaches the pane edge. That suits a still picture; during a pan the
 layout's x is not bp, so nodes outside the view's bp still sit in the pane, and
 the drawing drops, adds and recolours them in steps as the window settles.
 
-The key takes a column at the pane's right edge by default, and the window's bp
-fit beside it: the drawing runs at (pane − key column) / pane of the ruler's
-scale, about 0.88 on a 1850 px pane and 0.76 on a 930 px one, so the whole
-window the view shows is drawn and the column hides only the cut's margin past
-it. Laying the window across the whole pane would line the drawing up with the
-ruler but hide its right end under the column, for an alignment a force layout
-keeps only as well as its reference runs straight; the reference strip already
-draws at the ruler's bp. With `key: 'overlay'` it takes no column: the window
-spans the pane edge to edge (`followPads` drops the side padding), and where the
-track is tall enough for the key and what the pane's width shows of the drawing,
-the drawing sits in the room under the key (`keyBandTop`), with labels kept out
-of that band. Where it is not, the key covers the drawing's right end. A drawing
-whose x the host places (`hostPlacesX`: anchored, sample rows, the tube map on
-the reference) is on the ruler's bp, so it takes no column either:
-`legendPlacement` reads `column` as `corner` there, `hostTranslateY` starts the
-drawing at the fit's top margin whether or not a key is shown, and the key keeps
-to the bottom right (`keyAtFoot`), so neither moves as the other changes or the
-view pans. A tube map that fills the track squeezes to leave the key its room,
-by a third at most (`keySqueezePx`): 23% at C4 with 60 haplotypes in 460 px. A
-force layout picked from one is still sized for its column
-(`paneLegendPlacement`, in `layoutFit`). `key: 'hidden'` draws none, and the
-key's switch (`KeySwitch`), in the row of controls over the key, writes
-`legend.show` to hide the key and bring it back. The column is as wide as the
-key's rows, 228 px at least (`KEY_MIN_WIDTH_PX`): the controls over it carry no
-headings and fit inside that, where with them the layout switch set the column
-at 277 px. The drawing's x is the layout's, not bp, so even at the window's
-scale it lines up with the ruler only as well as the layout keeps the reference
-straight and even (`windowScale` fits the widest view-width stretch of the cut):
-within about 55 px of 1860 on the paper's HPRC figures.
+A track's key is a strip at the pane's bottom right (`TRACK_KEY_PLACEMENT`
+`corner`, `keyAtFoot`), and the drawing has the pane's whole width, so a force
+drawing's window spans it edge to edge as the ruler does (`followPads`). The key
+is laid in as many columns as the width holds, so as to be as flat as it can
+(`keyRuns`). What each drawing gives up for it:
+
+- A force drawing is framed, and laid out, over a band along the pane's foot
+  (`keyBandPx`), a five-line key's or that of the whole drawing's key, in view
+  or not, measured unseen (`fullKeyFrame`): at the key's own height, a row that
+  came and went over a pan put a reopened LPA session 6.5 px off where it was
+  saved. Two lines keyed only for what lies past the view are left out of it, so
+  a pan that brings them in lays the key 8 px into the band's gap. The layout's
+  band is a constant (`layoutBandPx`), since the key can mount after the cut
+  lands. The drawing keeps `MIN_DRAWING_PX` over the band, and a track asked for
+  less than the two is that tall
+- A tube map squeezes by a third at most (`keySqueezePx`): 12% at C4 with 60
+  haplotypes in 460 px
+- Anchored and Sample rows stand at the top (`hostTranslateY`), whatever the key
+
+Height is what a tall force drawing lacks, so one that filled the track is
+smaller for the band: at 520 px, 0.87 of its scale beside a column at LPA,
+chr7:102.45 Mb and chr15:23.21 Mb. One the width held back is larger.
+
+`legend.placement: column` gives the key a column at the right edge instead,
+which was the default to 14.5.2, and the window's bp fit beside it: the drawing
+runs at (pane − key column) / pane of the ruler's scale, about 0.88 on a 1850 px
+pane and 0.76 on a 930 px one. A drawing on the ruler's bp (`hostPlacesX`) reads
+it as `corner`. The column is as wide as the key's rows, 228 px at least
+(`KEY_MIN_WIDTH_PX`). With `overlay` the key lies at the top right, and where
+the track is tall enough the drawing sits in the room under it (`keyBandTop`).
+
+The key's switch (`KeySwitch`), at the top right, writes `legend.show`. The
+drawing's x is the layout's, not bp, so even at the window's scale it lines up
+with the ruler only as well as the layout keeps the reference straight and even
+(`windowScale` fits the widest view-width stretch of the cut): within about 55
+px of 1860 on the paper's HPRC figures.
 
 The host's hover reaches the pane through `session.hovered`, and a pointer over
 the pane is the host's too. There the host reads its x as bp, which a force or

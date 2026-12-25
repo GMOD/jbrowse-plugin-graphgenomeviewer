@@ -44,25 +44,20 @@
     - Panning past the loaded graph's end keeps the frame of its last view width
       until the next stretch loads; a jump wholly past it slides the old drawing
       away with the ruler at the whole stretch's scale
-    - Wherever the drawing follows the view, the key has a column of its own,
-      set apart by a thin rule: what does not fit runs on to the track's edges,
-      the reference strip's lower edge or that rule, never under the key or the
-      strip. A track too narrow for both lays the key over the drawing
-    - The **key** button over the key hides it, column and all, and shows it
-      again. With the key hidden, the track's top right holds only the
-      **haplotypes** button and **key**; the layout switch (**FMMM**,
-      **stress**, **Tube map** and **more**) is the key's first row and comes
-      back with it. The Layout menu switches layouts either way
-    - `legend.placement: corner` lays the key over the drawing, its groups in
-      two columns, and scales the drawing as with the key hidden. Where the
-      track is tall enough for both, the key takes a band along the track's foot
-      and the drawing moves up into the room above it, under the buttons;
-      otherwise the key takes a corner the drawing leaves clear, bottom right
-      first, or lies under the buttons where none is
-    - Anchored, Sample rows and Tube map on reference sit on the linear view's
-      own bp, so they run the track's full width from its top, and their key
-      floats at the bottom right. A tube map that fills the track squeezes by up
-      to a third to keep clear of it
+    - The key is a strip at the track's bottom right, its groups side by side,
+      and the drawing has the track's whole width above it. A drawing that needs
+      all the track's height is drawn smaller to clear it
+    - The **key** button at the top right hides the key and shows it again. With
+      the key hidden, the track's top right holds only the **haplotypes** button
+      and **key**; the layout switch (**FMMM**, **stress**, **Tube map** and
+      **more**) is the key's first row and comes back with it. The Layout menu
+      switches layouts either way
+    - `legend.placement: column` gives the key a column of its own at the right
+      instead, set apart by a thin rule, and the drawing the width beside it. A
+      drawing on the linear view's own bp (Anchored, Sample rows and Tube map on
+      reference) keeps the strip
+    - A tube map that fills the track squeezes by up to a third to keep clear of
+      its key
   - A pinch that starts on a node zooms the drawing itself. The drawing then
     stops following the view until the next cut lands
   - A dragged node keeps its place while its cut is one of the four kept. Once

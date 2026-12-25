@@ -62,6 +62,9 @@ import type { Unabridged } from '../hollowWalks'
 
 // The engine a track draws force with where its config names none (ADR-048)
 export const TRACK_ENGINE = 'stress'
+// Where a track's key goes where its config names no place: over the drawing,
+// as other tracks' legends float, so the drawing has the ruler's whole width
+export const TRACK_KEY_PLACEMENT = 'corner'
 
 const LAYOUT_QUALITY = types.refinement(types.integer, quality =>
   LAYOUT_TABLES.quality.some(q => q === quality),
@@ -986,13 +989,11 @@ export function configSchemaFactory() {
       facet: graphFacetConfigSchema,
       /**
        * #slot
-       * the key: `placement` `column`, a column of its own at the track's
-       * right edge, or, over a whole sequence drawn from the coarse tier, as
-       * `corner`, or, over a drawing on the linear view's own bp, at its
-       * bottom right; `overlay`, at its top right with no column, or `corner`,
-       * over the drawing scaled as with no key: in a band along the track's
-       * foot with the drawing moved up above it where the track holds both,
-       * else in the first corner its ink leaves clear; `show: false`
+       * the key: `placement` `corner`, a strip at the track's bottom right,
+       * with the drawing the track's whole width above it; `column`, a column
+       * of its own at the track's right edge, which a drawing on the linear
+       * view's own bp, or over a whole sequence drawn from the coarse tier,
+       * takes as `corner`; or `overlay`, at its top right; `show: false`
        * draws none; `compact` lays it in two lines where it can, and
        * `counts: false` leaves the counts out of it
        */
@@ -1010,8 +1011,8 @@ export function configSchemaFactory() {
             model: types.enumeration('GraphLegendPlacement', [
               ...LEGEND_PLACEMENTS,
             ]),
-            defaultValue: 'column',
-            description: 'column, overlay or corner',
+            defaultValue: TRACK_KEY_PLACEMENT,
+            description: 'corner, column or overlay',
             plot: true,
           },
           compact: {

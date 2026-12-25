@@ -6,6 +6,7 @@ import { FIT_PADDING } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import { NO_FOLD } from '@jbrowse/bandage-core/levelOfDetail'
 import {
   REFERENCE_STRIP_PX,
+  REFERENCE_STRIP_ZONE_PX,
   stripPixels,
 } from '@jbrowse/bandage-core/referenceStrip'
 import { rangeText } from '@jbrowse/bandage-core/walkKey'
@@ -18,7 +19,6 @@ import LayoutSwitch from '../GraphGenomeView/components/LayoutSwitch'
 import { LegendPanel } from '../GraphGenomeView/components/Legend'
 import { PaneSvgLayer } from '../GraphGenomeView/components/PaneLayer'
 import { KeySwitch } from '../GraphGenomeView/components/keyControls'
-import { KEY_MIN_WIDTH_PX } from '../GraphGenomeView/components/legendStyles'
 import { hostWindow } from '../GraphGenomeView/host'
 import {
   drawnLegendSections,
@@ -37,6 +37,7 @@ import {
   screenXOf,
   shownGraph,
   wait,
+  windowInk,
 } from './displayTestSupport'
 
 import type { LinearGraphDisplayModel } from './model'
@@ -126,7 +127,9 @@ test('with hover off, a hovered node is neither boxed on the strip nor lifted an
 
 test("a drawing placed by its window is cut at the key's column on its canvas, hover layer and overlays, framed by the view or the whole cut, with a rule there between it and the key", async () => {
   for (const frame of ['view', 'cut']) {
-    const { pane, panTo } = await forceGraph({ display: { frame } })
+    const { pane, panTo } = await forceGraph({
+      display: { frame, legend: { placement: 'column' } },
+    })
     await panTo(970_000)
     pane.setLegendSize({ width: 120, height: 40 })
     await wait(0)
@@ -198,8 +201,10 @@ test('showing or hiding the links that skip reference curves the framed links fr
   expect(pane.frameInputs?.deletions).toBe(pane.deletionEdgeIndexes)
 })
 
-test('the key takes a column by default, and over the drawing it leaves the window spanning the pane edge to edge, as the ruler does', async () => {
-  const column = await forceGraph()
+test('the key takes a column where the config asks for one, and over the drawing it leaves the window spanning the pane edge to edge, as the ruler does', async () => {
+  const column = await forceGraph({
+    display: { legend: { placement: 'column' } },
+  })
   column.pane.setLegendSize({ width: 120, height: 40 })
   expect(column.pane.legendShown).toBe(true)
   expect(column.pane.legendPlacement).toBe('column')
@@ -352,48 +357,20 @@ test("a drawing on the linear view's own bp is back at its place when its track,
   expect(pane.translateY).toBe(placed)
 })
 
-test("a config's own corner still keeps a key off the ink of a drawing on the linear view's own bp", async () => {
-  const { view } = createEnvironment({
-    display: {
-      layout: { mode: 'anchored' },
-      legend: { placement: 'corner' },
-    },
-  })
-  view.zoomTo(60_000 / WIDTH_PX)
-  view.scrollTo(1_000_000 / view.bpPerPx)
-  view.showTrack('graph')
-  const pane = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
-  pane.startRenderingBackend(fakeRenderer())
-  await wait(SETTLE_MS)
-  expect(pane.viewportOwner).toBe('host')
-  pane.setHeight(MIN_CANVAS_HEIGHT)
-  pane.setKeyControlsSize({ width: 150, height: 20 })
-  // so tall that at the bottom right it lies over the reference at the top
-  pane.setLegendSize({ width: 120, height: 110 })
-  await wait(0)
-  expect(pane.keyAtFoot).toBeDefined()
-  expect(pane.keyCorner).toBeUndefined()
-
-  const floating = await shownGraph()
-  floating.pane.setHeight(MIN_CANVAS_HEIGHT)
-  floating.pane.setKeyControlsSize({ width: 150, height: 20 })
-  floating.pane.setLegendSize({ width: 120, height: 110 })
-  await wait(0)
-  expect(floating.pane.keyCorner).toEqual(floating.pane.keyAtFoot)
-})
-
-test("a force layout picked from a drawing whose key floats is sized beside the key's column", async () => {
+test("a force layout is sized for the track's whole width, over a band for its key that no measure of the key changes", async () => {
   const { pane } = await shownGraph({ paths: true })
-  await pane.switchLayout('tubemapref')
+  await pane.switchLayout('force')
   await wait(SETTLE_MS)
-  // two columns of groups side by side, wider than the column would be
-  pane.setLegendSize({ width: 400, height: 60 })
-  await wait(0)
+  const before = { ...pane.layoutFit }
   expect(pane.legendPlacement).toBe('corner')
   expect(pane.keyColumnPx).toBe(0)
-  expect(pane.layoutFit.width).toBe(
-    pane.paneWidth - KEY_MIN_WIDTH_PX - 2 * LEGEND_INSET_PX,
-  )
+  expect(before.width).toBe(pane.paneWidth)
+  pane.setLegendSize({ width: 400, height: 60 })
+  pane.setFullKeyHeight(75)
+  await wait(0)
+  expect(pane.layoutFit).toEqual(before)
+  pane.setShown(['legend'], false)
+  expect(pane.layoutFit.height).toBeGreaterThan(before.height)
 })
 
 test('a hidden key takes no column', async () => {
@@ -658,7 +635,9 @@ test("framed by the view, the key reads the marks drawn from the strip's lower e
 })
 
 test("the key's column is sized by every row the key could show, so the drawing's area is the same whether a line-end row is shown or not", async () => {
-  const { pane } = await forceGraph()
+  const { pane } = await forceGraph({
+    display: { legend: { placement: 'column' } },
+  })
   await wait(SETTLE_MS)
   const canvas = renderToStaticMarkup(
     createElement(GraphCanvas, {
@@ -688,7 +667,9 @@ test("the key's column is sized by every row the key could show, so the drawing'
 // away: only Edit plot's legend.show did. The layout switch heads the key and
 // goes with it, so a hidden key leaves the drawing only the controls
 test("the key's switch, at the top right with the haplotypes, takes the key, its column and the layout switch heading it away, leaving the controls, and brings them back measured again", async () => {
-  const { pane } = await forceGraph()
+  const { pane } = await forceGraph({
+    display: { legend: { placement: 'column' } },
+  })
   await wait(SETTLE_MS)
   const { unmount } = render(
     createElement(
@@ -731,7 +712,7 @@ test("the key's switch, at the top right with the haplotypes, takes the key, its
   unmount()
 })
 
-test("on a track the layout switch is the key's first row, under the key's switch, and a track with its key hidden draws no layout switch; the graph genome view's pane draws none", async () => {
+test("on a track the layout switch closes the key, in the corner it keeps from one layout to the next, and a track with its key hidden draws no layout switch; the graph genome view's pane draws none", async () => {
   const { pane } = await forceGraph()
   const onTrack = () =>
     renderToStaticMarkup(
@@ -744,7 +725,8 @@ test("on a track the layout switch is the key's first row, under the key's switc
   const at = shown.indexOf('graph-layout-switch')
   expect(shown.indexOf('graph-key-switch')).toBeGreaterThan(-1)
   expect(at).toBeGreaterThan(shown.indexOf('graph-key-switch'))
-  expect(shown.indexOf('-legend"')).toBeGreaterThan(at)
+  expect(shown.indexOf('-legend"')).toBeGreaterThan(-1)
+  expect(at).toBeGreaterThan(shown.lastIndexOf('-legend"'))
   pane.setShown(['legend'], false)
   const hidden = onTrack()
   expect(hidden).toContain('data-testid="graph-key-switch"')
@@ -803,7 +785,9 @@ test('a key in a corner lies over the drawing where its ink leaves room, with th
   )
   const box = screen.getByTestId('graph-key-corner')
   const placed = keyPlaced(pane)
-  expect(box.style.left).toBe(`${placed.x0}px`)
+  // from the right edge, so a key once narrow can be measured wider
+  expect(box.style.right).toBe(`${LEGEND_INSET_PX}px`)
+  expect(box.style.left).toBe('')
   expect(box.style.top).toBe(`${placed.y0}px`)
   expect(box.querySelector('[data-testid$="-legend"]')).not.toBeNull()
   expect(
@@ -815,48 +799,74 @@ test('a key in a corner lies over the drawing where its ink leaves room, with th
   expect(stack.querySelector('[data-testid$="-legend"]')).toBeNull()
 })
 
-test('a key in a corner on a track tall enough for both takes a band along its foot, the drawing centred in the room above by a translation alone, and the key a corner of that band', async () => {
-  const display = { heightMode: 'fixed', height: 900 }
-  const hidden = await forceGraph({
-    display: { ...display, legend: { show: false } },
-  })
-  const { pane } = await forceGraph({
-    display: { ...display, legend: { placement: 'corner' } },
-  })
+test("a force drawing is framed over a band along the track's foot as tall as every row its key could show, and the key keeps to its bottom right", async () => {
+  const { pane } = await forceGraph()
   pane.setKeyControlsSize({ width: 150, height: 20 })
   pane.setLegendSize({ width: 120, height: 60 })
+  pane.setFullKeyHeight(75)
   await wait(SETTLE_MS)
-  const t = pane.screenTransform
-  const shown = hidden.pane.screenTransform
-  expect(t.scaleX).toBe(shown.scaleX)
-  expect(t.scaleY).toBe(shown.scaleY)
-  expect(t.translateX).toBe(shown.translateX)
-  expect(t.translateY).toBeLessThan(shown.translateY)
-  const foot = pane.keyFootBand(pane.followedTransform)
-  if (!foot) {
-    throw new Error('no band')
-  }
-  expect(foot.px).toBeGreaterThan(60 + 2 * LEGEND_INSET_PX)
-  const ys = Object.values(pane.nodePositions ?? {})
-    .flat()
-    .map(p => pane.toScreen(p).y)
-  expect(ys.every(y => y < pane.canvasHeight - foot.px)).toBe(true)
+  expect(pane.legendPlacement).toBe('corner')
+  expect(pane.drawingWidth).toBe(pane.paneWidth)
+  const band = pane.keyBandPx
+  expect(band).toBeGreaterThan(75 + 2 * LEGEND_INSET_PX)
+  const ink = windowInk(pane)
+  expect(ink.y1).toBeLessThanOrEqual(pane.canvasHeight - band + 1e-6)
   expect(pane.keyCorner?.corner).toBe('bottom-right')
+  expect(pane.keyCorner!.y0).toBeGreaterThan(pane.canvasHeight - band)
 
-  pane.setLegendSize({ width: 120, height: pane.canvasHeight })
+  // a row that comes and goes as the view pans moves nothing
+  const placed = { ...pane.screenTransform }
+  pane.setLegendSize({ width: 120, height: 75 })
   await wait(SETTLE_MS)
-  expect(pane.keyFootBand(pane.followedTransform)).toBeUndefined()
-  expect(pane.screenTransform.translateY).toBe(
-    pane.followedTransform?.translateY,
-  )
+  expect(pane.screenTransform).toEqual(placed)
 })
 
-test('a key in a corner where no corner is clear lies under the controls at the top right', async () => {
-  const { pane } = await forceGraph({
-    display: { legend: { placement: 'corner' } },
-  })
+test('a tooltip and a highlight name keep out of the key alone, not of the height over it', async () => {
+  const { pane } = await forceGraph()
+  pane.setLegendSize({ width: 700, height: 75 })
   pane.setKeyControlsSize({ width: 150, height: 20 })
-  pane.setLegendSize({ width: pane.paneWidth, height: 40 })
+  await wait(0)
+  const { y0 } = pane.keyCorner!
+  expect(pane.canvasHeight - pane.tooltipBottomPx).toBeLessThan(y0)
+  expect(pane.tooltipRightPx).toBe(8)
+  expect(pane.keyBoxes).toHaveLength(2)
+  expect(pane.keyBoxes!.every(box => box.y1 - box.y0 <= 75)).toBe(true)
+  pane.setShown(['legend'], false)
+  expect(pane.tooltipBottomPx).toBe(8)
+})
+
+test('a low track asks its layout for one height before its reference strip shows and after', async () => {
+  const { pane } = await forceGraph({ display: { height: 260 } })
+  expect(pane.referenceStripShown).toBe(true)
+  const { height } = pane.layoutFit
+  expect(pane.scaleRoom - REFERENCE_STRIP_ZONE_PX - height).toBe(
+    pane.layoutBandPx,
+  )
+  const band = pane.layoutBandPx
+  pane.setShown(['strip'], false)
+  expect(pane.layoutBandPx).toBeGreaterThanOrEqual(band)
+})
+
+test("a track asked for less height than its key's band and a drawing over it is that tall, and one at its default height never grows for its key", async () => {
+  const { pane } = await forceGraph()
+  const height = pane.height
+  pane.setFullKeyHeight(150)
+  await wait(SETTLE_MS)
+  expect(pane.height).toBe(height)
+  pane.setHeight(MIN_CANVAS_HEIGHT)
+  pane.setFullKeyHeight(160)
+  await wait(SETTLE_MS)
+  expect(pane.canvasFloor).toBeGreaterThan(160 + pane.fitPadTop)
+  expect(pane.height).toBeGreaterThanOrEqual(pane.canvasFloor)
+})
+
+test('a key too tall for its corner lies under the controls at the top right', async () => {
+  const { pane } = await shownGraph()
+  pane.setKeyControlsSize({ width: 150, height: 20 })
+  pane.setLegendSize({
+    width: 120,
+    height: pane.canvasHeight - 2 * LEGEND_INSET_PX,
+  })
   await wait(0)
   expect(pane.keyCorner).toBeUndefined()
   const under = pane.keyUnderControls
@@ -943,7 +953,7 @@ test("the hidden line's hover says a zoom in draws what is hidden only where the
   expect(legend()).not.toContain('at this zoom')
 })
 
-test('over a whole sequence drawn from the coarse tier the key goes in the corner, so the drawing spans the pane as the ruler does; zoomed in it is a column again, and a stated overlay stays one', async () => {
+test('over a whole sequence drawn from the coarse tier a key asked for in a column goes in the corner, so the drawing spans the pane as the ruler does; zoomed in it is a column again, and a stated overlay stays one', async () => {
   const shown = async (display = {}) => {
     const { view } = createEnvironment({
       contig: 60_000_000,
@@ -960,7 +970,7 @@ test('over a whole sequence drawn from the coarse tier the key goes in the corne
     await wait(0)
     return { view, pane }
   }
-  const { view, pane } = await shown()
+  const { view, pane } = await shown({ legend: { placement: 'column' } })
   expect(pane.cutTier).toBe('coarse')
   expect(pane.legendPlacement).toBe('corner')
   expect(pane.drawingWidth).toBe(pane.paneWidth)

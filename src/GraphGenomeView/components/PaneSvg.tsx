@@ -22,13 +22,13 @@ import GenePins from './GenePins'
 import HighlightSpans from './HighlightSpans'
 import { DIMMED_OPACITY } from './LabelChip'
 import LabelLayer from './LabelLayer'
-import { twoRuns } from './Legend'
+import { keyRuns } from './Legend'
 import { SvgSwatch } from './LegendSwatch'
 import { paintReferenceStrip } from './ReferenceStripOverlay'
 import { paintTubeMap } from './TubeMapOverlay'
 import WalkRowsOverlay from './WalkRowsOverlay'
 import { canvasCtx } from './alphaCtx'
-import { HEADING_GAP_PX, HEADING_INK } from './legendStyles'
+import { HEADING_GAP_PX, HEADING_INK, KEY_MIN_WIDTH_PX } from './legendStyles'
 
 import type { LegendRow } from '../legendSections'
 import type { GraphPaneModel } from '../model'
@@ -183,7 +183,29 @@ function svgRow(
 
 const KEY_RUN_GAP_PX = 14
 
-// The screen's legend panel, section by section, in two runs side by side
+// Rows in order in this many columns, the tallest as short as it can be
+function rowColumns(rows: readonly KeyRow[], columns: number) {
+  const within = (room: number) => {
+    const out: KeyRow[][] = [[]]
+    let held = 0
+    for (const row of rows) {
+      if (held > 0 && held + row.height > room) {
+        out.push([])
+        held = 0
+      }
+      out.at(-1)!.push(row)
+      held += row.height
+    }
+    return out
+  }
+  let room = rows.reduce((sum, row) => sum + row.height, 0) / columns
+  while (within(room).length > columns) {
+    room++
+  }
+  return within(room)
+}
+
+// The screen's legend panel, section by section, in columns side by side
 // where the screen lays it so, in a corner
 // eslint-disable-next-line local/no-restricted-syntax -- drawn inside a frozen SVG figure
 function Keys({
@@ -200,60 +222,90 @@ function Keys({
   const all = sections.flatMap(section => section.rows)
   const pitch = rowPitch(all)
   const column = swatchColumn(all)
-  const corner = model.keyInCorner ? model.keyCorner : undefined
-  const runs = (model.keyInCorner ? twoRuns(sections) : [sections]).map(run => {
-    const rows = run.flatMap(({ testid, rows, heading, spaced }, s) => [
-      ...(heading
-        ? [svgHeading(heading, `${testid}-heading`, pitch, s === 0)]
-        : []),
-      ...(spaced
-        ? [
-            {
-              key: `${testid}-gap`,
-              width: 0,
-              height: HEADING_GAP_PX,
-              draw: () => null,
-            },
-          ]
-        : []),
-      ...rows.map((row, i) =>
-        svgRow(row, `${idPrefix}-${testid}-${i}`, pitch, column),
-      ),
-    ])
-    return {
-      rows,
-      width: rows.reduce((max, r) => Math.max(max, r.width), 0),
-      height: rows.reduce((sum, r) => sum + r.height, 0),
+  const rowsOf = ({ testid, rows, spaced }: (typeof sections)[number]) => [
+    ...(spaced
+      ? [
+          {
+            key: `${testid}-gap`,
+            width: 0,
+            height: HEADING_GAP_PX,
+            draw: () => null,
+          },
+        ]
+      : []),
+    ...rows.map((row, i) =>
+      svgRow(row, `${idPrefix}-${testid}-${i}`, pitch, column),
+    ),
+  ]
+  // each row's place from the key's top left corner, in a key `px` wide
+  const layIn = (px: number) => {
+    const groups = model.keyInCorner
+      ? keyRuns(sections, { ...model.keySpace, px })
+      : [sections.map(section => ({ sections: [section], columns: 1 }))]
+    const placed: { row: KeyRow; x: number; y: number }[] = []
+    let across = 0
+    let down = 0
+    for (const run of groups) {
+      let y = 0
+      let width = 0
+      for (const { sections: held, columns } of run) {
+        const [first] = held
+        if (first?.heading) {
+          const row = svgHeading(
+            first.heading,
+            `${first.testid}-heading`,
+            pitch,
+            y === 0,
+          )
+          placed.push({ row, x: across, y })
+          y += row.height
+          width = Math.max(width, row.width)
+        }
+        let x = 0
+        let foot = y
+        for (const rows of rowColumns(held.flatMap(rowsOf), columns)) {
+          let at = y
+          for (const row of rows) {
+            placed.push({ row, x: across + x, y: at })
+            at += row.height
+          }
+          foot = Math.max(foot, at)
+          x += rows.reduce((w, r) => Math.max(w, r.width), 0) + KEY_RUN_GAP_PX
+        }
+        width = Math.max(width, x - KEY_RUN_GAP_PX)
+        y = foot
+      }
+      across += width + KEY_RUN_GAP_PX
+      down = Math.max(down, y)
     }
-  })
+    return { placed, width: across - KEY_RUN_GAP_PX, height: down }
+  }
   const pad = 6
-  const boxWidth =
-    runs.reduce((sum, run) => sum + run.width, 0) +
-    (runs.length - 1) * KEY_RUN_GAP_PX +
-    pad * 2
-  const boxHeight =
-    runs.reduce((max, run) => Math.max(max, run.height), 0) + pad
+  // a figure's rows do not wrap, so the screen's columns can run past the
+  // pane's edge: it takes fewer until they do not
+  const room = model.paneWidth - 2 * LEGEND_INSET_PX - 2 * pad
+  let asked = Math.min(model.keySpace.px, room)
+  let laid = layIn(asked)
+  while (model.keyInCorner && laid.width > room && asked > KEY_MIN_WIDTH_PX) {
+    asked -= KEY_MIN_WIDTH_PX / 4
+    laid = layIn(asked)
+  }
+  const { placed } = laid
+  const boxWidth = laid.width + pad * 2
+  const boxHeight = laid.height + pad
   // under legend.placement 'corner', in the screen's corner, against its
   // edges there
+  const corner = model.keyInCorner ? model.keyCorner : undefined
   const left =
     (model.showsKeyRule
       ? model.drawingWidth + LEGEND_INSET_PX
       : corner?.corner.endsWith('left')
-        ? corner.x0
+        ? LEGEND_INSET_PX
         : model.paneWidth - LEGEND_INSET_PX - boxWidth) + pad
   const top = corner?.corner.startsWith('bottom')
     ? model.canvasHeight - LEGEND_INSET_PX - boxHeight
     : (corner?.y0 ?? LEGEND_INSET_PX + model.referenceStripZonePx)
-  const placed: { row: KeyRow; x: number; y: number }[] = []
-  let x = left
-  for (const run of runs) {
-    let y = top + pad / 2 + pitch / 2 + 4
-    for (const row of run.rows) {
-      placed.push({ row, x, y })
-      y += row.height
-    }
-    x += run.width + KEY_RUN_GAP_PX
-  }
+  const baseline = top + pad / 2 + pitch / 2 + 4
   return (
     <g data-testid="graph-svg-keys">
       <rect
@@ -263,10 +315,11 @@ function Keys({
         height={boxHeight}
         rx={3}
         fill="#fff"
+        stroke={model.keyHoldsFoot && corner ? PANE_RULE_CSS : undefined}
       />
       {placed.map(({ row, x, y }) => (
-        <g key={row.key} transform={`translate(0 ${y})`}>
-          {row.draw(x)}
+        <g key={row.key} transform={`translate(0 ${baseline + y})`}>
+          {row.draw(left + x)}
         </g>
       ))}
     </g>
