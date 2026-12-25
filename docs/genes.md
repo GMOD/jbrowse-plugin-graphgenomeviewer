@@ -190,6 +190,33 @@ haplotype as an assembly with a gene track.
   assembly, with its genes
 - **Nodes off the reference.** On an rGFA graph, a node that came from another
   haplotype gets that haplotype's genes, named with it: `LPA · HG02391#1`
+- **Loops off the reference.** On a graph read from a walk file, the loop of an
+  insertion gets the genes its haplotypes carry there, outlined and named as the
+  reference's are, with how many haplotypes take the loop: a 54 kb loop at GSTT1
+  reads **GSTT1, 215 hap.** In layouts that draw nodes, up to 10 loops in view
+  are read, the most carried first
+  - Five of a loop's haplotypes are read, and a gene is drawn where most of them
+    have at least three quarters of it there. The exons are one haplotype's,
+    which hovering the loop names
+  - Where the reference has the gene too, the label says in how many of them it
+    is an extra copy: **GSTM1, extra copy in 2 of 86 hap.** The other 84 skip
+    the reference's GSTM1, so the loop holds the only one they have. A label
+    with the haplotypes alone is of a gene the reference lacks here. Where the
+    graph drawn ends within the loop's own length of it, or no reference genes
+    are loaded, it says **may not be extra**: zoom out to have it counted
+  - A gene that half of the haplotypes read or fewer have is named with a
+    question mark, where the loop has no other: **CYP2D6?**
+  - Where the annotations differ on which copy a gene is, its name has each:
+    **C4A/B**
+  - A gene has no name drawn where those haplotypes' annotations put different
+    genes in one place. HPRC's name genes GRCh38 lacks after others like them:
+    KIR2DS3 is KIR2DL1 on some haplotypes and KIR2DS4 on others
+  - Where they all give it the same wrong name, so does the label: KIR3DS1 reads
+    KIR3DL1
+  - Only protein-coding genes are drawn, unless the annotation states no coding
+    sequence
+  - A loop with no gene drawn may still carry one. HPRC's annotation misses
+    extra copies of some genes, such as C4's third
 - **A track of TEs.** Where the chosen track's name contains `TE` or `transpos`,
   the walk rows' key labels the boxes as TEs
 - **Which track a walk row reads.** The plugin picks each haplotype's track with
