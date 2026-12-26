@@ -1,3 +1,5 @@
+import { formatSpanBp } from '../GraphGenomeView/model'
+
 import type { SubgraphRegion } from '../GetSubgraph'
 import type { HostWindow } from '../GraphGenomeView/host'
 
@@ -20,4 +22,16 @@ export function denseCovers(
     seen.end > dense.start - span &&
     seen.start < dense.end + span
   )
+}
+
+// How far to zoom in for the haplotypes where the coarse tier is drawn in place of
+// a cut refused for its size, by what the refusal says would fit
+export function zoomForHaplotypes(refusal: unknown) {
+  const fitsBp =
+    typeof refusal === 'object' && refusal !== null && 'fitsBp' in refusal
+      ? refusal.fitsBp
+      : undefined
+  return typeof fitsBp === 'number'
+    ? `Zoom in to about ${formatSpanBp(fitsBp)} for haplotypes`
+    : 'Zoom in for haplotypes'
 }

@@ -55,7 +55,7 @@ import {
 } from '../nodeLimitError'
 import { laneZoomFold } from '../synteny/laneZoomNotice'
 import { TRACK_ENGINE, TRACK_KEY_PLACEMENT } from './configSchema'
-import { denseCovers } from './denseWindow'
+import { denseCovers, zoomForHaplotypes } from './denseWindow'
 import { foldServes, unknownWant } from './foldHold'
 import { haplotypeColorsOf } from './haplotypeColors'
 
@@ -108,6 +108,11 @@ export function coarseHandover(coarse: unknown) {
       ? foldBelowBp / FOLD_PX
       : undefined
 }
+
+// How far in from the zoom the coarse tier is drawn from it may still stand in for
+// a cut refused for its size. Its smallest change, 10 kb on the hosted graphs, is
+// then 80 px wide, so a view it leaves out much of is not taken for one with little
+const COARSE_STANDS_IN = 8
 
 const OVER_LIMIT_KEPT = 64
 
@@ -282,9 +287,19 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
     }))
     .views(self => ({
-      tierAt(bpPerPx: number): SubgraphTier {
+      // The tier a window is cut from: the zoom's, but the coarse one too where
+      // the fine one was refused for its size and the window is wide enough for
+      // what the coarse one holds. GRCh38 chr17:45.4-46.7 Mb, at 17q21.31, drew
+      // nothing but a notice to zoom in
+      tierFor(seen: HostWindow): SubgraphTier {
         const above = self.coarseAboveBpPerPx
-        return above !== undefined && bpPerPx > above ? 'coarse' : 'fine'
+        return above !== undefined &&
+          (seen.bpPerPx > above ||
+            (seen.bpPerPx > above / COARSE_STANDS_IN &&
+              self.denseTier === 'fine' &&
+              denseCovers(self.dense, seen)))
+          ? 'coarse'
+          : 'fine'
       },
       capFor(tier: SubgraphTier) {
         return tier === 'coarse' ? Infinity : self.maxRegionBp
@@ -347,7 +362,9 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           cutsByHaplotype(adapter) &&
           self.graph &&
           !self.graph.paths?.length
-          ? `Zoom in about ${laneZoomFold(seen.bpPerPx, above)}× for haplotypes`
+          ? seen.bpPerPx > above
+            ? `Zoom in about ${laneZoomFold(seen.bpPerPx, above)}× for haplotypes`
+            : zoomForHaplotypes(self.denseError)
           : undefined
       },
       // A snapped cut folds by the view's snap level, the same fold for
@@ -381,7 +398,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       overLimitKey(region: SubgraphRegion, seen: HostWindow) {
         return JSON.stringify([
           region,
-          self.tierAt(seen.bpPerPx),
+          self.tierFor(seen),
           self.foldFor('wide', seen),
           self.cutKey,
           self.maxGraphNodes,
@@ -395,7 +412,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // narrower cut would read. Bandage's drawing, unfolded, takes no wide
       // cut, which would run over the limit
       cutFor(seen: HostWindow) {
-        const cap = self.capFor(self.tierAt(seen.bpPerPx))
+        const cap = self.capFor(self.tierFor(seen))
         const takes = (region: SubgraphRegion) =>
           self.snapsHostCut &&
           self.windowForAsked !== self.cutKey &&
@@ -465,13 +482,12 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // Whether a cut refused at its size stands for this window too
       refusedAt(seen: HostWindow) {
         return (
-          self.denseTier === self.tierAt(seen.bpPerPx) &&
-          denseCovers(self.dense, seen)
+          self.denseTier === self.tierFor(seen) && denseCovers(self.dense, seen)
         )
       },
       get settledCapBp() {
         const seen = self.settledWindow
-        return seen ? self.capFor(self.tierAt(seen.bpPerPx)) : Infinity
+        return seen ? self.capFor(self.tierFor(seen)) : Infinity
       },
       get unzoomableBytes() {
         return isUnzoomableNodeLimitError(self.error)
@@ -655,7 +671,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
       recutAt(seen: HostWindow) {
         self.settledWindow = seen
-        const tier = self.tierAt(seen.bpPerPx)
+        const tier = self.tierFor(seen)
         self.coarseCut = tier === 'coarse'
         const { region, rung } = self.cutFor(seen)
         self.cutRegion = region
@@ -689,10 +705,12 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
                 }
               } else {
                 // drawn where one was refused, as under a layout with no
-                // node limit, so the refusal stands no more
+                // node limit, so the refusal stands no more. The coarse tier
+                // drawn in the fine one's place lifts nothing
                 const { dense } = self
                 if (
                   dense &&
+                  self.denseTier === self.cutTier &&
                   region?.refName === dense.refName &&
                   region.start <= dense.start &&
                   region.end >= dense.end &&
@@ -727,7 +745,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           }
           const held =
             !self.loadCanceled &&
-            self.tierAt(seen.bpPerPx) === self.cutTier &&
+            self.tierFor(seen) === self.cutTier &&
             self.cutHoldsAt(seen)
           if (self.refusedAt(seen)) {
             if (!held && self.error === undefined) {
@@ -782,7 +800,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           // was cut on, when `cutTier` no longer says which that was, and
           // another tier cuts a region of its own
           const sameTier =
-            !seen || self.coarseCut === (self.tierAt(seen.bpPerPx) === 'coarse')
+            !seen || self.coarseCut === (self.tierFor(seen) === 'coarse')
           if (self.cutRegion && sameTier && !this.rungOutgrown(seen)) {
             this.reload()
           } else if (seen) {

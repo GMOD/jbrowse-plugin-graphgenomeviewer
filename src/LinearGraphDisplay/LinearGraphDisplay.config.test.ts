@@ -12,6 +12,7 @@ import {
 import { HOVER_HIGHLIGHT_VALUES } from '../GraphGenomeView/hoverHighlight'
 import { BANDS, SITE_OPENINGS } from '../sitesDrawn'
 import { configSchemaFactory } from './configSchema'
+import { zoomForHaplotypes } from './denseWindow'
 import {
   SETTLE_MS,
   WIDTH_PX,
@@ -885,6 +886,59 @@ test('a cut refused on the fine tier does not stand for a window the coarse tier
   await vi.waitFor(() => {
     expect(pane.error).toBeUndefined()
   })
+})
+
+// the fine cut of the window on screen refused for its size, as at GRCh38
+// chr17:45.4-46.7 Mb
+async function refusedAt(coarseAboveOver: number) {
+  const env = await shownGraph()
+  const { view, pane, cuts } = env
+  view.zoomTo((pane.coarseAboveBpPerPx ?? 0) / coarseAboveOver)
+  await wait(SETTLE_MS)
+  expect(pane.cutTier).toBe('fine')
+  const asked = cuts.length
+  pane.setError(
+    Object.assign(new Error('Zoom in to about 210 kb to see the graph'), {
+      name: 'NodeLimitError',
+      fitsBp: 210_000,
+    }),
+  )
+  pane.refuseDenseCut(pane.settledWindow!)
+  await wait(SETTLE_MS)
+  return { ...env, asked }
+}
+
+test('where the fine cut is refused for its size the coarse tier is drawn, once, and zooming in cuts the fine one again', async () => {
+  const { view, pane, cuts, asked } = await refusedAt(2)
+  expect(pane.cutTier).toBe('coarse')
+  expect(cuts.slice(asked).map(cut => cut.tier)).toEqual(['coarse'])
+  await vi.waitFor(() => {
+    expect(pane.hasGraph).toBe(true)
+  })
+  expect(pane.error).toBeUndefined()
+  // drawn, it doesn't lift the refusal, or the fine cut would be asked for anew
+  expect(pane.dense).toBeDefined()
+  pane.settleOn(pane.settledWindow!)
+  await wait(SETTLE_MS)
+  expect(cuts).toHaveLength(asked + 1)
+  view.zoomTo((pane.coarseAboveBpPerPx ?? 0) / 4)
+  await wait(SETTLE_MS)
+  expect(pane.cutTier).toBe('fine')
+  expect(cuts.at(-1)?.tier).toBe('fine')
+})
+
+test('in a view too narrow for what the coarse tier holds a refused cut keeps its notice', async () => {
+  const { pane, cuts, asked } = await refusedAt(10)
+  expect(pane.cutTier).toBe('fine')
+  expect(cuts).toHaveLength(asked)
+  expect(pane.error).toMatchObject({ name: 'NodeLimitError' })
+})
+
+test('the key says how far to zoom for haplotypes by the width the refusal says would fit', () => {
+  expect(zoomForHaplotypes({ fitsBp: 210_000 })).toBe(
+    'Zoom in to about 210 kb for haplotypes',
+  )
+  expect(zoomForHaplotypes(new Error('refused'))).toBe('Zoom in for haplotypes')
 })
 
 test('after a refused cut, haplotypes changed in the config cut the window again', async () => {
