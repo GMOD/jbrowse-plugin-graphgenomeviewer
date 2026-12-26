@@ -67,8 +67,10 @@ draw in their own coordinates, fitted to the track.
 | `nodes.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `nodes.encoding.opacity` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `nodes.encoding.width` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
-| `links` | an object |  | the links: `show`, and `encoding.strokeWidth` by `depth` (on the scale nodes by walks are drawn on) or a px `value` |
+| `links` | an object |  | the links: `show`, `arrows` on those that go back along the reference or turn strand and with `every` on each with room, and `encoding.strokeWidth` by `depth` (on the scale nodes by walks are drawn on) or a px `value` |
 | `links.show` | `boolean` | `true` | draws the links |
+| `links.arrows.show` | `boolean` | `true` | draws an arrowhead on each link that goes back along the reference or turns strand |
+| `links.arrows.every` | `boolean` | `false` | draws an arrowhead on every link with room for one |
 | `links.encoding.color` | a channel: `value`, `field`, `scale`, `legend` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `links.encoding.strokeWidth` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
 | `links.encoding.opacity` | a channel: `value`, `field`, `scale` |  | Its keys are bandage-core's; see [Channels](https://github.com/GMOD/bandage-core/blob/main/docs/spec.md#channels) |
