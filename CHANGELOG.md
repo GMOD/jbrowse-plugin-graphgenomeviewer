@@ -1,3 +1,17 @@
+## [14.7.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.6.0...v14.7.0) (2026-12-26)
+
+### Documentation
+
+- A figure of GSTT1, which GRCh38 lacks, named on the loop of the 215 haplotypes that have it. No figure drew a gene on a loop, so a comparison of them could not have seen one go ([bf5a729](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/bf5a729bff07379e737f81a0a12fbba6689b4155))
+
+### Features
+
+- A loop off the reference is named for the genes on it, their exons outlined, with how many haplotypes take it, read from the gene tracks of five of them: GSTT1, 215 hap. on the 54 kb insertion GRCh38 lacks. Where GRCh38 has the gene too, the label says in how many haplotypes the loop is an extra copy: 2 of 86 at GSTM1, where the other 84 skip GRCh38's, and 10 of 106 at C4 ([276e004](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/276e0040b43db6d7271bcc042566c2293fe40df1))
+
+### Other Changes
+
+- Bandage-core 40.2.0: siteGenes names the genes on a site off the reference from the annotation of a few of its carriers, and says whether the reference has each one too ([798f297](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/798f297622235c461aafaaccebf3fdd6ccbf4b9b))
+
 ## [14.6.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.5.3...v14.6.0) (2026-12-25)
 
 ### Bug Fixes
