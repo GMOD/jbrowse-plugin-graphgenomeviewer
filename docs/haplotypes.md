@@ -26,13 +26,24 @@ a site lists the haplotypes whose own sequence there the walk file states, with
 no strand, and a node off any site lists none.
 
 On a graph folded to threads, the hover over a node or skip the fold kept for a
-variant names the variant in the words the tube maps print beside it, under the
-node's length or above the skip's "skips ..." line: "deletion 45.5 kb, 306
-haplotypes", or "deletion 45.5 kb, 263 of 406 haplotypes" where some haplotype
-shown has no walk across the site, as one whose contig ends inside the view. A
-variant drawn as no node or skip of its own, as a deletion that runs on past the
-view, is named on the nodes at its ends: "breakpoint of deletion 86 kb,
-continues past the window, 2 haplotypes".
+variant names the variant, under the node's length or above the skip's "skips
+..." line: "deletion 45.5 kb, 306 haplotypes", or "deletion 45.5 kb, 263 of 406
+spanning haplotypes" where some haplotype shown has no walk across the site, as
+one whose contig ends inside the view. A variant drawn as no node or skip of its
+own, as a deletion that runs on past the view, is named on the nodes at its
+ends: "breakpoint: skips 86 kb, 2 haplotypes".
+
+A deletion counts the haplotypes that lack the sequence at that place. Others
+can skip it and not lack it, and they are counted after it:
+
+- "deletion 32.7 kb, 46 haplotypes; 109 more skip it and have as much of their
+  own beside it" is C4 in the HPRC graph. The 109 have a second C4 copy, set
+  down 12 kb before the place where they skip one
+- "skips 413 kb, has 388 kb of it elsewhere, 1 haplotype" is a haplotype with
+  that sequence on another stretch of its assembly
+- "skips 32.7 kb, 155 haplotypes" says no more than that. The track reads some
+  way past the view, and where that ends within the skip's own length of it, a
+  copy set down beside it would not be seen. Zooming out settles it
 
 ## Lifting walks
 
