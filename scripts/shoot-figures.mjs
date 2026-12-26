@@ -42,6 +42,8 @@ const FIXTURES = '/__figure_fixtures__/'
 const FIXTURES_URL = `https://jbrowse.org${FIXTURES}`
 const DOCS = '/__figure_docs__/'
 const MAIZE_CONFIG = `https://jbrowse.org${DOCS}maize/config.json`
+// The pangenome pages' own config, each haplotype an assembly with its genes
+const PANGENOME_CONFIG = 'https://jbrowse.org/pangenome/hprc-grch38/config.json'
 const GENES = 'hg38_ncbiRefSeq_ucsc'
 const RGFA = 'hprc_minigraph_segments'
 const LANES = 'hprc_v2_1_walk_lanes'
@@ -77,6 +79,7 @@ const MHC_LOC = 'chr6:32,510,000-32,600,000'
 const MICB_LOC = 'chr6:31,505,400-31,507,400'
 const GSTM1_LOC = 'chr1:109,670,000-109,705,000'
 const C4_LOC = 'chr6:31,978,000-32,045,000'
+const GSTT1_LOC = 'chr22:23,985,000-24,020,000'
 const CFHR_LOC = 'chr1:196,745,000-196,860,000'
 const SAMPLES = HAPLOTYPES.map(h => h.split('.')[0])
 
@@ -644,6 +647,11 @@ const FIGURES = {
   // them, and the hover's gene line goes with them
   genes_gstm1: { session: gstm1View({ genes: { data: { track: GENES } } }) },
   genes_gstm1_off: { session: gstm1View({ genes: { show: false } }) },
+  // a gene GRCh38 lacks, on the loop of the haplotypes that have it
+  genes_gstt1_loop: {
+    config: PANGENOME_CONFIG,
+    session: trackView(GSTT1_LOC, { trackId: RGFA }),
+  },
   // ggbandage's kiv2_overlay: three walks lifted together, each shaded along
   // itself, in a view of the array and 30 kb of flank either side, so the
   // reference runs in straight before the loops. Compressed node lengths keep

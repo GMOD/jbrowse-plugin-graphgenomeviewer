@@ -234,6 +234,11 @@ haplotype as an assembly with a gene track.
   session tracks are listed first, so a GFF3 added in the session is read ahead
   of the config's GFF3 unless `laneGeneTracks` names the config's
 
+GRCh38's chr22 lacks GSTT1, so the gene track above this graph has no GSTT1. The
+graph has it on the 54 kb loop that 215 haplotypes take:
+
+![A graph track at GSTT1, a dark loop under the reference with four exons outlined and the label "GSTT1, 215 hap."](../img/genes_gstt1_loop.png)
+
 In the maize example only B73 has a gene track, so B73's row is boxed and the
 key reads "no gene track for 25 rows":
 
