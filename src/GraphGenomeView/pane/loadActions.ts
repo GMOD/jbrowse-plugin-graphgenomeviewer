@@ -25,6 +25,7 @@ import {
   walkEventBoundBp,
   withWalkEvents,
 } from '@jbrowse/bandage-core/walkEvents'
+import { readConfObject } from '@jbrowse/core/configuration'
 import {
   getEnv,
   getRpcSessionId,
@@ -654,6 +655,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
         threads: self.foldsToThreads,
         sites: self.foldSites,
         encoding: self.chosenSite,
+        referenceGaps:
+          (typeof source === 'string' ? undefined : source.referenceGaps) ??
+          'unread',
         ...(coarse && self.foldFollowsZoom && foldBelowBp > 0
           ? {
               pick: columnPick(foldBelowBp),
@@ -673,6 +677,23 @@ export const withLoadActions = withEngineSettings.actions(self => {
       }),
       loadedReferencePath: loaded,
     }
+  }
+
+  // where a cut's fold reads which of the reference is N
+  function sequenceOf({ assemblyName, refName }: SubgraphRegion) {
+    const assembly = getSession(self).assemblyManager.get(assemblyName)
+    const sequence = assembly?.configuration?.sequence
+    return assembly && sequence
+      ? {
+          adapterConfig: readConfObject(sequence, 'adapter') as Record<
+            string,
+            unknown
+          >,
+          refName: assembly.getSeqAdapterRefName(
+            assembly.getCanonicalRefName2(refName),
+          ),
+        }
+      : undefined
   }
 
   // `source` is a cut, or the fold of a cut read as runs
@@ -1450,6 +1471,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
               .rpcManager.call(getRpcSessionId(self), 'GetSubgraph', {
                 adapterConfig,
                 region,
+                sequence: sequenceOf(region),
                 opts: cutOpts,
                 signal,
                 // the cut itself reports nothing, but renaming its region
