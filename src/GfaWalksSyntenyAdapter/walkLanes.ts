@@ -394,13 +394,14 @@ export function departureFeature({
 }
 
 /**
- * A haplotype with no step on the reference in the window, as one record of the
- * window (`spanningFeature`), from its `departures` over it, one or more. A
- * contig that jumps back, turns round or comes again passes over the window more
- * than once, and any pass can hold what the others skip, so the record says
- * what one of them lacks, N first. Its ends are the window's, since how far the
- * haplotype is off the reference takes every step beyond them to tell. The mate
- * is of the pass over the least reference.
+ * A haplotype with no step on the reference in the window, as one record, from
+ * its `departures` over the window, one or more. A contig that jumps back, turns
+ * round or comes again passes over it more than once, and any pass can hold what
+ * the others skip, so the record says what one of them lacks. A pass with a gap
+ * in the assembly is the record of that gap (`departureFeature`), which holds
+ * every window inside it. Any other record has the window's own ends, since how
+ * far the haplotype is off the reference takes every step beyond them to tell,
+ * and the mate of the pass over the least reference.
  */
 export function passingFeature({
   departures,
@@ -414,16 +415,17 @@ export function passingFeature({
   const lengthOf = ({ leavePos, rejoinPos }: WalkDeparture) =>
     Math.abs(rejoinPos - leavePos)
   const passes = departures.toSorted((a, b) => lengthOf(a) - lengthOf(b))
+  const gap = passes.find(({ nBp }) => nBp)
+  if (gap) {
+    return departureFeature({ departure: gap, region, mateAssemblyName })
+  }
   const departure = passes[0]!
   const { name, hapStart, leavePos } = departure
   const { start, end } = region
   return spanningFeature({
     id: `${name}:${hapStart}:${leavePos}:departure:${start}-${end}`,
     departure,
-    cause:
-      passes.find(({ nBp }) => nBp) ??
-      passes.find(({ missingBp }) => missingBp > 0) ??
-      departure,
+    cause: passes.find(({ missingBp }) => missingBp > 0) ?? departure,
     start,
     end,
     region,

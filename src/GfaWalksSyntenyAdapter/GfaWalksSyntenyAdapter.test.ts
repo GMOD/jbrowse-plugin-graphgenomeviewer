@@ -501,7 +501,7 @@ describe("a gap in a haplotype's assembly", () => {
 
   test('a window inside one says so where the same break with no N listed is a departure alone', async () => {
     const inside = [
-      ['HG002#1', 3100, 3900, '2000-2100', 100],
+      ['HG002#1', 2000, 5000, '2000-2100', 100],
       ['HG007#1', 3100, 3900, '2000-2100', undefined],
     ]
     const ofBoth = (found: Awaited<ReturnType<typeof read>>) =>
@@ -569,14 +569,14 @@ describe("where a haplotype's contig leaves the reference", () => {
     ])
   })
 
-  test('over a window a haplotype has no step in, it is one record of the window, whatever the display reads', async () => {
+  test('over a window a haplotype has no step in, it is one record of the window, or of a gap in its assembly there, whatever the display reads', async () => {
     const stretch = [3100, 3900]
     const records = [
       { lane: 'HG002#1 ctg', stretch, missingBp: 10_571 },
       { lane: 'HG004#1 ctg', stretch },
       { lane: 'HG005#1 ctgA', stretch },
       { lane: 'HG006#1 ctg', stretch },
-      { lane: 'HG007#1 ctg', stretch, assemblyGapBp: 100 },
+      { lane: 'HG007#1 ctg', stretch: [2000, 5000], assemblyGapBp: 100 },
     ]
     expect(await read([3100, 3900], { readsLaneBreaks })).toEqual(records)
     expect(await read([3100, 3900], {})).toEqual(records)
@@ -731,10 +731,11 @@ describe('the record of a haplotype with no step in the window', () => {
         [59_171_996, 59_203_388],
       ),
     ).toEqual({
-      stretch: [59_171_996, 59_203_388],
+      // the gap's own ends, so that it holds a second window inside it too
+      stretch: [57_027_777, 61_688_808],
       assemblyGapBp: 75,
       missingBp: undefined,
-      own: [50_137_287, 50_142_336],
+      own: [47_638_133, 47_753_210],
     })
   })
 
