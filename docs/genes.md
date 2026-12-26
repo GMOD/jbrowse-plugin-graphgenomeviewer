@@ -209,10 +209,13 @@ haplotype as an assembly with a gene track.
   - Where the annotations differ on which copy a gene is, its name has each:
     **C4A/B**
   - A gene has no name drawn where those haplotypes' annotations put different
-    genes in one place. HPRC's name genes GRCh38 lacks after others like them:
-    KIR2DS3 is KIR2DL1 on some haplotypes and KIR2DS4 on others
-  - Where they all give it the same wrong name, so does the label: KIR3DS1 reads
-    KIR3DL1
+    genes in one place. An annotation projected from GRCh38 names a gene GRCh38
+    lacks after one like it: HPRC's own files call KIR2DS3 KIR2DL1 on some
+    haplotypes and KIR2DS4 on others
+  - Where they all give it the same wrong name, so does the label
+  - The human pangenome config on jbrowse.org reads those files with KIR, C4,
+    SMN, RHD, RHCE, CYP2D6 and FCGR genes named from each haplotype's sequence,
+    so the 28 kb loop at KIR reads **KIR2DL5, 98 hap.**
   - Only protein-coding genes are drawn, unless the annotation states no coding
     sequence
   - A loop with no gene drawn may still carry one. HPRC's annotation misses
