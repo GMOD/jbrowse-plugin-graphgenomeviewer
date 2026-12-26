@@ -582,6 +582,25 @@ describe("where a haplotype's contig leaves the reference", () => {
     expect(await read([3100, 3900], {})).toEqual(records)
   })
 
+  test('and one of each window, where one jump passes over two', async () => {
+    const found = await firstValueFrom(
+      makeAdapter({}, 'lanebreaks')
+        .getFeaturesInMultipleRegions(
+          [
+            { ...window, start: 3100, end: 3900 },
+            { ...window, start: 4100, end: 4900 },
+          ],
+          { readsLanesAgainstAnchor: true, haplotypes: ['HG002'] },
+        )
+        .pipe(toArray()),
+    )
+    expect(found.map(f => [f.get('start'), f.get('end')])).toEqual([
+      [3100, 3900],
+      [4100, 4900],
+    ])
+    expect(new Set(found.map(f => f.id())).size).toBe(2)
+  })
+
   // each passes over the window with its contig whole, and lacks none of the
   // reference: the one has each copy the reference has, which the writer placed
   // on later ones, and the other is off it where the graph lacks the reference
@@ -717,6 +736,18 @@ describe('the record of a haplotype with no step in the window', () => {
       missingBp: undefined,
       own: [50_137_287, 50_142_336],
     })
+  })
+
+  test('says so of a gap on a longer pass than one with contig the graph lacks', () => {
+    expect(
+      read(
+        [
+          departure('s#1#c', 0, 5000, 5000, [900, 2100]),
+          departure('s#1#c', 9000, 300, 100, [100, 8000], 100),
+        ],
+        [1000, 2000],
+      ),
+    ).toMatchObject({ assemblyGapBp: 100, missingBp: undefined })
   })
 
   // dog chrX:6.0 Mb in the file written with no list of gaps: the 100 bases are N
