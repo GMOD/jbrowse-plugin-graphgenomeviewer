@@ -262,7 +262,8 @@ describe.skipIf(!runE2E)('hovering a node or skip of a folded event', () => {
     expect(text).toContain(deletion.label)
     const lines = text!.split('\n')
     expect(lines.findIndex(l => l.includes(deletion.label))).toBeLessThan(
-      lines.findIndex(l => l.includes('skips')),
+      // the label itself says "skips" where it is no deletion
+      lines.findIndex(l => /^skips [\d,]+ bp of /.test(l)),
     )
   }, 120_000)
 
