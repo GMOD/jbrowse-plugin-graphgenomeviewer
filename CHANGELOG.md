@@ -1,3 +1,26 @@
+## [14.8.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.7.0...v14.8.0) (2026-12-26)
+
+### Bug Fixes
+
+- A gap in the reference is no longer drawn as sequence that haplotypes lack or have something else in place of. Human chr10:47.78 Mb said 47.4 kb in place of 90 kb for 459 haplotypes, where GRCh38 has 90 kb of N ([9be674d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9be674d3aafbe146563a777b915a37400a4bffdf))
+
+### Documentation
+
+- The hover's words for a deletion, as bandage-core 40.2.1 writes them ([6cc06f9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6cc06f9da08a57f46197a98befb72b0e8124ee3c))
+- Five figures redrawn with bandage-core 40.3.0: arrowheads only on links that go back or turn strand, and the length of an inversion ([63e8fea](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/63e8fea49917289796693165012a83f2a474fd6a))
+
+### Features
+
+- A link has an arrowhead only where it goes back along the reference or turns strand, with bandage-core's next release, keyed "link goes back or turns strand". One was drawn wherever it fit, so at HLA-DRB small insertions had one and the 48.1 kb one none. `links.arrows.show: false` on a graph track draws none, and `links.arrows.every` one on every link with room ([3548226](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3548226dca79f9ce04085879297352e66e84a773))
+
+### Other Changes
+
+- Bandage-core 40.3.0: a deletion counts only the haplotypes that lack the sequence at the place, 46 and not 155 at C4 and 4 and not 347 at HBG1 and HBG2; an inversion gives its length; an arrowhead stands only on a link that goes back or turns strand ([488d240](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/488d2404067f30d0d341a579457fe743a05f50a5))
+
+### Tests
+
+- The hover's line of what a link skips is told from the event's label, which says skips too where it is no deletion ([faafba3](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/faafba38128003bc3a9f610b7ee0ba74dd9f752a))
+
 ## [14.7.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.6.0...v14.7.0) (2026-12-26)
 
 ### Documentation
