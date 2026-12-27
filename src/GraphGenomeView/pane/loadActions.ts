@@ -660,6 +660,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
         referenceGaps:
           (typeof source === 'string' ? undefined : source.referenceGaps) ??
           'unread',
+        movedCopies:
+          typeof source === 'string' ? undefined : source.movedCopies,
         ...(coarse && self.foldFollowsZoom && foldBelowBp > 0
           ? {
               pick: columnPick(foldBelowBp),
@@ -1452,7 +1454,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         // A coarse cut draws the walk file's own large changes over the
         // tier, which folded them away when it was built: the events file's
         // rows over the window, read beside the cut
-        const missed = { events: false }
+        const missed = { file: false }
         const eventsOf =
           opts.tier === 'coarse' &&
           eventsBpPerPx !== undefined &&
@@ -1474,7 +1476,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
                     return events
                   })
                   .catch((e: unknown) => {
-                    missed.events = true
+                    missed.file = true
                     if (!signal.aborted) {
                       eventsFailed(e)
                     }
@@ -1542,6 +1544,12 @@ export const withLoadActions = withEngineSettings.actions(self => {
               ...cutOpts,
               ...foldOpts,
             })) as string | WalkCut | FoldCut
+            if (
+              typeof fetched !== 'string' &&
+              fetched.movedCopies === 'unread'
+            ) {
+              missed.file = true
+            }
             const source =
               typeof fetched !== 'string' && 'fold' in fetched
                 ? receivedFold(fetched, regionLabel(region))
@@ -1592,9 +1600,10 @@ export const withLoadActions = withEngineSettings.actions(self => {
         }
         const refused = keep === true && !!cut && overNodeLimit(cut)
         if (cut && !refused) {
-          // a cut without its changes is read again when it is next asked for
+          // a cut without the events file or the list of moved copies is read
+          // again when it is next asked for
           yield* showCut(
-            keep && !readsOf && !missed.events ? keepCut(key, cut) : cut,
+            keep && !readsOf && !missed.file ? keepCut(key, cut) : cut,
             true,
             alongside,
           )
