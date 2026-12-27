@@ -224,8 +224,9 @@ screen px above the centreline, against a 5 px hover threshold.
 
 - `pnpm version` refuses unless the Push workflow passed on the commit
   (`scripts/ci-green.mjs`), so push and let CI finish first
-- The core's CI packs the core and runs this plugin's tests on it, using a
-  `core-next` branch here when one exists
+- The core's CI packs the core and runs this plugin's tests on it, on the branch
+  here that the core commit names in its `.github/workflows/push.yml`, `main`
+  unless it says otherwise
 - If the version commit fails with `cannot lock ref 'HEAD'`, another session
   landed mid-run. Rerun after
   `git restore --staged --worktree CHANGELOG.md package.json src/version.ts`
