@@ -45,6 +45,18 @@ can skip it and not lack it, and they are counted after it:
   way past the view, and where that ends within the skip's own length of it, a
   copy set down beside it would not be seen. Zooming out settles it
 
+In these labels, "as much of their own beside it" goes by length: the graph does
+not say what that sequence is. A track can name a
+[list of moved copies](data.md), made from the haplotypes' own contigs. It lists
+who has near by what the graph has them skip, and a haplotype that skips 1 kb or
+more and is not on it lacks the sequence. Where a copy stands that the list
+gives, the label is "adds about 4.9 kb, 222 haplotypes" and not "insertion": at
+least one of these haplotypes has it there instead of in the place it skips. The
+others can have gained it.
+
+Zoomed far out the track draws its `coarse` tier, for which no list is read. The
+marks there say how many haplotypes "skip it" and call nothing a deletion.
+
 ## Lifting walks
 
 The Highlight picker lifts walks out of the drawing, and the rest fades to grey.

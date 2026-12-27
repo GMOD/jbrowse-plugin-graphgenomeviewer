@@ -89,6 +89,12 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
   cuts for until you pick others, and `samplesTsvLocation` a samples TSV whose
   columns walk rows group by. `GfaWalksSyntenyAdapter` takes the same `walksUri`
   and also opens in synteny, dotplot and circular views, a lane per haplotype
+- **The list of moved copies:** `movedCopies` names the
+  [list](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/moved-copies.md)
+  made for the walk file, `<prefix>.<sample>.moved-copies.v1.bed.gz`. It lists
+  the haplotypes that have near by, as sequence of their own, a stretch that the
+  graph has them skip. No label then calls that a deletion, nor the copy an
+  insertion
 - **Links drawn:** a walk file's graph draws the links the haplotypes shown
   walk. **Links drawn** in the track menu has two options:
   - **walked by the haplotypes shown** (`walked`, the default)
