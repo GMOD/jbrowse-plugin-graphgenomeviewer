@@ -222,6 +222,9 @@ screen px above the centreline, against a 5 px hover threshold.
 
 ## Releasing
 
+- `preversion` starts with `pnpm own-deps`, which stops a release while an
+  `@gmod` or `@jbrowse` package is behind npm. It holds
+  `@jbrowse/mobx-state-tree`: a plugin has to have its host's major version
 - `pnpm version` refuses unless the Push workflow passed on the commit
   (`scripts/ci-green.mjs`), so push and let CI finish first
 - The core's CI packs the core and runs this plugin's tests on it, using a
