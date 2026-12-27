@@ -273,11 +273,11 @@ function hoverTip(
       },
       turnedStretch(graph, edge),
     )
-    // a link that skips reference sequence says how much in the key's words,
-    // under the label the tube maps print for the event a fold drew it for.
-    // That label counts the event's haplotypes, as "skips 3.7 kb, 6 of 462
-    // haplotypes", so such a link gives no share of the haplotypes drawn,
-    // which would count them again among another total
+    // a link that skips reference sequence says how much, in the key's words or
+    // by the label of the event a fold drew it for, and where. That label
+    // counts the event's haplotypes, as "skips 3.7 kb, 6 of 462 haplotypes",
+    // so such a link gives no share of the haplotypes drawn, which would count
+    // them again among another total
     const reference = referenceLabel(graph)
     const events = linkEventLines(graph, model.threadEvents, hovered)
     const share = events.length > 0 ? undefined : linkShareText(graph, edge)
@@ -303,13 +303,11 @@ function hoverTip(
             </>
           ) : text.deletion ? (
             <>
-              {deletionHoverText(text.deletion.bp, reference)}
-              {text.deletion.where ? (
-                <>
-                  <br />
-                  {text.deletion.where}
-                </>
-              ) : null}
+              {events.length > 0
+                ? null
+                : deletionHoverText(text.deletion.bp, reference)}
+              {events.length === 0 && text.deletion.where ? <br /> : null}
+              {text.deletion.where}
             </>
           ) : (
             <>

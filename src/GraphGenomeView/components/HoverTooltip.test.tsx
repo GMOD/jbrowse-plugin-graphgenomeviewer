@@ -917,6 +917,10 @@ test('a folded node and a skip the fold kept are headed by the label of their ev
     />,
   )
   expect(screen.getByText('skips 100 bp, 1 haplotype').tagName).toBe('STRONG')
+  // which says how much, so only where it is follows
+  expect(document.body.textContent).toBe(
+    'skips 100 bp, 1 haplotypeGRCh38#0#chr1:1,001-1,100',
+  )
   // the label counts its haplotypes, so no share of those drawn counts them
   // again among another total
   expect(screen.queryAllByText(/haplotypes drawn/)).toEqual([])

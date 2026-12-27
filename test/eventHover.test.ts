@@ -232,7 +232,7 @@ describe.skipIf(!runE2E)('hovering a node or skip of a folded event', () => {
     ).toBe(1)
   }, 120_000)
 
-  it('prints a skip its label above how much it skips', async () => {
+  it('prints a skip its label above where it is', async () => {
     const { id, events: found } = await events()
     const deletion = found.find(e => e.kind === 'deletion')!
     expect(deletion).toBeDefined()
@@ -262,8 +262,7 @@ describe.skipIf(!runE2E)('hovering a node or skip of a folded event', () => {
     expect(text).toContain(deletion.label)
     const lines = text!.split('\n')
     expect(lines.findIndex(l => l.includes(deletion.label))).toBeLessThan(
-      // the label itself says "skips"
-      lines.findIndex(l => /^skips [\d,]+ bp of /.test(l)),
+      lines.findIndex(l => /^GRCh38#0#chr1:[\d,]+-[\d,]+$/.test(l)),
     )
   }, 120_000)
 
