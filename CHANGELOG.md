@@ -1,3 +1,18 @@
+## [16.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v15.0.0...v16.0.0) (2026-12-27)
+
+### Documentation
+
+- The core commit names the branch here that its CI tests ([02ecc18](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/02ecc18b1e75be7752d387ade59a1eddf71a623a))
+- Two pictures of a hovered allele redrawn, as the hover says which two bases of the reference it lies between ([68100b1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/68100b160c0e68d5f65c982cfb02d5f9bf5dc6d2))
+
+### Features
+
+- **BREAKING** A label says what a haplotype's walk does, skips 45.5 kb or adds 4.9 kb, and never deletion or insertion, in every species. A graph can have a haplotype skip a stretch that its own contig has near by, and nothing in the walks tells that from a loss ([42a1752](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/42a1752751f1900c4f791878f3930eacdf971519))
+
+### Other Changes
+
+- Bandage-core 42.0.0, whose labels say what a haplotype's walk skips and adds, and never deletion or insertion ([0a6fd53](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/0a6fd533fbd9c596653acabad05ead57f4144628))
+
 ## [15.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.8.0...v15.0.0) (2026-12-27)
 
 ### Bug Fixes
