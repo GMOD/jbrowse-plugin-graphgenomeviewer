@@ -1,3 +1,26 @@
+## [15.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.8.0...v15.0.0) (2026-12-27)
+
+### Bug Fixes
+
+- The reference's gaps are read off the list a .2bit keeps of them, 70 kB, for a view of any width. Past 1 Mb of read they counted as unknown and no skip was called a deletion: UGT2B17's 117 kb read "skips 117 kb, 229 haplotypes" in a view of 600 kb, and "deletion 117 kb" in one of 195 kb ([56b90c4](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/56b90c4f8d3db1c83f533b94047460b239c203d4))
+
+### Documentation
+
+- The human config's gene files name KIR and FCGR genes from each haplotype's sequence since 2026-12-26, so the 28 kb loop at KIR has a name, KIR2DL5 ([95e2e0d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/95e2e0de76cb7f271885fe13447ac64feb13a40a))
+- Config.md lists labels.carriers.show, new in bandage-core 40.4.0 ([c0a10de](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c0a10de0a1d6c8efb9c60ebae9f9054b79f797e6))
+
+### Features
+
+- A loop's label says how many of its haplotypes have the gene there. Where the five read all have it that is all who take the loop, GSTM1, 86 hap.; where they differ every one is read, FCGR3B, 43 of 82 hap. It had said in how many the gene is an extra copy: 82 for that FCGR3B, where 42 have one. Needs bandage-core's branch loop-counts released ([87c940f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/87c940f695eb7d994f8490713e2681b1e2007ea2))
+- A track can name a list of moved copies, and no label then calls a deletion what a haplotype has near by, turned round or a little further on. movedCopies on GfaTabixAdapter and GfaWalksSyntenyAdapter (movedCopiesLocation) is read whole, once, beside the reference's gaps, and handed to the fold in the worker and to the fold of a cut in the view. At chr11:1.89 Mb the hover says skips 21.7 kb, has as much of its own beside it, 463 haplotypes, where it said deletion 21.7 kb. Where the list can't be read or does not fit the walk file, nothing is called a deletion or an insertion, the console says why, and the window is read again when it is next looked at ([0a756d4](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/0a756d43f08fcbaa39a73c38228335103fda1f59))
+
+### Other Changes
+
+- TypeScript 7.1.2 and tsrs 7.1.0, both out of prerelease, gfa-tabix 14.6.0, gfa 1.2.0, oxlint 1.99.0 and oxfmt 0.84.0. mobx-state-tree stays on 6, which JBrowse 5.0.0-rc.2 asks for: 7 would give the plugin a second copy ([e4b325e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e4b325e0a3de56606bff452484c85568d71b2ef9))
+- Bandage-core 40.4.0: a wide view with a gap in the reference is folded in seconds again, where 40.3.0 froze JBrowse ([97a5103](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/97a5103f3c84dfe2eadf345698938338a923879c))
+- Gfa-tabix 14.7.0, whose MovedCopiesFile reads the list of moved copies ([91c3800](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/91c3800825cd065c3affd80aa6d0078590e71251))
+- Bandage-core 41.0.0: a gene on a loop is labelled with how many haplotypes have it there, and a list of moved copies tells a deletion from a stretch that a haplotype has near by ([3b007f7](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3b007f7425f1eb5e548de4a53a43afae45da5c0f))
+
 ## [14.8.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v14.7.0...v14.8.0) (2026-12-26)
 
 ### Bug Fixes
