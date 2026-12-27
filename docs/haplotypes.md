@@ -37,8 +37,9 @@ A skip is not called a deletion. The graph can have a haplotype skip a stretch
 that its own contig has near by, turned round or a little further on, and it
 does not say so. A track can name a [list of moved copies](data.md), made from
 the haplotypes' own contigs, which does. The label then counts who is on it:
-"skips 94.2 kb, 373 of 452 spanning haplotypes; 316 of them have as much of
-their own beside it".
+"skips 94.2 kb, 373 of 452 spanning haplotypes; 316 of them may have it near
+by". It says "may" because the list also names haplotypes that could not be
+checked.
 
 ## Lifting walks
 

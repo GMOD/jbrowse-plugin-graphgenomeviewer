@@ -84,7 +84,7 @@ const SAID = [
 test('a skip says how many of its haplotypes the list names', async () => {
   expect(await labels()).toEqual(SAID)
   expect(await labels(list('moved.R'))).toEqual([
-    `${SAID[0]}; 1 of them has as much of its own beside it`,
+    `${SAID[0]}; 1 of them may have it near by`,
     ...SAID.slice(1),
   ])
   expect(warn).not.toHaveBeenCalled()

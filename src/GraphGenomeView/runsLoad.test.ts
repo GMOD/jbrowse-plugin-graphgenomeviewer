@@ -186,7 +186,7 @@ test('the list of moved copies and the gaps of the reference reach the fold in t
       return model.graph?.threadEvents?.map(event => event.label)
     }
     expect(await labels()).toContain(
-      'skips 3 kb, 2 haplotypes; 1 of them has as much of its own beside it',
+      'skips 3 kb, 2 haplotypes; 1 of them may have it near by',
     )
     vi.mocked(readReferenceGaps).mockResolvedValueOnce([[2000, 5000]])
     expect(await labels()).toEqual(['adds 3 kb, 1 haplotype'])
