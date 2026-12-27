@@ -195,24 +195,20 @@ haplotype as an assembly with a gene track.
   reference's are, with how many haplotypes take the loop: a 54 kb loop at GSTT1
   reads **GSTT1, 215 hap.** In layouts that draw nodes, up to 10 loops in view
   are read, the most carried first
-  - Five of a loop's haplotypes are read, and a gene is drawn where most of them
-    have at least three quarters of it there. The exons are one haplotype's,
-    which hovering the loop names
-  - Where the reference has the gene too, the label says in how many of them it
-    is an extra copy: **GSTM1, extra copy in 2 of 86 hap.** The other 84 skip
-    the reference's GSTM1, so the loop holds the only one they have. A label
-    with the haplotypes alone is of a gene the reference lacks here. Where the
-    graph drawn ends within the loop's own length of it, or no reference genes
-    are loaded, it says **may not be extra**: zoom out to have it counted
-  - A gene that half of the haplotypes read or fewer have is named with a
-    question mark, where the loop has no other: **CYP2D6?**
+  - Five of a loop's haplotypes are read, spread over them. A gene they all have
+    at least three quarters of there is named with how many haplotypes take the
+    loop
+  - Where those five do not have the same genes, all of the loop's haplotypes
+    are read, and the label says how many have the gene: **FCGR3B, 43 of 82
+    hap.** The genes drawn are the set that most of those with any gene have
+  - The exons are one haplotype's, which hovering the loop names
+  - The count is not of extra copies: at **GSTM1, 86 hap.**, 84 skip the
+    reference's GSTM1, so the loop holds the only one they have
   - Where the annotations differ on which copy a gene is, its name has each:
     **C4A/B**
-  - A gene has no name drawn where those haplotypes' annotations put different
-    genes in one place. An annotation projected from GRCh38 names a gene GRCh38
-    lacks after one like it: HPRC's own files call KIR2DS3 KIR2DL1 on some
-    haplotypes and KIR2DS4 on others
-  - Where they all give it the same wrong name, so does the label
+  - An annotation projected from GRCh38 names a gene GRCh38 lacks after one like
+    it: HPRC's own files call KIR2DS3 KIR2DL1 on some haplotypes and KIR2DS4 on
+    others, and the label then counts those with the name it gives
   - The human pangenome config on jbrowse.org reads those files with KIR, C4,
     SMN, RHD, RHCE, CYP2D6 and FCGR genes named from each haplotype's sequence,
     so the 28 kb loop at KIR reads **KIR2DL5, 98 hap.**
