@@ -91,7 +91,7 @@ draw in their own coordinates, fitted to the track.
 | `strip.show` | `boolean` | `true` | draws the reference strip over a drawing in its own coordinates |
 | `strip.collapsed` | `boolean` | `false` | draws every block on the strip in one band, as a feature track’s records.collapsed packs features onto one row; false alternates touching blocks between two tiers |
 | `strip.walks.show` | `boolean` | `true` | draws a row per lifted walk on the strip, or under threads.mark line a line under its band, broken where the walk skips a segment |
-| `genes` | an object |  | the session's genes, exons along the nodes that carry them, read from `data.track`, or the assembly's annotation track where unset; `data.names` draws only the genes it lists, `copies: 'reference'` outlines only the reference's copies, so an insertion's loop is not outlined, `encoding.color` gives each gene a colour, the gene track's own `encoding.color` where unset, and `encoding.strokeWidth.value` and `encoding.opacity.value` set the outlines' px line and opacity |
+| `genes` | an object |  | the session's genes, exons along the nodes that carry them, read from `data.track`, or the assembly's annotation track where unset; `data.names` draws only the genes it lists, `copies: 'reference'` outlines only the reference's copies, so a loop off the reference is not outlined, `encoding.color` gives each gene a colour, the gene track's own `encoding.color` where unset, and `encoding.strokeWidth.value` and `encoding.opacity.value` set the outlines' px line and opacity |
 | `genes.show` | `boolean` | `true` | draws the genes |
 | `genes.data.track` | `maybeString` |  | the track the genes come from |
 | `genes.data.names` | `maybeFrozen` |  | the genes drawn, by name as the annotation writes it; unset draws every one |
@@ -144,7 +144,7 @@ draw in their own coordinates, fitted to the track.
 | `legend.placement` | `column`, `overlay`, `corner` | `corner` | corner, column or overlay |
 | `legend.compact` | `boolean` | `false` | lays the key in two lines where it can; the track keeps it for the tools that share its spec and does not draw it |
 | `legend.counts` | `boolean` | `true` | keys counts: a lifted thread’s count line, the width entry and the count of folded sites |
-| `hover` | `off`, `nodes`, `everything` | `nodes` | what the pointer lights: `nodes` lightens a hovered node, or a skip a fold to threads keeps for a deletion, and bands its span on the view; `everything` also lights every other edge, and the node at the view's pointer bp |
+| `hover` | `off`, `nodes`, `everything` | `nodes` | what the pointer lights: `nodes` lightens a hovered node, or a skip a fold to threads keeps, and bands its span on the view; `everything` also lights every other edge, and the node at the view's pointer bp |
 | `extent` | `fetched`, `view` | `fetched` | how much of the graph a drawing that follows the view's window draws: `fetched`, the whole stretch fetched around the view, its colour ramp and key over that stretch; or `view`, only what branches inside the view, with lengths, gene pins, the colour ramp and the key's range over the view |
 | `frame` | `view`, `cut` | `view` | what a force drawing sized `fit` is scaled to: `view`, the reference in view and what touches it, the scale following the view; or `cut`, the whole stretch fetched, at one scale while the view pans inside it. Tracks sized `fixed` or `grow`, facet panels and a view of several regions always draw as `cut` |
 | `height` | `number` | `600` | the height of the track the graph is drawn in |
@@ -277,7 +277,7 @@ the haplotypes' walks, and `defaultHaplotypes` names the ones it is cut for
 until the user picks others. Where the assemblies are scaffolds, give
 `gfa-to-tabix` (6.8.0 or later) their runs of N with `--gaps`: a walk then
 stops at a gap in its assembly, where the reference across it would be drawn
-as deleted.
+as skipped.
 
 ```js
 {
@@ -311,7 +311,7 @@ as deleted.
 | `walksIndex` | `fileLocation` |  | the walk file's directory, `<prefix>.<sample>.walks.gz.idx`. Unset reads it beside the walk file. |
 | `eventsLocation` | `fileLocation` |  | the events file `gfa-to-tabix events` writes beside the walk file, `<prefix>.<sample>.walks.gz.events.gz`: per reference sequence, which haplotypes step it, tile by tile, and each place a haplotype leaves it and rejoins it by 1,000 bp or more, or on the other strand. A cut of the `coarse` tier draws its large changes from it, which the tier folded away when it was built. Unset means the track has none, and no file beside the walk file is looked for. |
 | `eventsIndex` | `fileLocation` |  | the events file's directory, `<events file>.idx`. Unset reads it beside the events file. |
-| `movedCopiesLocation` | `fileLocation` |  | the [list of moved copies](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/moved-copies.md) made for the walk file, `<prefix>.<sample>.moved-copies.v1.bed.gz`. It names the haplotypes that have near by, turned round or further on, a stretch of the reference that the graph has them skip, and no label then calls that a deletion. Where the list can't be read, or does not fit the walk file, no skip is called one. Unset means the track has no list, and none beside the walk file is looked for. |
+| `movedCopiesLocation` | `fileLocation` |  | the [list of moved copies](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/moved-copies.md) made for the walk file, `<prefix>.<sample>.moved-copies.v1.bed.gz`. It names the haplotypes that have near by, turned round or further on, a stretch of the reference that the graph has them skip, and the label of a skip then counts them. Where the list can't be read, or does not fit the walk file, the labels do without it and the console says why. Unset means the track has no list, and none beside the walk file is looked for. |
 | `walkStepBudget` | `integer` | `4000000` | the most haplotype steps a cut keeps; a window whose walks hold more shows a zoom-in notice instead, as does one whose rows hold eight times as many. Counts only the haplotypes the cut is for, so fewer haplotypes draw a wider window. Walk rows draw runs rather than steps, as does a graph folded to threads, which reads the walks as runs, and both are bounded by `walkByteBudget` alone. |
 | `walkByteBudget` | `integer` | `8000000` | the most compressed bytes a cut of a walk-indexed graph fetches from its walk file, which its directory gives before any row is read; a window over it shows a zoom-in notice instead. The budget covers every haplotype, since a tile's rows are filed for all of them. |
 | `defaultHaplotypes` | `stringArray` | `[]` | the haplotypes a walk-indexed graph is cut for until the user picks others in the track's Haplotypes menu or Graph settings, as PanSN prefixes (`HG002#1`, or `HG002` for both of its haplotypes). Empty means every haplotype, or the lanes the track's `assemblyNames` lists after its reference. |

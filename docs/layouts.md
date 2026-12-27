@@ -121,7 +121,7 @@ colour.
   does not give, gets no box. Where the pane cuts the span, the box is open on
   that side; a span wholly past an edge boxes that edge's triangle
 - While haplotypes are lifted, the strip gives each walk a row, pale where the
-  walk skips a segment. A deletion is a pale gap
+  walk skips a segment
 - A triangle at either end marks where the graph draws reference past that edge
 - A highlight band in the linear view marks the nodes it covers in the band's
   colour, with the band's label; overlapping bands make one mark
@@ -322,10 +322,10 @@ one group's walks.
   Each title then counts its haplotypes through the box
 - Reads are not drawn while split
 
-An 85 kb deletion removes CFHR3 and CFHR1 on 139 of HPRC's 464 haplotypes. Here
-eight samples get a panel each, under the callset's rows of their haplotypes.
-The four panels that skip the genes are the four samples whose rows carry the
-deletion:
+The deletion of CFHR3 and CFHR1 ([Hughes 2006](https://doi.org/10.1038/ng1890))
+is an 85 kb skip in the graph, taken by 139 of HPRC's 464 haplotypes. Here eight
+samples get a panel each, under the callset's rows of their haplotypes. The four
+panels that skip the genes are the four samples whose rows carry the deletion:
 
 ![CFHR3 and CFHR1 as a tube map track split by sample, eight panels under the RefSeq genes and the callset's rows, the deletion a solid block in four samples' rows](../img/tube_map_cfhr_samples.png)
 

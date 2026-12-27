@@ -5,11 +5,11 @@ Walks come from a walk file, a gbz-base database or a GFA's W or P lines
 
 A node draws thicker the more walks visit it, and each route through a bubble is
 labelled with its haplotypes and length. **Link width › By walks** in Graph
-settings does the same for links, deletions included, so the common route
-through a bubble reads heavy and a private one thin, without lifting any walk.
-It reads best in Ordered, where each alternate allele hangs on a long link; in a
-force layout links are short connectors beside thick nodes, and a heavy one
-widens little.
+settings does the same for links, skips included, so the common route through a
+bubble reads heavy and a private one thin, without lifting any walk. It reads
+best in Ordered, where each alternate allele hangs on a long link; in a force
+layout links are short connectors beside thick nodes, and a heavy one widens
+little.
 
 A walk file's graph draws the links the haplotypes shown walk. **Links drawn**
 in the track menu adds the links any other haplotype in the file takes between
@@ -25,37 +25,20 @@ and `visitCount` still counts them all. On a graph folded to threads, a node at
 a site lists the haplotypes whose own sequence there the walk file states, with
 no strand, and a node off any site lists none.
 
-On a graph folded to threads, the hover over a node or skip the fold kept for a
-variant names the variant, under the node's length or above the skip's "skips
-..." line: "deletion 45.5 kb, 306 haplotypes", or "deletion 45.5 kb, 263 of 406
+On a graph folded to threads, the hover over a node or skip says what the
+haplotypes there do: "skips 45.5 kb, 306 haplotypes", "adds 4.9 kb, 222
+haplotypes" or "skips 1.1 kb, adds 4.9 kb, 14 haplotypes". It reads "263 of 406
 spanning haplotypes" where some haplotype shown has no walk across the site, as
-one whose contig ends inside the view. A variant drawn as no node or skip of its
-own, as a deletion that runs on past the view, is named on the nodes at its
-ends: "breakpoint: skips 86 kb, 2 haplotypes".
+one whose contig ends inside the view. A change drawn as no node or skip of its
+own, as a skip that runs on past the view, is named on the nodes at its ends:
+"breakpoint: skips 86 kb, 2 haplotypes".
 
-A deletion counts the haplotypes that lack the sequence at that place. Others
-can skip it and not lack it, and they are counted after it:
-
-- "deletion 32.7 kb, 46 haplotypes; 109 more skip it and have as much of their
-  own beside it" is C4 in the HPRC graph. The 109 have a second C4 copy, set
-  down 12 kb before the place where they skip one
-- "skips 413 kb, has 388 kb of it elsewhere, 1 haplotype" is a haplotype with
-  that sequence on another stretch of its assembly
-- "skips 32.7 kb, 155 haplotypes" says no more than that. The track reads some
-  way past the view, and where that ends within the skip's own length of it, a
-  copy set down beside it would not be seen. Zooming out settles it
-
-In these labels, "as much of their own beside it" goes by length: the graph does
-not say what that sequence is. A track can name a
-[list of moved copies](data.md), made from the haplotypes' own contigs. It lists
-who has near by what the graph has them skip, and a haplotype that skips 1 kb or
-more and is not on it lacks the sequence. Where a copy stands that the list
-gives, the label is "adds about 4.9 kb, 222 haplotypes" and not "insertion": at
-least one of these haplotypes has it there instead of in the place it skips. The
-others can have gained it.
-
-Zoomed far out the track draws its `coarse` tier, for which no list is read. The
-marks there say how many haplotypes "skip it" and call nothing a deletion.
+A skip is not called a deletion. The graph can have a haplotype skip a stretch
+that its own contig has near by, turned round or a little further on, and it
+does not say so. A track can name a [list of moved copies](data.md), made from
+the haplotypes' own contigs, which does. The label then counts who is on it:
+"skips 94.2 kb, 373 of 452 spanning haplotypes; 316 of them have as much of
+their own beside it".
 
 ## Lifting walks
 
@@ -79,7 +62,7 @@ Tube maps have no picker, since their tubes are the walks.
 
 ### Example: GSTM1
 
-HG00133 lifted alone runs cyan to navy past the GSTM1 copy its deletion skips:
+HG00133 lifted alone runs cyan to navy past the GSTM1 copy it skips:
 
 ![HG00133's walk lifted at GSTM1 under the eight haplotypes' alignment rows](../img/force_gstm1_walk.png)
 

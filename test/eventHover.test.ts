@@ -18,9 +18,9 @@ import type { Browser, Page } from 'puppeteer'
 // RUN_E2E=1 pnpm test:e2e test/eventHover.test.ts
 //
 // A graph folded to threads labels each event the fold kept. Hovering a node of
-// an event, or the skip link of a deletion, prints that label in the tooltip.
-// The skipfollow walk file folded at 100 bp keeps a 3 kb deletion and a 500 bp
-// replacement of 3 kb. The pointer is moved over the drawn node and link, the
+// an event, or the link of a skip, prints that label in the tooltip. The
+// skipfollow walk file folded at 100 bp keeps a skip of 3 kb and 500 bp in place
+// of 3 kb. The pointer is moved over the drawn node and link, the
 // pane's own hit test finding them, not set through the model, under the
 // default hover, `nodes`, which finds a link only where a fold's event is
 // drawn as it. EVENT_HOVER_SHOTS=<dir> saves each tooltip's screenshot there.
@@ -232,7 +232,7 @@ describe.skipIf(!runE2E)('hovering a node or skip of a folded event', () => {
     ).toBe(1)
   }, 120_000)
 
-  it('prints a deletion its label above what it skips', async () => {
+  it('prints a skip its label above how much it skips', async () => {
     const { id, events: found } = await events()
     const deletion = found.find(e => e.kind === 'deletion')!
     expect(deletion).toBeDefined()
@@ -262,12 +262,12 @@ describe.skipIf(!runE2E)('hovering a node or skip of a folded event', () => {
     expect(text).toContain(deletion.label)
     const lines = text!.split('\n')
     expect(lines.findIndex(l => l.includes(deletion.label))).toBeLessThan(
-      // the label itself says "skips" where it is no deletion
+      // the label itself says "skips"
       lines.findIndex(l => /^skips [\d,]+ bp of /.test(l)),
     )
   }, 120_000)
 
-  // the nodes at the ends of the deletion carry no label of their own: its
+  // the nodes at the ends of the skip carry no label of their own: its
   // link has one, and the walk through them is every haplotype's
   it('adds no event label to the reference nodes either side', async () => {
     const { id, events: found } = await events()

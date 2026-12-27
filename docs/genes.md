@@ -135,7 +135,7 @@ is written the same way, with two differences. The field `gene` is a gene's name
 where it has no `gene` attribute, and a field with no scale gives each value a
 hue of its own. Use it where another display holds the colours, such as a
 `MultiWaySyntenyDisplay`. This graph track colours _E. coli_'s _cyn_, _lac_ and
-_mhp_ genes, over a grey reference with charcoal insertions:
+_mhp_ genes, over a grey reference with charcoal loops off it:
 
 ```json
 {
@@ -190,8 +190,8 @@ haplotype as an assembly with a gene track.
   assembly, with its genes
 - **Nodes off the reference.** On an rGFA graph, a node that came from another
   haplotype gets that haplotype's genes, named with it: `LPA · HG02391#1`
-- **Loops off the reference.** On a graph read from a walk file, the loop of an
-  insertion gets the genes its haplotypes carry there, outlined and named as the
+- **Loops off the reference.** On a graph read from a walk file, a loop off the
+  reference gets the genes its haplotypes carry there, outlined and named as the
   reference's are, with how many haplotypes take the loop: a 54 kb loop at GSTT1
   reads **GSTT1, 215 hap.** In layouts that draw nodes, up to 10 loops in view
   are read, the most carried first

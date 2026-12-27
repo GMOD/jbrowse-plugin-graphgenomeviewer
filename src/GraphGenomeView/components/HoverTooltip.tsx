@@ -98,9 +98,9 @@ function foldedNodeTip(
 }
 
 // The changes of the walks a coarse cut draws from the track's events file
-// (withWalkEvents) at the mark hovered, node or link: for each, how many
-// haplotypes take it, their own sequence there, the reference it stands in
-// place of and where it is read from. Links whose ends the cut draws at one
+// (withWalkEvents) at the mark hovered, node or link: for each, what its
+// haplotypes skip and add, how many they are, between which bases of the
+// reference and where it is read from. Links whose ends the cut draws at one
 // place, a px apart or less, are one stroke, so each says its own
 function walkEventTip(model: GraphPaneModel, marks: readonly WalkEventMark[]) {
   const graph = model.graph
@@ -275,7 +275,7 @@ function hoverTip(
     )
     // a link that skips reference sequence says how much in the key's words,
     // under the label the tube maps print for the event a fold drew it for.
-    // That label counts the event's haplotypes, as "deletion 3.7 kb, 6 of 462
+    // That label counts the event's haplotypes, as "skips 3.7 kb, 6 of 462
     // haplotypes", so such a link gives no share of the haplotypes drawn,
     // which would count them again among another total
     const reference = referenceLabel(graph)
