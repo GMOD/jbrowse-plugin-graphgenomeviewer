@@ -12,8 +12,8 @@ importers:
         specifier: ^7.4.1
         version: 7.4.1
       '@gmod/tabix':
-        specifier: ^3.13.3
-        version: 3.13.3
+        specifier: ^3.13.4
+        version: 3.13.4
       '@jbrowse/cigar-utils':
         specifier: 5.0.0-rc.2
         version: 5.0.0-rc.2
@@ -43,8 +43,8 @@ importers:
         specifier: ^11.14.1
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0)
       '@gmod/bgzf-filehandle':
-        specifier: ^6.8.6
-        version: 6.8.6
+        specifier: ^6.8.7
+        version: 6.8.7
       '@gmod/gfa':
         specifier: ^1.2.1
         version: 1.2.1
@@ -460,8 +460,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@gmod/bgzf-filehandle@6.8.6':
-    resolution: {integrity: sha512-/J1+ScgMOaPr3U/pYiS0Z5o48hvaIMJLnojT3AOBQNxkOj2IILece4n3wuRxqB7CmuX2AT2pBCCROKC8KuLHQQ==}
+  '@gmod/bgzf-filehandle@6.8.7':
+    resolution: {integrity: sha512-qcBRHr/YYBD/5YTIef80dxI98e8S9V7OrnRHcLxUrB0owPoL7nUakNmUsOhMXm+TmPg3WcTmjP1+D2qTCM9kbQ==}
 
   '@gmod/faidx@3.1.0':
     resolution: {integrity: sha512-xsgHVXfdJ1o+GbvO8P5T5+Nl9wGEjEsHFsHaxIDVf8eJL3hN8QqW7XZ/jskHXfptEVR42E7CDuJ7bMrEUDspWA==}
@@ -489,8 +489,8 @@ packages:
   '@gmod/shared-read-cache@2.1.0':
     resolution: {integrity: sha512-AyiUt0hiEGl7lWc1fuigbXR/RToIw3h72dalaRoSNau9WL9ux9rEfkcsXDYTgSDudehfAEQac1jTvn2zrfnELQ==}
 
-  '@gmod/tabix@3.13.3':
-    resolution: {integrity: sha512-2Ba2w5LCucp6T03MGg3Inx8cmlQAL33XFD4RCfD0DcPKe0vVO29haGVi/ZtaoKwzd8gFLNQ4kwNcvII5ApTe5g==}
+  '@gmod/tabix@3.13.4':
+    resolution: {integrity: sha512-obo5XW8EAn09WGM2RVZphF1D1lI5ao5Sd35sfrCjsfQccQt5+SUtz0R3LzJfVXW/nMrF6ARrYADLtFOn/1CgXA==}
 
   '@gmod/vcf@7.4.1':
     resolution: {integrity: sha512-ebzrV3S4/TQ/pXHfqxcV2nYPBUd/sQ63fgbQyOiubInZ37FFrprNiZcr2hJoMujIR+29r6CTs47wIoiQMBR5nA==}
@@ -2850,7 +2850,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@gmod/bgzf-filehandle@6.8.6':
+  '@gmod/bgzf-filehandle@6.8.7':
     dependencies:
       generic-filehandle2: 2.7.3
       pako-esm2: 2.0.2
@@ -2863,7 +2863,7 @@ snapshots:
 
   '@gmod/gfa-tabix@14.7.0':
     dependencies:
-      '@gmod/bgzf-filehandle': 6.8.6
+      '@gmod/bgzf-filehandle': 6.8.7
       '@gmod/shared-read-cache': 2.1.0
       generic-filehandle2: 2.7.3
 
@@ -2881,9 +2881,9 @@ snapshots:
 
   '@gmod/shared-read-cache@2.1.0': {}
 
-  '@gmod/tabix@3.13.3':
+  '@gmod/tabix@3.13.4':
     dependencies:
-      '@gmod/bgzf-filehandle': 6.8.6
+      '@gmod/bgzf-filehandle': 6.8.7
       '@gmod/shared-read-cache': 2.1.0
       '@jbrowse/quick-lru': 8.0.0
       generic-filehandle2: 2.7.3
@@ -2922,7 +2922,7 @@ snapshots:
       '@gmod/gbz-base': 7.4.1
       '@gmod/gfa': 1.2.1
       '@gmod/gfa-tabix': 14.7.0
-      '@gmod/tabix': 3.13.3
+      '@gmod/tabix': 3.13.4
       '@jbrowse/graph-fmmm-layout': 1.3.0
       '@jbrowse/graph-fold': 6.2.1
       '@jbrowse/graph-stress-layout': 1.1.0
@@ -2948,7 +2948,7 @@ snapshots:
       '@emotion/serialize': 1.3.3
       '@emotion/utils': 1.4.2
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gmod/bgzf-filehandle': 6.8.6
+      '@gmod/bgzf-filehandle': 6.8.7
       '@gmod/range-cache-filehandle': 2.1.3
       '@gmod/shared-read-cache': 2.1.0
       '@gmod/vcf': 7.4.1
@@ -3076,7 +3076,7 @@ snapshots:
 
   '@jbrowse/plugin-variants@5.0.0-rc.2(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)':
     dependencies:
-      '@gmod/tabix': 3.13.3
+      '@gmod/tabix': 3.13.4
       '@gmod/vcf': 7.4.1
       '@jbrowse/add-track-core': 5.0.0-rc.2
       '@jbrowse/alignments-core': 5.0.0-rc.2(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)
