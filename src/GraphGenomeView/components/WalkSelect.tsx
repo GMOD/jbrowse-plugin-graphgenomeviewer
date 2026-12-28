@@ -12,6 +12,7 @@ import { observer } from 'mobx-react'
 import { useId } from 'react'
 import { makeStyles } from 'tss-react/mui'
 
+import { highlightedText } from '../highlightedText'
 import { ChooseWalksDialog, WALK_MENU_ITEMS } from '../pane/paneBase'
 
 import type { GraphPaneModel } from '../model'
@@ -57,7 +58,7 @@ const WalkSelect = observer(function WalkSelect({
         }}
       >
         {picked.length > 0
-          ? `${picked.length} of ${walkChoices.length} haplotypes`
+          ? highlightedText(picked.length, walkChoices)
           : 'Highlight haplotypes...'}
       </Button>
     )

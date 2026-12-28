@@ -1,6 +1,7 @@
 import { CascadingMenuButton } from '@jbrowse/core/ui'
 import { observer } from 'mobx-react'
 
+import { highlightedText } from '../highlightedText'
 import { MenuButton, useKeyControlStyles } from './keyControls'
 
 import type { MenuItem } from '@jbrowse/core/ui'
@@ -37,7 +38,7 @@ const HaplotypeSwitch = observer(function HaplotypeSwitch({
       >
         <span>
           {highlighted > 0
-            ? `${highlighted} of ${walkChoices.length} haplotypes`
+            ? highlightedText(highlighted, walkChoices)
             : 'highlight haplotypes'}
         </span>
         <span aria-hidden>▾</span>

@@ -72,6 +72,20 @@ test("the track's haplotype switch lists the menu's Highlight rows, a row highli
   })
 })
 
+test('the button counts contigs where a haplotype has more than one', async () => {
+  const model = await loaded(
+    `${WALKS_GFA}W\tB\t1\tother\t0\t8\t>1>3\n`,
+    'ordered',
+  )
+  render(<HaplotypeSwitch model={model} />)
+  model.liftWalks([model.walkChoices[1]!.name])
+  await waitFor(() => {
+    expect(screen.getByTitle('Highlight haplotypes').textContent).toBe(
+      '1 of 4 contigs▾',
+    )
+  })
+})
+
 test('a tube map, whose tubes are the walks, and a graph with no walks draw no haplotype switch', async () => {
   const tubes = await loaded(WALKS_GFA, 'tubemap')
   const bare = await loaded(
