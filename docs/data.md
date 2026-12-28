@@ -88,7 +88,10 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
   `<walksUri>.walks.gz.idx`. `defaultHaplotypes` lists the haplotypes the track
   cuts for until you pick others, and `samplesTsvLocation` a samples TSV whose
   columns walk rows group by. `GfaWalksSyntenyAdapter` takes the same `walksUri`
-  and also opens in synteny, dotplot and circular views, a lane per haplotype
+  and also opens in synteny, dotplot and circular views, a lane per haplotype. A
+  haplotype whose chromosome is in several contigs has them side by side on its
+  lane, in a JBrowse later than 5.0.0-rc.2; an earlier one draws the contig that
+  holds most of the window
 - **The list of moved copies:** `movedCopies` names the
   [list](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/moved-copies.md)
   made for the walk file, `<prefix>.<sample>.moved-copies.v1.bed.gz`. It lists

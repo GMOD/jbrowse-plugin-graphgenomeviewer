@@ -246,7 +246,9 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * a sheet that fails to read leaves the lanes uncoloured rather than failing
    * them. `lanesReadAgainstAnchor` is stated only to a display that says it
    * reads it, when the `laneRibbons` slot is `reference`. `hasCoarseTier` is
-   * whether the events file has paths to draw lanes from when zoomed out
+   * whether the events file has paths to draw lanes from when zoomed out.
+   * `lanesDrawEveryContig` has the display draw a haplotype's contigs side by side on
+   * its lane, since they are pieces of one sequence
    */
   async getHeader(opts: HeaderOptions = {}) {
     const { anchor } = this
@@ -263,6 +265,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     return {
       hasCoarseTier: lines !== undefined,
       anchorAssemblyName: anchor,
+      lanesDrawEveryContig: true,
       ...(this.readsAgainstReference(opts)
         ? { lanesReadAgainstAnchor: true }
         : {}),

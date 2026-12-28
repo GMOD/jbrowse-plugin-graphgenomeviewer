@@ -153,10 +153,14 @@ test('the default laneRibbons is neighbours', async () => {
 
 const GOLDEN = require.resolve('./test_data/neighbours-10.5.1.json')
 
+// the header has since gained lanesDrawEveryContig, which a display that doesn't know
+// it passes over
 test("with {} and {} every fixture's header and records are 10.5.1's, byte for byte", async () => {
-  expect(JSON.stringify(await everyReading({}, {}))).toBe(
-    JSON.stringify(JSON.parse(fs.readFileSync(GOLDEN, 'utf8'))),
-  )
+  expect(
+    JSON.stringify(await everyReading({}, {}), (key, value: unknown) =>
+      key === 'lanesDrawEveryContig' ? undefined : value,
+    ),
+  ).toBe(JSON.stringify(JSON.parse(fs.readFileSync(GOLDEN, 'utf8'))))
 })
 
 const recordsOf = (reading: Record<string, unknown>) =>

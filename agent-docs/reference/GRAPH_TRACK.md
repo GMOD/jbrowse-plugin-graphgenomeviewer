@@ -750,6 +750,11 @@ from its node's by the small changes folded away in it, which a record states as
 - An events file that can't be read, or is another walk file's, leaves lanes to
   the walk file, and the console says why
 
+The header sets `lanesDrawEveryContig` (jbrowse-components 24d026bdb1): a genome
+lane then draws each of a haplotype's contigs its row has room for. It is apart
+from `haplotypeLanes`, under which `auto` gives every piece a row and holds each
+gutter against the reference, whatever `laneRibbons` says.
+
 The header's `#haplotype` lines are the lanes `getHeader` declares. A lane's
 contigs are named only in its walk rows, so `getRefNames` lists the anchor's
 contigs alone, and a window on a lane answers nothing: lane pairs are read
