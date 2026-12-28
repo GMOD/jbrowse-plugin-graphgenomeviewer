@@ -112,8 +112,8 @@ export function coarseHandover(coarse: unknown) {
 
 const OVER_LIMIT_KEPT = 64
 
-// What a window is read from: a tier of the graph, or, over the bp cap, the
-// lines of the track's events file
+// What a window is read from: a tier of the graph, or, over the bp cap or past
+// the coarse tier's zoom, the lines of the track's events file
 type CutRead = SubgraphTier | 'lines'
 
 const CutRungs = types.enumeration('CutRung', ['wide', 'snapped', 'window'])
@@ -143,6 +143,9 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         // whether that cut came from the track's coarse pair
         // (GfaTabixAdapter), on which no bp cap applies
         coarseCut: types.optional(types.boolean, false),
+        // whether it was read from the lines of the track's events file in the
+        // coarse pair's place, which a region under the bp cap doesn't say
+        linesCut: types.optional(types.boolean, false),
         // the fold that cut was asked for, which settings that cut it again
         // keep, and which cut of the ladder cutFor took: the wide snapped
         // cut a force track holds, the snapped cut, or the window. Saved, so
@@ -162,6 +165,11 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       denseError: undefined as unknown,
       // and what it was read from: a window read from another is its to cut
       denseRead: undefined as CutRead | undefined,
+      // where graph-fold refused the lines of the events file and the coarse
+      // pair is drawn in their place, under the cut options it refused
+      linesRefused: undefined as
+        | { window: HostWindow; cutKey: string }
+        | undefined,
       overLimit: new Set<string>(),
       // the fold cutFoldBp rounds, as the view asked for it
       cutWantBp: unknownWant(),
@@ -286,9 +294,40 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
     }))
     .views(self => ({
-      tierAt(bpPerPx: number): SubgraphTier {
+      // Whether a window is zoomed out past where the track's coarse pair is cut
+      pastHandover(seen: HostWindow) {
         const above = self.coarseAboveBpPerPx
-        return above !== undefined && bpPerPx > above ? 'coarse' : 'fine'
+        return above !== undefined && seen.bpPerPx > above
+      },
+      // Whether the refusal of the lines stands for a window: a window twice as
+      // wide folds further, and fewer haplotypes may fit
+      linesRefusedAt(seen: HostWindow) {
+        const refused = self.linesRefused
+        return (
+          refused?.cutKey === self.cutKey &&
+          denseCovers(refused.window, seen, FOLD_RELEASE)
+        )
+      },
+    }))
+    .views(self => ({
+      // Whether the lines of the track's events file draw a window in place of
+      // its coarse pair: they hold the haplotypes, and the pair has none. The
+      // pair draws what they don't fold, or are refused for
+      linesForCoarse(seen: HostWindow) {
+        return (
+          self.pastHandover(seen) &&
+          self.linesFold(
+            Math.round(self.statedCutFoldBp ?? FOLD_PX * seen.bpPerPx),
+          ) &&
+          !self.linesRefusedAt(seen)
+        )
+      },
+    }))
+    .views(self => ({
+      tierAt(seen: HostWindow): SubgraphTier {
+        return self.pastHandover(seen) && !self.linesForCoarse(seen)
+          ? 'coarse'
+          : 'fine'
       },
       capFor(tier: SubgraphTier) {
         return tier === 'coarse' ? Infinity : self.maxRegionBp
@@ -380,21 +419,35 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // Whether a window is over the bp cap, which only the lines of the
       // track's events file draw past
       overCap(seen: HostWindow) {
-        return seen.end - seen.start > self.capFor(self.tierAt(seen.bpPerPx))
+        return seen.end - seen.start > self.capFor(self.tierAt(seen))
       },
     }))
     .views(self => ({
       // What a window is read from. One under the cap is read from the walk
-      // file, which counts what the lines can't
+      // file, which counts what the lines can't, but past the coarse pair's
+      // zoom, where the config says the walk file is too much to read
       readAt(seen: HostWindow): CutRead {
-        return self.overCap(seen) &&
-          self.linesFold(self.foldFor('window', seen))
+        return self.linesForCoarse(seen) ||
+          (self.overCap(seen) && self.linesFold(self.foldFor('window', seen)))
           ? 'lines'
-          : self.tierAt(seen.bpPerPx)
+          : self.tierAt(seen)
       },
+      // Whether the lines would draw a window, if the track has any
+      wantsLines(seen: HostWindow) {
+        return self.overCap(seen) || self.pastHandover(seen)
+      },
+    }))
+    .views(self => ({
       // Whether it is still to be known if the lines draw a window
       awaitsLines(seen: HostWindow) {
-        return self.overCap(seen) && self.linesUnknown
+        return self.wantsLines(seen) && self.linesUnknown
+      },
+      // Whether the cut held is of another tier than the window is now cut from,
+      // as where the drawing now chosen folds no lines
+      tierMoved(seen: HostWindow) {
+        return (
+          self.cutRegion !== undefined && self.cutTier !== self.tierAt(seen)
+        )
       },
       // Whether the cut held is over the cap and the drawing now chosen is not
       // known to read lines at its fold, as one that draws each walk does not
@@ -413,11 +466,15 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       capAt(seen: HostWindow) {
         return self.readAt(seen) === 'lines'
           ? Infinity
-          : self.capFor(self.tierAt(seen.bpPerPx))
+          : self.capFor(self.tierAt(seen))
       },
       get linesPending() {
         const seen = self.settledWindow
         return seen !== undefined && self.awaitsLines(seen)
+      },
+      get settledOnLines() {
+        const seen = self.settledWindow
+        return seen !== undefined && self.linesForCoarse(seen)
       },
     }))
     .views(self => ({
@@ -427,7 +484,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       overLimitKey(region: SubgraphRegion, seen: HostWindow) {
         return JSON.stringify([
           region,
-          self.tierAt(seen.bpPerPx),
+          self.readAt(seen),
           self.foldFor('wide', seen),
           self.cutKey,
           self.maxGraphNodes,
@@ -699,7 +756,11 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         return self.cutSubgraph(
           adapterConfig,
           region,
-          { ...self.cutOptions, tier: coarse ? 'coarse' : undefined },
+          {
+            ...self.cutOptions,
+            tier: coarse ? 'coarse' : undefined,
+            ...(self.linesCut ? { lines: 'only' } : {}),
+          },
           self.cutFoldBp,
           self.cutSnapped,
           coarse ? self.cutEventsBpPerPx : undefined,
@@ -712,8 +773,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
       recutAt(seen: HostWindow) {
         self.settledWindow = seen
-        const tier = self.tierAt(seen.bpPerPx)
-        self.coarseCut = tier === 'coarse'
+        self.coarseCut = self.tierAt(seen) === 'coarse'
+        self.linesCut = self.linesForCoarse(seen)
         const { region, rung } = self.cutFor(seen)
         self.cutRegion = region
         self.cutRung = rung
@@ -786,12 +847,12 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           if (self.regionTooLarge) {
             return false
           }
-          if (!self.overCap(seen)) {
+          if (!self.wantsLines(seen)) {
             self.forgetLinesProblem()
           }
           const held =
             !self.loadCanceled &&
-            self.tierAt(seen.bpPerPx) === self.cutTier &&
+            self.tierAt(seen) === self.cutTier &&
             self.cutHoldsAt(seen)
           if (self.refusedAt(seen)) {
             if (!held && self.error === undefined) {
@@ -806,8 +867,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           return true
         },
         // Finds whether the lines of the track's events file draw the window,
-        // which is over the bp cap, and then settles on it, or restores the cut
-        // of a saved session
+        // which is over the bp cap or past the coarse pair's zoom, and then
+        // settles on it, or restores the cut of a saved session
         async learnLines() {
           if ((await self.askForLines()) && isAlive(self)) {
             const seen = self.settledWindow
@@ -864,9 +925,14 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           }
         },
         // A cut refused for its node count holds nothing, so a window
-        // narrower than this one cuts again
+        // narrower than this one cuts again. The coarse pair draws a window
+        // whose lines were refused
         refuseDenseCut(seen: HostWindow) {
-          self.setDense(seen)
+          if (self.linesCut) {
+            self.linesRefused = { window: seen, cutKey: self.cutKey }
+          } else {
+            self.setDense(seen)
+          }
           self.cutRegion = undefined
           this.dropUnderNotice()
           this.settleOn(self.settledWindow ?? seen)
@@ -879,7 +945,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           // was cut on, when `cutTier` no longer says which that was, and
           // another tier cuts a region of its own
           const sameTier =
-            !seen || self.coarseCut === (self.tierAt(seen.bpPerPx) === 'coarse')
+            !seen || self.coarseCut === (self.tierAt(seen) === 'coarse')
           if (
             self.cutRegion &&
             sameTier &&
@@ -918,8 +984,13 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         relayoutFrom(from: LayoutModeValue) {
           const seen = self.host ? hostWindow(self.host) : undefined
           // the window may be over the cap in the layout now chosen alone, or in
-          // the one left alone
-          if (seen && (self.heldOverCap || self.awaitsLines(seen))) {
+          // the one left alone, or be drawn from the coarse pair in one of them
+          if (
+            seen &&
+            (self.heldOverCap ||
+              self.awaitsLines(seen) ||
+              (self.linesKnown?.floor !== undefined && self.tierMoved(seen)))
+          ) {
             self.setDense(undefined)
             self.cutRegion = undefined
             this.settleOn(seen)
@@ -962,8 +1033,11 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
             void this.learnLines()
           } else if (
             seen &&
-            self.snapsHostCut &&
-            (self.cutFoldBp === undefined || self.cutRung === undefined)
+            ((self.snapsHostCut &&
+              (self.cutFoldBp === undefined || self.cutRung === undefined)) ||
+              // the coarse pair was drawn where the lines now are, or the
+              // lines where the track has them no more
+              self.tierMoved(seen))
           ) {
             this.release(seen)
           } else {
@@ -1181,9 +1255,10 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
             { name: 'GraphSnapNodeLimit' },
           ),
         )
-        // The drawing chosen says how wide a window may be, so a change of it cuts
-        // a window that was too wide, though no option of the last cut changed. A
-        // change of layout mode cuts through relayout
+        // The drawing chosen says how wide a window may be, and whether the lines
+        // draw it in place of the coarse pair, so a change of it cuts the window,
+        // though no option of the last cut changed. A change of layout mode cuts
+        // through relayout
         addDisposer(
           self,
           reaction(
@@ -1191,6 +1266,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
               mode: self.chosenLayoutMode,
               tooLarge: self.regionTooLarge,
               pending: self.linesPending,
+              lines: self.settledOnLines,
             }),
             (now, was) => {
               const seen = self.settledWindow
@@ -1202,7 +1278,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
               equals: (a, b) =>
                 a.mode === b.mode &&
                 a.tooLarge === b.tooLarge &&
-                a.pending === b.pending,
+                a.pending === b.pending &&
+                a.lines === b.lines,
               name: 'GraphWidestWindow',
             },
           ),

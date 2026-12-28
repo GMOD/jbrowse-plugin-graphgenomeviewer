@@ -50,6 +50,8 @@ BIN=$E build moved moved.R.gfa --refs R --tile 1000
 # A skips 200 bp, 5 kb and 500 bp, and B the same 5 kb, which it has at 40000
 BIN=$P build wide wide.R.gfa --refs R --tile 10000
 "$P" events wide.R.walks.gz > /dev/null 2>&1
+# the whole graph as the coarse pair of a track that also names the events file
+"$P" wide.R.gfa -o wide.tier --reference 'R#0' > /dev/null 2>&1
 {
   echo "# graph:Z:$(grep -o 'graph:Z:[0-9a-f]*' wide.R.walks.gz.idx | cut -d: -f3) reference:Z:R"
   printf '#chrom\tstart\tend\tstretch\tcopies\thaplotypes\n'

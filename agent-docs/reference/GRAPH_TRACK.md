@@ -175,9 +175,11 @@ the handover, provided `aboveBpPerPx` is the tier's size over `FOLD_PX`. The two
 can differ where the way back from a big allele to the backbone runs through
 part of a small one. A coarse cut has no bp cap, since `data.limits.nodes`
 counts what came back, hops as a fine cut does, and reads no bubble index. The
-display persists `cutRegion` and `coarseCut`, so a restored session re-makes the
-cut it saved. The segments lane (`LinearBasicDisplay` on the same track) does
-not switch tier: `RenderFeatureData` hands a feature adapter no bpPerPx.
+display persists `cutRegion`, `coarseCut` and `linesCut`, so a restored session
+re-makes the cut it saved. Where the track's events file has lines, they are
+drawn in the tier's place ("Wide windows", below). The segments lane
+(`LinearBasicDisplay` on the same track) does not switch tier:
+`RenderFeatureData` hands a feature adapter no bpPerPx.
 
 A force drawing that tangles on a plain GFA is an index problem before an engine
 one: check `layout:Z:` in `tabix -H` on both tiers. pggb collapses repeats, so
@@ -327,10 +329,18 @@ haplotype's path without its changes under 1 kb, one request a chromosome.
 - Every cut reads anew at its own fold (`threshold`), from the lines and the
   walk file both. Lines read for one fold can't be folded at a larger one where
   pieces of a contig would be joined
-- There is no cut to draw in place of lines graph-fold refuses. The worker
-  throws a `LinesRefusedError` with the reason, marked `regionTooLarge`, the
-  display drops the drawing left from the window before, and a window twice as
-  wide, which folds further, is tried
+- On a track with a `coarse` tier, the lines draw every window past the tier's
+  zoom, one under the cap too (`linesForCoarse`, `linesCut`): the config says
+  that the walk file is too much to read there, and the tier has no haplotypes.
+  `tierAt` gives `coarse` where they don't fold, in a drawing that reads none,
+  and near a window whose lines graph-fold refused (`linesRefused`), which holds
+  until the window is twice as wide or the cut options change. That refusal is
+  kept apart from `dense`, since a tier refused too would forget it and the two
+  would be tried in turn for ever
+- With no tier there is no cut to draw in place of lines graph-fold refuses. The
+  worker throws a `LinesRefusedError` with the reason, marked `regionTooLarge`,
+  the display drops the drawing left from the window before, and a window twice
+  as wide, which folds further, is tried
 - A window under the cap that is over the walk file's budgets is read from the
   lines once the ladder has no narrower cut (`lines: 'instead'`)
 - Over a window's edge a walk's place on its contig is near and not exact, so
@@ -345,8 +355,9 @@ from opening the page to a settled drawing (2026-12-28):
 | 32         | 1.1 s   | 0.3 s         | 5 ms   | 18 ms    | 154   | 452 MB   |
 | 463        | 3.3 s   | 2.2 s         | 9 ms   | 57 ms    | 1,107 | 763 MB   |
 
-Whole chr14, chr16 and chr22 fill with 1 bp `out-of-order` events of graph-fold
-and are slow: chr14 in 463 haplotypes is refused at 669 kb after 30 s.
+Whole chr14, chr16 and chr22 filled with 1 bp `out-of-order` events before
+graph-fold 6.3.1, and chr14 in 463 haplotypes was refused at 669 kb after 30 s.
+With it they fold in 7 s, 2 s and 2 s.
 
 ## Walk-indexed cuts
 

@@ -104,11 +104,14 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
     `walkByteBudget`. The first window of a chromosome reads that chromosome's
     paths, 1.5 MB for HPRC's chr1, and later ones read nothing
   - It says how many bp of small changes a haplotype has and not where, so the
-    key says "Not every change is drawn" in place of how many variants are
-    hidden, and node thickness counts the haplotypes drawn through a node
+    key says "Variants < 1.6 Mb hidden" and not how many, and node thickness
+    counts the haplotypes drawn through a node
   - Tube maps, walk rows, Bandage's drawing and a fold stated under 1,000 bp
     draw up to 5 Mb, as a track with no such file does
-  - A track that names a `coarse` tier draws that zoomed out, with no haplotypes
+  - A track that also names a `coarse` tier draws these paths in its place past
+    the tier's zoom, over a window under 5 Mb too. The tier, which has no
+    haplotypes, is drawn where the file has no paths, in the drawings named
+    above, and where the paths of a window are too much to draw
 - **Links drawn:** a walk file's graph draws the links the haplotypes shown
   walk. **Links drawn** in the track menu has two options:
   - **walked by the haplotypes shown** (`walked`, the default)

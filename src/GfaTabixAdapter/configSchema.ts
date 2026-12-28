@@ -354,7 +354,9 @@ function gfaTabixAdapterSchema(name: string) {
        * linear view cuts once that view is zoomed out past `aboveBpPerPx`, and
        * which no bp cap applies to. `{ uri, aboveBpPerPx }` or `{ uri,
        * foldBelowBp }`, where `uri` is a prefix as the adapter's own is;
-       * `aboveBpPerPx` wins when both are given.
+       * `aboveBpPerPx` wins when both are given. Past that zoom, haplotype
+       * paths in the file of `eventsLocation` are drawn in its place, since it
+       * holds no haplotypes.
        */
       coarse: GfaTabixCoarseTier,
     },

@@ -17,12 +17,17 @@ export function hasCoarseTier(adapter: Record<string, unknown>) {
 // What a graph track can draw, in the words a picker and a refusal share
 export function graphTrackReach(adapter: Record<string, unknown>) {
   // whether an events file holds haplotype paths, only a read of it says
-  const wider =
-    walkIndexed(adapter) && namesEvents(adapter)
-      ? ', or any zoom where its events file has haplotype paths'
-      : ''
+  const mayHavePaths = walkIndexed(adapter) && namesEvents(adapter)
   const zoom = hasCoarseTier(adapter)
-    ? 'Any zoom: a coarse graph when zoomed out'
-    : `Zoomed in: under ${formatSpanBp(MAX_GRAPH_REGION_BP)}${wider}`
+    ? `Any zoom: a coarse graph when zoomed out${
+        mayHavePaths
+          ? ', or the haplotypes where its events file has their paths'
+          : ''
+      }`
+    : `Zoomed in: under ${formatSpanBp(MAX_GRAPH_REGION_BP)}${
+        mayHavePaths
+          ? ', or any zoom where its events file has haplotype paths'
+          : ''
+      }`
   return cutsByHaplotype(adapter) ? `${zoom} · haplotype walks` : zoom
 }

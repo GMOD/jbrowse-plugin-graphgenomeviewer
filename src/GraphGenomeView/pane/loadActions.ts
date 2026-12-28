@@ -1450,13 +1450,15 @@ export const withLoadActions = withEngineSettings.actions(self => {
           self.foldsRuns &&
           foldsThreads(foldBelowBp ?? 0, self.foldsToThreads)
         // a region over the bp cap is one of a view that found lines to read it
-        // from (askForLines), and the walk file is not read over it
+        // from (askForLines), and the walk file is not read over it, nor where
+        // the view says to read them alone
         const events = namesEvents(adapterConfig)
         const fromLines =
           foldsRuns &&
           events &&
           opts.tier !== 'coarse' &&
-          region.end - region.start > self.maxRegionBp
+          (opts.lines === 'only' ||
+            region.end - region.start > self.maxRegionBp)
         // one under it is read from them only where it holds too much to read from
         // the walk file, and the caller has no narrower cut to ask for
         const lines = fromLines

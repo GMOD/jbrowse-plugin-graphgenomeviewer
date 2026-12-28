@@ -23,13 +23,14 @@ interface Asked {
 }
 
 // A track over `windowBp` at `at`, whose cuts over `refuseAbove` bp are refused as
-// ones graph-fold will not draw
+// ones graph-fold will not draw, those of the coarse pair too with `refuseCoarse`
 async function wideTrack({
   lines = LINES,
   windowBp = 40_000_000,
   track = 'walk-events',
   display = {},
   refuseAbove = Infinity,
+  refuseCoarse = false,
 } = {}) {
   const env = createEnvironment({ paths: 'twins', contig: CONTIG })
   const answer = env.rpcCall.getMockImplementation()!
@@ -40,7 +41,8 @@ async function wideTrack({
         ? Promise.reject(state.lines)
         : Promise.resolve(state.lines === 'none' ? undefined : state.lines)
       : method === 'GetSubgraph' &&
-          args.region.end - args.region.start > state.refuseAbove
+          args.region.end - args.region.start > state.refuseAbove &&
+          (refuseCoarse || args.opts?.tier !== 'coarse')
         ? Promise.reject(
             Object.assign(new Error('No graph is drawn here: too many steps'), {
               name: 'LinesRefusedError',
@@ -76,6 +78,7 @@ async function wideTrack({
         bp: region.end - region.start,
         lines: opts.lines,
         foldBelowBp: opts.foldBelowBp,
+        ...(opts.tier ? { tier: opts.tier } : {}),
       })),
   }
 }
@@ -396,3 +399,175 @@ test('a saved session of a window drawn from lines draws it again', async () => 
     },
   ])
 }, 30_000)
+
+// A track with a coarse pair too, which takes over at 1,000 bp a px: 1 Mb here
+const tieredTrack = (opts: Parameters<typeof wideTrack>[0] = {}) =>
+  wideTrack({ track: 'walk-events-tiered', ...opts })
+
+describe('on a track that also has a coarse pair', () => {
+  test('past its zoom the lines are drawn in its place, under the bp cap as over it, and the walk file short of it', async () => {
+    const { pane, goTo, reads, questions } = await tieredTrack({
+      windowBp: 400_000,
+    })
+    expect(reads().at(-1)!.lines).not.toBe('only')
+    expect(questions()).toBe(0)
+    for (const bp of [2_000_000, 40_000_000, CONTIG]) {
+      await goTo(0, bp)
+      const read = reads().at(-1)!
+      expect(read.lines).toBe('only')
+      expect(read.tier).toBeUndefined()
+      expect(read.bp).toBeGreaterThanOrEqual(bp)
+      expect(pane.cutTier).toBe('fine')
+      expect(pane.graph?.threadFold?.haplotypes).toBe(3)
+      expect(pane.tierNote).toBeUndefined()
+      expect(pane.displayPhase).toBe('ready')
+    }
+    expect(reads()).toHaveLength(4)
+    expect(questions()).toBe(1)
+    await goTo(120_000_000, 400_000)
+    expect(reads()).toHaveLength(5)
+    expect(reads().at(-1)!.lines).not.toBe('only')
+    expect(pane.linesCut).toBe(false)
+    expect(pane.displayPhase).toBe('ready')
+  }, 30_000)
+
+  test('a pan inside a cut of the lines under the bp cap reads nothing', async () => {
+    const { goTo, reads } = await tieredTrack({ windowBp: 1_100_000 })
+    expect(reads()).toHaveLength(1)
+    expect(reads()[0]!.lines).toBe('only')
+    expect(reads()[0]!.bp).toBeLessThanOrEqual(5_000_000)
+    await goTo(80_100_000, 1_100_000)
+    expect(reads()).toHaveLength(1)
+  }, 30_000)
+
+  test('the pair is drawn where the events file has no lines, which is asked once', async () => {
+    const { pane, goTo, reads, questions } = await tieredTrack({
+      lines: 'none',
+    })
+    expect(reads()).toEqual([expect.objectContaining({ tier: 'coarse' })])
+    await goTo(20_000_000, 90_000_000)
+    expect(reads().every(read => read.tier === 'coarse')).toBe(true)
+    expect(pane.cutTier).toBe('coarse')
+    expect(pane.displayPhase).toBe('ready')
+    expect(questions()).toBe(1)
+  }, 30_000)
+
+  test('the pair is drawn where the events file could not be read, which is asked again only once the view has been under its zoom', async () => {
+    const { pane, goTo, state, reads, questions } = await tieredTrack({
+      lines: new Error('404'),
+    })
+    expect(pane.cutTier).toBe('coarse')
+    expect(pane.displayPhase).toBe('ready')
+    await goTo(20_000_000, 90_000_000)
+    expect(questions()).toBe(1)
+    expect(reads()).toHaveLength(2)
+    state.lines = LINES
+    await goTo(20_000_000, 400_000)
+    await goTo(20_000_000, 90_000_000)
+    expect(questions()).toBe(2)
+    expect(reads().at(-1)!.lines).toBe('only')
+  }, 30_000)
+
+  test('a drawing or a layout that folds no threads draws the pair, and the threads come back from the lines', async () => {
+    const { pane, reads } = await tieredTrack()
+    for (const [leave, back] of [
+      [
+        () => {
+          pane.setLayoutMode('tubemapref')
+        },
+        () => {
+          pane.setLayoutMode('force')
+        },
+      ],
+      [
+        () => {
+          pane.setDrawing('bandage')
+        },
+        () => {
+          pane.setDrawing('threads')
+        },
+      ],
+    ] as const) {
+      leave()
+      await wait(SETTLE_MS)
+      expect(pane.cutTier).toBe('coarse')
+      expect(reads().at(-1)!.tier).toBe('coarse')
+      expect(pane.displayPhase).toBe('ready')
+      back()
+      await wait(SETTLE_MS)
+      expect(pane.cutTier).toBe('fine')
+      expect(pane.graph?.threadFold?.haplotypes).toBe(3)
+      expect(pane.displayPhase).toBe('ready')
+    }
+  }, 30_000)
+
+  test('the pair is drawn where graph-fold refuses the lines, until a window twice as wide or other haplotypes', async () => {
+    const { pane, goTo, state, reads } = await tieredTrack({ refuseAbove: 0 })
+    expect(pane.displayPhase).toBe('ready')
+    expect(pane.error).toBeUndefined()
+    expect(pane.cutTier).toBe('coarse')
+    const tried = reads().length
+    // each cut of the ladder, then the pair
+    expect(tried).toBeLessThanOrEqual(4)
+    await wait(SETTLE_MS)
+    expect(reads()).toHaveLength(tried)
+    state.refuseAbove = Infinity
+    await goTo(82_000_000, 44_000_000)
+    expect(reads().at(-1)!.tier).toBe('coarse')
+    await goTo(40_000_000, 90_000_000)
+    expect(reads().at(-1)!.lines).toBe('only')
+    expect(pane.cutTier).toBe('fine')
+    state.refuseAbove = 0
+    await goTo(80_000_000, 40_000_000)
+    expect(pane.cutTier).toBe('coarse')
+    state.refuseAbove = Infinity
+    pane.setSubgraphHaplotypes(['HG1'])
+    await wait(SETTLE_MS)
+    expect(pane.cutTier).toBe('fine')
+    expect(reads().at(-1)!.lines).toBe('only')
+  }, 30_000)
+
+  test('where the lines and then the pair are refused, neither is tried again', async () => {
+    const { pane, reads } = await tieredTrack({
+      windowBp: CONTIG,
+      refuseAbove: 0,
+      refuseCoarse: true,
+    })
+    const tried = reads().length
+    expect(reads().at(-1)!.tier).toBe('coarse')
+    await wait(2 * SETTLE_MS)
+    expect(reads()).toHaveLength(tried)
+    expect(pane.displayPhase).toBe('error')
+  }, 30_000)
+
+  test('a session saved over the pair opens on the lines, and one saved over the lines reads them again', async () => {
+    const region = {
+      refName: 'chr1',
+      assemblyName: 'hg38',
+      start: 79_000_000,
+      end: 83_000_000,
+    }
+    const saved = { cutRegion: region, cutFoldBp: 20_000, cutRung: 'wide' }
+    const pair = await tieredTrack({
+      windowBp: 2_000_000,
+      display: { ...saved, coarseCut: true },
+    })
+    expect(pair.pane.cutTier).toBe('fine')
+    expect(pair.reads()).toEqual([expect.objectContaining({ lines: 'only' })])
+    const lines = await tieredTrack({
+      windowBp: 2_000_000,
+      display: { ...saved, linesCut: true },
+    })
+    expect(lines.reads()).toEqual([
+      { bp: 4_000_000, lines: 'only', foldBelowBp: 20_000 },
+    ])
+    expect(lines.pane.displayPhase).toBe('ready')
+  }, 30_000)
+
+  test('a graph genome view opens on the window drawn from the lines', async () => {
+    const { pane } = await tieredTrack({ windowBp: 2_000_000 })
+    expect(pane.graphViewSpec?.spec.transform).toEqual([
+      { type: 'fold', threshold: pane.cutFoldBp },
+    ])
+  })
+})
