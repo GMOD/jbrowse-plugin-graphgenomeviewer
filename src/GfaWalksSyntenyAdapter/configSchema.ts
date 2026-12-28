@@ -27,7 +27,8 @@ import type { Instance } from '@jbrowse/mobx-state-tree'
  * and resolves `<walksUri>.walks.gz` and its directory `<walksUri>.walks.gz.idx`.
  * The adapter reads walk format 8, which gfa-to-tabix writes from 5.0, through
  * @gmod/gfa-tabix.
- * Only a window on the anchor is answered.
+ * Only a window on the anchor is answered. With `eventsLocation`, lanes are drawn
+ * over any width, a whole chromosome too.
  *
  * #example
  * ```js
@@ -74,6 +75,40 @@ function gfaWalksSyntenyAdapterSchema(name: string) {
        * `movedCopies` names it for short
        */
       movedCopiesLocation: fileLocationSlot(''),
+      /**
+       * #slot
+       * the events file `gfa-to-tabix events` (6.9.0 or later) writes beside the
+       * walk file, `<prefix>.<sample>.walks.gz.events.gz`, which has each
+       * haplotype's path without its changes under 1,000 bp. Lanes are drawn from
+       * it when zoomed out past `coarseBpPerPxThreshold`, and over a narrower
+       * window that is more than `walkStepBudget` or `walkByteBudget`. Such a
+       * lane's records say nothing of the changes left out and state no identity,
+       * and a ribbon between two lanes joins them only where both are on the
+       * reference. The graph display reads it as GfaTabixAdapter's
+       * `eventsLocation`. Unset means the track has none, and no file beside the
+       * walk file is looked for.
+       */
+      eventsLocation: fileLocationSlot(''),
+      /**
+       * #slot
+       * the events file's directory, `<events file>.idx`. Unset reads it
+       * beside the events file.
+       */
+      eventsIndex: fileLocationSlot(''),
+      /**
+       * #slot
+       * the bp per pixel past which lanes are read from `eventsLocation`, when the
+       * display's level of detail is automatic. At the default the paths place a
+       * lane within a pixel or so of where the walk file does. Lower, wide windows
+       * draw sooner, and sequence that two lanes share and the reference lacks is a
+       * wider gap in the ribbon between them. A file with no haplotype paths leaves
+       * lanes to the walk file at every zoom.
+       */
+      coarseBpPerPxThreshold: {
+        type: 'number',
+        defaultValue: 2000,
+        advanced: true,
+      },
       /**
        * #slot
        * the most haplotype steps one window keeps; a window whose walks hold

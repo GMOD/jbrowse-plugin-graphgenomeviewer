@@ -145,6 +145,13 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
 - **Format 1:** `"format": 1` reads `<uri>.segs.bed.gz`, `<uri>.links.bed.gz`
   and their `.tbi`, the pair gfa-to-tabix 5 and earlier could write; the
   `coarse` tier takes the same `format` unless it states its own
+  - On a `GfaWalksSyntenyAdapter` the same slot also draws the haplotype lanes
+    over any width. They come from it past 2,000 bp per pixel, about 3 Mb across
+    a screen (`coarseBpPerPxThreshold`), and over a narrower window the walk
+    file's budgets refuse. **Level of detail** in the track menu picks one or
+    the other. Such a lane has the changes of 1,000 bp or more and no identity,
+    and two lanes are joined only where both are on the reference: sequence that
+    they share and it lacks is a gap in the ribbon
 - **gbz-base:** `{ "type": "GbzBaseSyntenyAdapter", "uri": "….gbz.db" }`. An
   `hg38` or `hs1` track finds the GRCh38 or CHM13 reference sample, and
   `assemblyNameToPanSN` covers other names. A haplotype's lane draws on the

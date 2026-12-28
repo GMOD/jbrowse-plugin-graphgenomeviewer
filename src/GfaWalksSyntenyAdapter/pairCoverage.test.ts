@@ -19,7 +19,7 @@ interface Drawn {
   targetStart: number
   targetEnd: number
   strand: string
-  edits: [string, number][]
+  edits: [string, number, number?][]
 }
 
 interface Cut {

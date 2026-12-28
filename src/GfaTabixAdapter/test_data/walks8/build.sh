@@ -3,8 +3,8 @@
 # walk format 8, at the tile size the tests' windows assume, and the events
 # fixture, its walk file and the events file beside it, with gfa-to-tabix
 # 6.3.0, the first to write events files, and the one that marks gaps in an
-# assembly with 6.7.0, the first to read a list of them, and the one whose
-# events file has lines with 6.9.0, the first to write them. The lists of moved
+# assembly with 6.7.0, the first to read a list of them, and the ones
+# whose events file has lines with 6.9.0, the first to write them. The lists of moved
 # copies beside moved.R and wide.R need bgzip.
 # Usage: test_data/walks8/build.sh <gfa-to-tabix 5.0 binary> <gfa-to-tabix 6.3.0 binary> <gfa-to-tabix 6.7.0 binary> <gfa-to-tabix 6.9.0 binary>
 set -euo pipefail
@@ -50,6 +50,10 @@ BIN=$E build moved moved.R.gfa --refs R --tile 1000
 # A skips 200 bp, 5 kb and 500 bp, and B the same 5 kb, which it has at 40000
 BIN=$P build wide wide.R.gfa --refs R --tile 10000
 "$P" events wide.R.walks.gz > /dev/null 2>&1
+# the paths that lanes are read from when zoomed out
+for name in assemblygap inversion lanepairs twopart; do
+  "$P" events "$name.GRCh38.walks.gz" > /dev/null 2>&1
+done
 # the whole graph as the coarse pair of a track that also names the events file
 "$P" wide.R.gfa -o wide.tier --reference 'R#0' > /dev/null 2>&1
 {

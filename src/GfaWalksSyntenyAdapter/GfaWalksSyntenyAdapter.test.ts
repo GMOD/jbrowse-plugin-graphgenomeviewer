@@ -749,7 +749,7 @@ const fragment = (name: string, steps: [number, number][]) => ({
   trimmedBefore: 0,
   trimmedAfter: 0,
 })
-const cigar = (edits: [string, number][]) =>
+const cigar = (edits: [string, number, number?][]) =>
   edits.map(([op, len]) => `${len}${op}`).join('')
 const reference = fragment('ref', [
   [1, 0],

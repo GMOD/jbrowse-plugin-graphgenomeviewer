@@ -170,9 +170,11 @@ function pairFeature({
       end: pair.queryEnd,
     },
     strand: pair.strand,
-    cigar: pair.cigar,
-    matches: pair.matches,
-    columns: pair.columns,
+    alignment: {
+      cigar: pair.cigar,
+      matches: pair.matches,
+      columns: pair.columns,
+    },
   })
 }
 

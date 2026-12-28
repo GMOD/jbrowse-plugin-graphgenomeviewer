@@ -19,7 +19,8 @@ import type { Browser, Page } from 'puppeteer'
 //
 // A window over the bp cap, 20 kb here, of a 60 kb walk file. The worker reads the
 // lines of the events file beside it, and answers why where there is no graph to draw.
-// A track with a coarse pair draws the lines in its place, over a window under the cap too
+// A track with a coarse pair draws the lines in its place, over a window under the cap too.
+// Haplotype lanes are drawn from the lines zoomed out, 30 bp per pixel here
 const runE2E = process.env.RUN_E2E === '1'
 const FIXTURES = 'src/GfaTabixAdapter/test_data/walks8'
 const WALKS = 'wide.R.walks.gz'
@@ -43,6 +44,20 @@ const track = (trackId: string, events?: string, tiered = false) => ({
     walksLocation: served(WALKS),
     ...(events ? { eventsLocation: served(events) } : {}),
     ...(tiered ? { coarse: { uri: served(TIER).uri, aboveBpPerPx: 10 } } : {}),
+  },
+})
+
+const lanes = (trackId: string, events?: string) => ({
+  type: 'GraphTrack',
+  trackId,
+  name: trackId,
+  assemblyNames: ['R'],
+  adapter: {
+    type: 'GfaWalksSyntenyAdapter',
+    walksLocation: served(WALKS),
+    assemblyNames: ['R'],
+    coarseBpPerPxThreshold: 30,
+    ...(events ? { eventsLocation: served(events) } : {}),
   },
 })
 
@@ -70,6 +85,8 @@ const config = {
     track('others', OTHERS),
     track('tiered', EVENTS, true),
     track('tieredOthers', OTHERS, true),
+    lanes('lanes', EVENTS),
+    lanes('lanesNone'),
   ],
 }
 
@@ -175,6 +192,56 @@ describe.skipIf(!runE2E)('a window over the bp cap', () => {
     },
     90_000,
   )
+
+  // the lanes a multi-way display has over the window, and the tier it asked for
+  async function shownLanes(trackId: string, loc: string) {
+    const spec = {
+      views: [
+        {
+          type: 'LinearGenomeView',
+          assembly: 'R',
+          loc,
+          tracks: [{ type: 'MultiWaySyntenyDisplay', trackId, height: 400 }],
+        },
+      ],
+    }
+    await page.goto(
+      `${BASE_URL}/?session=spec-${encodeURIComponent(JSON.stringify(spec))}`,
+      { waitUntil: 'networkidle2', timeout: 60_000 },
+    )
+    await waitForReactMount(page)
+    await waitForAppReady(page, () => {
+      const display = window.JBrowseSession.views[0]?.tracks[0]?.displays[0]
+      return (display?.laneStack?.lanes.length ?? 0) > 1
+    })
+    return page.evaluate(() => {
+      const display = window.JBrowseSession.views[0]!.tracks[0]!.displays[0]!
+      return {
+        tier: display.lodTier as string,
+        lanes: display.laneStack.lanes
+          .map((lane: { assemblyName: string }) => lane.assemblyName)
+          .sort() as string[],
+        error: display.error ? String(display.error) : undefined,
+      }
+    })
+  }
+
+  it('has its haplotype lanes from the lines zoomed out and from the walk file zoomed in', async () => {
+    // a lane per contig, as the track names no assembly but the reference
+    const drawn = ['R', '{A#1}a', '{B#1}b', '{C#1}c']
+    expect(await shownLanes('lanes', 'c:1-60000')).toEqual({
+      tier: 'coarse',
+      lanes: drawn,
+    })
+    expect(await shownLanes('lanes', 'c:1-15000')).toEqual({
+      tier: 'fine',
+      lanes: drawn,
+    })
+    expect(await shownLanes('lanesNone', 'c:1-60000')).toEqual({
+      tier: 'fine',
+      lanes: drawn,
+    })
+  }, 120_000)
 
   it('is drawn from the coarse pair where its events file is of another walk file', async () => {
     const drawn = await shown('tieredOthers')

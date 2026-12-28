@@ -682,8 +682,8 @@ carries both displays with no gbz-base database:
 A lane fetch reads the walk and node files over the window and leaves the link
 file and its index unread. A display that says it reads lanes against the
 reference gets each lane placed from where the walk file places each step
-(`placedLanes`), under either `laneRibbons`. Under `reference`, the default, no
-lane pair is read. Under `neighbours` each lane is also aligned to the lane
+(`placedLanes`), under either `laneRibbons`. Under `reference` no lane pair is
+read. Under `neighbours`, the default, each lane is also aligned to the lane
 above, and since the walk files hold no bases (`--sequences` adds them, and
 nothing reads them), the alignments work on shared nodes and node lengths alone:
 
@@ -724,6 +724,31 @@ Between two shared runs the CIGAR is an insertion and a deletion, and
 `bubblesAsMismatches` rewrites one of equal length up to 50 bp as `X`, which
 draws a SNP as a mismatch where gbz-base's pair lanes draw a 1 bp insertion
 beside a 1 bp deletion. gbz-base's reference lanes compare bases and write `M`.
+
+**Lanes from the events file** (`foldedLanes.ts`, 2026-12-28). The multi-way
+display asks an adapter that says `hasCoarseTier` for `lodTier: 'coarse'` past
+the track's `coarseBpPerPxThreshold`, as it does a PIF file with a coarse tier.
+Where `eventsLocation` has paths, `laneWalks` answers that from them, and a
+window over a walk file budget too. `foldedCut` gives the paths as a cut of the
+walk file, a step for each stretch on the reference, so `placedLanes` and
+`lanePairReading` read both. A step's own length (`LaneWalk.stepBp`) differs
+from its node's by the small changes folded away in it, which a record states as
+`<own>:<mate>M` in a `coarseCigar`.
+
+- **For a pair the reference is cut wherever either lane's stretch ends**, so
+  the two are on the same nodes. Lanes placed on the reference have a node each
+  per stretch: cut alike, all 464 haplotypes over chr1 would be 10^8 steps
+- **Against the walk file, eight HPRC lanes in ten windows of 2 to 3 Mb**, seven
+  of them repeat-rich: the same number of records, on the same contigs, and a
+  lane's place off by a median of 39 to 549 bp, 1.6 kb for 99% and 2.1 kb at
+  most. So 2,000 bp per pixel is where they are within a pixel or so
+- **What two lanes share and the reference lacks has no ribbon:** 0.1 to 2.9% of
+  the ribbon in six windows, the longest 48 kb in the MHC
+- **Time, eight lanes and seven pairs:** 0.2 to 0.8 s at any width up to whole
+  chr1. The walk file takes 3 to 11 s at 2 to 3 Mb, mostly the pairs, and
+  refuses chr8 from about 8 Mb on
+- An events file that can't be read, or is another walk file's, leaves lanes to
+  the walk file, and the console says why
 
 The header's `#haplotype` lines are the lanes `getHeader` declares. A lane's
 contigs are named only in its walk rows, so `getRefNames` lists the anchor's

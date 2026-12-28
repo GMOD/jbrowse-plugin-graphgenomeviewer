@@ -1,7 +1,7 @@
-import { appendEdit } from './sharedNodePairs.ts'
+import { appendEdit, nodeLength, stepOffsets } from './sharedNodePairs.ts'
 
-import type { PairChain, PairEdit } from './sharedNodePairs.ts'
-import type { WalkFragment, WalkNode } from '@gmod/gfa-tabix'
+import type { LaneWalk, PairChain, PairEdit } from './sharedNodePairs.ts'
+import type { WalkNode } from '@gmod/gfa-tabix'
 
 interface Place {
   start: number
@@ -20,6 +20,8 @@ interface Run {
   firstRef: Place
   lastRef: Place
   matches: number[]
+  // the haplotype's own bases over each match
+  own: number[]
   inserted: number[]
   deleted: number[]
 }
@@ -43,22 +45,13 @@ export interface ArrayRecord {
   refWalks: number
 }
 
-function stepOffsets(nodes: Map<number, WalkNode>, ids: Int32Array) {
-  const at = new Float64Array(ids.length + 1)
-  for (let i = 0; i < ids.length; i++) {
-    const node = nodes.get(ids[i]!)
-    at[i + 1] = at[i]! + (node === undefined ? 0 : node.end - node.start)
-  }
-  return at
-}
-
-function placeOf(fragment: WalkFragment, hapAt: Float64Array, i: number) {
+function placeOf(nodes: Map<number, WalkNode>, fragment: LaneWalk, i: number) {
   const start = fragment.refStarts[i]!
   return Number.isNaN(start)
     ? undefined
     : {
         start,
-        end: start + hapAt[i + 1]! - hapAt[i]!,
+        end: start + nodeLength(nodes, fragment.ids[i]!),
         reversed: fragment.against[i] === 1,
       }
 }
@@ -70,7 +63,7 @@ function follows(last: Place, next: Place) {
   )
 }
 
-function runEdits({ firstRef, matches, inserted, deleted }: Run) {
+function runEdits({ firstRef, matches, own, inserted, deleted }: Run) {
   const edits: PairEdit[] = []
   const n = matches.length
   for (let k = 0; k < n; k++) {
@@ -80,13 +73,14 @@ function runEdits({ firstRef, matches, inserted, deleted }: Run) {
       appendEdit(edits, 'I', inserted[gap]!)
       appendEdit(edits, 'D', deleted[gap]!)
     }
-    appendEdit(edits, '=', matches[i]!)
+    appendEdit(edits, '=', matches[i]!, own[i])
   }
   return edits
 }
 
 function readSteps(
-  fragment: WalkFragment,
+  nodes: Map<number, WalkNode>,
+  fragment: LaneWalk,
   hapAt: Float64Array,
   from: number,
   to: number,
@@ -108,8 +102,9 @@ function readSteps(
     }
   }
   for (let i = from; i < to; i++) {
-    const place = placeOf(fragment, hapAt, i)
+    const place = placeOf(nodes, fragment, i)
     if (place !== undefined) {
+      const own = hapAt[i + 1]! - hapAt[i]!
       if (run !== undefined && follows(run.lastRef, place)) {
         run.inserted.push(hapAt[i]! - hapAt[run.last + 1]!)
         run.deleted.push(
@@ -118,6 +113,7 @@ function readSteps(
             : place.start - run.lastRef.end,
         )
         run.matches.push(place.end - place.start)
+        run.own.push(own)
         run.last = i
         run.lastRef = place
       } else {
@@ -128,6 +124,7 @@ function readSteps(
           firstRef: place,
           lastRef: place,
           matches: [place.end - place.start],
+          own: [own],
           inserted: [0],
           deleted: [0],
         }
@@ -149,10 +146,11 @@ function readSteps(
  * are under neither.
  */
 export function placementRecords(nodes: Map<number, WalkNode>) {
-  return (fragment: WalkFragment) =>
+  return (fragment: LaneWalk) =>
     readSteps(
+      nodes,
       fragment,
-      stepOffsets(nodes, fragment.ids),
+      stepOffsets(nodes, fragment),
       0,
       fragment.ids.length,
     )
@@ -165,14 +163,13 @@ export function placementRecords(nodes: Map<number, WalkNode>) {
  */
 function pickBreaks(nodes: Map<number, WalkNode>) {
   const manyPasses = (id: number) => (nodes.get(id)?.passes ?? 0) > 1
-  return (fragment: WalkFragment) => {
+  return (fragment: LaneWalk) => {
     const { ids } = fragment
-    const hapAt = stepOffsets(nodes, ids)
     const spans: Span[] = []
     let last = -1
     let lastPlace: Place | undefined
     for (let i = 0; i < ids.length; i++) {
-      const place = placeOf(fragment, hapAt, i)
+      const place = placeOf(nodes, fragment, i)
       if (place !== undefined) {
         if (
           lastPlace !== undefined &&
@@ -224,7 +221,7 @@ function stretchHolding(stretches: Span[], place: Span) {
 
 function arrayRecord(
   nodes: Map<number, WalkNode>,
-  fragment: WalkFragment,
+  fragment: LaneWalk,
   hapAt: Float64Array,
   first: number,
   last: number,
@@ -235,7 +232,7 @@ function arrayRecord(
   let high = -Infinity
   const lengths = new Map<number, number>()
   for (let i = first; i <= last; i++) {
-    const place = placeOf(fragment, hapAt, i)
+    const place = placeOf(nodes, fragment, i)
     if (place !== undefined) {
       const bp = place.end - place.start
       placedBp += bp
@@ -275,13 +272,13 @@ function arrayRecord(
  */
 export function laneRecords(nodes: Map<number, WalkNode>) {
   const breaksOf = pickBreaks(nodes)
-  return (fragments: WalkFragment[]) => {
+  return (fragments: LaneWalk[]) => {
     const stretches = arrayStretches(fragments.flatMap(breaksOf))
     return fragments.map(fragment => {
       const n = fragment.ids.length
-      const hapAt = stepOffsets(nodes, fragment.ids)
+      const hapAt = stepOffsets(nodes, fragment)
       const stretchAt = (i: number) => {
-        const place = placeOf(fragment, hapAt, i)
+        const place = placeOf(nodes, fragment, i)
         return place === undefined
           ? undefined
           : stretchHolding(stretches, place)
@@ -289,7 +286,7 @@ export function laneRecords(nodes: Map<number, WalkNode>) {
       const chains: PairChain[] = []
       const arrays: ArrayRecord[] = []
       const read = (from: number, to: number) => {
-        for (const chain of readSteps(fragment, hapAt, from, to)) {
+        for (const chain of readSteps(nodes, fragment, hapAt, from, to)) {
           chains.push(chain)
         }
       }

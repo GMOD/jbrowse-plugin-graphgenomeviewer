@@ -257,20 +257,62 @@ export class WalkIndex {
     if (!lines || foldBelowBp < lines.floor) {
       return undefined
     }
-    const runs = await this.reader.getLineRunsForRange(
-      refName,
-      region.start,
-      region.end,
-      {
-        // with less, a change can be drawn up to `floor` off its place
+    return {
+      runs: await this.readLines(refName, region, {
         context: Math.max(context ?? this.cutOptions().context, lines.floor),
-        contained: true,
         threshold: foldBelowBp,
         signal,
-        haplotypes: this.prefixes(haplotypes),
-      },
+        prefixes: this.prefixes(haplotypes),
+      }),
+    }
+  }
+
+  /**
+   * The window's walks of `prefixes`, every walk when unset, from the lines of the
+   * events file, less the changes under the size it holds every one from. Undefined
+   * where there are none to read (linesHeader).
+   */
+  async laneRuns(
+    refName: string,
+    region: { start: number; end: number },
+    { signal, prefixes }: { signal?: AbortSignal; prefixes?: string[] },
+  ) {
+    const lines = await this.linesHeader({ signal })
+    return (
+      lines &&
+      this.readLines(refName, region, {
+        context: lines.floor,
+        threshold: lines.floor,
+        signal,
+        prefixes,
+      })
     )
-    return { runs }
+  }
+
+  // with less `context` than the file's floor, a change can lie up to that off its
+  // place
+  private readLines(
+    refName: string,
+    { start, end }: { start: number; end: number },
+    {
+      context,
+      threshold,
+      signal,
+      prefixes,
+    }: {
+      context: number
+      threshold: number
+      signal?: AbortSignal
+      prefixes?: string[]
+    },
+  ) {
+    return this.reader.getLineRunsForRange(refName, start, end, {
+      context,
+      contained: true,
+      threshold,
+      signal,
+      haplotypes: prefixes,
+    })
   }
 
   private prefixes(haplotypes: readonly string[] | undefined) {

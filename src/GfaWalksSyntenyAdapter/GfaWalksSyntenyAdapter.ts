@@ -1,4 +1,8 @@
-import { panSNHaplotypeOrSample, walksKept } from '@gmod/gfa-tabix'
+import {
+  EventsPairingError,
+  panSNHaplotypeOrSample,
+  walksKept,
+} from '@gmod/gfa-tabix'
 import {
   assemblyByPanSNPrefix,
   panSNContig,
@@ -14,6 +18,7 @@ import { WalkIndex } from '../GfaTabixAdapter/walkReader.ts'
 import { lengthOnlyNotes } from '../hollowWalks.ts'
 import { isRecord } from '../isRecord.ts'
 import { locationIsSet } from '../locationName.ts'
+import { isReadLimitError } from '../nodeLimitError.ts'
 import { PanSNRefNames, openWalkReader } from '../panSNTabix.ts'
 import { ComparativeAdapterBase } from '../synteny/ComparativeAdapterBase.ts'
 import SyntenyFeature from '../synteny/SyntenyFeature.ts'
@@ -24,6 +29,7 @@ import {
 } from '../synteny/lanePairs.ts'
 import { laneZoomNotice } from '../synteny/laneZoomNotice.ts'
 import { sheetColorOf } from '../synteny/sheetColors.ts'
+import { foldedCut } from './foldedLanes.ts'
 import { laneRecords } from './placementRecords.ts'
 import {
   anchorAligner,
@@ -40,7 +46,9 @@ import {
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
 import type { LaneFeatureOptions, LanePair } from '../synteny/lanePairs.ts'
 import type { GfaWalksSyntenyAdapterConfig } from './configSchema.ts'
-import type { WalkFragment, WalkNode } from '@gmod/gfa-tabix'
+import type { FoldedCut } from './foldedLanes.ts'
+import type { LaneWalk } from './sharedNodePairs.ts'
+import type { EventsLevel, LineRuns, WalkNode } from '@gmod/gfa-tabix'
 import type { BaseOptions } from '@jbrowse/core/data_adapters/BaseAdapter'
 import type { Feature } from '@jbrowse/core/util'
 import type { Region } from '@jbrowse/core/util/types'
@@ -73,9 +81,32 @@ function mateAssemblyOf(feature: Feature) {
 
 type HeaderOptions = BaseOptions & { readsLanesAgainstAnchor?: true }
 
+// The window's lanes, of the walk file or, `folded`, of the events file's paths,
+// which lack the small changes. The nodes the paths are on are made as asked, to
+// place lanes on the reference or to read some of them against each other
+interface LaneRead {
+  folded: boolean
+  placed: () => FoldedCut
+  against: (lanes: string[]) => FoldedCut
+  notes: { haplotype: string; note: string }[]
+}
+
+function foldedRead(runs: LineRuns): LaneRead {
+  return {
+    folded: true,
+    placed: () => foldedCut(runs),
+    against: lanes =>
+      foldedCut(runs, name =>
+        lanes.some(prefix => panSNMatchesPrefix(name, prefix)),
+      ),
+    notes: [],
+  }
+}
+
 interface LaneReading {
   nodes: Map<number, WalkNode>
-  fragments: WalkFragment[]
+  fragments: LaneWalk[]
+  folded: boolean
   refName: string
   region: Region
   rank: (walk: { name: string }) => number
@@ -122,11 +153,12 @@ function placedLanes({
   laneOf,
   walking,
   statesRead,
+  folded,
 }: LaneReading) {
   const readLane = laneRecords(nodes)
-  const readOf = ({ hapStart, hapEnd }: WalkFragment) =>
+  const readOf = ({ hapStart, hapEnd }: LaneWalk) =>
     statesRead ? { readStart: hapStart, readEnd: hapEnd } : undefined
-  const lanes = new Map<string, WalkFragment[]>()
+  const lanes = new Map<string, LaneWalk[]>()
   for (const fragment of fragments) {
     const haplotype = haplotypeOf(fragment)
     if (
@@ -154,6 +186,7 @@ function placedLanes({
             assemblyName: region.assemblyName,
             refName: region.refName,
             mateAssemblyName: laneOf(fragment),
+            folded,
             attributes: readOf(fragment),
           }),
         )
@@ -175,7 +208,13 @@ function placedLanes({
 }
 
 export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWalksSyntenyAdapterConfig> {
-  private readonly walks: WalkIndex = new WalkIndex(openWalkReader(this), this)
+  private readonly walks: WalkIndex = new WalkIndex(
+    openWalkReader(this, {
+      data: this.getConf('eventsLocation'),
+      index: this.getConf('eventsIndex'),
+    }),
+    this,
+  )
   private readonly refNames: PanSNRefNames = new PanSNRefNames(
     this.walks.source,
     this,
@@ -206,21 +245,23 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * `anchorColor`, is its haplotype's in `samplesTsvLocation`, where it has one;
    * a sheet that fails to read leaves the lanes uncoloured rather than failing
    * them. `lanesReadAgainstAnchor` is stated only to a display that says it
-   * reads it, when the `laneRibbons` slot is `reference`
+   * reads it, when the `laneRibbons` slot is `reference`. `hasCoarseTier` is
+   * whether the events file has paths to draw lanes from when zoomed out
    */
   async getHeader(opts: HeaderOptions = {}) {
     const { anchor } = this
-    const [{ haplotypes }, colorOf, anchorPrefix] = await Promise.all([
+    const [{ haplotypes }, colorOf, anchorPrefix, lines] = await Promise.all([
       this.walks.reader.getHeader(opts),
       this.sheetColors(opts),
       this.refNames.prefixOf(anchor, opts),
+      this.linesOrNone(opts),
     ])
     const nameOf = laneNamer(assemblyByPanSNPrefix(this), haplotypes)
     const isAnchor = (prefix: string) =>
       prefix === anchorPrefix || panSNSample(prefix) === anchorPrefix
     const anchorColor = colorOf?.(haplotypes.find(isAnchor) ?? anchorPrefix)
     return {
-      hasCoarseTier: false,
+      hasCoarseTier: lines !== undefined,
       anchorAssemblyName: anchor,
       ...(this.readsAgainstReference(opts)
         ? { lanesReadAgainstAnchor: true }
@@ -286,6 +327,31 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     return this.walks.runs(refName, region, opts)
   }
 
+  // The same from the paths of the events file, and what they fold at, as
+  // GfaTabixAdapter reads them
+  async getSubgraphLines(region: Region, opts: SubgraphAdapterOptions = {}) {
+    const refName = await this.refNames.resolveForCut(region, {
+      signal: opts.signal,
+    })
+    return this.walks.lineRuns(refName, region, opts)
+  }
+
+  async getLinesHeader(opts: BaseOptions = {}) {
+    return this.walks.linesHeader(opts)
+  }
+
+  /**
+   * The events file's rows for the sequence a window is on, as GfaTabixAdapter
+   * reads them
+   */
+  async getWalkEvents(
+    region: Region,
+    { level, signal }: { level: EventsLevel; signal?: AbortSignal },
+  ) {
+    const refName = await this.refNames.resolveForCut(region, { signal })
+    return this.walks.eventRows(refName, level, { signal })
+  }
+
   /**
    * The lines of the list of moved copies on a region's sequence, as
    * GfaTabixAdapter reads them
@@ -301,27 +367,76 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
   // for the graph display does by default, and a lane too large for that
   // draws the stretch as sequence of its length the reference lacks, which
   // each of its records says in its description.
+  //
+  // Zoomed out, which the display says with `lodTier: 'coarse'`, the lanes are
+  // the events file's paths, and so are those of a narrower window that is past a
+  // budget. A track with none reads the walk file at any zoom.
   private async laneWalks(
     refName: string,
     region: Region,
     prefixes: string[] | undefined,
     opts: LaneFeatureOptions,
     status: string,
-  ) {
-    const keep = walksKept(prefixes, refName)
-    return updateStatus(status, opts.statusCallback, () =>
-      this.walks.reader
-        .getCutForRange(refName, region.start, region.end, {
-          ...this.walks.cutOptions(),
-          signal: opts.signal,
-          keep,
-          unabridged: 'auto',
-          links: 'none',
-        })
+  ): Promise<LaneRead> {
+    const { signal } = opts
+    // none from an events file made for another walk file. One that fails to load
+    // is an error, which zooming in would not mend
+    const paths = () =>
+      this.walks
+        .laneRuns(refName, region, { signal, prefixes })
         .catch((error: unknown) => {
-          throw laneZoomNotice(error, region.end - region.start)
-        }),
-    )
+          if (error instanceof EventsPairingError) {
+            return undefined
+          }
+          throw error
+        })
+    return updateStatus(status, opts.statusCallback, async () => {
+      const coarse = opts.lodTier === 'coarse' ? await paths() : undefined
+      if (coarse) {
+        return foldedRead(coarse)
+      }
+      try {
+        const { graph, fragments, departures, abridged } =
+          await this.walks.reader.getCutForRange(
+            refName,
+            region.start,
+            region.end,
+            {
+              ...this.walks.cutOptions(),
+              signal,
+              keep: walksKept(prefixes, refName),
+              unabridged: 'auto',
+              links: 'none',
+            },
+          )
+        const cut = { nodes: graph.nodes, fragments, departures }
+        return {
+          folded: false,
+          placed: () => cut,
+          against: () => cut,
+          notes: lengthOnlyNotes(abridged),
+        }
+      } catch (error) {
+        const instead = isReadLimitError(error) ? await paths() : undefined
+        if (instead) {
+          return foldedRead(instead)
+        }
+        throw laneZoomNotice(error, region.end - region.start)
+      }
+    })
+  }
+
+  // The lanes a walk file draws do not wait on its events file: where that can't
+  // be read, or was made for another walk file, the header says there is no coarse
+  // tier, and the console why
+  private async linesOrNone(opts: BaseOptions) {
+    try {
+      return await this.walks.linesHeader(opts)
+    } catch (error) {
+      opts.signal?.throwIfAborted()
+      console.warn('No lanes are drawn from the events file:', error)
+      return undefined
+    }
   }
 
   private readsAgainstReference(opts: { readsLanesAgainstAnchor?: true }) {
@@ -368,13 +483,12 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     }
     const { start, end } = region
     const status = `Reading walks ${region.refName}:${start.toLocaleString()}-${end.toLocaleString()}`
-    const { graph, fragments, departures, abridged } = await this.laneWalks(
-      refName,
-      region,
-      prefixes,
-      opts,
-      status,
-    )
+    const {
+      folded,
+      placed,
+      notes: unread,
+    } = await this.laneWalks(refName, region, prefixes, opts, status)
+    const { nodes, fragments, departures } = placed()
     // lanes come back in the order the fetch names them, which is the order
     // the display stacks lanes of equal weight in
     const rankOf = cached((name: string) =>
@@ -393,14 +507,13 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     // NA19036#1 skips the IGL locus on one contig and walks it on another
     const walking = new Set(
       fragments
-        .filter(fragment =>
-          stepsInWindow(fragment, graph.nodes, refName, region),
-        )
+        .filter(fragment => stepsInWindow(fragment, nodes, refName, region))
         .map(haplotypeOf),
     )
     const reading = {
-      nodes: graph.nodes,
+      nodes,
       fragments,
+      folded,
       refName,
       region,
       rank,
@@ -409,7 +522,9 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       statesRead: !this.readsAgainstReference(opts),
     }
     const readsLanes = opts.readsLanesAgainstAnchor === true
-    const walked = readsLanes ? placedLanes(reading) : alignedLanes(reading)
+    // no walk of the reference is among the paths to align a lane to
+    const walked =
+      readsLanes || folded ? placedLanes(reading) : alignedLanes(reading)
     const spanning = departures
       .filter(
         departure =>
@@ -431,10 +546,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
         ],
       }))
     const notes = new Map(
-      lengthOnlyNotes(abridged).map(({ haplotype, note }) => [
-        nameOf(haplotype),
-        note,
-      ]),
+      unread.map(({ haplotype, note }) => [nameOf(haplotype), note]),
     )
     return [...walked, ...spanning]
       .sort((a, b) => a.rank - b.rank)
@@ -446,7 +558,8 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * Each pair's two lanes read out of the anchor window, all pairs in one
    * read, and each walk of a pair's query lane aligned to each walk of its
    * target lane. A pair's records sit on its query lane's contigs, the lane
-   * the display draws on top.
+   * the display draws on top. Read from the events file's paths, two lanes are
+   * joined where both are on the reference, so what they alone share is not.
    */
   private async pairFeatures(
     refName: string,
@@ -459,23 +572,28 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       featurePrefix: resolvePanSNPrefix(this, pair.queryAssemblyName),
       matePrefix: resolvePanSNPrefix(this, pair.targetAssemblyName),
     }))
-    const { graph, fragments, abridged } = await this.laneWalks(
+    const {
+      folded,
+      against,
+      notes: unread,
+    } = await this.laneWalks(
       refName,
       region,
       sides.flatMap(side => [side.featurePrefix, side.matePrefix]),
       opts,
       lanePairsStatus(pairs),
     )
-    const walksOf = (prefix: string) =>
-      fragments.filter(f => panSNMatchesPrefix(f.name, prefix))
     const notes = new Map(
-      lengthOnlyNotes(abridged).map(({ haplotype, note }) => [haplotype, note]),
+      unread.map(({ haplotype, note }) => [haplotype, note]),
     )
     return sides.flatMap(({ pair, featurePrefix, matePrefix }) => {
+      const { nodes, fragments } = against([featurePrefix, matePrefix])
+      const walksOf = (prefix: string) =>
+        fragments.filter(f => panSNMatchesPrefix(f.name, prefix))
       const queries = walksOf(matePrefix)
       const targets = walksOf(featurePrefix)
       const { records, queryBp, targetBp } = lanePairReading(
-        graph.nodes,
+        nodes,
         queries,
         targets,
       )
@@ -491,6 +609,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
               assemblyName: pair.queryAssemblyName,
               refName: panSNContig(target.name),
               mateAssemblyName: pair.targetAssemblyName,
+              folded,
             }),
             notes,
             [haplotypeOf(target), haplotypeOf(query)],

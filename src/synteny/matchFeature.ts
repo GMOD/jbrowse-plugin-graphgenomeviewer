@@ -11,23 +11,23 @@ export interface MatchSide {
 /**
  * One record of a walk aligned to another, on the target walk's contig with
  * the query walk as its mate and the CIGAR read along the target, a `D` being
- * target bases the query lacks. Each side's walk name and extent make the id.
+ * target bases the query lacks. Each side's walk name and extent make the id. One
+ * with a coarse CIGAR alone, whose small changes are folded away, states no
+ * identity.
  */
 export function matchFeature({
   target,
   query,
   strand,
-  cigar,
-  matches,
-  columns,
+  alignment,
   attributes = {},
 }: {
   target: MatchSide
   query: MatchSide
   strand: string
-  cigar: string
-  matches: number
-  columns: number
+  alignment:
+    | { cigar: string; matches: number; columns: number }
+    | { coarseCigar: string }
   attributes?: Record<string, number>
 }) {
   const id = `${target.name}:${target.start}-${target.end}|${query.name}:${query.start}-${query.end}`
@@ -39,11 +39,15 @@ export function matchFeature({
     end: target.end,
     type: 'match',
     strand: strand === '-' ? -1 : 1,
-    CIGAR: cigar,
-    syntenyId: id,
-    identity: matches / Math.max(columns, 1),
-    numMatches: matches,
-    blockLen: columns,
+    ...('cigar' in alignment
+      ? {
+          CIGAR: alignment.cigar,
+          syntenyId: id,
+          identity: alignment.matches / Math.max(alignment.columns, 1),
+          numMatches: alignment.matches,
+          blockLen: alignment.columns,
+        }
+      : { ...alignment, syntenyId: id }),
     ...attributes,
     mate: {
       refName: query.refName,

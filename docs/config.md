@@ -361,7 +361,8 @@ states no change across a gap in its assembly.
 and resolves `<walksUri>.walks.gz` and its directory `<walksUri>.walks.gz.idx`.
 The adapter reads walk format 8, which gfa-to-tabix writes from 5.0, through
 @gmod/gfa-tabix.
-Only a window on the anchor is answered.
+Only a window on the anchor is answered. With `eventsLocation`, lanes are drawn
+over any width, a whole chromosome too.
 
 ```js
 {
@@ -378,6 +379,9 @@ Only a window on the anchor is answered.
 | `walksLocation` | `fileLocation` | `/path/to/graph.walks.gz` | a `gfa-to-tabix --walks` file in walk format 8 |
 | `walksIndex` | `fileLocation` |  | the walk file's directory, `<prefix>.<sample>.walks.gz.idx`. Unset reads it beside the walk file. |
 | `movedCopiesLocation` | `fileLocation` |  | the list of moved copies made for the walk file, which the graph display's labels read, as GfaTabixAdapter's `movedCopiesLocation`. `movedCopies` names it for short |
+| `eventsLocation` | `fileLocation` |  | the events file `gfa-to-tabix events` (6.9.0 or later) writes beside the walk file, `<prefix>.<sample>.walks.gz.events.gz`, which has each haplotype's path without its changes under 1,000 bp. Lanes are drawn from it when zoomed out past `coarseBpPerPxThreshold`, and over a narrower window that is more than `walkStepBudget` or `walkByteBudget`. Such a lane's records say nothing of the changes left out and state no identity, and a ribbon between two lanes joins them only where both are on the reference. The graph display reads it as GfaTabixAdapter's `eventsLocation`. Unset means the track has none, and no file beside the walk file is looked for. |
+| `eventsIndex` | `fileLocation` |  | the events file's directory, `<events file>.idx`. Unset reads it beside the events file. |
+| `coarseBpPerPxThreshold` | `number` | `2000` | the bp per pixel past which lanes are read from `eventsLocation`, when the display's level of detail is automatic. At the default the paths place a lane within a pixel or so of where the walk file does. Lower, wide windows draw sooner, and sequence that two lanes share and the reference lacks is a wider gap in the ribbon between them. A file with no haplotype paths leaves lanes to the walk file at every zoom. |
 | `walkStepBudget` | `integer` | `4000000` | the most haplotype steps one window keeps; a window whose walks hold more shows a zoom-in notice instead, as does one whose rows hold eight times as many. Counts only the haplotypes asked for. Walk rows draw runs rather than steps, as does a graph folded to threads, which reads the walks as runs, and both are bounded by `walkByteBudget` alone. |
 | `walkByteBudget` | `integer` | `8000000` | the most compressed bytes one window fetches from the walk file, which its directory gives before any row is read; a window over it shows a zoom-in notice instead. |
 | `defaultHaplotypes` | `stringArray` | `[]` | the haplotypes the graph display is cut for until the user picks others, as PanSN prefixes (`HG002#1`, or `HG002` for both of its haplotypes). Empty means the lanes the track's `assemblyNames` lists after its reference, else every haplotype. |

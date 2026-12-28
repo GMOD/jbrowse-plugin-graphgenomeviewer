@@ -1,7 +1,20 @@
 import type { WalkFragment, WalkNode } from '@gmod/gfa-tabix'
 
 export type PairOp = '=' | 'X' | 'I' | 'D'
-export type PairEdit = [PairOp, number]
+
+/**
+ * An op and its length, and for an `=` whose two walks take different lengths of
+ * their own over it, small changes having been folded away in it, the query's
+ */
+export type PairEdit = [PairOp, number, number?]
+
+/**
+ * A walk whose steps need not be as long as the nodes they are on: `stepBp`,
+ * where given, is what the walk itself has over each
+ */
+export interface LaneWalk extends WalkFragment {
+  stepBp?: Float64Array
+}
 
 /**
  * One record of a query walk against a target walk, its `edits` read along
@@ -24,13 +37,24 @@ const MIN_SHARED_BP = 100
 /** The gap, on either walk, that ends a run of a chain */
 const RUN_GAP_BP = 10_000
 
-export function appendEdit(edits: PairEdit[], op: PairOp, len: number) {
+export function appendEdit(
+  edits: PairEdit[],
+  op: PairOp,
+  len: number,
+  queryLen = len,
+) {
   const last = edits.at(-1)
   if (len > 0) {
     if (last?.[0] === op) {
+      const own = (last[2] ?? last[1]) + queryLen
       last[1] += len
+      if (own !== last[1]) {
+        last[2] = own
+      } else if (last.length > 2) {
+        last.length = 2
+      }
     } else {
-      edits.push([op, len])
+      edits.push(queryLen === len ? [op, len] : [op, len, queryLen])
     }
   }
 }
@@ -45,20 +69,25 @@ interface Walk {
   at: Float64Array
 }
 
-function nodeLength(nodes: Map<number, WalkNode>, id: number) {
+export function nodeLength(nodes: Map<number, WalkNode>, id: number) {
   const node = nodes.get(id)
   return node === undefined ? 0 : node.end - node.start
 }
 
-export function walkOf(
+/** Where on a walk's own sequence each of its steps starts, and the last ends */
+export function stepOffsets(
   nodes: Map<number, WalkNode>,
-  { ids, rev }: WalkFragment,
+  { ids, stepBp }: Pick<LaneWalk, 'ids' | 'stepBp'>,
 ) {
   const at = new Float64Array(ids.length + 1)
   for (let i = 0; i < ids.length; i++) {
-    at[i + 1] = at[i]! + nodeLength(nodes, ids[i]!)
+    at[i + 1] = at[i]! + (stepBp ? stepBp[i]! : nodeLength(nodes, ids[i]!))
   }
-  return { ids, rev, at }
+  return at
+}
+
+export function walkOf(nodes: Map<number, WalkNode>, walk: LaneWalk) {
+  return { ids: walk.ids, rev: walk.rev, at: stepOffsets(nodes, walk) }
 }
 
 /**
@@ -347,7 +376,7 @@ function recordOf(
         target.at[j]! - target.at[anchors.target[before]! + 1]!,
       )
     }
-    appendEdit(edits, '=', anchors.weight[k]!)
+    appendEdit(edits, '=', target.at[j + 1]! - target.at[j]!, anchors.weight[k])
     sharedBases += anchors.weight[k]!
   })
   const lowest = anchors.query[chain[0]!]!
@@ -452,8 +481,8 @@ export function sharedNodeAligner(
     records?: 'runs' | 'chains'
   } = {},
 ) {
-  const walks = new Map<WalkFragment, Walk>()
-  const walkFor = (fragment: WalkFragment) => {
+  const walks = new Map<LaneWalk, Walk>()
+  const walkFor = (fragment: LaneWalk) => {
     let walk = walks.get(fragment)
     if (walk === undefined) {
       walk = walkOf(nodes, fragment)
@@ -461,7 +490,7 @@ export function sharedNodeAligner(
     }
     return walk
   }
-  return (queryFragment: WalkFragment, targetFragment: WalkFragment) => {
+  return (queryFragment: LaneWalk, targetFragment: LaneWalk) => {
     const query = walkFor(queryFragment)
     const target = walkFor(targetFragment)
     const columns = target.ids.length

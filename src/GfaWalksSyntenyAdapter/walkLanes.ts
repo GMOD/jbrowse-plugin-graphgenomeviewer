@@ -10,7 +10,7 @@ import {
 } from './sharedNodePairs.ts'
 
 import type { ArrayRecord } from './placementRecords.ts'
-import type { PairChain, PairEdit } from './sharedNodePairs.ts'
+import type { LaneWalk, PairChain, PairEdit } from './sharedNodePairs.ts'
 import type { WalkDeparture, WalkFragment, WalkNode } from '@gmod/gfa-tabix'
 
 // The longest bubble with equal bases on both sides that is written as
@@ -71,8 +71,8 @@ export function lanePairAligner(nodes: Map<number, WalkNode>) {
  */
 export function lanePairReading(
   nodes: Map<number, WalkNode>,
-  queries: WalkFragment[],
-  targets: WalkFragment[],
+  queries: LaneWalk[],
+  targets: LaneWalk[],
 ) {
   const align = sharedNodeAligner(nodes)
   const paired = new Map<WalkFragment, Uint8Array>()
@@ -153,8 +153,28 @@ export function anchorAligner(nodes: Map<number, WalkNode>) {
 }
 
 /**
+ * A chain's edits as JBrowse's coarse CIGAR, `make-pif --coarse`'s: an `M` is
+ * written `<target>:<query>M` where the two are of different lengths, its small
+ * changes folded away, and one with nothing on a side is the indel it amounts to
+ */
+export function coarseCigar(edits: PairEdit[]) {
+  return edits
+    .map(([op, len, queryLen = len]) =>
+      op === 'I' || op === 'D'
+        ? `${len}${op}`
+        : len === queryLen
+          ? `${len}M`
+          : queryLen === 0
+            ? `${len}D`
+            : `${len}:${queryLen}M`,
+    )
+    .join('')
+}
+
+/**
  * One record of a walk aligned to another, with its short balanced bubbles as
- * mismatches
+ * mismatches. A `folded` one, whose small changes are in none of its edits, has a
+ * coarse CIGAR and states no identity, which it can't know
  */
 export function chainFeature({
   chain,
@@ -163,17 +183,18 @@ export function chainFeature({
   assemblyName,
   refName,
   mateAssemblyName,
+  folded = false,
   attributes,
 }: {
   chain: PairChain
   target: Pick<WalkFragment, 'name' | 'hapStart'>
-  query: WalkFragment
+  query: Pick<WalkFragment, 'name' | 'hapStart'>
   assemblyName: string
   refName: string
   mateAssemblyName: string
+  folded?: boolean
   attributes?: Record<string, number>
 }) {
-  const edits = bubblesAsMismatches(chain.edits)
   return matchFeature({
     target: {
       name: target.name,
@@ -190,12 +211,18 @@ export function chainFeature({
       end: query.hapStart + chain.queryEnd,
     },
     strand: chain.strand,
-    cigar: pairCigar(edits),
-    matches: edits.reduce((sum, [op, n]) => sum + (op === '=' ? n : 0), 0),
-    columns: edits.reduce((sum, [, n]) => sum + n, 0),
+    alignment: folded
+      ? { coarseCigar: coarseCigar(chain.edits) }
+      : alignmentOf(bubblesAsMismatches(chain.edits)),
     attributes,
   })
 }
+
+const alignmentOf = (edits: PairEdit[]) => ({
+  cigar: pairCigar(edits),
+  matches: edits.reduce((sum, [op, n]) => sum + (op === '=' ? n : 0), 0),
+  columns: edits.reduce((sum, [, n]) => sum + n, 0),
+})
 
 /**
  * One array record of a walk against the reference, on the reference with the
@@ -309,9 +336,21 @@ export function stepsInWindow(
   })
 }
 
+/** What a lane's record of a departure reads of it */
+export type LaneDeparture = Pick<
+  WalkDeparture,
+  | 'name'
+  | 'hapStart'
+  | 'ownBp'
+  | 'nBp'
+  | 'leavePos'
+  | 'rejoinPos'
+  | 'rejoinReversed'
+>
+
 /** Whether the reference between a departure's ends covers the whole window */
 export function departureSpans(
-  { leavePos, rejoinPos }: WalkDeparture,
+  { leavePos, rejoinPos }: Pick<WalkDeparture, 'leavePos' | 'rejoinPos'>,
   window: { start: number; end: number },
 ) {
   return (
@@ -336,7 +375,7 @@ export function departureFeature({
   assemblyName,
   mateAssemblyName,
 }: {
-  departure: WalkDeparture
+  departure: LaneDeparture
   refName: string
   assemblyName: string
   mateAssemblyName: string
