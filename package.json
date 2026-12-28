@@ -70,7 +70,7 @@
     "@jbrowse/autogen": "^2.0.2",
     "@jbrowse/bandage-core": "^42.0.0",
     "@jbrowse/cli": "5.0.0-rc.2",
-    "@jbrowse/graph-fold": "^6.3.0",
+    "@jbrowse/graph-fold": "^6.3.1",
     "@jbrowse/mobx-state-tree": "^6.10.1",
     "@jbrowse/plugin-linear-genome-view": "5.0.0-rc.2",
     "@jbrowse/plugin-variants": "5.0.0-rc.2",

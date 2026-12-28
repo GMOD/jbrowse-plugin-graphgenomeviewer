@@ -61,8 +61,8 @@ importers:
         specifier: 5.0.0-rc.2
         version: 5.0.0-rc.2
       '@jbrowse/graph-fold':
-        specifier: ^6.3.0
-        version: 6.3.0
+        specifier: ^6.3.1
+        version: 6.3.1
       '@jbrowse/mobx-state-tree':
         specifier: ^6.10.1
         version: 6.10.1(mobx@7.1.8)
@@ -552,8 +552,8 @@ packages:
     resolution: {integrity: sha512-VX2ln4oGW6JL41bJyWlpcojCcoOdAfs7wtGbukL84NatWWxJudI7p49GD/6fA9OIAzt2Zfo0hEWXnBY0pshn+g==}
     engines: {node: '>=20'}
 
-  '@jbrowse/graph-fold@6.3.0':
-    resolution: {integrity: sha512-VTsPbIf2Yp0Xxgh3NhfrlfU914/225rz+6gbpFUunSIkGIY9VI84OVfAoUHjEfRJjCN1ev0x3LaMfL1R/rqmPQ==}
+  '@jbrowse/graph-fold@6.3.1':
+    resolution: {integrity: sha512-bjWECetJpb5fcqM1axDppBr735G8OCwYIxZ3zkDpaN76NvU3wp84P58N2/zUOX/FOlfDtCBbUucCEDirjYe7Zg==}
 
   '@jbrowse/graph-stress-layout@1.1.0':
     resolution: {integrity: sha512-qP/VqpFViuCs1XUaXZdvbmfisCdl7Ti4MRn+7G2TqEgRLtQ0ZWkcMnkXqo049+qbiYE2ggFdYTLkwTYlAxYnIQ==}
@@ -2935,7 +2935,7 @@ snapshots:
       '@gmod/gfa-tabix': 14.8.0
       '@gmod/tabix': 3.13.4
       '@jbrowse/graph-fmmm-layout': 1.3.0
-      '@jbrowse/graph-fold': 6.3.0
+      '@jbrowse/graph-fold': 6.3.1
       '@jbrowse/graph-stress-layout': 1.1.0
       '@jbrowse/tubemap-core': 10.0.0
 
@@ -3025,7 +3025,7 @@ snapshots:
 
   '@jbrowse/graph-fmmm-layout@1.3.0': {}
 
-  '@jbrowse/graph-fold@6.3.0': {}
+  '@jbrowse/graph-fold@6.3.1': {}
 
   '@jbrowse/graph-stress-layout@1.1.0': {}
 
