@@ -93,15 +93,14 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
   [list](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/moved-copies.md)
   made for the walk file, `<prefix>.<sample>.moved-copies.v1.bed.gz`. It lists
   the haplotypes that have near by, as sequence of their own, a stretch that the
-  graph has them skip. No label then calls that a deletion, nor the copy an
-  insertion
+  graph has them skip, and the label of a skip then counts them
 - **Links drawn:** a walk file's graph draws the links the haplotypes shown
   walk. **Links drawn** in the track menu has two options:
   - **walked by the haplotypes shown** (`walked`, the default)
   - **taken by any haplotype between the nodes shown** (`between`), which adds
     the links the file's other haplotypes take between those nodes, such as a
-    jump back to an earlier copy of a repeat or a deletion none of the shown
-    haplotypes has
+    jump back to an earlier copy of a repeat or a skip none of the shown
+    haplotypes takes
   - A config sets it on the track's display:
     `"displays": [{ "type": "LinearGraphDisplay", "displayId": "hprc_walks-LinearGraphDisplay", "data": { "links": "between" } }]`
   - Walk rows, tube maps and haplotype lanes draw each haplotype as its own
