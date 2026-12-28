@@ -64,7 +64,7 @@
   "devDependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@gmod/bgzf-filehandle": "^6.8.7",
+    "@gmod/bgzf-filehandle": "^6.8.8",
     "@gmod/gfa": "^1.2.1",
     "@gmod/gfa-tabix": "^14.8.0",
     "@jbrowse/autogen": "^2.0.2",
