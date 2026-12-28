@@ -1,3 +1,17 @@
+## [16.2.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v16.1.0...v16.2.0) (2026-12-28)
+
+### Chores
+
+- Take @gmod/bgzf-filehandle 6.8.8 ([dd9d81a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/dd9d81af5a10f678e98d174a969b134078a74783))
+
+### Documentation
+
+- Redraw the maize founders' force figure, which the arrow rule of bandage-core 40.3.0 changed ([e2c0b23](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e2c0b23cf241b679919c127288f83add49bda322))
+
+### Features
+
+- Haplotype lanes are drawn over a whole chromosome, from the haplotype paths of the track's events file ([8dda562](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/8dda562798a7eaa8157aab33b7f4042276725019))
+
 ## [16.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v16.0.0...v16.1.0) (2026-12-28)
 
 ### Chores
