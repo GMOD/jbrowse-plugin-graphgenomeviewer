@@ -8,6 +8,7 @@ import GetGraphReads from './GetGraphReads'
 import GetRepeatNames from './GetRepeatNames'
 import GetSubgraph from './GetSubgraph'
 import GetWalkEvents from './GetWalkEvents'
+import GetWalkLines from './GetWalkLines'
 import GfaTabixAdapterF from './GfaTabixAdapter/index'
 import GfaWalksSyntenyAdapterF from './GfaWalksSyntenyAdapter/index'
 import GraphAddTrackWorkflowF from './GraphAddTrackWorkflow/index'
@@ -53,6 +54,7 @@ export default class GraphGenomeViewPlugin extends Plugin {
     pluginManager.addRpcMethod(() => new GetRepeatNames(pluginManager))
     pluginManager.addRpcMethod(() => new GetGraphHaplotypes(pluginManager))
     pluginManager.addRpcMethod(() => new GetWalkEvents(pluginManager))
+    pluginManager.addRpcMethod(() => new GetWalkLines(pluginManager))
   }
 
   // A throw from configure() takes the whole session to its error page, and a

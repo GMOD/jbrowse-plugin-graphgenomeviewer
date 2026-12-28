@@ -82,8 +82,9 @@ export const withRenderingActions = withLoadActions
       )
     },
   }))
-  // The frame the labels are placed in, settled: the layout is in, and built
-  // where a canvas draws it, no morph is sliding to it, no read of genes, repeats or bubbles is on its
+  // The frame the labels are placed in, settled: the layout is in, of the graph
+  // the labels read and not of one it replaced, whose links they would look up in
+  // it by number, and built where a canvas draws it, no morph is sliding to it, no read of genes, repeats or bubbles is on its
   // way while the cut's labels await them, the key's size is measured for the
   // key as it is now, and a track has grown to hold it. The key's height never waits on the labels, since
   // it keeps its line for the unlabelled count whenever placeholders are
@@ -96,6 +97,7 @@ export const withRenderingActions = withLoadActions
         self.answeredKeyFloor === self.canvasFloor
       return (
         self.layoutResult !== undefined &&
+        !self.awaitsLayout &&
         (self.currentRenderingBackend === undefined ||
           self.settledLayout === self.layoutResult) &&
         !self.morphing &&
@@ -493,6 +495,12 @@ export const withRenderingActions = withLoadActions
               dependOn(trackedDpr())
               b.resize(self.paneWidth, self.canvasHeight)
               if (!self.nodePositions) {
+                // a drawing dropped, as for a window refused, leaves the canvas
+                if (sent) {
+                  send(b, EMPTY_BATCH)
+                  sent = undefined
+                  self.paint(b)
+                }
                 return false
               }
               self.paint(b)

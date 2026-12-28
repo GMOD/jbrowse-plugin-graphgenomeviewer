@@ -61,7 +61,7 @@ test('forwards the region and context to the adapter', async () => {
   expect(getSubgraph).toHaveBeenCalledWith(region, { hops: 2 })
 })
 
-test('a cut for a fold to threads is cut where the adapter reads no runs, or has none to read, the adapter told nothing of the fold', async () => {
+test('a cut for a fold to threads is cut where the adapter reads no runs, or has none to read, and the cut is told nothing of the fold', async () => {
   const getSubgraph = vi.fn().mockResolvedValue('H\tVN:Z:1.0')
   const getSubgraphRuns = vi.fn().mockResolvedValue(undefined)
   adapterWith({ getSubgraph, getSubgraphRuns })
@@ -69,7 +69,10 @@ test('a cut for a fold to threads is cut where the adapter reads no runs, or has
     ...makeArgs(),
     opts: { foldBelowBp: 500, hops: 1 },
   })
-  expect(getSubgraphRuns).toHaveBeenCalledWith(region, { hops: 1 })
+  expect(getSubgraphRuns).toHaveBeenCalledWith(region, {
+    hops: 1,
+    foldBelowBp: 500,
+  })
   expect(getSubgraph).toHaveBeenCalledWith(region, { hops: 1 })
   adapterWith({ getSubgraph })
   await makeMethod().execute({ ...makeArgs(), opts: { foldBelowBp: 500 } })

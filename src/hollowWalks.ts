@@ -125,8 +125,8 @@ export const hollowWalkNames = (abridged: AbridgedCut | undefined) =>
 // how many haplotypes `before` read in full that `after` leaves hollow
 export const displacedCount = (
   before: AbridgedCut | undefined,
-  after: AbridgedCut,
-) => (before ? displacedSince(before, after).length : 0)
+  after: AbridgedCut | undefined,
+) => (before && after ? displacedSince(before, after).length : 0)
 
 // What the key says of the walks asked for in full that stay hollow, and
 // whether a narrower region would read them

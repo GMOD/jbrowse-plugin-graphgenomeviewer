@@ -356,6 +356,14 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
   }
 
   /**
+   * What the lines of the track's events file fold at (WalkIndex.linesHeader);
+   * undefined for a graph with no walk file, or without lines to fold
+   */
+  async getLinesHeader(opts: BaseOptions = {}) {
+    return this.fine.walks?.linesHeader(opts)
+  }
+
+  /**
    * The lines of the list of moved copies on a region's sequence
    * (WalkIndex.movedCopies); undefined for a graph with no walk file, or whose
    * adapter names no list
@@ -373,5 +381,15 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
       signal: opts.signal,
     })
     return index.walks?.runs(refName, region, opts)
+  }
+
+  // The same from the lines of its events file (WalkIndex.lineRuns); undefined
+  // where it has none to fold at that size
+  async getSubgraphLines(region: Region, opts: SubgraphAdapterOptions = {}) {
+    const { walks, refNames } = this.fine
+    const refName = await refNames.resolveForCut(region, {
+      signal: opts.signal,
+    })
+    return walks?.lineRuns(refName, region, opts)
   }
 }

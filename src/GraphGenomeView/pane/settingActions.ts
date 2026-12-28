@@ -748,7 +748,9 @@ export const withSettingActions = withTubeMapViews
                 uniqueId: node.id,
                 ...(name === undefined ? {} : { id: node.id, name }),
                 length: node.length,
-                depth: node.depth,
+                // on a fold of an events file's lines, the haplotypes drawn
+                // through a reference node, and not those that have it
+                depth: node.countsDrawn ? undefined : node.depth,
                 rank: node.stable?.rank,
                 stableName: node.stable?.refName,
                 // The assembly that contributed this segment, split off the

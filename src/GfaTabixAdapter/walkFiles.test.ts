@@ -912,3 +912,137 @@ test('an events file built from another walk file is refused', async () => {
     adapter.getWalkEvents(chr1(0, 6000), { level: 'coarse' }),
   ).rejects.toMatchObject({ name: 'EventsPairingError' })
 })
+
+// A 60 kb reference in 10 kb tiles, the events file beside it, which has lines, and a
+// list of moved copies:
+//   W R 0 c >1>2>3>4>5>6>7       2 is 200 bp at 10000, 4 is 5 kb at 20000 and 6 is
+//                                500 bp at 40000
+//   W A 1 a >1>3>5>7             skips 2, 4 and 6
+//   W B 1 b >1>2>3>5>20>6>7      skips 4, and adds 20, 3 kb, at 40000
+//   W C 1 c >1>2>3>4>5>6>7
+const widePrefix = fixture('header').replace('header.GRCh38', 'wide.R')
+const wideEvents = {
+  eventsLocation: local(`${widePrefix}.walks.gz.events.gz`),
+}
+const wide = (start = 0, end = 60_000) => ({
+  refName: 'c',
+  assemblyName: 'R',
+  start,
+  end,
+})
+
+test("the lines of an events file fold to the walk file's threads and events, and count nothing they can't", async () => {
+  const adapter = makeAdapter(widePrefix, wideEvents)
+  const foldOf = (read: RunsCut | undefined) => {
+    const fold = runsFold(read!, 1000, 'c')
+    if ('refusal' in fold) {
+      throw new Error(fold.refusal)
+    }
+    return fold
+  }
+  const opts = { foldBelowBp: 1000 }
+  const walks = foldOf(await adapter.getSubgraphRuns(wide(), opts))
+  const lines = foldOf(await adapter.getSubgraphLines(wide(), opts))
+  const drawn = ({ graph, threadEvents }: FoldedCut) => ({
+    lengths: graph.nodes.map(node => node.length),
+    paths: graph.paths?.map(({ count, nodeIds }) => [count, nodeIds.length]),
+    events: threadEvents?.map(({ label }) => label),
+  })
+  expect(drawn(lines)).toEqual(drawn(walks))
+  expect(drawn(lines).events).toEqual([
+    'skips 5 kb, 2 haplotypes',
+    'adds 3 kb, 1 haplotype',
+  ])
+  // A's 200 and 500 bp skips are bp with no place
+  expect(walks.graph.hiddenSites).toHaveLength(2)
+  expect(lines.graph.hiddenSites).toBeUndefined()
+  expect(lines.graph.threadFold?.uncounted).toBe(true)
+  expect(lines.abridged).toBeUndefined()
+})
+
+test("a walk that a window of an events file's lines cuts has no place on its contig, and a whole one has", async () => {
+  const adapter = makeAdapter(widePrefix, wideEvents)
+  const places = async (start: number, end: number) => {
+    const read = await adapter.getSubgraphLines(wide(start, end), {
+      foldBelowBp: 1000,
+    })
+    const fold = runsFold(read!, 1000, 'c')
+    return 'cutWalks' in fold
+      ? fold.cutWalks?.map(walk => walk.startUnstated === true)
+      : fold.refusal
+  }
+  expect(await places(0, 60_000)).toEqual([false, false, false, false])
+  expect(await places(5000, 50_000)).toEqual([true, true, true, true])
+  const exact = await adapter.getSubgraphRuns(wide(5000, 50_000), {
+    foldBelowBp: 1000,
+  })
+  const fold = runsFold(exact!, 1000, 'c')
+  expect(
+    'cutWalks' in fold && fold.cutWalks?.some(walk => walk.startUnstated),
+  ).toBe(false)
+})
+
+test("a chromosome's lines are read once, whatever window, haplotypes and fold are asked for after", async () => {
+  const adapter = makeAdapter(widePrefix, wideEvents)
+  await adapter.getSubgraphLines(wide(), { foldBelowBp: 1000 })
+  const read = vi.spyOn(CachedFilehandle.prototype, 'read')
+  const stat = vi.spyOn(CachedFilehandle.prototype, 'stat')
+  for (const [start, end, foldBelowBp, haplotypes] of [
+    [0, 60_000, 4000, ['A', 'B#1']],
+    [15_000, 45_000, 1000, undefined],
+  ] as const) {
+    const lines = await adapter.getSubgraphLines(wide(start, end), {
+      foldBelowBp,
+      haplotypes,
+    })
+    expect(lines?.runs.foldedAway?.threshold).toBe(foldBelowBp)
+    expect(lines?.runs.walks.names).toHaveLength(haplotypes ? 3 : 4)
+  }
+  expect(read).not.toHaveBeenCalled()
+  expect(stat).not.toHaveBeenCalled()
+  read.mockRestore()
+  stat.mockRestore()
+})
+
+test('lines are folded only at their floor or more, with enough context that no change of that size is moved', async () => {
+  const adapter = makeAdapter(widePrefix, wideEvents)
+  expect(await adapter.getLinesHeader()).toEqual({ floor: 1000 })
+  expect(
+    await adapter.getSubgraphLines(wide(), { foldBelowBp: 999 }),
+  ).toBeUndefined()
+  const lines = await adapter.getSubgraphLines(wide(10_000, 50_000), {
+    foldBelowBp: 1000,
+    context: 0,
+  })
+  expect(lines?.runs.drawn).toMatchObject({ start: 9000, end: 51_000 })
+})
+
+test('a track with no events file, or one with no lines, has none to fold, and one of another walk file is refused', async () => {
+  const opts = { foldBelowBp: 1000 }
+  const none = makeAdapter(widePrefix)
+  expect(await none.getLinesHeader()).toBeUndefined()
+  expect(await none.getSubgraphLines(wide(), opts)).toBeUndefined()
+  const noLines = makeAdapter(eventsPrefix, {
+    eventsLocation: local(eventsFile),
+  })
+  expect(await noLines.getLinesHeader()).toBeUndefined()
+  expect(await noLines.getSubgraphLines(chr1(0, 128_000), opts)).toBeUndefined()
+  const other = makeAdapter(widePrefix, { eventsLocation: local(eventsFile) })
+  await expect(other.getLinesHeader()).rejects.toMatchObject({
+    name: 'EventsPairingError',
+  })
+})
+
+test('a read of runs for a fold leaves out the changes under its size, and folds as the whole runs do', async () => {
+  const adapter = makeAdapter(widePrefix)
+  const whole = await adapter.getSubgraphRuns(wide())
+  const read = await adapter.getSubgraphRuns(wide(), { foldBelowBp: 1000 })
+  expect(whole?.runs.foldedAway).toBeUndefined()
+  expect(read?.runs.foldedAway).toMatchObject({
+    kind: 'changes',
+    threshold: 1000,
+  })
+  expect(foldShown(runsFold(read!, 1000, 'c'))).toEqual(
+    foldShown(runsFold(whole!, 1000, 'c')),
+  )
+})

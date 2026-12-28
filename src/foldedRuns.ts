@@ -1,11 +1,25 @@
 import { ownRuns } from '@gmod/gfa-tabix'
 import { walkPathName } from '@jbrowse/bandage-core/gfa/graphTables'
+import { END_KINDS } from '@jbrowse/bandage-core/gfa/walkRuns'
 import { panSNSample } from '@jbrowse/bandage-core/pansn'
 import { foldThreadRuns } from '@jbrowse/bandage-core/threadFoldRuns'
 
+import type { RunsCut } from './GfaTabixAdapter/walkCut.ts'
 import type { SentFold } from './sentFold.ts'
-import type { WalkRunsTables } from '@jbrowse/bandage-core/gfa/walkRuns'
 import type { ThreadRunsOptions } from '@jbrowse/bandage-core/threadFoldRuns'
+
+// Whether the window's edge cuts fragment p of runs read from an events file's lines.
+// They say how many bp of small changes a stretch has and not where, so its place on
+// its contig is then near and not exact
+function placedNear({ foldedAway, walks }: RunsCut['runs'], p: number) {
+  const cut = (side: 'before' | 'after', trimmedBp: number) =>
+    trimmedBp > 0 && END_KINDS[walks[side].kinds[p]!] === 'edge'
+  return (
+    foldedAway?.kind === 'totals' &&
+    (cut('before', walks.trimmedBefore[p]!) ||
+      cut('after', walks.trimmedAfter[p]!))
+  )
+}
 
 /**
  * A window's walks read as runs, folded to threads as core's foldedCut folds the
@@ -18,7 +32,7 @@ import type { ThreadRunsOptions } from '@jbrowse/bandage-core/threadFoldRuns'
  * wide view takes seconds, where the graph it leaves is a few dozen nodes.
  */
 export function foldedRuns(
-  runs: WalkRunsTables,
+  runs: RunsCut['runs'],
   foldBelowBp: number,
   opts: Pick<
     ThreadRunsOptions,
@@ -50,7 +64,13 @@ export function foldedRuns(
       const start = runs.walks.starts[p]!
       const end = runs.walks.ends[p]!
       const name = walkPathName(walk, start, end)
-      return { name, sample: panSNSample(name), start, length: end - start }
+      return {
+        name,
+        sample: panSNSample(name),
+        start,
+        length: end - start,
+        ...(placedNear(runs, p) ? { startUnstated: true as const } : {}),
+      }
     }),
   }
 }

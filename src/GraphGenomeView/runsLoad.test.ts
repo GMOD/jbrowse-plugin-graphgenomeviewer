@@ -152,7 +152,7 @@ test('the graph a view is sent is the one core folds of the same runs, its visit
   answer()
   const model = createView()
   await model.cutSubgraph(TRACK.adapter, region, {}, 500)
-  const read = await adapter.getSubgraphRuns(region)
+  const read = await adapter.getSubgraphRuns(region, { foldBelowBp: 500 })
   const { runs } = read!
   const folded = foldThreadRuns(runs, 500, {
     name: model.graph?.name,

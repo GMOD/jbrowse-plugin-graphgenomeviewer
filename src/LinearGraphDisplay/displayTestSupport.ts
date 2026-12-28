@@ -438,6 +438,26 @@ export function createEnvironment({
     },
     { pluginManager },
   )
+  const walkEventsTrackConfig = trackSchema.create(
+    {
+      type: 'GraphTrack',
+      trackId: 'walk-events',
+      name: 'walks with an events file beside them',
+      assemblyNames: [ASM],
+      adapter: {
+        type: 'GfaTabixAdapter',
+        walksUri: 'chr22',
+        eventsLocation: { uri: 'chr22.walks.gz.events.gz' },
+      },
+      displays: [
+        {
+          type: 'LinearGraphDisplay',
+          displayId: 'walk-events-LinearGraphDisplay',
+        },
+      ],
+    },
+    { pluginManager },
+  )
   const bareTrackConfig = trackSchema.create(
     {
       type: 'GraphTrack',
@@ -474,6 +494,7 @@ export function createEnvironment({
     trackConfig,
     gbzTrackConfig,
     walkIndexedTrackConfig,
+    walkEventsTrackConfig,
     bareTrackConfig,
     aliasTrackConfig,
   ]

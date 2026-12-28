@@ -175,6 +175,9 @@ export function dependOn(..._values: unknown[]) {}
 // bp/node, where 5 Mb would be hundreds of thousands. Such a graph has no region
 // query to reach this check with today, and the node budget below is the cap that
 // catches it if one ever does.
+//
+// A graph folded to threads is drawn past it from the lines of a walk file's events
+// file, which are small over any region (askForLines).
 export const MAX_GRAPH_REGION_BP = 5_000_000
 
 // The cap in a message, in the unit that reads: `5 Mb`, not `5000 kb`.
@@ -199,6 +202,18 @@ export const DEFAULT_MAX_GRAPH_NODES = 20_000
 // the last segment of a file's path, its query dropped, or a blob's own name
 export function fileName(location: FileLocation) {
   return locationName(location).split(/[\\/]/).at(-1) ?? ''
+}
+
+/**
+ * What the lines of an events file fold at, `floor` bp or more, by the track's files they
+ * were asked of: no floor while the answer is awaited, where there are none to fold,
+ * and where they could not be read, which `problem` says why
+ */
+export interface WalkLines {
+  source: string
+  asking: boolean
+  floor?: number
+  problem?: string
 }
 
 type ViewportOwner = 'fit' | 'user' | 'host'
@@ -364,6 +379,9 @@ export const paneBase = types
     cutKeyOnRecord: undefined as string | undefined,
     cutSourceOnRecord: undefined as string | undefined,
     haplotypeNames: undefined as string[] | undefined,
+    // what the lines of the track's events file fold at, once a window over the
+    // bp cap has asked
+    walkLines: undefined as WalkLines | undefined,
     // The walk the track's graph lies on for the region's assembly, which
     // the track's config declares; x starts along it unless the user chose
     // another. Undefined for an rGFA, whose backbone is fixed, and for a

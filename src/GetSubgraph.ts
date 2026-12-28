@@ -4,6 +4,7 @@ import { rpcResultWithArrayBuffers } from '@jbrowse/core/util/librpc'
 
 import { adapterImplementing } from './adapterImplementing'
 import { readMovedCopies } from './movedCopies.ts'
+import { LinesRefusedError, isReadLimitError } from './nodeLimitError.ts'
 import { readReferenceGaps } from './referenceGaps.ts'
 
 import type { RunsCut, WalkCut } from './GfaTabixAdapter/walkCut.ts'
@@ -55,11 +56,16 @@ export interface SubgraphCutOptions {
   nodeLimit?: number
   forcedByteBudget?: number
   // a cut for a fold to threads under this many bp, with `sites` and `site`: a
-  // walk-indexed adapter reads the window's walks as runs, bounded by
-  // `walkByteBudget` alone, and the worker folds them. The window is cut
-  // instead where the file does not state that its reference passes no node
-  // twice, or graph-fold refuses the runs
+  // walk-indexed adapter reads the window's walks as runs, with the changes
+  // under it folded away, bounded by `walkByteBudget` alone, and the worker
+  // folds them. The window is cut instead where the file does not state that
+  // its reference passes no node twice, or graph-fold refuses the runs
   foldBelowBp?: number
+  // with `foldBelowBp`, when the walks are read from the lines of the track's
+  // events file, which count less than the walk file does: `only`, over the
+  // view's bp cap, from nowhere else; `instead`, where the window holds too much
+  // to read or cut from the walk file and the view has no narrower cut to try
+  lines?: 'only' | 'instead'
 }
 
 // The most walks a view fetches every node of on its own: the rows a
@@ -108,13 +114,17 @@ interface SubgraphAdapter {
   ): Promise<string | WalkCut>
 }
 
+type RunsRead = (
+  region: Region,
+  opts?: SubgraphAdapterOptions,
+) => Promise<RunsCut | undefined>
+
 // The walk-indexed ones also read a window's walks as runs, for a fold to
-// threads, or say the window is to be cut instead
+// threads, or say the window is to be cut instead; and one with an events file,
+// from its lines, or that it has none to fold at that size
 interface SubgraphRunsAdapter {
-  getSubgraphRuns(
-    region: Region,
-    opts?: SubgraphAdapterOptions,
-  ): Promise<RunsCut | undefined>
+  getSubgraphRuns: RunsRead
+  getSubgraphLines: RunsRead
 }
 
 // RpcMethodTypeWithRenameRegion, not the plain RpcMethodType: the base class is
@@ -139,7 +149,7 @@ export default class GetSubgraph extends RpcMethodTypeWithRenameRegion<'GetSubgr
     // unnamed, a cut the view had replaced went on querying to the end, one
     // tabix read per off-reference segment per hop.
     const { region, signal, statusCallback } = args
-    const { foldBelowBp, ...opts } = args.opts ?? {}
+    const { foldBelowBp, lines, ...opts } = args.opts ?? {}
     // read beside the cut. The coarse tier has no walks to say anything of
     const [referenceGaps, movedCopies] =
       opts.tier === 'coarse'
@@ -153,57 +163,104 @@ export default class GetSubgraph extends RpcMethodTypeWithRenameRegion<'GetSubgr
       args,
       'getSubgraph',
     )
-    if (foldBelowBp !== undefined) {
+    // The window's walks read as runs and folded, or undefined where the
+    // adapter has none to read
+    const foldRead = async (
+      belowBp: number,
+      method: keyof SubgraphRunsAdapter,
+    ) => {
       const { adapter: runsAdapter } =
         await adapterImplementing<SubgraphRunsAdapter>(
           this.pluginManager,
           args,
-          'getSubgraphRuns',
+          method,
         )
-      const read = await runsAdapter?.getSubgraphRuns(region, {
+      const read = await runsAdapter?.[method](region, {
         ...opts,
+        foldBelowBp: belowBp,
         signal,
       })
-      if (read) {
-        // the fold takes no signal, so a cut the view moved on from while it
-        // read is dropped here; its abort is a message queued behind the
-        // read's, seen only after a macrotask
-        await new Promise(resolve => setTimeout(resolve, 0))
-        signal?.throwIfAborted()
-        statusCallback?.('Folding haplotypes')
-        const { foldedRuns } = await import('./foldedRuns.ts')
-        const fold = foldedRuns(read.runs, foldBelowBp, {
-          sites: opts.sites,
-          encoding: opts.site,
-          referenceGaps: await referenceGaps,
-          movedCopies: await movedCopies,
-        })
-        if (!('refusal' in fold)) {
-          return { fold, abridged: read.abridged }
+      if (!read) {
+        return undefined
+      }
+      // the fold takes no signal, so a cut the view moved on from while it
+      // read is dropped here; its abort is a message queued behind the
+      // read's, seen only after a macrotask
+      await new Promise(resolve => setTimeout(resolve, 0))
+      signal?.throwIfAborted()
+      statusCallback?.('Folding haplotypes')
+      const { foldedRuns } = await import('./foldedRuns.ts')
+      const fold = foldedRuns(read.runs, belowBp, {
+        sites: opts.sites,
+        encoding: opts.site,
+        referenceGaps: await referenceGaps,
+        movedCopies: await movedCopies,
+      })
+      return 'refusal' in fold ? fold : { fold, abridged: read.abridged }
+    }
+    const foldOrCut = async () => {
+      if (foldBelowBp !== undefined) {
+        const folded = await foldRead(foldBelowBp, 'getSubgraphRuns')
+        if (folded && !('refusal' in folded)) {
+          return folded
         }
       }
+      // A text cut is read into tables here, off the main thread: a GBZ cut of
+      // every haplotype is tens of MB of W lines
+      if (adapter) {
+        const cut = await adapter.getSubgraph(region, { ...opts, signal })
+        const tables = typeof cut === 'string' && cut ? gfaTables(cut) : cut
+        // the tables nest three deep: `gaps.segments` holds the arrays of what
+        // lies between a walk's fragments
+        return typeof tables === 'string'
+          ? tables
+          : rpcResultWithArrayBuffers(
+              {
+                ...tables,
+                referenceGaps: await referenceGaps,
+                movedCopies: await movedCopies,
+              },
+              { depth: 3 },
+            )
+      }
+      // The pane's cutSubgraph reports an empty result as a track that cannot
+      // cut subgraphs
+      console.warn(`[GetSubgraph] ${name} does not implement getSubgraph`)
+      return ''
     }
-    // A text cut is read into tables here, off the main thread: a GBZ cut of
-    // every haplotype is tens of MB of W lines
-    if (adapter) {
-      const cut = await adapter.getSubgraph(region, { ...opts, signal })
-      const tables = typeof cut === 'string' && cut ? gfaTables(cut) : cut
-      // the tables nest three deep: `gaps.segments` holds the arrays of what
-      // lies between a walk's fragments
-      return typeof tables === 'string'
-        ? tables
-        : rpcResultWithArrayBuffers(
-            {
-              ...tables,
-              referenceGaps: await referenceGaps,
-              movedCopies: await movedCopies,
-            },
-            { depth: 3 },
-          )
+    if (foldBelowBp !== undefined && lines === 'only') {
+      const folded = await foldRead(foldBelowBp, 'getSubgraphLines')
+      if (!folded || 'refusal' in folded) {
+        // no cut that wide is made to draw in its place
+        throw new LinesRefusedError(
+          folded?.refusal ??
+            'the region is too wide to read from the walk file, and the track has no events file with haplotype paths for it',
+        )
+      }
+      return folded
     }
-    // The pane's cutSubgraph reports an empty result as a track that cannot
-    // cut subgraphs
-    console.warn(`[GetSubgraph] ${name} does not implement getSubgraph`)
-    return ''
+    try {
+      return await foldOrCut()
+    } catch (e) {
+      if (
+        foldBelowBp !== undefined &&
+        lines === 'instead' &&
+        isReadLimitError(e)
+      ) {
+        // the walk file's own refusal stands where the lines don't draw it
+        const folded = await foldRead(foldBelowBp, 'getSubgraphLines').catch(
+          (problem: unknown) => {
+            signal?.throwIfAborted()
+            console.warn(
+              `[GetSubgraph] the events file could not be read: ${String(problem)}`,
+            )
+          },
+        )
+        if (folded && !('refusal' in folded)) {
+          return folded
+        }
+      }
+      throw e
+    }
   }
 }

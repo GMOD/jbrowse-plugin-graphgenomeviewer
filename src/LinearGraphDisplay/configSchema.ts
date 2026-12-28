@@ -335,7 +335,7 @@ export function configSchemaFactory() {
                 ...boundedSlot(
                   'GraphDataLimitsBp',
                   BOUNDS.count,
-                  'the widest fine cut in bp, a whole number; unset is 5 Mb',
+                  'the widest fine cut in bp, a whole number; unset is 5 Mb. A graph folded to threads is drawn past it where the track’s events file has haplotype paths (eventsLocation)',
                 ),
                 plot: true,
               },

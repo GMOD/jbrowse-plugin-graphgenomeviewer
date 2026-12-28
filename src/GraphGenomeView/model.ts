@@ -18,6 +18,7 @@ import {
 } from '@jbrowse/mobx-state-tree'
 import { computed, reaction, untracked } from 'mobx'
 
+import { namesEvents } from '../GetWalkEvents'
 import { hollowPanes } from '../HollowWalkWidget/hollowPanes'
 import { DEFAULT_GRAPH_DRAWING } from '../graphDrawing'
 import {
@@ -53,6 +54,7 @@ import type {
   RepeatNameResult,
 } from '../repeatNames/sourceNames'
 import type { KeySpace } from './components/Legend'
+import type { WalkLines } from './pane/paneBase'
 import type { PaneLayout } from './tubeMapPanels'
 import type {
   DrawnMarks,
@@ -823,6 +825,86 @@ export const GraphPane = withLaunchActions
           (self.cutSource !== undefined &&
             self.cutSourceOnRecord !== self.cutSource))
       )
+    },
+  }))
+  .views(self => ({
+    // The track's files, where a window over the bp cap can be drawn from the
+    // lines of its events file: it names one beside a walk file, and the drawing
+    // folds the walks' runs
+    get linesSource() {
+      const adapter = self.sourceAdapter
+      return adapter &&
+        self.foldsRuns &&
+        walkIndexed(adapter) &&
+        namesEvents(adapter)
+        ? self.cutSource
+        : undefined
+    },
+  }))
+  .views(self => ({
+    // what those lines were found to fold at, or that it is being asked
+    get linesKnown() {
+      const { linesSource, walkLines } = self
+      return linesSource !== undefined && walkLines?.source === linesSource
+        ? walkLines
+        : undefined
+    },
+  }))
+  .views(self => ({
+    // Whether it is still to be known what the lines fold at
+    get linesUnknown() {
+      return self.linesSource !== undefined && self.linesKnown?.asking !== false
+    },
+    // said after the bp cap, where an events file that could not be used is why
+    // it holds
+    get linesProblemText() {
+      const problem = self.linesKnown?.problem
+      return problem === undefined
+        ? ''
+        : `. The events file, which wider regions are drawn from, could not be used: ${problem}`
+    },
+    // Whether a region over the bp cap is drawn, folded at `foldBp`
+    linesFold(foldBp: number) {
+      const floor = self.linesKnown?.floor
+      return floor !== undefined && foldBp >= floor
+    },
+  }))
+  .actions(self => ({
+    // Asks what the lines of the track's events file fold at, and resolves true
+    // once this call has the answer: not where another call is waiting for it, or
+    // the track's files or the drawing changed meanwhile
+    askForLines: flow(function* () {
+      const source = self.linesSource
+      const adapterConfig = self.sourceAdapter
+      if (source === undefined || !adapterConfig || self.linesKnown) {
+        return false
+      }
+      const asked: WalkLines = { source, asking: true }
+      self.walkLines = asked
+      const answer: WalkLines = { source, asking: false }
+      try {
+        const lines = (yield getSession(self).rpcManager.call(
+          getRpcSessionId(self),
+          'GetWalkLines',
+          // eslint-disable-next-line local/no-restricted-syntax -- two small reads that decide whether there is a cut, whose 'Fetching subgraph' comes after
+          { adapterConfig },
+        )) as { floor: number } | undefined
+        answer.floor = lines?.floor
+      } catch (e) {
+        console.warn('[GraphGenomeView] no lines in the events file', e)
+        answer.problem = e instanceof Error ? e.message : String(e)
+      }
+      if (!isAlive(self) || self.walkLines !== asked) {
+        return false
+      }
+      self.walkLines = answer
+      return true
+    }),
+    // asks again of a file that could not be read
+    forgetLinesProblem() {
+      if (self.walkLines?.problem !== undefined) {
+        self.walkLines = undefined
+      }
     },
   }))
   .actions(self => ({

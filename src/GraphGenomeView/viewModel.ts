@@ -172,10 +172,19 @@ export default function stateModelFactory() {
           )
         } else if (problem) {
           self.setError(new Error(problem))
-        } else if (span > self.maxRegionBp) {
+        } else if (span > self.maxRegionBp && self.linesUnknown) {
+          return self
+            .askForLines()
+            .then(answered =>
+              answered && isAlive(self) ? loadRegion(region) : undefined,
+            )
+        } else if (
+          span > self.maxRegionBp &&
+          !self.linesFold(self.statedCutFoldBp ?? 0)
+        ) {
           self.setError(
             new Error(
-              `Region too large (${formatSpanBp(span)}) — zoom in to view graph (max ${formatSpanBp(self.maxRegionBp)})`,
+              `Region too large (${formatSpanBp(span)}) — zoom in to view graph (max ${formatSpanBp(self.maxRegionBp)})${self.linesProblemText}`,
             ),
           )
         } else {

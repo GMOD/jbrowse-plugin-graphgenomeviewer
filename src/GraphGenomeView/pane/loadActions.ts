@@ -583,7 +583,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
   function sayLoaded(before: AbridgedCut | undefined, narrows: boolean) {
     const haplotype = self.loadingInFull
     const { abridged } = self
-    if (haplotype !== undefined && abridged && !narrows) {
+    if (haplotype !== undefined && !narrows) {
       const hollow = hollowByHaplotype(abridged).some(
         held => held.haplotype === haplotype,
       )
@@ -1342,6 +1342,14 @@ export const withLoadActions = withEngineSettings.actions(self => {
         self.setUnabridged(undefined)
       }
     },
+    // Drops a drawing left from another window than the one refused, and keeps
+    // the refusal and what the refused cut was asked with
+    dropDrawing() {
+      const { error, cutKeyOnRecord } = self
+      dropGraph()
+      self.error = error
+      self.cutKeyOnRecord = cutKeyOnRecord
+    },
     // The user's stop before anything is drawn. The source stays, so a
     // retry can load it again.
     cancelLoad() {
@@ -1436,12 +1444,32 @@ export const withLoadActions = withEngineSettings.actions(self => {
                   },
                 )
             : undefined
+        const foldsRuns =
+          !readsOf &&
+          !opts.walkRows &&
+          self.foldsRuns &&
+          foldsThreads(foldBelowBp ?? 0, self.foldsToThreads)
+        // a region over the bp cap is one of a view that found lines to read it
+        // from (askForLines), and the walk file is not read over it
+        const events = namesEvents(adapterConfig)
+        const fromLines =
+          foldsRuns &&
+          events &&
+          opts.tier !== 'coarse' &&
+          region.end - region.start > self.maxRegionBp
+        // one under it is read from them only where it holds too much to read from
+        // the walk file, and the caller has no narrower cut to ask for
+        const lines = fromLines
+          ? 'only'
+          : !keep && events
+            ? 'instead'
+            : undefined
         // Independent remote reads, each landing as it arrives. A coarse
-        // cut reads no bubble index: its nodes are the bubbles, and the
-        // index over its window can run to a chromosome's rows.
+        // cut and one read from lines read no bubble index: its nodes are the
+        // bubbles, and the index over its window can run to a chromosome's rows.
         const alongside = () =>
           Promise.all([
-            opts.tier === 'coarse'
+            opts.tier === 'coarse' || fromLines
               ? undefined
               : flow(loadBubbles)(
                   adapterConfig,
@@ -1493,6 +1521,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
           self.referencePath,
           self.modeDrawsNodes,
           self.foldsToThreads,
+          fromLines,
         ])
         const overNodeLimit = (parsed: ParsedCut) =>
           self.modeDrawsNodes && parsed.graph.nodes.length > self.maxGraphNodes
@@ -1527,18 +1556,14 @@ export const withLoadActions = withEngineSettings.actions(self => {
           // full; where graph-fold refuses the runs, the worker cuts the
           // window so it is drawn whole with the reason, as a refused cut is.
           // The strip draws each walk of the cut, which the runs' fold drops
-          const foldOpts =
-            !readsOf &&
-            !self.referencePath &&
-            !opts.walkRows &&
-            !self.stripReadsFoldedWalks &&
-            foldsThreads(foldBelowBp ?? 0, self.foldsToThreads)
-              ? {
-                  foldBelowBp,
-                  sites: self.foldSites,
-                  site: self.chosenSite,
-                }
-              : {}
+          const foldOpts = foldsRuns
+            ? {
+                foldBelowBp,
+                ...(lines ? { lines } : {}),
+                sites: self.foldSites,
+                site: self.chosenSite,
+              }
+            : {}
           const readCut = function* (cutOpts: SubgraphCutOptions) {
             const eventsRead = eventsOf?.()
             const fetched = (yield fetchCut({

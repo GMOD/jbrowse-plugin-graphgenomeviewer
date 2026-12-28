@@ -116,6 +116,37 @@ test('a layout larger than the pane still uploads geometry', async () => {
   expect(uploads.at(-1)!.nodeStrokes.length).toBeGreaterThan(0)
 })
 
+test('a drawing dropped under a refusal is cleared from the canvas, and one drawn after it is uploaded', async () => {
+  mockRpcCall.mockImplementation((_id: string, method: string) =>
+    method === 'GraphComputeLayout'
+      ? Promise.resolve({ result: WIDE_LAYOUT, duration: 5 })
+      : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
+  )
+  const model = stateModelFactory().create({ type: 'GraphGenomeView' })
+  const uploads: RenderBatch[] = []
+  let painted = 0
+  await model.loadGFA(GFA, 'wide')
+  model.startRenderingBackend({
+    ...fakeRenderer(uploads),
+    render: () => {
+      painted = uploads.length
+    },
+  })
+  model.setWidth(1000)
+  await sleep(400)
+  expect(uploads.at(-1)!.nodeStrokes.length).toBeGreaterThan(0)
+  const refusal = new Error('No graph is drawn here')
+  model.setError(refusal)
+  model.dropDrawing()
+  await sleep(50)
+  expect(model.error).toBe(refusal)
+  expect(uploads.at(-1)!.nodeStrokes).toHaveLength(0)
+  expect(painted).toBe(uploads.length)
+  await model.loadGFA(GFA, 'wide')
+  await sleep(400)
+  expect(uploads.at(-1)!.nodeStrokes.length).toBeGreaterThan(0)
+})
+
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 async function drawnModel() {

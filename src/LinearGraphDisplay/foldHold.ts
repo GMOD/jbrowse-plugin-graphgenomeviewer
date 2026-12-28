@@ -1,5 +1,5 @@
 // A held cut is folded anew once the view wants twice its fold or half it
-const FOLD_RELEASE = 2
+export const FOLD_RELEASE = 2
 const FOLD_SLACK = 0.01
 
 // Whether a cut whose fold was asked for `heldWantBp` still serves a view that

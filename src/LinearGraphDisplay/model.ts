@@ -11,7 +11,7 @@ import { computeSvgReady } from '@jbrowse/core/svg/svgReady'
 import { getSession } from '@jbrowse/core/util'
 import HeightModeMixin from '@jbrowse/display-kit/HeightModeMixin'
 import { editPlotMenuItems } from '@jbrowse/display-kit/plotMenu'
-import { addDisposer, types } from '@jbrowse/mobx-state-tree'
+import { addDisposer, isAlive, types } from '@jbrowse/mobx-state-tree'
 import {
   computeActivityPhase,
   computeDisplayPhase,
@@ -50,13 +50,14 @@ import { missedForItsSize } from '../hollowWalks'
 import { pushLaunchItem } from '../launchFromGraph/pushLaunchItem'
 import {
   isDrawLimitError,
+  isLinesRefusedError,
   isNodeLimitError,
   isUnzoomableNodeLimitError,
 } from '../nodeLimitError'
 import { laneZoomFold } from '../synteny/laneZoomNotice'
 import { TRACK_ENGINE, TRACK_KEY_PLACEMENT } from './configSchema'
 import { denseCovers } from './denseWindow'
-import { foldServes, unknownWant } from './foldHold'
+import { FOLD_RELEASE, foldServes, unknownWant } from './foldHold'
 import { haplotypeColorsOf } from './haplotypeColors'
 
 import type { SubgraphRegion, SubgraphTier } from '../GetSubgraph'
@@ -111,6 +112,10 @@ export function coarseHandover(coarse: unknown) {
 
 const OVER_LIMIT_KEPT = 64
 
+// What a window is read from: a tier of the graph, or, over the bp cap, the
+// lines of the track's events file
+type CutRead = SubgraphTier | 'lines'
+
 const CutRungs = types.enumeration('CutRung', ['wide', 'snapped', 'window'])
 type CutRung = Instance<typeof CutRungs>
 
@@ -155,9 +160,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // what that cut was refused with, shown again where the view returns
       // to a window it covers
       denseError: undefined as unknown,
-      // and the tier it was cut from: a window the other tier answers is its
-      // to cut
-      denseTier: undefined as SubgraphTier | undefined,
+      // and what it was read from: a window read from another is its to cut
+      denseRead: undefined as CutRead | undefined,
       overLimit: new Set<string>(),
       // the fold cutFoldBp rounds, as the view asked for it
       cutWantBp: unknownWant(),
@@ -373,6 +377,48 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       foldFor(rung: CutRung | undefined, seen: HostWindow | undefined) {
         return Math.round(self.wantedFoldBp(rung, seen))
       },
+      // Whether a window is over the bp cap, which only the lines of the
+      // track's events file draw past
+      overCap(seen: HostWindow) {
+        return seen.end - seen.start > self.capFor(self.tierAt(seen.bpPerPx))
+      },
+    }))
+    .views(self => ({
+      // What a window is read from. One under the cap is read from the walk
+      // file, which counts what the lines can't
+      readAt(seen: HostWindow): CutRead {
+        return self.overCap(seen) &&
+          self.linesFold(self.foldFor('window', seen))
+          ? 'lines'
+          : self.tierAt(seen.bpPerPx)
+      },
+      // Whether it is still to be known if the lines draw a window
+      awaitsLines(seen: HostWindow) {
+        return self.overCap(seen) && self.linesUnknown
+      },
+      // Whether the cut held is over the cap and the drawing now chosen is not
+      // known to read lines at its fold, as one that draws each walk does not
+      get heldOverCap() {
+        const held = self.cutRegion
+        return (
+          held !== undefined &&
+          self.cutTier === 'fine' &&
+          held.end - held.start > self.maxRegionBp &&
+          !self.linesFold(self.cutFoldBp ?? 0)
+        )
+      },
+    }))
+    .views(self => ({
+      // the widest region a window is cut from
+      capAt(seen: HostWindow) {
+        return self.readAt(seen) === 'lines'
+          ? Infinity
+          : self.capFor(self.tierAt(seen.bpPerPx))
+      },
+      get linesPending() {
+        const seen = self.settledWindow
+        return seen !== undefined && self.awaitsLines(seen)
+      },
     }))
     .views(self => ({
       get haplotypeColors() {
@@ -395,7 +441,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // narrower cut would read. Bandage's drawing, unfolded, takes no wide
       // cut, which would run over the limit
       cutFor(seen: HostWindow) {
-        const cap = self.capFor(self.tierAt(seen.bpPerPx))
+        const cap = self.capAt(seen)
         const takes = (region: SubgraphRegion) =>
           self.snapsHostCut &&
           self.windowForAsked !== self.cutKey &&
@@ -464,14 +510,19 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
     .views(self => ({
       // Whether a cut refused at its size stands for this window too
       refusedAt(seen: HostWindow) {
+        const read = self.readAt(seen)
         return (
-          self.denseTier === self.tierAt(seen.bpPerPx) &&
-          denseCovers(self.dense, seen)
+          self.denseRead === read &&
+          denseCovers(
+            self.dense,
+            seen,
+            read === 'lines' ? FOLD_RELEASE : undefined,
+          )
         )
       },
       get settledCapBp() {
         const seen = self.settledWindow
-        return seen ? self.capFor(self.tierAt(seen.bpPerPx)) : Infinity
+        return seen ? self.capAt(seen) : Infinity
       },
       get unzoomableBytes() {
         return isUnzoomableNodeLimitError(self.error)
@@ -482,14 +533,18 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
     .views(self => ({
       get regionTooLarge() {
         const seen = self.settledWindow
-        return seen !== undefined && seen.end - seen.start > self.settledCapBp
+        return (
+          seen !== undefined &&
+          !self.linesPending &&
+          seen.end - seen.start > self.settledCapBp
+        )
       },
       get regionTooLargeReason() {
         const seen = self.settledWindow
         return isUnzoomableNodeLimitError(self.error)
           ? self.error.message
           : seen
-            ? `Region too large for a graph cut (${formatSpanBp(seen.end - seen.start)}, max ${formatSpanBp(self.settledCapBp)})`
+            ? `Region too large for a graph cut (${formatSpanBp(seen.end - seen.start)}, max ${formatSpanBp(self.settledCapBp)})${self.linesProblemText}`
             : ''
       },
       get zoomCanReleaseGate() {
@@ -515,6 +570,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           },
           () =>
             !self.isLoading &&
+            !self.linesPending &&
             self.hasGraph &&
             !!self.layoutResult &&
             self.repeatNamesSettled,
@@ -539,7 +595,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
                 viewportEmpty:
                   self.host?.initialized === true &&
                   self.host.hasVisibleContent === false,
-                isLoading: self.isLoading || !self.hasGraph,
+                isLoading:
+                  self.isLoading || self.linesPending || !self.hasGraph,
                 fetchCanceled: self.loadCanceled,
                 awaitingDependentData: false,
                 rendersCanvas: true,
@@ -618,10 +675,10 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       setFrame(frame: Frame) {
         setConf(self, 'frame', frame)
       },
-      setDense(window: SubgraphRegion | undefined) {
+      setDense(window: HostWindow | undefined) {
         self.dense = window
         self.denseError = window && self.error
-        self.denseTier = window && self.cutTier
+        self.denseRead = window && self.readAt(window)
       },
       // Cut `cutRegion` again with the current options. A coarse cut hops as
       // a fine one does, since a tier is the same graph folded.
@@ -722,8 +779,15 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         // without asking again. Returns whether it re-cut.
         settleOn(seen: HostWindow): boolean {
           self.settledWindow = seen
+          if (self.linesPending) {
+            void this.learnLines()
+            return false
+          }
           if (self.regionTooLarge) {
             return false
+          }
+          if (!self.overCap(seen)) {
+            self.forgetLinesProblem()
           }
           const held =
             !self.loadCanceled &&
@@ -741,6 +805,19 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           this.release(seen)
           return true
         },
+        // Finds whether the lines of the track's events file draw the window,
+        // which is over the bp cap, and then settles on it, or restores the cut
+        // of a saved session
+        async learnLines() {
+          if ((await self.askForLines()) && isAlive(self)) {
+            const seen = self.settledWindow
+            if (self.cutRegion && !self.graph && self.recuts === 0) {
+              this.restore(seen)
+            } else if (seen) {
+              this.settleOn(seen)
+            }
+          }
+        },
         // The view is back at a window whose cut was refused, from a narrower
         // one whose cut was drawn or is still loading: that cut holds too
         // little of the window to stand for it
@@ -749,6 +826,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           self.loadCanceled = false
           self.cutRegion = undefined
           self.setError(self.denseError)
+          this.dropUnderNotice()
         },
         // A cut made anew for the window, whatever the one on screen holds
         release(seen: HostWindow) {
@@ -764,14 +842,33 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
               overLimit.delete(key)
             }
           }
-          self.cutRegion = undefined
-          this.settleOn(self.settledWindow ?? seen)
+          const at = self.settledWindow ?? seen
+          const next = self.cutFor(at)
+          // a sequence's ends clip every cut of the ladder to the same region,
+          // and one folded no further holds no less
+          if (
+            isNodeLimitError(self.error) &&
+            sameCut(region, next.region) &&
+            self.foldFor(next.rung, at) <= (self.cutFoldBp ?? 0)
+          ) {
+            this.refuseDenseCut(at)
+          } else {
+            self.cutRegion = undefined
+            this.settleOn(at)
+          }
+        },
+        // A notice that no graph is drawn here stands over none
+        dropUnderNotice() {
+          if (isLinesRefusedError(self.error)) {
+            self.dropDrawing()
+          }
         },
         // A cut refused for its node count holds nothing, so a window
         // narrower than this one cuts again
         refuseDenseCut(seen: HostWindow) {
           self.setDense(seen)
           self.cutRegion = undefined
+          this.dropUnderNotice()
           this.settleOn(self.settledWindow ?? seen)
         },
         // Cut the region again with the current options, or the window on
@@ -783,12 +880,28 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           // another tier cuts a region of its own
           const sameTier =
             !seen || self.coarseCut === (self.tierAt(seen.bpPerPx) === 'coarse')
-          if (self.cutRegion && sameTier && !this.rungOutgrown(seen)) {
+          if (
+            self.cutRegion &&
+            sameTier &&
+            !self.heldOverCap &&
+            !this.foldRestated(seen) &&
+            !this.rungOutgrown(seen)
+          ) {
             this.reload()
           } else if (seen) {
             self.cutRegion = undefined
             this.settleOn(seen)
           }
+        },
+        // Whether the config now states another fold than the held cut was made
+        // at, or none where it stated one
+        foldRestated(seen: HostWindow | undefined) {
+          const stated = self.statedCutFoldBp
+          return stated === undefined
+            ? seen !== undefined &&
+                self.cutWantBp !== undefined &&
+                !self.foldHolds(self.wantedFoldBp(self.cutRung, seen))
+            : stated !== self.cutFoldBp
         },
         // Whether the drawing changed since the held cut took its rung, and
         // the ladder now gives another, so the window is cut anew rather
@@ -804,6 +917,14 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         },
         relayoutFrom(from: LayoutModeValue) {
           const seen = self.host ? hostWindow(self.host) : undefined
+          // the window may be over the cap in the layout now chosen alone, or in
+          // the one left alone
+          if (seen && (self.heldOverCap || self.awaitsLines(seen))) {
+            self.setDense(undefined)
+            self.cutRegion = undefined
+            this.settleOn(seen)
+            return
+          }
           if (
             seen &&
             !self.regionTooLarge &&
@@ -836,7 +957,10 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         // fold or rung is cut anew for the window, and any other of no known
         // fold folds for the window it is restored into.
         restore(seen: HostWindow | undefined) {
-          if (
+          if (seen && self.awaitsLines(seen)) {
+            self.settledWindow = seen
+            void this.learnLines()
+          } else if (
             seen &&
             self.snapsHostCut &&
             (self.cutFoldBp === undefined || self.cutRung === undefined)
@@ -1045,11 +1169,42 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
             () => self.maxGraphNodes,
             () => {
               const seen = self.settledWindow
-              if (seen && self.snapsHostCut && !self.regionTooLarge) {
+              if (
+                seen &&
+                self.snapsHostCut &&
+                !self.linesPending &&
+                !self.regionTooLarge
+              ) {
                 self.release(seen)
               }
             },
             { name: 'GraphSnapNodeLimit' },
+          ),
+        )
+        // The drawing chosen says how wide a window may be, so a change of it cuts
+        // a window that was too wide, though no option of the last cut changed. A
+        // change of layout mode cuts through relayout
+        addDisposer(
+          self,
+          reaction(
+            () => ({
+              mode: self.chosenLayoutMode,
+              tooLarge: self.regionTooLarge,
+              pending: self.linesPending,
+            }),
+            (now, was) => {
+              const seen = self.settledWindow
+              if (seen && now.mode === was.mode) {
+                self.settleOn(seen)
+              }
+            },
+            {
+              equals: (a, b) =>
+                a.mode === b.mode &&
+                a.tooLarge === b.tooLarge &&
+                a.pending === b.pending,
+              name: 'GraphWidestWindow',
+            },
           ),
         )
         addDisposer(
@@ -1098,8 +1253,10 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           },
           spec: viewSpecOf(self.launchSpec, {
             haplotypes: self.cutHaplotypes,
-            bp: Math.max(self.maxRegionBp, end - start),
             mode: self.chosenLayoutMode,
+            ...(self.readAt(seen) === 'lines'
+              ? { bp: self.maxRegionBp, foldBp: self.cutFoldBp }
+              : { bp: Math.max(self.maxRegionBp, end - start) }),
           }),
           connectedViewId: self.host?.id,
         } satisfies GraphViewSpec

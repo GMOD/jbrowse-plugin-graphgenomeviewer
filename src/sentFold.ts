@@ -17,17 +17,18 @@ export interface SentFold {
   cutWalks: PathOrigin[]
 }
 
-// A window's walks folded to threads, and what their read left hollow
+// A window's walks folded to threads, and what their read left hollow, unset
+// where they were read from an events file's lines
 export interface FoldCut {
   fold: SentFold
-  abridged: AbridgedCut
+  abridged?: AbridgedCut
 }
 
 // The fold the worker sent, under the name the view gives the window
 export function receivedFold(
   { fold, abridged }: FoldCut,
   name: string,
-): FoldedCut & { abridged: AbridgedCut } {
+): FoldedCut & { abridged: AbridgedCut | undefined } {
   const { graph, visits, foldedBelowBp, threadEvents, cutWalks } = fold
   return {
     graph: {

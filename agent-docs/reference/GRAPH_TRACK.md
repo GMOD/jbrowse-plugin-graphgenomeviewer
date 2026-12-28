@@ -304,6 +304,50 @@ VCF (`vg deconstruct` makes one from a GBZ). The index's overview tables and
 gbz-base's `haplotypeOverview` are untouched; a 5.x session's
 `overviewRowsChoice` and `overviewRowOrder` load and are dropped.
 
+## Wide windows: the lines of an events file
+
+A walk file is read up to the bp cap (`data.limits.bp`, 5 Mb), and the lines of
+the events file beside it (gfa-to-tabix 6.9.0, `eventsLocation`) past it: each
+haplotype's path without its changes under 1 kb, one request a chromosome.
+
+- `readAt` says what a window is read from. One under the cap is read from the
+  walk file though the lines could draw it, since they count less: a fold of
+  them has no hidden sites, and `countsDrawn` on its reference nodes and links.
+  Nothing here fills those in
+- Whether a file has lines, only a read of its header says. The display asks
+  (`GetWalkLines`, `askForLines`) when it first settles on a window over the cap
+  under a fold to threads, and is `loading` until answered (`linesPending`). So
+  a track that is never zoomed out reads nothing of its events file. The answer
+  is held by the track's files (`linesSource`, `linesKnown`)
+- The lines draw a window only where the walks' runs are folded in the worker
+  (`foldsRuns`), at their floor or more, and where they part changes by
+  graph-fold's `APART_BP` (`WalkIndex.linesHeader`). In a tube map, walk rows or
+  Bandage's drawing the cap holds, and `heldOverCap` gives up a cut held from
+  lines
+- Every cut reads anew at its own fold (`threshold`), from the lines and the
+  walk file both. Lines read for one fold can't be folded at a larger one where
+  pieces of a contig would be joined
+- There is no cut to draw in place of lines graph-fold refuses. The worker
+  throws a `LinesRefusedError` with the reason, marked `regionTooLarge`, the
+  display drops the drawing left from the window before, and a window twice as
+  wide, which folds further, is tried
+- A window under the cap that is over the walk file's budgets is read from the
+  lines once the ladder has no narrower cut (`lines: 'instead'`)
+- Over a window's edge a walk's place on its contig is near and not exact, so
+  its `cutWalks` entry has `startUnstated` and no launch opens it
+
+Whole chr1 of HPRC in Chrome from local files, 1,600 px wide, folded at 1.7 Mb,
+from opening the page to a settled drawing (2026-12-28):
+
+| Haplotypes | Settled | Read and fold | Layout | Geometry | Nodes | Renderer |
+| ---------- | ------- | ------------- | ------ | -------- | ----- | -------- |
+| 4          | 1.2 s   | 0.2 s         | 2 ms   | 9 ms     | 41    | 434 MB   |
+| 32         | 1.1 s   | 0.3 s         | 5 ms   | 18 ms    | 154   | 452 MB   |
+| 463        | 3.3 s   | 2.2 s         | 9 ms   | 57 ms    | 1,107 | 763 MB   |
+
+Whole chr14, chr16 and chr22 fill with 1 bp `out-of-order` events of graph-fold
+and are slow: chr14 in 463 haplotypes is refused at 669 kb after 30 s.
+
 ## Walk-indexed cuts
 
 A walk-indexed `GfaTabixAdapter` names a walk file, `walksLocation`, and its

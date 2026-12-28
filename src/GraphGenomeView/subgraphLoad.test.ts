@@ -745,7 +745,7 @@ describe('canceling and retrying', () => {
     expect(model.unmatchedNote).toBe(first)
   })
 
-  test('a graph that replaces the one laid out waits for its own layout, so the drawing on screen stays whole until then and the key goes on counting the cut it draws', async () => {
+  test('a graph that replaces the one laid out waits for its own layout, so the drawing on screen stays whole until then, the key goes on counting the cut it draws and no label is placed for the links of one by the drawing of the other', async () => {
     const tables = gfaTables(GFA)
     const layouts: (() => void)[] = []
     mockRpcCall.mockImplementation(
@@ -781,6 +781,7 @@ describe('canceling and retrying', () => {
       expect(model.isLoading).toBe(false)
     })
     const drawn = model.graph
+    expect(model.labelFrameSettled).toBe(true)
     model.loadInFull('HG002#1')
     await vi.waitFor(() => {
       expect(layouts).toHaveLength(2)
@@ -788,6 +789,7 @@ describe('canceling and retrying', () => {
     expect(model.graph).not.toBe(drawn)
     expect(model.laidOutGraph).toBe(drawn)
     expect(model.awaitsLayout).toBe(true)
+    expect(model.labelFrameSettled).toBe(false)
     expect(model.abridged?.replay.read).toEqual(['HG002#1#chr1'])
     expect(model.drawnAbridged?.replay.read).toEqual([])
     layouts[1]!()
@@ -796,6 +798,9 @@ describe('canceling and retrying', () => {
     })
     expect(model.awaitsLayout).toBe(false)
     expect(model.drawnAbridged).toBe(model.abridged)
+    await vi.waitFor(() => {
+      expect(model.labelFrameSettled).toBe(true)
+    })
   })
 
   test('a cut refused as too large says to open a smaller region in a view of its own, which no zoom cuts again', async () => {

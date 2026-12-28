@@ -5,6 +5,7 @@ import {
   walksKept,
 } from '@gmod/gfa-tabix'
 import { resolvePanSNPrefix } from '@jbrowse/bandage-core/pansn'
+import { APART_BP } from '@jbrowse/graph-fold'
 
 import { sentAbridged } from '../hollowWalks.ts'
 import { DEFAULT_LINKS_DRAWN } from '../linksDrawn.ts'
@@ -13,6 +14,7 @@ import { walkCutFor } from './walkCut.ts'
 
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
 import type { PanSNRefNames, RefNameSource } from '../panSNTabix.ts'
+import type { RunsCut } from './walkCut.ts'
 import type {
   EventsLevel,
   MovedCopiesFile,
@@ -150,10 +152,7 @@ export class WalkIndex {
     }: SubgraphAdapterOptions,
   ) {
     const options = this.cutOptions()
-    const keep = walksKept(
-      haplotypes?.map(lane => resolvePanSNPrefix(this.adapter, lane)),
-      refName,
-    )
+    const keep = walksKept(this.prefixes(haplotypes), refName)
     const { graph, kept, fragments, departures, abridged } =
       await this.reader.getCutForRange(refName, region.start, region.end, {
         ...options,
@@ -181,9 +180,10 @@ export class WalkIndex {
    * abridged walks `unabridged` states, as the cut does. Read contained: a
    * walk that leaves the window and steps the reference elsewhere in the
    * tiles read would otherwise keep that stretch, which graph-fold refuses as
-   * off the reference nodes it folds. Undefined for a file that does not
-   * state that its reference passes no node twice, whose window is cut
-   * instead.
+   * off the reference nodes it folds. The changes under `foldBelowBp` are
+   * folded away as they are read, and the fold at that size is the one of the
+   * whole runs. Undefined for a file that does not state that its reference
+   * passes no node twice, whose window is cut instead.
    */
   async runs(
     refName: string,
@@ -194,8 +194,9 @@ export class WalkIndex {
       context,
       unabridged,
       forcedByteBudget = 0,
+      foldBelowBp,
     }: SubgraphAdapterOptions,
-  ) {
+  ): Promise<RunsCut | undefined> {
     const options = this.cutOptions()
     const { byteBudget, departureByteBudget, budgetNames } = options
     try {
@@ -211,9 +212,8 @@ export class WalkIndex {
           budgetNames,
           signal,
           unabridged,
-          haplotypes: haplotypes?.map(lane =>
-            resolvePanSNPrefix(this.adapter, lane),
-          ),
+          threshold: foldBelowBp,
+          haplotypes: this.prefixes(haplotypes),
         },
       )
       return { runs, abridged: sentAbridged(abridged) }
@@ -223,6 +223,58 @@ export class WalkIndex {
       }
       return undefined
     }
+  }
+
+  /**
+   * What the lines of the track's events file fold at, `floor` bp or more, or
+   * undefined where they can't be folded: the adapter names no events file, the
+   * file has no lines, they join changes by another distance than graph-fold,
+   * or the reference passes a node twice. Reads the events file's header, once.
+   * Throws EventsPairingError where the events file was built from another walk
+   * file.
+   */
+  async linesHeader(opts: BaseOptions = {}) {
+    const { signal } = opts
+    const lines = await this.reader.getLinesHeader({ signal })
+    return lines?.apart === APART_BP &&
+      (await this.reader.getHeader({ signal })).revisited === 0
+      ? { floor: lines.floor }
+      : undefined
+  }
+
+  /**
+   * A window's walks as runs, from the lines of the events file: every walk
+   * whole, less the changes under `foldBelowBp`, for whose places the runs have
+   * only their bp in all. One request reads a chromosome's lines, and none reads
+   * them again. Undefined where there are none to fold at that size.
+   */
+  async lineRuns(
+    refName: string,
+    region: { start: number; end: number },
+    { signal, haplotypes, context, foldBelowBp = 0 }: SubgraphAdapterOptions,
+  ): Promise<RunsCut | undefined> {
+    const lines = await this.linesHeader({ signal })
+    if (!lines || foldBelowBp < lines.floor) {
+      return undefined
+    }
+    const runs = await this.reader.getLineRunsForRange(
+      refName,
+      region.start,
+      region.end,
+      {
+        // with less, a change can be drawn up to `floor` off its place
+        context: Math.max(context ?? this.cutOptions().context, lines.floor),
+        contained: true,
+        threshold: foldBelowBp,
+        signal,
+        haplotypes: this.prefixes(haplotypes),
+      },
+    )
+    return { runs }
+  }
+
+  private prefixes(haplotypes: readonly string[] | undefined) {
+    return haplotypes?.map(lane => resolvePanSNPrefix(this.adapter, lane))
   }
 
   /**

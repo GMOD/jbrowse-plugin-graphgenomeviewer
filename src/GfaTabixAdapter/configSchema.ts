@@ -228,8 +228,12 @@ function gfaTabixAdapterSchema(name: string) {
        * haplotypes step it, tile by tile, and each place a haplotype leaves
        * it and rejoins it by 1,000 bp or more, or on the other strand. A cut
        * of the `coarse` tier draws its large changes from it, which the tier
-       * folded away when it was built. Unset means the track has none, and no
-       * file beside the walk file is looked for.
+       * folded away when it was built. One that `gfa-to-tabix events` of 6.9.0
+       * or later wrote also has each haplotype's path without its changes under
+       * 1,000 bp: a graph folded to threads is then drawn over any width, a
+       * whole chromosome too, and over a window whose walks are more than
+       * `walkByteBudget`. Unset means the track has none, and no file beside the
+       * walk file is looked for.
        */
       eventsLocation: fileLocationSlot(''),
       /**
@@ -267,8 +271,9 @@ function gfaTabixAdapterSchema(name: string) {
        * #slot
        * the most compressed bytes a cut of a walk-indexed graph fetches from its
        * walk file, which its directory gives before any row is read; a window
-       * over it shows a zoom-in notice instead. The budget covers every
-       * haplotype, since a tile's rows are filed for all of them.
+       * over it shows a zoom-in notice instead, or is drawn from the haplotype
+       * paths of `eventsLocation`. The budget covers every haplotype, since a
+       * tile's rows are filed for all of them.
        */
       walkByteBudget: {
         type: 'integer',

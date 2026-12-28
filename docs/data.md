@@ -94,6 +94,21 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
   made for the walk file, `<prefix>.<sample>.moved-copies.v1.bed.gz`. It lists
   the haplotypes that have near by, as sequence of their own, a stretch that the
   graph has them skip, and the label of a skip then counts them
+- **The events file, for wide windows:** `gfa-to-tabix events <walk file>` of
+  6.9.0 or later writes it beside the walk file, and
+  `"eventsLocation": { "uri": "<walksUri>.walks.gz.events.gz" }` on a
+  `GfaTabixAdapter` names it. It has each haplotype's path without its changes
+  under 1,000 bp, so the track draws haplotype threads over any width, up to a
+  whole chromosome
+  - A window over 5 Mb reads it, and so does a narrower one whose walks are over
+    `walkByteBudget`. The first window of a chromosome reads that chromosome's
+    paths, 1.5 MB for HPRC's chr1, and later ones read nothing
+  - It says how many bp of small changes a haplotype has and not where, so the
+    key says "Not every change is drawn" in place of how many variants are
+    hidden, and node thickness counts the haplotypes drawn through a node
+  - Tube maps, walk rows, Bandage's drawing and a fold stated under 1,000 bp
+    draw up to 5 Mb, as a track with no such file does
+  - A track that names a `coarse` tier draws that zoomed out, with no haplotypes
 - **Links drawn:** a walk file's graph draws the links the haplotypes shown
   walk. **Links drawn** in the track menu has two options:
   - **walked by the haplotypes shown** (`walked`, the default)
@@ -133,7 +148,8 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
   assembly named `HG002.1` or aliased `HG002#1` with no map entry
 - The track cuts the window plus a window each side, up to 5 Mb. Past the cut (5
   Mb, a walk file's `walkByteBudget` or a gbz-base `nodeLimit`) the track asks
-  you to zoom in. For a wide window, add the graph's VCF as a variant track
+  you to zoom in. For a wide window, name an events file beside a walk file, or
+  add the graph's VCF as a variant track
 - The track menu picks layout, colour and highlighted haplotypes, and switches
   to the segments lane or, for `GbzBaseSyntenyAdapter` and
   `GfaWalksSyntenyAdapter`, the haplotype lanes

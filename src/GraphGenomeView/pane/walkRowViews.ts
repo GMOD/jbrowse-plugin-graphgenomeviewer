@@ -88,6 +88,15 @@ export const withWalkRowViews = withLaunchViews
         foldsThreads(self.statedCutFoldBp ?? 0, self.foldsToThreads)
       )
     },
+    // Whether a cut that folds to threads is folded in the worker from the runs of
+    // the walks on the file's own reference, or cut here
+    get foldsRuns() {
+      return (
+        self.foldsToThreads &&
+        !self.referencePath &&
+        !this.stripReadsFoldedWalks
+      )
+    },
     // The graph the strip's rows are of: the cut, where the drawing folds it
     // to threads
     get walkStripGraph() {

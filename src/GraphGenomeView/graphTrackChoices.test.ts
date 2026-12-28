@@ -31,6 +31,19 @@ test('graph tracks are offered, those drawing at any zoom first, and other track
   expect(choices[1]!.reach).toBe('Zoomed in: under 5 Mb · haplotype walks')
 })
 
+test('a walk track that names an events file says a wider window is up to what the file holds', () => {
+  const events = track('events', {
+    type: 'GfaTabixAdapter',
+    walksUri: 'w',
+    eventsLocation: { uri: 'w.walks.gz.events.gz' },
+  })
+  const [choice] = graphTrackChoices([events])
+  expect(choice!.reach).toBe(
+    'Zoomed in: under 5 Mb, or any zoom where its events file has haplotype paths · haplotype walks',
+  )
+  expect(choice!.anyZoom).toBe(false)
+})
+
 test('a tier with no handover is no coarse tier', () => {
   const bare = track('bare', { type: 'GfaTabixAdapter', uri: 'g', coarse: {} })
   expect(graphTrackChoices([bare])[0]!.anyZoom).toBe(false)

@@ -3,8 +3,8 @@ import { walkRowRuns } from '@jbrowse/bandage-core/layout/walkRowRuns'
 import { sentAbridged } from '../hollowWalks.ts'
 
 import type { AbridgedCut } from '../hollowWalks.ts'
+import type { LineRuns, WalkRuns } from '@gmod/gfa-tabix'
 import type { GraphTables } from '@jbrowse/bandage-core/gfa/graphTables'
-import type { WalkRunsTables } from '@jbrowse/bandage-core/gfa/walkRuns'
 import type { WalkRowRuns } from '@jbrowse/bandage-core/layout/walkRowRuns'
 import type { ReferenceGaps } from '@jbrowse/bandage-core/referenceGaps'
 import type { MovedCopy } from '@jbrowse/bandage-core/skippedReference'
@@ -25,11 +25,12 @@ export type WalkCut = GraphTables & {
 
 /**
  * A window's walks as runs, for a fold to threads: no step decoded and no
- * node made but the reference's
+ * node made but the reference's. `abridged` is unset where the runs are of an
+ * events file's lines, which hold every walk whole
  */
 export interface RunsCut {
-  runs: WalkRunsTables
-  abridged: AbridgedCut
+  runs: WalkRuns | LineRuns
+  abridged?: AbridgedCut
 }
 
 // `abridged` is a walk file's cut's, which a cut of any other source has none
