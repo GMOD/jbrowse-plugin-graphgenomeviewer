@@ -1,3 +1,9 @@
+## [16.3.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v16.2.0...v16.3.0) (2026-12-28)
+
+### Features
+
+- Haplotype lanes ask the display for every contig of a haplotype, side by side on its lane ([1e8143a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1e8143a688eff67c08a70039403e590eee7067ad))
+
 ## [16.2.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v16.1.0...v16.2.0) (2026-12-28)
 
 ### Chores
