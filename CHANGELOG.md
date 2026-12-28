@@ -1,3 +1,26 @@
+## [16.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v16.0.0...v16.1.0) (2026-12-28)
+
+### Chores
+
+- Take @gmod/tabix 3.13.4 and @gmod/bgzf-filehandle 6.8.7 ([64b7215](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/64b721524cecf7e2213be2ac1c6b0da4d5eae985))
+- Take @gmod/gfa-tabix 14.8.0 and @jbrowse/graph-fold 6.3.0, whose reads fold small changes away ([de182cd](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/de182cdd6cc06ee29ac3792156bc8d7bc5441586))
+- Take @jbrowse/graph-fold 6.3.1 ([a7688e5](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a7688e57c058df9f7b458e448980819a689698b2))
+- Take @jbrowse/bandage-core 42.1.0 ([6c67928](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6c67928cdf200a609d8158e93bb47abec537334a))
+
+### Features
+
+- A graph of haplotype threads is drawn over a whole chromosome, from the haplotype paths of the track's events file, and megabase windows read two to three times faster ([32c9a96](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/32c9a96f42ebb13c00cdfecb811c92c6cbfd69c6))
+- A track with both a coarse pair and an events file draws the haplotypes' paths when zoomed out ([954bafd](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/954bafd6ca7d3edda429affb3d43e022b1c938d0))
+
+### Other Changes
+
+- Preversion starts with own-deps, and our packages move to latest ([f9da3df](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f9da3dfafa351e2c4226ee33a6c3d883d07edcfa))
+- The haplotype picker counts contigs as contigs: over a window where 33 haplotypes are in 66 pieces it said "1 of 66 haplotypes" ([cc3e80a](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/cc3e80a0522174bc81ea0a6b6e00622a811d6577))
+
+### Tests
+
+- An end-to-end suite draws a window over the bp cap from an events file's lines, and shows why a file of another walk file is not used ([0e9b748](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/0e9b7486e36e17a51675a596f4875b482ab8eb26))
+
 ## [16.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v15.0.0...v16.0.0) (2026-12-27)
 
 ### Documentation
