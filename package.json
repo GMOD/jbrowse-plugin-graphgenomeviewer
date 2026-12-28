@@ -68,7 +68,7 @@
     "@gmod/gfa": "^1.2.1",
     "@gmod/gfa-tabix": "^14.8.0",
     "@jbrowse/autogen": "^2.0.2",
-    "@jbrowse/bandage-core": "^42.0.0",
+    "@jbrowse/bandage-core": "^42.1.0",
     "@jbrowse/cli": "5.0.0-rc.2",
     "@jbrowse/graph-fold": "^6.3.1",
     "@jbrowse/mobx-state-tree": "^6.10.1",
