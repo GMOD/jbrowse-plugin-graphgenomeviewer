@@ -1,0 +1,153 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import {
+  BASE_URL,
+  PLUGIN_ESM_URL,
+  cleanupJBrowse,
+  createJBrowsePage,
+  launchBrowser,
+  setupJBrowse,
+  startJBrowseServer,
+  waitForAppReady,
+  waitForReactMount,
+  writeServedFile,
+} from './setup'
+
+import type { Browser, Page } from 'puppeteer'
+
+// RUN_E2E=1 pnpm test:e2e test/wideWindow.test.ts
+//
+// A window over the bp cap, 20 kb here, of a 60 kb walk file. The worker reads the
+// lines of the events file beside it, and answers why where there is no graph to draw
+const runE2E = process.env.RUN_E2E === '1'
+const FIXTURES = 'src/GfaTabixAdapter/test_data/walks8'
+const WALKS = 'wide.R.walks.gz'
+const EVENTS = `${WALKS}.events.gz`
+// of another walk file
+const OTHERS = 'events.GRCh38.walks.gz.events.gz'
+
+const served = (name: string) => ({
+  uri: `${BASE_URL}/walks/${name}`,
+  locationType: 'UriLocation',
+})
+
+const track = (trackId: string, events?: string) => ({
+  type: 'GraphTrack',
+  trackId,
+  name: trackId,
+  assemblyNames: ['R'],
+  adapter: {
+    type: 'GfaTabixAdapter',
+    walksLocation: served(WALKS),
+    ...(events ? { eventsLocation: served(events) } : {}),
+  },
+})
+
+const config = {
+  plugins: [{ name: 'GraphGenomeView', esmUrl: PLUGIN_ESM_URL }],
+  assemblies: [
+    {
+      name: 'R',
+      sequence: {
+        type: 'ReferenceSequenceTrack',
+        trackId: 'R-refseq',
+        adapter: {
+          type: 'ChromSizesAdapter',
+          chromSizesLocation: {
+            uri: `${BASE_URL}/wide.chrom.sizes`,
+            locationType: 'UriLocation',
+          },
+        },
+      },
+    },
+  ],
+  tracks: [track('lines', EVENTS), track('none'), track('others', OTHERS)],
+}
+
+const session = (trackId: string) => ({
+  views: [
+    {
+      id: 'wide_lgv',
+      type: 'LinearGenomeView',
+      assembly: 'R',
+      loc: 'c',
+      tracks: [
+        {
+          type: 'LinearGraphDisplay',
+          trackId,
+          height: 400,
+          data: { limits: { bp: 20_000 } },
+          transform: [{ type: 'fold', threshold: 1000 }],
+        },
+      ],
+    },
+  ],
+})
+
+describe.skipIf(!runE2E)('a window over the bp cap', () => {
+  let browser: Browser
+  let page: Page
+
+  beforeAll(async () => {
+    setupJBrowse({
+      config,
+      dataFiles: [WALKS, EVENTS, OTHERS].flatMap(name =>
+        [name, `${name}.idx`].map((file): [string, string] => [
+          `${FIXTURES}/${file}`,
+          `walks/${file}`,
+        ]),
+      ),
+    })
+    writeServedFile('wide.chrom.sizes', 'c\t60000\n')
+    await startJBrowseServer()
+    browser = await launchBrowser()
+    page = await createJBrowsePage(browser)
+  }, 180_000)
+
+  afterAll(async () => {
+    await browser.close()
+    await cleanupJBrowse()
+  })
+
+  async function shown(trackId: string) {
+    await page.goto(
+      `${BASE_URL}/?session=spec-${encodeURIComponent(JSON.stringify(session(trackId)))}`,
+      { waitUntil: 'networkidle2', timeout: 60_000 },
+    )
+    await waitForReactMount(page)
+    await waitForAppReady(page, () => {
+      const display = window.JBrowseSession.views[0]?.tracks[0]?.displays[0]
+      return display !== undefined && display.displayPhase !== 'loading'
+    })
+    return page.evaluate(() => {
+      const display = window.JBrowseSession.views[0]!.tracks[0]!.displays[0]!
+      return {
+        phase: display.displayPhase as string,
+        reason: display.regionTooLargeReason as string,
+        events: display.threadEvents?.map((e: { label: string }) => e.label) as
+          | string[]
+          | undefined,
+        uncounted: display.graph?.threadFold?.uncounted as boolean | undefined,
+      }
+    })
+  }
+
+  it('is drawn from the lines of the events file', async () => {
+    expect(await shown('lines')).toMatchObject({
+      phase: 'ready',
+      events: ['skips 5 kb, 2 haplotypes', 'adds 3 kb, 1 haplotype'],
+      uncounted: true,
+    })
+  }, 90_000)
+
+  it('is too large where the track has no lines, and says why where its events file is of another walk file', async () => {
+    const none = await shown('none')
+    expect(none).toMatchObject({
+      phase: 'tooLarge',
+      reason: 'Region too large for a graph cut (60 kb, max 20 kb)',
+    })
+    const others = await shown('others')
+    expect(others.phase).toBe('tooLarge')
+    expect(others.reason).toMatch(/built from another walk file/)
+  }, 90_000)
+})
