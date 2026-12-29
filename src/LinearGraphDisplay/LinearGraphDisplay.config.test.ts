@@ -262,7 +262,7 @@ test('a track whose config names no layout opens force-directed, drawn by stress
   expect(display.usesLayoutEngine).toBe(true)
 })
 
-test('the graph view a track whose config names no engine launches keeps FMMM, where the track draws stress (ADR-048)', async () => {
+test("the graph view a track whose config names no engine launches states none, so it draws by the graph's own", async () => {
   const { view } = createEnvironment()
   view.zoomTo(60_000 / WIDTH_PX)
   view.scrollTo(1_000_000 / view.bpPerPx)

@@ -191,7 +191,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
       // the config's spec as it states it over GGV's defaults, with no
       // engine where it names none: what a graph genome view launched from
-      // the track opens on, which keeps FMMM there (ADR-048). A config that
+      // the track opens on, which draws by the graph's own. A config that
       // states stress, the slot's default, is one that states none, since a
       // snapshot leaves out a slot at its default. So is one that states the
       // key's `corner`, and the view launched keeps its own key's place
@@ -203,7 +203,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       // engine, force draws with stress, which holds the reference level and
       // keeps alleles on their side of it across a re-cut (ADR-048), and
       // where it places no key, the key floats in a corner: a slot's default
-      // is left out of its snapshot, and core's are FMMM and a column
+      // is left out of its snapshot, and core's are the graph's and a column
       get hostSpec() {
         return ggvSpec(
           graphSpecOf(

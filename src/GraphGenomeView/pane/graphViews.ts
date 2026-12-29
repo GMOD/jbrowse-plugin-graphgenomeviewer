@@ -67,6 +67,7 @@ import {
   pathLegend,
   walkLabelsOf,
 } from '@jbrowse/bandage-core/pathColors'
+import { layoutEngineOf } from '@jbrowse/bandage-core/pipeline'
 import {
   backboneAssembly,
   featuresOnBackbone,
@@ -200,6 +201,8 @@ import type { WalkLayer } from '@jbrowse/bandage-core/walkEncoding'
 import type { WalkLift } from '@jbrowse/bandage-core/walkHighlight'
 import type { AnyTrackConfig } from '@jbrowse/core/configuration'
 import type { FileLocation } from '@jbrowse/core/util/types'
+
+const NO_GRAPH: Graph = { name: '', nodes: [], edges: [] }
 
 // The rows again from the cut's tables: for a repeat pick, by the repeat's
 // own array, or with each row's visits, which ribbons need and the worker's
@@ -383,8 +386,9 @@ export const withGraphViews = paneBase
       get chosenLayoutMode(): LayoutModeValue {
         return this.fullSpec.layout?.mode ?? 'force'
       },
+      // the engine stated, or the graph's own (core's ADR-013)
       get chosenLayoutEngine(): LayoutEngineKind {
-        return this.fullSpec.layout?.engine ?? 'fmmm'
+        return layoutEngineOf(this.fullSpec.layout, self.graph ?? NO_GRAPH)
       },
       get layoutQuality() {
         return this.fullSpec.layout?.quality ?? 2
