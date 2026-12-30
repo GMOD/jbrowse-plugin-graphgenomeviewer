@@ -2002,10 +2002,10 @@ export const withGraphViews = paneBase
     get labelsNodeSizes() {
       return this.drawsNodes && !self.layoutResult?.tubeMap && !self.walkLift
     },
-    // A lifted strand runs along a deletion as wide as it does along sequence.
-    // One that ends in view is an arc; one that runs past the window is level
-    // over the exons it skips, and its label says it is none
-    get labelsOpenSkips() {
+    // A skip says how much it skips whatever is lifted: a lifted strand runs
+    // along it as wide as it does along sequence, and past the window it is
+    // level over the exons it skips
+    get labelsSkips() {
       return this.drawsNodes && !self.layoutResult?.tubeMap
     },
     // The bubbles as halos along their drawn nodes, and none for a bubble
