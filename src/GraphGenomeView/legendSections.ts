@@ -20,7 +20,6 @@ import {
   blockFill,
   blockLetter,
 } from '@jbrowse/bandage-core/layout/walkRowPaint'
-import { RAMP_GRADIENT_STOPS } from '@jbrowse/bandage-core/referenceRampCss'
 import { arrowheadOutline } from '@jbrowse/bandage-core/renderer/Canvas2DRenderer'
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { abgrToCssRgba } from '@jbrowse/bandage-core/renderer/colorBits'
@@ -699,7 +698,7 @@ export function walkRowSwatch(swatch: KeySwatch): LegendSwatch {
         kind: 'fill',
         stops:
           swatch.kind === 'bar' && swatch.ramp
-            ? RAMP_GRADIENT_STOPS
+            ? swatch.ramp
             : flat(swatch.fill),
         height: swatch.kind === 'gap' ? swatch.px : WALK_ROW_SWATCH_PX,
         ...(swatch.kind === 'bar' && swatch.rim ? { rim: swatch.rim } : {}),

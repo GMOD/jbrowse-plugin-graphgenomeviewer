@@ -71,7 +71,8 @@ describe('rampDomain', () => {
     mockSession.tracks = [TEST_TRACK]
     const model = createModel()
     await model.cutSubgraph({ type: 'GfaTabixAdapter' }, TEST_REGION)
-    expect(model.rampDomain).toEqual(TEST_REGION)
+    const { start, end } = TEST_REGION
+    expect(model.rampDomain).toEqual({ start, end })
   })
 
   test('is undefined for a file-loaded graph that states nothing', async () => {

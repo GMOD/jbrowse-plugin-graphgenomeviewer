@@ -35,6 +35,7 @@ import {
   walkLayerOf,
   walkSpecOf,
 } from '@jbrowse/bandage-core/grammar/resolve'
+import { positionDomainOf } from '@jbrowse/bandage-core/grammar/scale'
 import { labelledNodeLengths } from '@jbrowse/bandage-core/graphLabels'
 import { transformedGraph } from '@jbrowse/bandage-core/graphTransform'
 import { walkNamesRow } from '@jbrowse/bandage-core/layout/rowInks'
@@ -195,6 +196,7 @@ import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { SmallSites } from '@jbrowse/bandage-core/levelOfDetail'
 import type { AssemblyNames, Backbone } from '@jbrowse/bandage-core/reference'
+import type { RampDomain } from '@jbrowse/bandage-core/referenceRampCss'
 import type { ThreadEvent } from '@jbrowse/bandage-core/threadFold'
 import type { Graph, GraphNode } from '@jbrowse/bandage-core/types'
 import type { WalkLayer } from '@jbrowse/bandage-core/walkEncoding'
@@ -267,6 +269,17 @@ const statesDomain = (
   scale: { domainMin?: number; domainMax?: number } | undefined,
 ) => scale?.domainMin !== undefined && scale.domainMax !== undefined
 
+// `scale` over the ramp's range, turning in its period where it states none
+const rampScale = <S extends { period?: number }>(
+  scale: S | undefined,
+  { start, end, period }: RampDomain,
+) => ({
+  ...(period === undefined ? {} : { period }),
+  ...scale,
+  domainMin: start,
+  domainMax: end,
+})
+
 // undefined for a pane outside any track or view, as a test makes one
 function orUndefined<T>(get: () => T) {
   try {
@@ -327,6 +340,11 @@ export const withGraphViews = paneBase
     // The bp the linear view shows, while the drawing follows its window and
     // draws only the view (`extent: 'view'`)
     get viewWindow(): ViewWindow | undefined {
+      return undefined
+    },
+    // The bp the position colours go once round in, in a track that follows a
+    // linear view (rampPeriodOf); unset, they run once over rampDomain
+    get rampPeriod(): number | undefined {
       return undefined
     },
     // a source declared but not yet loaded
@@ -877,13 +895,18 @@ export const withGraphViews = paneBase
     // view's window and draws only the view ramps over the view, so the hues
     // and the key's range describe what it draws. Undefined for a
     // graph with none of these, where the ramp spans the drawn extent
-    // (computeReferenceRamp)
-    get rampDomain() {
+    // (computeReferenceRamp). A track's own ramp goes round once in
+    // rampPeriod, so there the range is only what the key states
+    get rampDomain(): RampDomain | undefined {
+      const stated = this.openBubbleDomain ?? self.statedColorDomain
+      const drawn = self.viewWindow ?? this.axisRegion
       return (
-        this.openBubbleDomain ??
-        self.statedColorDomain ??
-        self.viewWindow ??
-        this.axisRegion
+        stated ??
+        (drawn && {
+          start: drawn.start,
+          end: drawn.end,
+          ...(self.rampPeriod === undefined ? {} : { period: self.rampPeriod }),
+        })
       )
     },
     // Whether the chosen layout draws the graph's nodes, which a facet
@@ -1002,11 +1025,11 @@ export const withGraphViews = paneBase
             )
           : spec
       return domain && (color?.field === 'position' || isAutoColor(color))
-        ? specWith(lanes, ['nodes', 'encoding', 'color', 'scale'], {
-            ...color?.scale,
-            domainMin: domain.start,
-            domainMax: domain.end,
-          })
+        ? specWith(
+            lanes,
+            ['nodes', 'encoding', 'color', 'scale'],
+            rampScale(color?.scale, domain),
+          )
         : lanes
     },
     // `spec` with `layers` as its walks, resolved on the graph on screen:
@@ -1016,7 +1039,7 @@ export const withGraphViews = paneBase
     resolvedOf(
       spec: GraphSpec,
       layers: readonly WalkLayer[],
-      domain?: { start: number; end: number },
+      domain?: RampDomain,
     ) {
       const graph = self.drawnGraph
       const walks = layers.map(layer => {
@@ -1033,11 +1056,7 @@ export const withGraphViews = paneBase
               encoding: {
                 color: {
                   ...color,
-                  scale: {
-                    ...color.scale,
-                    domainMin: over.start,
-                    domainMax: over.end,
-                  },
+                  scale: rampScale(color.scale, over),
                 },
               },
             }
@@ -1231,13 +1250,7 @@ export const withGraphViews = paneBase
     // the span the reference ramp runs over, where nodes are painted by
     // position
     get referenceRampDomain() {
-      const color = this.drawnNodeColor
-      const scale = color?.scale
-      return color?.field === 'position' &&
-        scale?.domainMin !== undefined &&
-        scale.domainMax !== undefined
-        ? { start: scale.domainMin, end: scale.domainMax }
-        : undefined
+      return positionDomainOf(this.drawnNodeColor)
     },
     // Why no node scheme is on screen to pick, for every control that
     // offers one: lifted walks colour their own lanes and grey the rest,

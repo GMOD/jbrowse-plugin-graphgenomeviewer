@@ -19,7 +19,7 @@ import LayoutSwitch from '../GraphGenomeView/components/LayoutSwitch'
 import { LegendPanel } from '../GraphGenomeView/components/Legend'
 import { PaneSvgLayer } from '../GraphGenomeView/components/PaneLayer'
 import { KeySwitch } from '../GraphGenomeView/components/keyControls'
-import { hostWindow } from '../GraphGenomeView/host'
+import { hostWindow, rampPeriodOf } from '../GraphGenomeView/host'
 import {
   drawnLegendSections,
   legendSections,
@@ -401,10 +401,10 @@ test('a drawing that follows the window draws, labels and ramps over its whole c
   )
 
   const region = pane.graphRegion!
-  expect(pane.rampDomain).toEqual(region)
   expect(pane.referenceRampDomain).toEqual({
     start: region.start,
     end: region.end,
+    period: rampPeriodOf(seen),
   })
 })
 
@@ -486,6 +486,7 @@ test('a drawing that follows the window draws and labels only what the view show
   expect(pane.referenceRampDomain).toEqual({
     start: seen.start,
     end: seen.end,
+    period: rampPeriodOf(seen),
   })
   view.scrollTo(1_010_000 / view.bpPerPx)
   await wait(SETTLE_MS)
@@ -518,6 +519,7 @@ test('a drawing that draws only the view follows the window with the reference w
   expect(pane.walkLift?.referenceDomain).toEqual({
     start: seen.start,
     end: seen.end,
+    period: rampPeriodOf(seen),
   })
 })
 
