@@ -27,6 +27,7 @@ import {
 import { MIN_CANVAS_HEIGHT } from '../GraphGenomeView/pane/paneBase'
 import { nodesOutsideWindow } from '../GraphGenomeView/viewWindow'
 import {
+  COLUMN_KEY,
   REF,
   SETTLE_MS,
   WIDTH_PX,
@@ -128,7 +129,7 @@ test('with hover off, a hovered node is neither boxed on the strip nor lifted an
 test("a drawing placed by its window is cut at the key's column on its canvas, hover layer and overlays, framed by the view or the whole cut, with a rule there between it and the key", async () => {
   for (const frame of ['view', 'cut']) {
     const { pane, panTo } = await forceGraph({
-      display: { frame, legend: { placement: 'column' } },
+      display: { ...COLUMN_KEY, frame },
     })
     await panTo(970_000)
     pane.setLegendSize({ width: 120, height: 40 })
@@ -203,7 +204,7 @@ test('showing or hiding the links that skip reference curves the framed links fr
 
 test('the key takes a column where the config asks for one, and over the drawing it leaves the window spanning the pane edge to edge, as the ruler does', async () => {
   const column = await forceGraph({
-    display: { legend: { placement: 'column' } },
+    display: COLUMN_KEY,
   })
   column.pane.setLegendSize({ width: 120, height: 40 })
   expect(column.pane.legendShown).toBe(true)
@@ -639,7 +640,7 @@ test("framed by the view, the key reads the marks drawn from the strip's lower e
 
 test("the key's column is sized by every row the key could show, so the drawing's area is the same whether a line-end row is shown or not", async () => {
   const { pane } = await forceGraph({
-    display: { legend: { placement: 'column' } },
+    display: COLUMN_KEY,
   })
   await wait(SETTLE_MS)
   const canvas = renderToStaticMarkup(
@@ -671,7 +672,7 @@ test("the key's column is sized by every row the key could show, so the drawing'
 // goes with it, so a hidden key leaves the drawing only the controls
 test("the key's switch, at the top right with the haplotypes, takes the key, its column and the layout switch heading it away, leaving the controls, and brings them back measured again", async () => {
   const { pane } = await forceGraph({
-    display: { legend: { placement: 'column' } },
+    display: COLUMN_KEY,
   })
   await wait(SETTLE_MS)
   const { unmount } = render(
@@ -973,7 +974,7 @@ test('over a whole sequence drawn from the coarse tier a key asked for in a colu
     await wait(0)
     return { view, pane }
   }
-  const { view, pane } = await shown({ legend: { placement: 'column' } })
+  const { view, pane } = await shown(COLUMN_KEY)
   expect(pane.cutTier).toBe('coarse')
   expect(pane.legendPlacement).toBe('corner')
   expect(pane.drawingWidth).toBe(pane.paneWidth)

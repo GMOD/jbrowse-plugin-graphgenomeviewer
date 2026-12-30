@@ -10,9 +10,12 @@ summary:
 
 ## Status
 
-Accepted (2026-12-17). Reinstates ADR-044, whose default plugin ff220c5a had
-returned to FMMM on 2026-11-15, and restores ADR-046's premise that a
-force-directed track runs in reference order.
+Accepted (2026-12-17).
+[ADR-049](adr-049-the-level-reference-lies-on-the-ruler.md) (2026-12-29) puts
+the level reference on the ruler, in place of the first consequence below.
+Reinstates ADR-044, whose default plugin ff220c5a had returned to FMMM on
+2026-11-15, and restores ADR-046's premise that a force-directed track runs in
+reference order.
 
 ## Context
 

@@ -74,8 +74,15 @@ off the reference that branch only outside it are left out of the batch
 in view, genes pin only where they meet it, and the position ramp and its key
 run over it. The reference itself is drawn whole, so a link from inside the view
 still reaches the pane edge. That suits a still picture; during a pan the
-layout's x is not bp, so nodes outside the view's bp still sit in the pane, and
-the drawing drops, adds and recolours them in steps as the window settles.
+drawing drops, adds and recolours nodes in steps as the window settles.
+
+Under the stress engine, the track's default, the layout is put on the ruler as
+it lands (`pane/onRuler.ts`, ADR-049): the reference at its bp, what hangs off
+it carried with its feet, and only height fitted to the track (`ruledFrame`). x
+then comes from the host's live blocks on every frame (`rulerFrame`), so no
+reference outside the view is drawn in it, and a loop on it there can only lean
+in over the edge. FMMM draws no line for a ruler to match, and is framed as
+below.
 
 A track's key is a strip at the pane's bottom right (`TRACK_KEY_PLACEMENT`
 `corner`, `keyAtFoot`), and the drawing has the pane's whole width, so a force
@@ -105,16 +112,17 @@ are as large as they were and LPA has every length it had.
 `legend.placement: column` gives the key a column at the right edge instead,
 which was the default to 14.5.2, and the window's bp fit beside it: the drawing
 runs at (pane − key column) / pane of the ruler's scale, about 0.88 on a 1850 px
-pane and 0.76 on a 930 px one. A drawing on the ruler's bp (`hostPlacesX`) reads
-it as `corner`. The column is as wide as the key's rows, 228 px at least
-(`KEY_MIN_WIDTH_PX`). With `overlay` the key lies at the top right, and where
-the track is tall enough the drawing sits in the room under it (`keyBandTop`).
+pane and 0.76 on a 930 px one. A drawing on the ruler's bp (`hostPlacesX`, or
+one the stress engine laid out) reads it as `corner`. The column is as wide as
+the key's rows, 228 px at least (`KEY_MIN_WIDTH_PX`). With `overlay` the key
+lies at the top right, and where the track is tall enough the drawing sits in
+the room under it (`keyBandTop`).
 
-The key's switch (`KeySwitch`), at the top right, writes `legend.show`. The
-drawing's x is the layout's, not bp, so even at the window's scale it lines up
-with the ruler only as well as the layout keeps the reference straight and even
-(`windowScale` fits the widest view-width stretch of the cut): within about 55
-px of 1860 on the paper's HPRC figures.
+The key's switch (`KeySwitch`), at the top right, writes `legend.show`. Under
+FMMM the drawing's x is the layout's, not bp, so even at the window's scale it
+lines up with the ruler only as well as the layout keeps the reference straight
+and even (`windowScale` fits the widest view-width stretch of the cut): within
+about 55 px of 1860 on the paper's HPRC figures.
 
 The host's hover reaches the pane through `session.hovered`, and a pointer over
 the pane is the host's too. There the host reads its x as bp, which a force or

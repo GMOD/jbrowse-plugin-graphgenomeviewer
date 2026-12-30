@@ -20,6 +20,7 @@ import { legendSections } from '../GraphGenomeView/legendSections'
 import {
   ASM,
   CONTIG,
+  FMMM,
   REF,
   SETTLE_MS,
   WIDTH_PX,
@@ -261,7 +262,7 @@ test("at fixed a zoom magnifies a drawing whose cut is taller than the track, wh
   const { view, pane } = await forceGraph({
     loopInside: true,
     paths: 'unfoldable',
-    display: { heightMode: 'fit' },
+    display: { ...FMMM, heightMode: 'fit' },
   })
   const { top, bottom } = pane.fitPads
   const usable = pane.canvasHeight - top - bottom
@@ -302,7 +303,7 @@ test("a fitted track framed by the view draws it larger than one framed by the c
       zigzag: 4,
       loopInside: true,
       paths: 'unfoldable',
-      display: { heightMode: 'fit', frame },
+      display: { ...FMMM, heightMode: 'fit', frame },
     })
   const whole = await opened('cut')
   const { view, pane, cuts, layouts, panTo } = await opened('view')
@@ -411,7 +412,7 @@ test('framed by the view, facet panels and a view of two regions draw as framed 
   expect(pane.regionNote).toBeUndefined()
 }, 30_000)
 
-test("framed by the view, a view running past the held cut frames the cut's last view-width until its own cut lands, and one wholly past it slides the held drawing away with the ruler", async () => {
+test("framed by the view, a view running past the held cut keeps the height it frames the cut's last view-width at until its own cut lands, sliding with the ruler, and one wholly past it slides the held drawing away with the ruler", async () => {
   const { view, pane } = await forceGraph({ paths: true })
   const cut = pane.graphRegion!
   const at = (start: number) => {
@@ -421,11 +422,17 @@ test("framed by the view, a view running past the held cut frames the cut's last
   const shown = hostWindow(pane.host!)!
   const width = shown.end - shown.start
   const last = at(cut.end - width)
-  expect(at(cut.end - width / 2)).toEqual(last)
+  const { translateX, ...held } = last
+  expect(at(cut.end - width / 2)).toEqual({
+    ...held,
+    translateX: translateX - pane.paneWidth / 2,
+  })
   const past = at(cut.end + width)
   expect(pane.graphRegion).toEqual(cut)
   expect(pane.viewFrame).toBeUndefined()
-  expect(past).toMatchObject(pane.followedTransform!)
+  const { scaleY, ...followed } = pane.followedTransform!
+  expect(past).toMatchObject(followed)
+  expect(pane.scaleY).toBeCloseTo(scaleY!, 9)
   expect(screenExtent(pane).x1).toBeLessThan(0)
 })
 
@@ -448,7 +455,7 @@ test("a fixed track whose reference zigzags taller than the track draws it at th
     zigzag: 4,
     loopInside: true,
     paths: 'unfoldable',
-    display: { heightMode: 'fixed' },
+    display: { ...FMMM, heightMode: 'fixed' },
   })
   const { top, bottom } = pane.fitPads
   const profile = pane.heldReference!
@@ -506,7 +513,7 @@ test("at grow the whole cut is scaled into growMaxHeight and the track is as tal
   const { pane } = await forceGraph({
     loopInside: true,
     paths: 'unfoldable',
-    display: { heightMode: 'fixed' },
+    display: { ...FMMM, heightMode: 'fixed' },
   })
   expect(pane.height).toBe(600)
   pane.setHeightMode('grow')
@@ -527,7 +534,7 @@ test("at grow the whole cut is scaled into growMaxHeight and the track is as tal
   expect(pane.height).toBe(Math.max(pane.canvasFloor, wanted))
   expect(pane.canvasHeight).toBe(pane.height)
   expect(crossesEdge(pane)).toBe(false)
-  const flat = await forceGraph()
+  const flat = await forceGraph({ display: FMMM })
   flat.pane.setHeightMode('grow')
   expect(flat.pane.height).toBe(
     Math.max(
@@ -585,7 +592,9 @@ test('a pan past a held cut morphs into the fresh layout of the new cut: its fir
   expect(pane.morphing).toBe(false)
   expect(pane.framesView).toBe(true)
   expect(pane.heldLayout?.region).toEqual(pane.graphRegion)
-  expect(placement(pane)).toMatchObject(pane.viewFrame!)
+  const { scaleY, ...framed } = pane.viewFrame!
+  expect(placement(pane)).toMatchObject(framed)
+  expect(pane.scaleY).toBeCloseTo(scaleY!, 9)
   const landed = structuredClone(pane.nodePositions)
   vi.unstubAllGlobals()
   const cold = await forceGraph({

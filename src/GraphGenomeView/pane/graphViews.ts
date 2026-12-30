@@ -575,14 +575,25 @@ export const withGraphViews = paneBase
           seen.regionEnd - seen.end <= seen.bpPerPx
         )
       },
+      // Whether a linear view's track draws its nodes by the engine that holds
+      // the reference straight, which then lies on the view's ruler
+      get holdsReferenceLevel() {
+        return (
+          isLinearHost(self.containingView) &&
+          this.chosenLayoutMode === 'force' &&
+          this.chosenLayoutEngine === 'stress'
+        )
+      },
       // Where the key goes beside a drawing laid out for the pane, as a force
       // layout is (legendPlacement for the drawing on screen). A column
       // narrows the drawing, so its marks stand off the ruler: at whole HPRC
-      // chr1 by a median 155 px, 28 Mb. Over a whole sequence the key it would
-      // hold goes in the corner, and the two line up
+      // chr1 by a median 155 px, 28 Mb. Over a whole sequence, and beside a
+      // reference on the ruler, the key it would hold goes in the corner, and
+      // the two line up
       get paneLegendPlacement() {
         const stated = this.fullSpec.legend?.placement ?? 'column'
-        return stated === 'column' && this.showsWholeSequence
+        return stated === 'column' &&
+          (this.showsWholeSequence || this.holdsReferenceLevel)
           ? 'corner'
           : stated
       },
@@ -2037,7 +2048,9 @@ export const withGraphViews = paneBase
     // scaleY is 1 and stays 1: rows are a track's row height, unchanged by
     // zoom, and the backbone under them zooms the way the ruler above it does.
     // On an isotropic layout (FMMM) x and y are one simulation space and one
-    // number scales both, exactly as before.
+    // number scales both, exactly as before. One on a linear view's ruler
+    // (onRuler) takes its x from the view and gives way in height alone, by
+    // `yPerX`.
     //
     // Everything that mixes the two axes takes their ratio as `yToX`
     // (scaleY / scaleX) — see computeEdgeCurves.
@@ -2047,7 +2060,10 @@ export const withGraphViews = paneBase
     // let a caller supply the x scale and default y, which compiles and draws
     // a wrong picture. See AxisScale.
     get axisScale() {
-      return axisScaleOf(self.scale, self.pixelRows)
+      const axis = axisScaleOf(self.scale, self.pixelRows)
+      return self.pixelRows || self.yPerX === 1
+        ? axis
+        : { ...axis, scaleY: axis.scaleX * self.yPerX }
     },
     get scaleX() {
       return this.axisScale.scaleX

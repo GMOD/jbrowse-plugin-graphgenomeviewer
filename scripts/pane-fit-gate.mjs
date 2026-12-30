@@ -123,7 +123,7 @@ function graphDisplay() {
 function measureIn(source) {
   const display = new Function(`return (${source})()`)()
   const held = display.followsWindow ? display.heldLayout : undefined
-  const { scale, translateX, translateY, drawingWidth } = display
+  const { scaleX, scaleY, translateX, translateY, drawingWidth } = display
   const edges = {
     top: display.referenceStripZonePx,
     bottom: display.canvasHeight,
@@ -133,10 +133,10 @@ function measureIn(source) {
     display.layoutResult?.nodePositions ?? {},
   )) {
     for (let i = 1; i < points.length; i++) {
-      const ax = points[i - 1].x * scale + translateX
-      const ay = points[i - 1].y * scale + translateY
-      const bx = points[i].x * scale + translateX
-      const by = points[i].y * scale + translateY
+      const ax = points[i - 1].x * scaleX + translateX
+      const ay = points[i - 1].y * scaleY + translateY
+      const bx = points[i].x * scaleX + translateX
+      const by = points[i].y * scaleY + translateY
       for (const [edge, y] of Object.entries(edges)) {
         const x = ax + ((bx - ax) * (y - ay)) / (by - ay)
         if ((ay - y) * (by - y) < 0 && x >= 0 && x <= drawingWidth) {
@@ -149,7 +149,7 @@ function measureIn(source) {
     framesView: display.framesView,
     trackFit: display.trackFit,
     height: display.height,
-    scale,
+    scale: scaleY,
     nodes: display.graph?.nodes.length ?? 0,
     counted: held?.counted?.size,
     countedTop: crossed.top.size,
@@ -171,7 +171,7 @@ async function fixedInSameHeight(page) {
   await sleep(2000)
   return page.evaluate(source => {
     const display = new Function(`return (${source})()`)()
-    return display.heldScale
+    return display.heldScaleY
   }, graphDisplay.toString())
 }
 

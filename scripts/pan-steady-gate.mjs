@@ -429,12 +429,12 @@ async function entered(browser, loc, width) {
         const limit = rateLimit(previous, now)
         const change =
           1 -
-          Math.min(previous.scale, now.scale) /
-            Math.max(previous.scale, now.scale)
+          Math.min(previous.scaleY, now.scaleY) /
+            Math.max(previous.scaleY, now.scaleY)
         largest = Math.max(largest, change / limit)
         if (change > limit + 1e-9) {
           problems.push(
-            `${loc} entry step ${i}: scale ${previous.scale.toFixed(4)} then ${now.scale.toFixed(4)} over 1 px, faster than the ease allows (${change.toFixed(4)} > ${limit.toFixed(4)})`,
+            `${loc} entry step ${i}: scale ${previous.scaleY.toFixed(4)} then ${now.scaleY.toFixed(4)} over 1 px, faster than the ease allows (${change.toFixed(4)} > ${limit.toFixed(4)})`,
           )
         }
       }

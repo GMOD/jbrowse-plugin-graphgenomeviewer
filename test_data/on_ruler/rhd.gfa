@@ -1,0 +1,43 @@
+H	VN:Z:1.0
+S	r1	*	LN:i:103288	SN:Z:chr1	SO:i:25162130	SR:i:0	dc:i:464
+S	r2	*	LN:i:6347	SN:Z:chr1	SO:i:25265418	SR:i:0	dc:i:378
+S	r3	*	LN:i:50801	SN:Z:chr1	SO:i:25271765	SR:i:0	dc:i:378
+S	r4	*	LN:i:6462	SN:Z:chr1	SO:i:25322566	SR:i:0	dc:i:378
+S	r5	*	LN:i:694	SN:Z:chr1	SO:i:25329028	SR:i:0	dc:i:375
+S	r6	*	LN:i:1	SN:Z:chr1	SO:i:25329722	SR:i:0	dc:i:375
+S	r7	*	LN:i:6021	SN:Z:chr1	SO:i:25329723	SR:i:0	dc:i:378
+S	r8	*	LN:i:26678	SN:Z:chr1	SO:i:25335744	SR:i:0	dc:i:464
+S	r9	*	LN:i:6442	SN:Z:chr1	SO:i:25362422	SR:i:0	dc:i:464
+S	r10	*	LN:i:978	SN:Z:chr1	SO:i:25368864	SR:i:0	dc:i:455
+S	r11	*	LN:i:21320	SN:Z:chr1	SO:i:25369842	SR:i:0	dc:i:464
+S	r12	*	LN:i:652	SN:Z:chr1	SO:i:25391162	SR:i:0	dc:i:462
+S	r13	*	LN:i:50515	SN:Z:chr1	SO:i:25391814	SR:i:0	dc:i:464
+S	a1	*	LN:i:21833	SN:Z:a1	SO:i:0	SR:i:1	dc:i:2
+S	a2	*	LN:i:71066	SN:Z:a2	SO:i:0	SR:i:1	dc:i:1
+S	a3	*	LN:i:978	SN:Z:a3	SO:i:0	SR:i:1	dc:i:2
+S	a4	*	LN:i:1817	SN:Z:a4	SO:i:0	SR:i:1	dc:i:1
+L	r1	+	r2	+	0M
+L	r2	+	r3	+	0M
+L	r3	+	r4	+	0M
+L	r4	+	r5	+	0M
+L	r5	+	r6	+	0M
+L	r6	+	r7	+	0M
+L	r7	+	r8	+	0M
+L	r8	+	r9	+	0M
+L	r9	+	r10	+	0M
+L	r10	+	r11	+	0M
+L	r11	+	r12	+	0M
+L	r12	+	r13	+	0M
+L	r4	+	a2	+	0M
+L	a2	+	r6	+	0M
+L	r9	+	r11	+	0M
+L	r4	+	a1	+	0M
+L	a1	+	r7	+	0M
+L	r2	+	a4	+	0M
+L	a4	+	r3	+	0M
+L	r3	+	a3	+	0M
+L	a3	+	r4	+	0M
+L	r4	+	r8	-	0M
+L	r5	-	r9	+	0M
+L	r11	+	r13	+	0M
+L	r1	+	r8	+	0M

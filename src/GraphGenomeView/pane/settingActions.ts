@@ -46,6 +46,7 @@ import {
   canMorph,
   morphStarts,
   motionAllowed,
+  referenceHeld,
   routeStarts,
   runMorph,
 } from './morph'
@@ -60,6 +61,7 @@ import type { HoverHighlight } from '../hoverHighlight'
 import type { WalkRowGroupBy } from '../walkRowGroups'
 import type { ScreenTransform } from './keepInView'
 import type { MorphEntering } from './morph'
+import type { RuledLayout } from './onRuler'
 import type { BuildView, HoverReadout, HoveredTube } from './paneBase'
 import type { BubbleSpread } from '@jbrowse/bandage-core/bubbleSpreads'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
@@ -842,6 +844,7 @@ export const withSettingActions = withTubeMapViews
       const fit = self.fittedTransform
       if (fit) {
         self.scale = fit.scale
+        self.yPerX = fit.scaleY === undefined ? 1 : fit.scaleY / fit.scale
         self.translateX = fit.translateX
         self.translateY = fit.translateY
       }
@@ -894,6 +897,7 @@ export const withSettingActions = withTubeMapViews
         self.viewportOwner = 'host'
       }
       self.scale = scale
+      self.yPerX = 1
       self.translateX = translateX
       if (engaging) {
         self.zoomToFit()
@@ -992,7 +996,7 @@ export const withSettingActions = withTubeMapViews
       // layout just landed, so a re-cut or a relayout reads as one picture
       // moving rather than a jump. Positions move in place as a drag moves
       // them, a frame at a time; anything new grows out of its neighbours.
-      morphFrom(previous: LayoutResult | undefined, before: ScreenTransform) {
+      morphFrom(previous: RuledLayout | undefined, before: ScreenTransform) {
         const next = self.layoutResult
         // the layout cache handing back the drawing on screen leaves its
         // morph running
@@ -1002,7 +1006,7 @@ export const withSettingActions = withTubeMapViews
         // The cache keeps the layouts a morph blends in place, so one cut
         // short is still finished, and this one starts from a copy of where
         // it had got to on screen
-        const shown =
+        const drawn =
           morph && previous
             ? structuredClone(previous.nodePositions)
             : previous?.nodePositions
@@ -1010,7 +1014,7 @@ export const withSettingActions = withTubeMapViews
         const graph = self.graph
         if (
           !previous ||
-          !shown ||
+          !drawn ||
           !next ||
           !graph ||
           !canMorph(previous, next, graph.nodes.length, !!self.facetGrid) ||
@@ -1022,6 +1026,12 @@ export const withSettingActions = withTubeMapViews
         if (self.viewportOwner === 'fit') {
           self.zoomToFit()
         }
+        // between two drawings on the ruler no reference moves along it, and
+        // what is new of it was there already, off the old cut
+        const shown =
+          previous.ruled && next.ruled
+            ? referenceHeld(drawn, before, next, self.screenTransform, graph)
+            : drawn
         const routes = next.deletionRoutes ?? {}
         const ends = structuredClone({ nodes: next.nodePositions, routes })
         const nodeStarts = morphStarts(

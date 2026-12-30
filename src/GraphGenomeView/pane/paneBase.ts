@@ -547,6 +547,8 @@ export const paneBase = types
     // run — that made the fit fire once against not-yet-measured dimensions
     // and then never re-fit.
     viewportOwner: 'fit' as ViewportOwner,
+    // px down a layout unit over px across, where a fit takes them apart
+    yPerX: 1,
     // Performance instrumentation, surfaced in GraphStats for browser tests
     // to assert against budgets. `fetchMs` is the GetSubgraph RPC round-trip,
     // `layoutMs` the last layout's compute time in any mode (near zero on a

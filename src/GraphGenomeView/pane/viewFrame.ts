@@ -325,6 +325,13 @@ function framedWindow(cut: Span, window: HostWindow) {
   return { start, end: Math.min(cut.end, start + shown) }
 }
 
+interface Pads {
+  padLeft: number
+  padTop: number
+  padRight: number
+  padBottom: number
+}
+
 // The transform that frames the part of a held drawing the window shows: the
 // reference in the window, and every counted node and link whose place on
 // the reference meets it, whole inside the pads. The rest counts too, drawn
@@ -338,12 +345,7 @@ export function viewFrame(
   cut: Span,
   window: HostWindow,
   box: { width: number; height: number },
-  pads: {
-    padLeft: number
-    padTop: number
-    padRight: number
-    padBottom: number
-  },
+  pads: Pads,
   lanesPx = 0,
 ) {
   const roomX = box.width - pads.padLeft - pads.padRight
@@ -363,6 +365,38 @@ export function viewFrame(
       scale,
       translateX: pads.padLeft + (roomX - x.low - x.high) / 2,
       translateY: pads.padTop + (roomY - y.low - y.high) / 2,
+    }
+  }
+  return undefined
+}
+
+// viewFrame for a drawing on the ruler (onRuler), whose x the linear view
+// gives: height alone is fitted, to no more than x's own scale, so what is
+// short keeps its shape and what is tall is flattened to the room
+export function ruledFrame(
+  parts: FrameParts,
+  cut: Span,
+  window: HostWindow,
+  height: number,
+  pads: Pick<Pads, 'padTop' | 'padBottom'>,
+  x: { scale: number; translateX: number },
+  lanesPx = 0,
+) {
+  const room = height - pads.padTop - pads.padBottom
+  const linkBandPx = Math.min(lanesPx, room / 2)
+  const framed = framedWindow(cut, window)
+  const pxPerBp = 1 / window.bpPerPx
+  const marks = [parts.boxes, windowEnds(parts, framed)]
+  if (parts.boxes.length > 0 && room > 0) {
+    const scaleY = Math.min(
+      x.scale,
+      scaleInto(marks, framed, pxPerBp, 'y', room, linkBandPx),
+    )
+    const y = reachAt(marks, framed, pxPerBp, 'y', scaleY, linkBandPx)
+    return {
+      ...x,
+      scaleY,
+      translateY: pads.padTop + (room - y.low - y.high) / 2,
     }
   }
   return undefined

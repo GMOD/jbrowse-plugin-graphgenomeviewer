@@ -26,6 +26,7 @@ import {
   drawingBounds,
   fitTransform,
   followTransform,
+  fittedTranslateY,
   layoutExtent,
   referenceProfile,
   referenceReach,
@@ -77,10 +78,11 @@ import {
   paneViewportOf,
   sameAxis,
 } from './paneBase'
-import { frameLinks, frameParts, viewFrame } from './viewFrame'
+import { frameLinks, frameParts, ruledFrame, viewFrame } from './viewFrame'
 
 import type { SubgraphRegion } from '../../GetSubgraph'
 import type { Frame } from '../frame'
+import type { RulerFit } from './onRuler'
 import type { BuildView } from './paneBase'
 import type { FrameParts } from './viewFrame'
 import type { FacetGrid, FacetSetting } from '@jbrowse/bandage-core/facetGrid'
@@ -122,6 +124,14 @@ const FRAME_SCALE_STEP = 1 / 64
 const steppedScale = (scale: number) =>
   2 ** (Math.round(Math.log2(scale) / FRAME_SCALE_STEP) * FRAME_SCALE_STEP)
 
+// A fitted drawing's place: `scale` across, and down too where no `scaleY`
+interface FittedTransform {
+  scale: number
+  scaleY?: number
+  translateX: number
+  translateY: number
+}
+
 interface FrameInputs {
   parts: FrameParts
   graph: Graph
@@ -140,19 +150,24 @@ interface FrameInputs {
 // last few frame scales, so neither a pan nor a zoom within a step curves
 // anything again
 interface Curved {
-  pinned?: { scale: number; parts: FrameParts }
-  recent: Map<number, FrameParts>
+  pinned?: { scale: string; parts: FrameParts }
+  recent: Map<string, FrameParts>
 }
 const curvedParts = new WeakMap<FrameInputs, Curved>()
 const CURVED_KEPT = 4
 
-const curve = (inputs: FrameInputs, scale: number) =>
+interface PairScale {
+  scaleX: number
+  scaleY: number
+}
+
+const curve = (inputs: FrameInputs, axis: PairScale) =>
   frameLinks(
     inputs.parts,
     baseEdgeCurves(
       inputs.landed.nodes,
       inputs.graph,
-      { scaleX: scale, scaleY: scale },
+      axis,
       inputs.deletions,
       0,
       inputs.landed.routes,
@@ -163,9 +178,10 @@ const curve = (inputs: FrameInputs, scale: number) =>
     ),
   )
 
-function framedPartsAt(inputs: FrameInputs, scale: number, pin: boolean) {
+function framedPartsAt(inputs: FrameInputs, axis: PairScale, pin: boolean) {
+  const scale = `${axis.scaleX} ${axis.scaleY}`
   const kept = curvedParts.get(inputs) ?? {
-    recent: new Map<number, FrameParts>(),
+    recent: new Map<string, FrameParts>(),
   }
   curvedParts.set(inputs, kept)
   const found = pin
@@ -173,7 +189,7 @@ function framedPartsAt(inputs: FrameInputs, scale: number, pin: boolean) {
       ? kept.pinned.parts
       : undefined
     : kept.recent.get(scale)
-  const curved = found ?? curve(inputs, scale)
+  const curved = found ?? curve(inputs, axis)
   if (!found && pin) {
     kept.pinned = { scale, parts: curved }
   }
@@ -854,18 +870,39 @@ export const withFitViews = withHostViews
       const region = held?.region
       const seen = this.heldWindow
       const inputs = this.frameInputs
-      const first = this.heldScale
-      const frameAt = (scale: number, pin: boolean) =>
-        inputs && region && seen
-          ? viewFrame(
-              framedPartsAt(inputs, steppedScale(scale), pin),
-              region,
-              seen,
-              { width: this.drawingWidth, height: this.canvasHeight },
-              this.followPads,
-              this.liftedLanes?.px,
-            )
-          : undefined
+      const ruler = self.rulerFrame
+      const first = this.heldScaleY
+      const across = ruler && steppedScale(ruler.scale)
+      const frameAt = (
+        scale: number,
+        pin: boolean,
+      ): FittedTransform | undefined => {
+        const scaleY = steppedScale(scale)
+        const parts =
+          inputs &&
+          framedPartsAt(inputs, { scaleX: across ?? scaleY, scaleY }, pin)
+        const lanesPx = this.liftedLanes?.px
+        return !parts || !region || !seen
+          ? undefined
+          : ruler
+            ? ruledFrame(
+                parts,
+                region,
+                seen,
+                this.canvasHeight,
+                this.followPads,
+                ruler,
+                lanesPx,
+              )
+            : viewFrame(
+                parts,
+                region,
+                seen,
+                { width: this.drawingWidth, height: this.canvasHeight },
+                this.followPads,
+                lanesPx,
+              )
+      }
       const rough =
         held &&
         region &&
@@ -875,7 +912,7 @@ export const withFitViews = withHostViews
         seen.end > region.start
           ? frameAt(first, true)
           : undefined
-      return rough ? frameAt(rough.scale, false) : undefined
+      return rough ? frameAt(rough.scaleY ?? rough.scale, false) : undefined
     },
     // The lanes of the lifted walks side by side, which a link's drawing
     // spreads across its centre line and a skip they take arches clear of,
@@ -931,12 +968,66 @@ export const withFitViews = withHostViews
           )
         : undefined
     },
+    // What puts a layout that holds the reference level on the linear view's
+    // ruler (onRuler): the ruler's px a bp, to a step of a square root of two,
+    // so a zoom within one lays nothing out again, and the height a drawing
+    // fitted to the track has. Undefined for any other drawing
+    get rulerFit(): RulerFit | undefined {
+      const { host } = self
+      const window =
+        host?.initialized &&
+        self.holdsReferenceLevel &&
+        this.snapsHostCut &&
+        !self.facetsWalks
+          ? hostWindow(host)
+          : undefined
+      return window
+        ? {
+            pxPerBp: 2 ** (-Math.round(2 * Math.log2(window.bpPerPx)) / 2),
+            heightPx: clipsToReference(this.trackFit)
+              ? Infinity
+              : this.layoutFit.height - 2 * FIT_PADDING,
+            laidIn: this.layoutFit,
+          }
+        : undefined
+    },
+    // The scale down of a held drawing over its whole cut: heldScale, or on the
+    // ruler the largest that fits the cut's height, to no more than across
+    get heldScaleY() {
+      const ruler = self.rulerFrame
+      const bounds = this.heldBounds
+      const { padTop, padBottom } = this.followPads
+      return !ruler || !bounds
+        ? this.heldScale
+        : clipsToReference(this.trackFit) || !(bounds.h > 0)
+          ? ruler.scale
+          : Math.min(
+              ruler.scale,
+              Math.max(1, this.scaleRoom - padTop - padBottom) / bounds.h,
+            )
+    },
     // a window on another sequence puts the held cut past the pane's edge,
     // and a view past its sequence's end lays its bp there as the ruler does.
     // A mirrored drawing is placed by bp counted down, which run left to right
     // as its ruler does
-    get followedTransform() {
+    get followedTransform(): FittedTransform | undefined {
       const { host } = self
+      const across = self.rulerFrame
+      const down = this.heldScaleY
+      const held = this.heldBounds
+      if (across && down !== undefined && held && this.followsWindow) {
+        const { padTop, padBottom } = this.followPads
+        return {
+          ...across,
+          scaleY: down,
+          translateY: fittedTranslateY(
+            held,
+            this.canvasHeight - padTop - padBottom,
+            down,
+            padTop,
+          ),
+        }
+      }
       const seen = this.heldWindow
       const ruler = seen && host ? paneWindow(host) : undefined
       const pieces = this.heldReference
@@ -989,7 +1080,7 @@ export const withFitViews = withHostViews
         ? band + FIT_PADDING
         : undefined
     },
-    get windowTransform() {
+    get windowTransform(): FittedTransform | undefined {
       const { graphRegion, layoutResult } = self
       const seen = this.heldWindow
       const bounds = this.heldBounds
@@ -1057,7 +1148,7 @@ export const withFitViews = withHostViews
     },
     // Where the fit puts the drawing, beside the key, or undefined until
     // there is a layout and a measured canvas to fit it into
-    get fittedTransform() {
+    get fittedTransform(): FittedTransform | undefined {
       const bounds = this.layoutBounds
       const grid = this.facetGrid
       const { width, height } = grid ?? {

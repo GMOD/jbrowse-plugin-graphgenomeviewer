@@ -1,0 +1,69 @@
+H	VN:Z:1.0
+S	r1	*	LN:i:4719	SN:Z:chr6	SO:i:31835180	SR:i:0	dc:i:463
+S	r2	*	LN:i:63468	SN:Z:chr6	SO:i:31839899	SR:i:0	dc:i:464
+S	r3	*	LN:i:4729	SN:Z:chr6	SO:i:31903367	SR:i:0	dc:i:458
+S	r4	*	LN:i:2033	SN:Z:chr6	SO:i:31908096	SR:i:0	dc:i:457
+S	r5	*	LN:i:907	SN:Z:chr6	SO:i:31910129	SR:i:0	dc:i:458
+S	r6	*	LN:i:73649	SN:Z:chr6	SO:i:31911036	SR:i:0	dc:i:464
+S	r7	*	LN:i:40	SN:Z:chr6	SO:i:31984685	SR:i:0	dc:i:447
+S	r8	*	LN:i:6318	SN:Z:chr6	SO:i:31984725	SR:i:0	dc:i:433
+S	r9	*	LN:i:9	SN:Z:chr6	SO:i:31991043	SR:i:0	dc:i:447
+S	r10	*	LN:i:5577	SN:Z:chr6	SO:i:31991052	SR:i:0	dc:i:464
+S	r11	*	LN:i:20794	SN:Z:chr6	SO:i:31996629	SR:i:0	dc:i:309
+S	r12	*	LN:i:6	SN:Z:chr6	SO:i:32017423	SR:i:0	dc:i:84
+S	r13	*	LN:i:23	SN:Z:chr6	SO:i:32017429	SR:i:0	dc:i:56
+S	r14	*	LN:i:6329	SN:Z:chr6	SO:i:32017452	SR:i:0	dc:i:58
+S	r15	*	LN:i:9	SN:Z:chr6	SO:i:32023781	SR:i:0	dc:i:84
+S	r16	*	LN:i:5576	SN:Z:chr6	SO:i:32023790	SR:i:0	dc:i:309
+S	r17	*	LN:i:25249	SN:Z:chr6	SO:i:32029366	SR:i:0	dc:i:464
+S	r18	*	LN:i:3447	SN:Z:chr6	SO:i:32054615	SR:i:0	dc:i:463
+S	r19	*	LN:i:143	SN:Z:chr6	SO:i:32058062	SR:i:0	dc:i:464
+S	r20	*	LN:i:3339	SN:Z:chr6	SO:i:32058205	SR:i:0	dc:i:458
+S	r21	*	LN:i:53853	SN:Z:chr6	SO:i:32061544	SR:i:0	dc:i:464
+S	a1	*	LN:i:32738	SN:Z:a1	SO:i:0	SR:i:1	dc:i:106
+S	a2	*	LN:i:26355	SN:Z:a2	SO:i:0	SR:i:1	dc:i:20
+S	a3	*	LN:i:32738	SN:Z:a3	SO:i:0	SR:i:1	dc:i:3
+S	a4	*	LN:i:26394	SN:Z:a4	SO:i:0	SR:i:1	dc:i:8
+S	a5	*	LN:i:32699	SN:Z:a5	SO:i:0	SR:i:1	dc:i:6
+S	a6	*	LN:i:32688	SN:Z:a6	SO:i:0	SR:i:1	dc:i:14
+S	a7	*	LN:i:3588	SN:Z:a7	SO:i:0	SR:i:1	dc:i:1
+L	r1	+	r2	+	0M
+L	r2	+	r3	+	0M
+L	r3	+	r4	+	0M
+L	r4	+	r5	+	0M
+L	r5	+	r6	+	0M
+L	r6	+	r7	+	0M
+L	r7	+	r8	+	0M
+L	r8	+	r9	+	0M
+L	r9	+	r10	+	0M
+L	r10	+	r11	+	0M
+L	r11	+	r12	+	0M
+L	r12	+	r13	+	0M
+L	r13	+	r14	+	0M
+L	r14	+	r15	+	0M
+L	r15	+	r16	+	0M
+L	r16	+	r17	+	0M
+L	r17	+	r18	+	0M
+L	r18	+	r19	+	0M
+L	r19	+	r20	+	0M
+L	r20	+	r21	+	0M
+L	r7	+	a1	+	0M
+L	a1	+	r8	+	0M
+L	r13	+	a3	+	0M
+L	a3	+	r14	+	0M
+L	r7	+	a6	+	0M
+L	a6	+	r9	+	0M
+L	r13	+	a5	+	0M
+L	a5	+	r15	+	0M
+L	r12	+	a4	+	0M
+L	a4	+	r14	+	0M
+L	r12	+	a2	+	0M
+L	a2	+	r15	+	0M
+L	r10	+	r17	+	0M
+L	r3	+	r5	+	0M
+L	r11	+	r16	+	0M
+L	r17	+	a7	+	0M
+L	a7	+	r19	+	0M
+L	r19	+	r21	+	0M
+L	r6	+	r10	+	0M
+L	r2	+	r6	+	0M

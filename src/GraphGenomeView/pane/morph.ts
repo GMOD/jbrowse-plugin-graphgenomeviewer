@@ -1,3 +1,4 @@
+import { isBackbone } from '@jbrowse/bandage-core/anchoredNodes'
 import { fadeAbgr } from '@jbrowse/bandage-core/renderer/colorBits'
 import { strandSides } from '@jbrowse/bandage-core/util/geometry'
 
@@ -192,6 +193,40 @@ export function morphStarts(
     starts[id] ??= line.map(p => ({ ...p }))
   }
   return starts
+}
+
+// The positions a morph between two drawings on the ruler starts from: what was
+// drawn, with every node of the reference the next one holds where the ruler
+// has it now, at the height the reference was drawn at
+export function referenceHeld(
+  prev: Positions,
+  prevTransform: ScreenTransform,
+  next: LayoutResult,
+  nextTransform: ScreenTransform,
+  graph: Pick<Graph, 'nodes'>,
+): Positions {
+  const reference = graph.nodes.filter(isBackbone)
+  const line = reference
+    .map(({ id }) => prev[id]?.[0]?.y)
+    .find(y => y !== undefined)
+  if (line === undefined) {
+    return prev
+  }
+  const held = { ...prev }
+  for (const { id } of reference) {
+    const points = next.nodePositions[id]
+    if (points) {
+      held[id] = points.map(({ x }) => ({
+        x:
+          (x * nextTransform.scaleX +
+            nextTransform.translateX -
+            prevTransform.translateX) /
+          prevTransform.scaleX,
+        y: line,
+      }))
+    }
+  }
+  return held
 }
 
 function nearest(line: NodeSegment[], p: NodeSegment) {

@@ -77,6 +77,7 @@ export const withRenderingActions = withLoadActions
       return (
         !!fit &&
         (fit.scale !== self.scale ||
+          (fit.scaleY ?? fit.scale) / fit.scale !== self.yPerX ||
           fit.translateX !== self.translateX ||
           fit.translateY !== self.translateY)
       )
@@ -660,6 +661,32 @@ export const withRenderingActions = withLoadActions
               a?.width === b?.width &&
               a?.viewBp === b?.viewBp &&
               a?.was === b?.was,
+            delay: VIEWPORT_DEBOUNCE_MS,
+          },
+        ),
+      )
+      // A drawing on the ruler is put there for a zoom and a height mode
+      // (rulerFit), and comes off it as its walks split into panels: placed
+      // again, off the layout the engine already gave. A new layout mode or
+      // engine lays it out itself
+      addDisposer(
+        self,
+        reaction(
+          () => ({
+            pxPerBp: self.rulerFit?.pxPerBp,
+            clips: self.rulerFit?.heightPx === Infinity,
+            drawnBy: `${self.chosenLayoutMode} ${self.chosenLayoutEngine}`,
+          }),
+          (now, was) => {
+            if (self.graph && now.drawnBy === was.drawnBy) {
+              void self.recomputeLayout()
+            }
+          },
+          {
+            equals: (a, b) =>
+              a.pxPerBp === b.pxPerBp &&
+              a.clips === b.clips &&
+              a.drawnBy === b.drawnBy,
             delay: VIEWPORT_DEBOUNCE_MS,
           },
         ),

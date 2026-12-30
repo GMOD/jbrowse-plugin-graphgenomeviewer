@@ -23,6 +23,12 @@
   a pan back draws one again without a fetch. Where a cut is over the node limit
   the window is cut alone. In a flipped view the drawing is mirrored, so it
   reads the way the ruler does
+  - With **stress**, the track's default, each base of the reference is drawn
+    under its place on the ruler, so a skip starts and ends under the bp it
+    skips from and to, and a gene on the graph is under the same gene in the
+    gene track. Only height is fitted to the track: a tall loop or skip is
+    flattened, and one that reaches past the view runs off its edge. **FMMM**
+    bends the reference, so its drawing doesn't line up with the ruler
   - **Track sizing** in the track menu sets how the drawing meets the track:
     - **Fit graph around the view to track** (the default) draws the reference
       in view, and every variant and link whose place on the reference touches
@@ -30,13 +36,16 @@
       ends, a link that skips reference the view shows. The graph on either side
       of the view is framed too, more of it the nearer it lies, so part of the
       drawing is reference outside the view, and the scale changes smoothly as
-      you pan rather than jumping when a variant comes into view
+      you pan rather than jumping when a variant comes into view. With stress it
+      is the height that is fitted so, and only the view's own bp are drawn in
+      it
     - **Fit whole loaded graph to track height** draws the whole cut at one
       scale, and a pan slides the drawing with the ruler
     - **Fit graph, track grows to hold it** fits the whole cut as well and makes
       the track taller to hold it
     - **Reference fills track, rest clipped** scales the reference in view to
-      the track's height
+      the track's height. With stress it flattens nothing, and what is too tall
+      runs past the track's top or bottom
     - Facet panels and a view of several regions always fit the whole loaded
       graph. A graph is drawn for one region, the widest, which the key names
     - A session saved before framing around the view became the default, or
@@ -54,8 +63,8 @@
       switches layouts either way
     - `legend.placement: column` gives the key a column of its own at the right
       instead, set apart by a thin rule, and the drawing the width beside it. A
-      drawing on the linear view's own bp (Anchored, Sample rows and Tube map on
-      reference) keeps the strip
+      drawing on the linear view's own bp (stress, Anchored, Sample rows and
+      Tube map on reference) keeps the strip
     - A tube map that fills the track squeezes by up to a third to keep clear of
       its key
   - A pinch that starts on a node zooms the drawing itself. The drawing then

@@ -1,3 +1,4 @@
+import type { RuledLayout } from './onRuler'
 import type { ReferenceProfile } from '@jbrowse/bandage-core/pipeline'
 import type { LayoutResult, NodeSegment } from '@jbrowse/bandage-core/types'
 
@@ -13,7 +14,7 @@ const mirrorLines = <T extends Record<string | number, NodeSegment[]>>(
 
 const negated = (x: number | undefined) => (x === undefined ? undefined : -x)
 
-const mirrors = new WeakMap<LayoutResult, LayoutResult>()
+const mirrors = new WeakMap<LayoutResult, RuledLayout>()
 
 /**
  * A force layout reading right to left, as a linear view that shows its
@@ -21,13 +22,13 @@ const mirrors = new WeakMap<LayoutResult, LayoutResult>()
  * reference and a deletion over it. One mirror a layout, so a cut shown again
  * finds what was read off its drawing
  */
-export function mirroredLayout(layout: LayoutResult): LayoutResult {
+export function mirroredLayout(layout: RuledLayout): RuledLayout {
   const held = mirrors.get(layout)
   if (held) {
     return held
   }
-  const { nodePositions, deletionRoutes, extent, frame } = layout
-  const mirrored: LayoutResult = {
+  const { nodePositions, deletionRoutes, extent, frame, ruled } = layout
+  const mirrored: RuledLayout = {
     ...layout,
     nodePositions: mirrorLines(nodePositions),
     ...(deletionRoutes ? { deletionRoutes: mirrorLines(deletionRoutes) } : {}),
@@ -43,6 +44,7 @@ export function mirroredLayout(layout: LayoutResult): LayoutResult {
     ...(frame
       ? { frame: { ...frame, minX: -frame.maxX, maxX: -frame.minX } }
       : {}),
+    ...(ruled ? { ruled: { ...ruled, unit: -ruled.unit } } : {}),
   }
   mirrors.set(layout, mirrored)
   return mirrored

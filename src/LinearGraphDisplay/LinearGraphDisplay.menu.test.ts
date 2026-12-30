@@ -19,6 +19,7 @@ import { paneBase } from '../GraphGenomeView/pane/paneBase'
 import graphGenomeViewModel from '../GraphGenomeView/viewModel'
 import { pushLaunchItem } from '../launchFromGraph/pushLaunchItem'
 import {
+  COLUMN_KEY,
   ASM,
   CONTIG,
   REF,
@@ -78,7 +79,9 @@ test("a button or a row of the track's layout switch runs the action the menu's 
   onAction(pane, ({ name, args }) => {
     ran.push({ name, args })
   })
+  // what a pick runs, past what the drawing before it still had to settle
   const pickInMenu = (label: string) => {
+    ran.length = 0
     menuLayout(pane)
       .rows.find(row => row.label === label)!
       .pick()
@@ -86,12 +89,14 @@ test("a button or a row of the track's layout switch runs the action the menu's 
   }
   render(createElement(LayoutSwitch, { model: pane }))
   const pickEngine = (name: string) => {
+    ran.length = 0
     switchEngines()
       .find(engine => engine.name === name)!
       .pick()
     return ran.splice(0)[0]
   }
   const pickInList = (label: string) => {
+    ran.length = 0
     switchLayout()
       .find(row => row.label === label)!
       .pick()
@@ -412,7 +417,7 @@ test("the linear view's SVG export draws the graph through the screen's transfor
 test("the linear view's SVG export cuts a drawing placed by its window at the key's column and draws the rule there, as the screen does", async () => {
   for (const frame of ['view', 'cut']) {
     const { pane } = await forceGraph({
-      display: { frame, legend: { placement: 'column' } },
+      display: { ...COLUMN_KEY, frame },
     })
     pane.setLegendSize({ width: 120, height: 40 })
     const markup = renderToStaticMarkup(

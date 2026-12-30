@@ -6,7 +6,9 @@ import { inflateSync } from 'node:zlib'
 // nodes whose stretch of the reference meets the view, are whole inside the
 // pads, a link as the drawing curves it; the scale is the largest that fits
 // them with the rest eased in by FRAME_EASE; a pan changes it no faster than
-// that ease allows (rateLimit). Under either frame a drawn line's ink stops
+// that ease allows (rateLimit). A drawing on the ruler (onRuler) is held to the
+// ruler across, within a px, and to all of this down alone, its scale down no
+// more than its scale across. Under either frame a drawn line's ink stops
 // only at an edge a reader sees (inkProblems), and the track's frame setting
 // agrees with the frame it draws.
 //
@@ -43,8 +45,8 @@ export function frameStateIn(source, previous) {
     undefined,
   )
   const toScreen = p => ({
-    x: p.x * d.scale + d.translateX,
-    y: p.y * d.scale + d.translateY,
+    x: p.x * d.scaleX + d.translateX,
+    y: p.y * d.scaleY + d.translateY,
   })
   const own = id => (id.endsWith('-') ? '-' : '+')
   const readsOwn = (id, strand) => (strand ?? own(id)) === own(id)
@@ -86,10 +88,12 @@ export function frameStateIn(source, previous) {
     trackFit: d.trackFit,
     paneWidth: d.paneWidth,
     buildSettled: !!batch,
-    scale: d.scale,
+    scale: d.scaleX,
+    scaleY: d.scaleY,
     translateX: d.translateX,
     translateY: d.translateY,
     layoutId,
+    onRuler: d.rulerFrame !== undefined,
   }
   const cut = held?.region ?? d.graphRegion
   if (!held || !layout || !graph || !block || !cut) {
@@ -258,21 +262,34 @@ export function frameStateIn(source, previous) {
     }
   })
 
+  // how far from the ruler the drawing puts what the view shows of the
+  // reference
+  const ruler = d.hostBpFrame
+  let offRuler = 0
+  for (const p of held.profile.pieces) {
+    for (const bp of [p.bp0, p.bp1, seen.start, seen.end]) {
+      if (p.bp0 <= bp && bp <= p.bp1 && outside(bp, bp) === 0 && ruler) {
+        const at = bp * ruler.scale + ruler.translateX
+        offRuler = Math.max(offRuler, Math.abs(toScreen(along(p, bp)).x - at))
+      }
+    }
+  }
+
   const cutOff = []
   const reach = { x: [Infinity, -Infinity], y: [Infinity, -Infinity] }
   for (const { kind, at, away } of points) {
     const s = toScreen(at)
     if (
       away === 0 &&
-      (s.x < pads.padLeft - 1 ||
-        s.x > box.width - pads.padRight + 1 ||
+      ((!base.onRuler &&
+        (s.x < pads.padLeft - 1 || s.x > box.width - pads.padRight + 1)) ||
         s.y < pads.padTop - 1 ||
         s.y > box.height - pads.padBottom + 1)
     ) {
       cutOff.push(`${kind} at ${s.x.toFixed(0)},${s.y.toFixed(0)}`)
     }
     for (const axis of ['x', 'y']) {
-      const drawn = at[axis] * d.scale
+      const drawn = at[axis] * (axis === 'x' ? d.scaleX : d.scaleY)
       reach[axis][0] = Math.min(
         reach[axis][0],
         drawn + ease[axis] * away * pxPerBp,
@@ -325,6 +342,7 @@ export function frameStateIn(source, previous) {
       .reduce((a, b) => (a && a.size >= b.size ? a : b), undefined)?.bp,
     cutOff: cutOff.slice(0, 5),
     cutOffCount: cutOff.length,
+    offRuler,
     reach: {
       x: reach.x[1] - reach.x[0],
       y: reach.y[1] - reach.y[0],
@@ -362,13 +380,20 @@ export function frameProblems(s, where) {
                   `${name}${s.cutOffCount} points of what meets the view lie outside the pads: ${s.cutOff.join('; ')}`,
                 ]
               : []),
-            ...(s.reach.x <= s.room.x + SLACK_PX &&
+            ...(s.onRuler && !(s.offRuler <= SLACK_PX)
+              ? [
+                  `${name}the reference lies ${s.offRuler?.toFixed(1)} px off the ruler`,
+                ]
+              : []),
+            ...((s.onRuler || s.reach.x <= s.room.x + SLACK_PX) &&
             s.reach.y <= s.room.y + SLACK_PX
               ? []
               : [
                   `${name}eased reach ${s.reach.x.toFixed(1)} x ${s.reach.y.toFixed(1)} px overflows the room ${s.room.x} x ${s.room.y}`,
                 ]),
-            ...(s.reach.x >= s.room.x - SLACK_PX ||
+            ...((s.onRuler
+              ? s.scaleY >= s.scale * (1 - 1e-9)
+              : s.reach.x >= s.room.x - SLACK_PX) ||
             s.reach.y >= s.room.y - SLACK_PX
               ? []
               : [
@@ -386,10 +411,10 @@ export function frameProblems(s, where) {
 // at 0, so the scale at which it fits the room moves by at most that over the
 // room
 export function rateLimit(a, b) {
-  const s = Math.max(a.scale, b.scale)
+  const s = Math.max(a.scaleY, b.scaleY)
   const pan = b.moved.bp * b.pxPerBp
   return Math.max(
-    (2 * (s * b.moved.x + FRAME_EASE.x * pan)) / b.room.x,
+    b.onRuler ? 0 : (2 * (s * b.moved.x + FRAME_EASE.x * pan)) / b.room.x,
     (2 * (s * b.moved.y + FRAME_EASE.y * pan)) / b.room.y,
   )
 }

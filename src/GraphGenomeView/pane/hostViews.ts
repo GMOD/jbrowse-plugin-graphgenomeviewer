@@ -114,6 +114,21 @@ export const withHostViews = withWalkRowViews
     },
   }))
   .views(self => ({
+    // Where the ruler puts a layout that lies on it (onRuler), or undefined
+    // for any other, and for one the view has been flipped under, until it is
+    // mirrored
+    get rulerFrame() {
+      const ruled = self.layoutResult?.ruled
+      const frame = ruled && self.hostBpFrame
+      return frame && frame.scale / ruled.unit > 0
+        ? {
+            scale: frame.scale / ruled.unit,
+            translateX: frame.translateX + frame.scale * ruled.origin,
+          }
+        : undefined
+    },
+  }))
+  .views(self => ({
     get hostFrame() {
       return self.hostPlacesX ? self.hostBpFrame : undefined
     },

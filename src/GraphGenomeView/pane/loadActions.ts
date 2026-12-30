@@ -19,7 +19,7 @@ import {
   chooseReferencePath,
   pathOrigin,
 } from '@jbrowse/bandage-core/pathAnchoring'
-import { loadGraph } from '@jbrowse/bandage-core/pipeline'
+import { countedNodes, loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { assemblyWalk, refNameBinding } from '@jbrowse/bandage-core/reference'
 import { specTubeMapFold } from '@jbrowse/bandage-core/tubeMap/fold'
 import {
@@ -64,6 +64,7 @@ import {
 import { walkRowsGraph } from '../walkRowsCut.ts'
 import { holdReference } from './fitViews'
 import { mirroredLayout } from './mirrored'
+import { onRuler } from './onRuler'
 import {
   EMPTY_BATCH,
   TUBE_MAP_MODES,
@@ -112,6 +113,10 @@ export const laidOutFor = new WeakMap<
 // A view zoomed within a held cut by more than this share of the bp its
 // window took in when the cut was laid out has its kept sites laid out again
 export const KEPT_VIEW_SLACK = 0.05
+
+// Each force layout as put on the ruler, by the zoom and height it was put there
+// for, so one shown again is the drawing it was
+const ruledLayouts = new WeakMap<LayoutResult, Map<string, PaneLayout>>()
 
 const atViews = new WeakMap<Graph, Map<number, Graph>>()
 
@@ -399,6 +404,23 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // Applied under a guard because a layout is async and the user can load a
   // different graph, or ask for a different layout of it, while one is in
   // flight; the stale result must not land.
+  function ruledLayout(graph: Graph, layout: LayoutResult): PaneLayout {
+    const fit = self.rulerFit
+    const region = self.axisRegionOf(graph)
+    if (!fit || !region) {
+      return layout
+    }
+    const key = `${region.start}-${region.end} ${fit.pxPerBp} ${fit.heightPx}`
+    const held = ruledLayouts.get(layout) ?? new Map<string, PaneLayout>()
+    ruledLayouts.set(layout, held)
+    const ruled =
+      held.get(key) ??
+      onRuler(graph, layout, region, countedNodes(graph, region), fit) ??
+      layout
+    held.set(key, ruled)
+    return ruled
+  }
+
   function* layoutInto(graph: Graph) {
     const request = ++liveRequest
     liveRequestPending = true
@@ -438,10 +460,14 @@ export const withLoadActions = withEngineSettings.actions(self => {
       layoutError = undefined
       const previous = self.layoutResult
       const before = self.screenTransform
+      const placed =
+        computed.mode === 'force'
+          ? ruledLayout(graph, computed.result)
+          : computed.result
       const result =
         computed.mode === 'force' && self.hostReversed
-          ? mirroredLayout(computed.result)
-          : computed.result
+          ? mirroredLayout(placed)
+          : placed
       const laidFor = laidOutFor.get(computed.result)
       if (laidFor) {
         laidOutFor.set(result, laidFor)

@@ -9,6 +9,7 @@ import { hostWindow } from '../GraphGenomeView/host'
 import { KEY_LAYOUT_BAND_PX } from '../GraphGenomeView/pane/fitViews'
 import { forceLayouts } from '../GraphGenomeView/pane/paneBase'
 import {
+  COLUMN_KEY,
   REF,
   SETTLE_MS,
   WIDTH_PX,
@@ -91,8 +92,8 @@ test('a force layout is sized for the pane drawn, whether the cut lands before t
       {},
       {
         type: 'LinearGraphDisplay',
-        layout: { mode: 'force' },
-        legend: { placement: 'column', ...legend },
+        layout: COLUMN_KEY.layout,
+        legend: { ...COLUMN_KEY.legend, ...legend },
       },
     )
     const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
@@ -141,9 +142,8 @@ test('a force track lays out for the pane it fits the drawing to: the width to t
     {},
     {
       type: 'LinearGraphDisplay',
-      layout: { mode: 'force' },
+      ...COLUMN_KEY,
       heightMode: 'fixed',
-      legend: { placement: 'column' },
     },
   )
   const display = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
@@ -159,7 +159,7 @@ test('a force track lays out for the pane it fits the drawing to: the width to t
 
   display.setLegendSize({ width: 200, height: 100 })
   display.resizeHeight(100)
-  display.setLayoutEngine('fmmm')
+  display.setLayoutQuality(3)
   await vi.waitFor(() => {
     expect(fits()).toHaveLength(2)
   })
@@ -235,7 +235,7 @@ test('a key taller than the track grows the track to show its last row, and a sh
 
 test('a hosted drawing placed by its window lays the window beside the key, not under it', async () => {
   const { pane } = await forceGraph({
-    display: { legend: { placement: 'column' } },
+    display: COLUMN_KEY,
   })
   pane.setLegendSize({ width: 200, height: 100 })
   pane.zoomToFit()

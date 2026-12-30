@@ -1,4 +1,5 @@
 import { gfaTables } from '@jbrowse/bandage-core/gfa/gfaTables'
+import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import PluginManager from '@jbrowse/core/PluginManager'
 import {
   ConfigurationReference,
@@ -71,6 +72,15 @@ export type Paths = boolean | 'unfoldable' | 'twins' | 'repathable'
 export const NO_PATHS: Paths = false
 
 export const NO_HOVER: unknown = undefined
+
+// the engine whose drawing takes one scale both ways, and is not on the ruler
+export const FMMM = { layout: { mode: 'force', engine: 'fmmm' } }
+
+// a key down the right edge, which only a drawing off the ruler keeps
+export const COLUMN_KEY = {
+  ...FMMM,
+  legend: { placement: 'column' },
+}
 
 // The reference's walk over a region, two nodes of it, as a walk file's cut
 // with no other walk read
@@ -333,6 +343,11 @@ export function createEnvironment({
   zigzag = 0,
   display = ANCHORED,
   coarseTips = undefined as CoarseTips | undefined,
+  // a graph to answer every cut with in place of the synthetic one, the genes
+  // over it, and whether the engine asked for lays it out
+  gfa: ownGfa = undefined as string | undefined,
+  genes = GENE_FEATURES,
+  runsEngine = false,
 } = {}) {
   console.warn = vi.fn()
   // reduced motion, so a re-cut lands without a morph's frames
@@ -639,14 +654,16 @@ export function createEnvironment({
         return Promise.resolve(haplotypeNames)
       }
       if (method === 'GraphComputeLayout' && args.graph) {
-        return Promise.resolve({
-          result: fakeEngine(args.graph, zigzag),
-          duration: 1,
-        })
+        return runsEngine
+          ? layoutEngine(args as unknown as EngineRequest)
+          : Promise.resolve({
+              result: fakeEngine(args.graph, zigzag),
+              duration: 1,
+            })
       }
       if (method === 'CoreGetFeatures') {
         return Promise.resolve(
-          args.adapterConfig?.type === 'Gff3TabixAdapter' ? GENE_FEATURES : [],
+          args.adapterConfig?.type === 'Gff3TabixAdapter' ? genes : [],
         )
       }
       if (method !== 'GetSubgraph') {
@@ -663,14 +680,16 @@ export function createEnvironment({
       if (args.signal) {
         signals.push(args.signal)
       }
-      const gfa = syntheticGraph(
-        cut.tier,
-        cut.region,
-        paths,
-        loopAtStart,
-        loopInside,
-        coarseTips,
-      )
+      const gfa =
+        ownGfa ??
+        syntheticGraph(
+          cut.tier,
+          cut.region,
+          paths,
+          loopAtStart,
+          loopInside,
+          coarseTips,
+        )
       const stated = args.opts?.unabridged
       const asked =
         typeof stated === 'object' &&
