@@ -335,7 +335,14 @@ export const withLoadActions = withEngineSettings.actions(self => {
     const fit: FitSize = {
       ...self.layoutFit,
       ...(rulerFit && region
-        ? { ruler: { start: region.start, end: region.end, ...rulerFit } }
+        ? {
+            ruler: {
+              refName: region.refName,
+              start: region.start,
+              end: region.end,
+              ...rulerFit,
+            },
+          }
         : {}),
     }
     // kept sites sized at the scale the track draws now, which a zoom within

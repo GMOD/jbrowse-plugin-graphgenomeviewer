@@ -128,6 +128,27 @@ function measureIn(source) {
     top: display.referenceStripZonePx,
     bottom: display.canvasHeight,
   }
+  // on the ruler, each allele wider on screen than FLAT_WIDE_PX and of more bases
+  // than it is wide on the reference, that hangs no FLAT_DEEP_PX clear of it
+  const flatLoops = d => {
+    const lines = d.layoutResult?.nodePositions ?? {}
+    const pxPerBp = Math.abs(d.hostBpFrame?.scale ?? 0)
+    return (d.graph?.nodes ?? []).flatMap(n => {
+      const line = lines[n.id] ?? []
+      if (n.stable?.rank === 0 || line.length === 0) {
+        return []
+      }
+      const low = (f, from) => line.reduce((m, p) => Math.min(m, f(p)), from)
+      const wide =
+        (-low(p => -p.x, Infinity) - low(p => p.x, Infinity)) * scaleX
+      const deep = -low(p => -Math.abs(p.y), Infinity) * scaleY
+      return wide > 100 && n.length * pxPerBp > wide && deep < 28
+        ? [
+            `${n.id} (${n.length} bp) ${deep.toFixed(0)} px deep over ${wide.toFixed(0)}`,
+          ]
+        : []
+    })
+  }
   const crossed = { top: new Set(), bottom: new Set(), other: new Set() }
   for (const [id, points] of Object.entries(
     display.layoutResult?.nodePositions ?? {},
@@ -150,7 +171,9 @@ function measureIn(source) {
     trackFit: display.trackFit,
     height: display.height,
     scale: scaleY,
+    across: scaleX,
     onRuler: display.rulerFrame !== undefined,
+    flat: display.rulerFrame ? flatLoops(display) : [],
     nodes: display.graph?.nodes.length ?? 0,
     counted: held?.counted?.size,
     countedTop: crossed.top.size,
