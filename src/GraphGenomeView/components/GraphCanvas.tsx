@@ -1,3 +1,4 @@
+import { PAST_PANE_LABEL_PX } from '@jbrowse/bandage-core/graphLabels'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/labelLayout'
 import { abgrToCssRgba } from '@jbrowse/bandage-core/renderer/colorBits'
 import { ErrorBanner, LoadingOverlay } from '@jbrowse/core/ui'
@@ -194,6 +195,11 @@ const nodeLabelStyle = {
   whiteSpace: 'nowrap' as const,
   pointerEvents: 'none' as const,
   zIndex: 3,
+}
+
+const pastPaneLabelStyle = {
+  fontSize: PAST_PANE_LABEL_PX,
+  fontWeight: 'bold' as const,
 }
 
 // The row over the key: the track's haplotype switch, where it has one, and
@@ -398,21 +404,24 @@ export const GraphSizeLabels = observer(function GraphSizeLabels({
 }) {
   return (
     <>
-      {model.overlayLabels.sizes.map(({ key, node, text, x, y, color }) => (
-        <div
-          key={key}
-          data-testid="graph-size-label"
-          style={{
-            ...nodeLabelStyle,
-            ...(color === undefined ? {} : { color: abgrToCssRgba(color) }),
-            left: x,
-            top: y,
-            opacity: model.nodeFaded(node) ? DIMMED_OPACITY : undefined,
-          }}
-        >
-          {text}
-        </div>
-      ))}
+      {model.overlayLabels.sizes.map(
+        ({ key, node, text, x, y, color, pastPane }) => (
+          <div
+            key={key}
+            data-testid="graph-size-label"
+            style={{
+              ...nodeLabelStyle,
+              ...(pastPane ? pastPaneLabelStyle : {}),
+              ...(color === undefined ? {} : { color: abgrToCssRgba(color) }),
+              left: x,
+              top: y,
+              opacity: model.nodeFaded(node) ? DIMMED_OPACITY : undefined,
+            }}
+          >
+            {text}
+          </div>
+        ),
+      )}
     </>
   )
 })
