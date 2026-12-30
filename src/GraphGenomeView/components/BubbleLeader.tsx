@@ -91,7 +91,22 @@ export function leaderLine(
     ...(model.labelFrameSettled ? namedBoxes(model) : []),
     ...(named ? [named] : []),
   ]
-  const end = leaderEnd(from, bounds, avoid)
+  // On the ruler the reference lies right under the strip, and the line drops
+  // to it. To the bubble's bounds it stopped short in the open, at the height
+  // of a piece on an arch over it all, as over HLA-DRB
+  const [a, b] = [bubble.start, bubble.end].map(
+    bp => frame.translateX + frame.scale * bp,
+  )
+  const half = model.contigThickness / 2
+  const target = model.rulerFrame
+    ? {
+        x0: Math.min(a!, b!),
+        x1: Math.max(a!, b!),
+        y0: translateY - half,
+        y1: translateY + half,
+      }
+    : bounds
+  const end = leaderEnd(from, target, avoid)
   return { x1: from.x, y1: from.y, x2: end.x, y2: end.y, bounds }
 }
 
