@@ -15,6 +15,7 @@ import {
   TICK_INK,
 } from '@jbrowse/bandage-core/referenceTicks'
 import { abgrToCssRgba } from '@jbrowse/bandage-core/renderer/colorBits'
+import { svgPath } from '@jbrowse/bandage-core/util/geometry'
 import { isAlive } from '@jbrowse/mobx-state-tree'
 import { useTheme } from '@mui/material'
 import { observer } from 'mobx-react'
@@ -28,7 +29,8 @@ import type { BubbleHalo } from '@jbrowse/bandage-core/bubbles/bubbleHalos'
 import type { LabelLayout } from '@jbrowse/bandage-core/labelLayout'
 
 // Every chip drawn over the graph, above all of its ink: bubble names, gene
-// names on their pins, each lifted walk's passes by name, the leader from a
+// names on their pins, the tips of skips that run out of the pane, each lifted
+// walk's passes by name, the leader from a
 // placeholder's length stacked off its loop, and the linear view's highlights
 // by name. `overlayLabels` has placed them against each other and against the
 // row labels already, and `highlightLabels` the highlights around them.
@@ -63,6 +65,7 @@ const LabelLayer = observer(function LabelLayer({
   const { palette } = useTheme()
   const { bubbles, genes, ticks, passes, loopNames } = model.overlayLabels
   const referenceTicks = model.overlayLabels.referenceTicks ?? []
+  const edgeTips = model.overlayLabels.edgeTips ?? []
   const highlights = model.highlightLabels
   if (
     bubbles.length +
@@ -71,6 +74,7 @@ const LabelLayer = observer(function LabelLayer({
       passes.length +
       loopNames.length +
       referenceTicks.length +
+      edgeTips.length +
       highlights.length ===
     0
   ) {
@@ -191,6 +195,19 @@ const LabelLayer = observer(function LabelLayer({
             </g>
           ),
         )}
+      </g>
+      <g data-testid="graph-edge-tips" style={{ pointerEvents: 'none' }}>
+        {edgeTips.map(({ key, points, width, color }) => (
+          <path
+            key={key}
+            d={svgPath([...points])}
+            fill="none"
+            stroke={abgrToCssRgba(color)}
+            strokeWidth={width}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
       </g>
       {genes.map(({ item: { pin, name }, x, y, w, text }) => {
         const { gene } = pin

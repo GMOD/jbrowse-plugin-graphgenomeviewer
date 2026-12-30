@@ -622,12 +622,12 @@ const FAR_ANCHORED_RGFA =
   // in the window
   'S\tin1\tACGTACGTAC\tSN:Z:chr\tSO:i:100000\tSR:i:0\n' +
   'S\tin2\tACGTACGTAC\tSN:Z:chr\tSO:i:100380\tSR:i:0\n' +
-  // the same reference, 99 kb upstream of the window: reached because the
-  // allele below links to it, never walked through
+  // the same reference, 99 kb upstream of the window: read because the
+  // allele below links to it, and never drawn
   'S\tfar\tACGTACGTAC\tSN:Z:chr\tSO:i:1000\tSR:i:0\n' +
   // the allele that bridges them
   'S\talt\tTTTT\tSN:Z:other\tSO:i:0\tSR:i:1\n' +
-  'L\tfar\t+\talt\t+\t0M\nL\talt\t+\tin1\t+\t0M\nL\tin1\t+\tin2\t+\t0M\n'
+  'L\tfar\t+\talt\t+\t0M\nL\talt\t+\tin2\t+\t0M\nL\tin1\t+\tin2\t+\t0M\n'
 
 const FAR_REGION = {
   refName: 'chr',
@@ -647,23 +647,23 @@ describe('layoutBounds on a reference axis', () => {
     )
   })
 
-  test('x is the cut region, not how far the drawing reaches', async () => {
+  test('x is the cut region, and no reference outside it is drawn', async () => {
     const model = createAnchoredModel()
     await model.cutSubgraph({ type: 'GfaTabixAdapter' }, FAR_REGION)
 
-    // the drawing does reach the far anchor -- this is not a fetch change
     const drawnX = Object.values(model.nodePositions!)
       .flat()
       .map(s => s.x)
-    expect(minOf(drawnX)).toBeLessThan(FAR_REGION.start)
+    expect(minOf(drawnX)).toBeGreaterThanOrEqual(FAR_REGION.start)
+    expect(model.graph!.nodes.map(n => n.name)).not.toContain('far')
 
     expect(model.layoutBounds!.minX).toBe(FAR_REGION.start)
     expect(model.layoutBounds!.w).toBe(FAR_REGION.end - FAR_REGION.start)
   })
 
   // The fit is only half of it. Row spacing and the off-reference floor are
-  // both fractions of the reference span, so a backbone stretched by the far
-  // anchor pushed the rows 15x apart and set a 111 bp floor inside a 484 bp
+  // both fractions of the reference span, and a backbone stretched by the far
+  // anchor once pushed the rows 15x apart and set a 111 bp floor inside a 484 bp
   // window -- a pane too tall for its own viewport, with the drawing at the top
   // of it.
   test('rows are spaced against the region, not the stretched backbone', async () => {
