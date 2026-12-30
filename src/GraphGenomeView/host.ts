@@ -226,12 +226,6 @@ export function snappedCut(window: HostWindow, times = 1): SubgraphRegion {
   }
 }
 
-// The bp the position colours of a track run from green to violet and back in:
-// two held cuts' width, so they change only where a zoom crosses a level and
-// never with the stretch a pan fetches
-export const rampPeriodOf = ({ span }: Pick<HostWindow, 'span'>) =>
-  3 * HOLD_TIMES * snapLevel(span)
-
 export function sameCut(
   cut: SubgraphRegion | undefined,
   other: SubgraphRegion,

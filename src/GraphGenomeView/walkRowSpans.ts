@@ -13,7 +13,6 @@ import {
 import { makeAbgrFill, spanMark } from '@jbrowse/render-core/marks'
 
 import type { WalkRow, WalkRun } from '@jbrowse/bandage-core/layout/walkRows'
-import type { RampDomain } from '@jbrowse/bandage-core/referenceRampCss'
 import type {
   InkRect,
   MarkContext2D,
@@ -69,7 +68,7 @@ function cssPacker() {
  */
 export function runPieces(
   run: WalkRun,
-  ramp: RampDomain | undefined,
+  ramp: { start: number; end: number } | undefined,
   pxPerBp: number,
   marked = false,
   pack = packCss,
@@ -147,7 +146,7 @@ function slice(c: ColoredSpans, a: number, b: number) {
 // the fill inside a run's rim, for a run that has one
 function innerOf(
   run: WalkRun,
-  ramp: RampDomain | undefined,
+  ramp: { start: number; end: number } | undefined,
   marked: boolean,
   pack: (css: string) => number,
 ) {
@@ -177,7 +176,7 @@ const kindOf = (run: WalkRun, inner: number | undefined): SpanKind =>
 export function walkRowSpans(
   rows: WalkRow[],
   pxPerBp: number,
-  ramp?: RampDomain,
+  ramp?: { start: number; end: number },
   marked = false,
 ): WalkRowSpans {
   const pack = cssPacker()

@@ -1,6 +1,5 @@
 import { FOLD_PX } from '@jbrowse/bandage-core/foldedCut'
 import { NOT_EVERY_CHANGE } from '@jbrowse/bandage-core/graphKey'
-import { graphPaint } from '@jbrowse/bandage-core/renderer/graphPaint'
 import { setConf } from '@jbrowse/core/configuration'
 
 import { legendSections } from '../GraphGenomeView/legendSections'
@@ -214,57 +213,16 @@ test('with no coarse tier the margins narrow to the cap, past it the track is to
 
 test('the ramp spans the graph on screen until the next cut lands', async () => {
   const { view, pane, holdCuts } = await shownGraph()
-  const over = ({ start, end } = pane.graphRegion!) => ({ start, end })
-  const first = over()
-  expect(pane.rampDomain).toMatchObject(first)
+  const first = pane.graphRegion
+  expect(pane.rampDomain).toEqual(first)
   const answers = holdCuts()
   view.scrollTo(2_000_000 / view.bpPerPx)
   await wait(SETTLE_MS)
-  expect(over(pane.cutRegion)).not.toEqual(first)
-  expect(pane.rampDomain).toMatchObject(first)
+  expect(pane.cutRegion).not.toEqual(first)
+  expect(pane.rampDomain).toEqual(first)
   answers[0]!()
   await wait(0)
-  expect(pane.rampDomain).toMatchObject(over(pane.cutRegion))
-})
-
-test('a base keeps its colour in the next cut a pan fetches, and takes another only where a zoom crosses a snap level', async () => {
-  const { view, pane, cuts } = await shownGraph()
-  const colorsAt = (bps: readonly number[]) => {
-    const { colorAt } = graphPaint(pane.resolvedSpec!, pane.drawnGraph!)
-    return bps.map(bp => colorAt(bp))
-  }
-  const bps = [1_095_000, 1_105_000, 1_115_000]
-  const before = colorsAt(bps)
-  expect(new Set(before).size).toBe(3)
-  view.scrollTo(1_090_000 / view.bpPerPx)
-  await wait(SETTLE_MS)
-  expect(cuts).toHaveLength(2)
-  expect(pane.graphRegion).toMatchObject(cuts[1]!.region)
-  expect(colorsAt(bps)).toEqual(before)
-  // the view spans at most a sixth of it, and its cut at most half
-  const { start, end, period } = pane.rampDomain!
-  expect(end - start).toBeLessThanOrEqual(period! / 2)
-  expect(view.bpPerPx * view.width).toBeLessThanOrEqual(period! / 6)
-  view.zoomTo(view.bpPerPx / 1.01)
-  await wait(SETTLE_MS)
-  expect(colorsAt(bps)).toEqual(before)
-  view.zoomTo(view.bpPerPx / 2)
-  await wait(SETTLE_MS)
-  expect(pane.rampPeriod).toBe(period! / 2)
-  expect(colorsAt(bps)).not.toEqual(before)
-})
-
-test('while the cut a zoom asks for is in flight the drawing keeps the colours it had', async () => {
-  const { view, pane, holdCuts } = await shownGraph()
-  const held = pane.rampPeriod
-  const answers = holdCuts()
-  view.zoomTo(view.bpPerPx * 8)
-  await wait(SETTLE_MS)
-  expect(pane.graphIsCut).toBe(false)
-  expect(pane.rampPeriod).toBe(held)
-  answers[0]!()
-  await wait(0)
-  expect(pane.rampPeriod).toBe(held! * 8)
+  expect(pane.rampDomain).toEqual(pane.cutRegion)
 })
 
 test('a canceled re-cut keeps the graph under it, and the next move cuts again', async () => {

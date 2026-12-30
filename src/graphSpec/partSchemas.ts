@@ -100,11 +100,6 @@ export function colorChannelSchema<const F extends string>(
             type: 'maybeNumber',
             description: "the value a ramp's middle stop sits at",
           },
-          period: boundedSlot(
-            `${name}Period`,
-            POSITIVE,
-            'how much of the field a linear rainbow goes from green to violet and back in; a track following a linear view sets it by the zoom where unset',
-          ),
           ...colorDomainEndsSlots,
         },
         colorScaleOptions(`${path}.scale`),
@@ -151,11 +146,6 @@ const isZeroTo = (value: unknown): value is readonly unknown[] =>
 interface Bound {
   holds: (value: unknown) => boolean
   wants: string
-}
-
-const POSITIVE: Bound = {
-  holds: value => finite(value) && value > 0,
-  wants: 'a number above 0',
 }
 
 export const BOUNDS = {

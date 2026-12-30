@@ -9,6 +9,7 @@ import {
   walkMarksTree,
   walkStripLabelsTree,
 } from '@jbrowse/bandage-core/layout/walkStrip'
+import { RAMP_GRADIENT_CSS } from '@jbrowse/bandage-core/referenceRampCss'
 import { isAlive } from '@jbrowse/mobx-state-tree'
 import { observer } from 'mobx-react'
 import { useMemo, useState } from 'react'
@@ -164,6 +165,7 @@ const WalkStrip = observer(function WalkStrip({
   const key = walkRowsKey(bars, {
     referenceName: model.keyReference,
     ramp: model.referenceRampDomain,
+    rampCss: RAMP_GRADIENT_CSS,
     genes: stripGeneGaps(frame, model.walkRowGenes, model.walkRowGeneGaps),
     annotation: model.walkRowAnnotation,
     markUnloaded: true,

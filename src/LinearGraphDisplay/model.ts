@@ -30,7 +30,6 @@ import {
   cutRuleOf,
   hostCut,
   hostWindow,
-  rampPeriodOf,
   sameCut,
   snapLevel,
   snappedCut,
@@ -174,8 +173,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       overLimit: new Set<string>(),
       // the fold cutFoldBp rounds, as the view asked for it
       cutWantBp: unknownWant(),
-      // rampPeriod as last drawn on the graph the cut asked for
-      heldRampPeriod: undefined as number | undefined,
       // on a coarse cut, the bp a px of the view the changes of the walks
       // are drawn for, from the track's events file: the zoom the cut was
       // made for
@@ -343,18 +340,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
           cut === undefined ||
           (sameCut(self.graphRegion, cut) &&
             self.cutFoldBelowBp === (self.cutFoldBp ?? 0))
-        )
-      },
-      // By the settled zoom, which holds still through a gesture. While
-      // another cut is in flight the last one keeps the colours it had: a
-      // whole chromosome painted for a view of one gene would go round tens
-      // of thousands of times
-      get rampPeriod() {
-        const { host, settledWindow } = self
-        const seen = settledWindow ?? (host && hostWindow(host))
-        return (
-          (this.graphIsCut ? undefined : self.heldRampPeriod) ??
-          (seen && rampPeriodOf(seen))
         )
       },
       // Whether a graph with walks drawn whole stays whole at a fold of
@@ -783,9 +768,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
     }))
     .actions(self => ({
-      holdRampPeriod(period: number) {
-        self.heldRampPeriod = period
-      },
       narrowsMissedCut() {
         return self.cutSnapped && self.missedForSize && !self.error
       },
@@ -1271,18 +1253,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
               }
             },
             { name: 'GraphSnapNodeLimit' },
-          ),
-        )
-        addDisposer(
-          self,
-          reaction(
-            () => (self.graphIsCut ? self.rampPeriod : undefined),
-            period => {
-              if (period !== undefined) {
-                self.holdRampPeriod(period)
-              }
-            },
-            { fireImmediately: true, name: 'GraphRampPeriod' },
           ),
         )
         // The drawing chosen says how wide a window may be, and whether the lines
