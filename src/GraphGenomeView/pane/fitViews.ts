@@ -85,13 +85,13 @@ import type { Frame } from '../frame'
 import type { BuildView } from './paneBase'
 import type { FrameParts } from './viewFrame'
 import type { FacetGrid, FacetSetting } from '@jbrowse/bandage-core/facetGrid'
+import type { Ruler } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import type {
   GeneGaps,
   RowPitch,
 } from '@jbrowse/bandage-core/layout/walkRowDraw'
 import type { Renderer } from '@jbrowse/bandage-core/renderer/types'
 import type { TrackFit } from '@jbrowse/bandage-core/trackFit'
-import type { Ruler } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import type { Graph, LayoutResult } from '@jbrowse/bandage-core/types'
 import type { LaneBand } from '@jbrowse/bandage-core/util/edgeCurves'
 import type { LiftedWalk, WalkLift } from '@jbrowse/bandage-core/walkHighlight'

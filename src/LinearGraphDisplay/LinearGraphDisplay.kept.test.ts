@@ -48,7 +48,9 @@ test("a chain hanging off where the cut's start runs through a reference node, w
   const { top, bottom } = pane.fitPads
   const usable = pane.canvasHeight - top - bottom
   expect(pane.layoutBounds!.h).toBeGreaterThan(20 * pane.heldBounds!.h)
-  expect(pane.scale).toBeGreaterThan((10 * usable) / pane.layoutBounds!.h)
+  // as tall as it is on the ruler, where the chain in the way would squash it
+  expect(usable / pane.layoutBounds!.h).toBeLessThan(pane.scaleX / 5)
+  expect(pane.scaleY).toBe(pane.scaleX)
   const ink = windowInk(pane)
   expect(ink.y0).toBeGreaterThanOrEqual(top - 1e-6)
   expect(ink.y1).toBeLessThanOrEqual(pane.canvasHeight - bottom + 1e-6)
@@ -241,7 +243,8 @@ test("the track's sizing is its heightMode and frame slots, fit around the view 
 test('by default a cut taller than the track is fitted to its 600 px, and only what hangs off the reference by one end may run past an edge', async () => {
   const { pane } = await forceGraph({ loopInside: true, paths: 'unfoldable' })
   expect(pane.height).toBe(600)
-  expect(pane.scale).toBeCloseTo(
+  expect(pane.scaleX).toBe(pane.rulerFrame!.scale)
+  expect(pane.scaleY).toBeCloseTo(
     cutScale(
       pane.heldReference!,
       pane.graphRegion!,

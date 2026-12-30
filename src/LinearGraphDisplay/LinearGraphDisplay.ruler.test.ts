@@ -178,9 +178,13 @@ function feet({ pane }: Drawn) {
   })
 }
 
-const worst = (points: { bp: number; x: number }[], drawn: Drawn) => {
+const worst = (
+  points: { bp: number; x: number }[],
+  drawn: Drawn,
+  atLeast = 4,
+) => {
   const shown = points.filter(p => drawn.inView(drawn.rulerX(p.bp)))
-  expect(shown.length).toBeGreaterThan(3)
+  expect(shown.length).toBeGreaterThanOrEqual(atLeast)
   return shown.reduce(
     (most, p) => Math.max(most, Math.abs(p.x - drawn.rulerX(p.bp))),
     0,
@@ -212,19 +216,23 @@ function exonEnds({ pane, genes }: Drawn) {
     })
 }
 
+// the ends of the reference's nodes, what leaves it and the exons on it
+function expectOnRuler(drawn: Drawn, atLeast?: number) {
+  const exons = exonEnds(drawn).map(({ bp, near }) => ({
+    bp,
+    x: near(drawn.rulerX(bp)),
+  }))
+  for (const points of [referenceEnds(drawn), feet(drawn), exons]) {
+    expect(worst(points, drawn, atLeast)).toBeLessThan(SLACK_PX)
+  }
+}
+
 for (const locus of LOCI) {
   for (const width of WIDTHS) {
     test(`${locus.name}, ${width} px wide: the reference, what leaves it and its genes' exons lie under the ruler, and no gene wholly outside the view is named or outlined`, async () => {
       const drawn = await drawnAt(locus, width)
-      const { pane, genes, rulerX, inView } = drawn
-      expect(worst(referenceEnds(drawn), drawn)).toBeLessThan(SLACK_PX)
-      expect(worst(feet(drawn), drawn)).toBeLessThan(SLACK_PX)
-      expect(
-        worst(
-          exonEnds(drawn).map(({ bp, near }) => ({ bp, x: near(rulerX(bp)) })),
-          drawn,
-        ),
-      ).toBeLessThan(SLACK_PX)
+      const { pane, genes, inView } = drawn
+      expectOnRuler(drawn)
 
       const meetsView = (name: string) => {
         const gene = genes.find(g => g.name === name)!
@@ -248,16 +256,17 @@ for (const locus of LOCI) {
   }
 }
 
-test('a pan and a zoom leave every bp under the ruler at each step, before and after a new cut lands, and so does a view flipped', async () => {
-  for (const locus of LOCI) {
-    const drawn = await drawnAt(locus, 1440)
+test.each(LOCI.flatMap(locus => WIDTHS.map(width => ({ locus, width }))))(
+  '$locus.name, $width px wide: a pan and a zoom leave every bp under the ruler at each step, before and after a new cut lands, and so does a view flipped',
+  async ({ locus, width }) => {
+    const drawn = await drawnAt(locus, width)
     const { view, pane, cuts } = drawn
     const onRuler = () => {
       expect(worst(acrossView(drawn), drawn)).toBeLessThan(SLACK_PX)
     }
     const heights: number[] = []
     for (let step = 0; step < 40; step++) {
-      view.horizontalScroll(20)
+      view.horizontalScroll(width / 72)
       onRuler()
       heights.push(pane.translateY)
     }
@@ -265,13 +274,16 @@ test('a pan and a zoom leave every bp under the ruler at each step, before and a
     for (const [i, y] of heights.entries()) {
       expect(Math.abs(y - (heights[i - 1] ?? y))).toBeLessThan(20)
     }
-    view.horizontalScroll(-800)
+    // half the view on, it may show few of them
+    expectOnRuler(drawn, 0)
+    view.horizontalScroll((-40 * width) / 72)
     const cut = cuts.length
     for (const factor of [1.1, 1.3, 1.3, 1.3, 1 / 2, 1 / 1.3, 1 / 1.3]) {
-      view.zoomTo(view.bpPerPx / factor, 720)
+      view.zoomTo(view.bpPerPx / factor, width / 2)
       onRuler()
       await wait(SETTLE_MS)
       onRuler()
+      expectOnRuler(drawn, 0)
     }
     expect(cuts.length).toBeGreaterThan(cut)
     view.horizontallyFlip()
@@ -279,5 +291,7 @@ test('a pan and a zoom leave every bp under the ruler at each step, before and a
     await wait(SETTLE_MS)
     expect(pane.hostReversed).toBe(true)
     onRuler()
-  }
-}, 60_000)
+    expectOnRuler(drawn)
+  },
+  60_000,
+)

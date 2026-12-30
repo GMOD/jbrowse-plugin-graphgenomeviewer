@@ -218,16 +218,16 @@ export interface Cut {
 
 // The engine's request laid out where it was seeded: the reference along x
 // in bp order and each node off it a lane below, each a line short of the
-// next seed, but a chain stacked straight up from the node it hangs off. A
+// next seed, or as long as asked for on a ruler, but a chain stacked straight up from the node it hangs off. A
 // `zigzag` lays each reference node rising that many units up for each along
 // and the next falling as far, which no turn of the drawing lays flat.
 export function fakeEngine({ nodes }: EngineRequest['graph'], zigzag = 0) {
   const seeded = new Map(nodes.map(({ id, x = 0 }) => [id, x]))
   return {
     nodePositions: Object.fromEntries(
-      nodes.map(({ id, length, x = 0, y = 0 }) => {
+      nodes.map(({ id, length, x = 0, y = 0, drawn }) => {
         const step = Number(/l(\d+)[+-]?$/.exec(id)?.[1] ?? 0)
-        const rise = length * 0.015
+        const rise = drawn ?? length * 0.015
         const from = seeded.get(id.replace(/l\d+(?=[+-]?$)/, '')) ?? x
         return [
           id,

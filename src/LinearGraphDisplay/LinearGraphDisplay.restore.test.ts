@@ -24,6 +24,9 @@ test('a force drawing is placed by its window alone: a pan only slides it, a zoo
   expect(pane.hostPlacesX).toBe(false)
   expect(pane.followsWindow).toBe(true)
   const { scale, translateX, translateY } = pane
+  // each layout has its own units a bp
+  const pxPerBp = () => pane.scale * pane.layoutResult!.ruled!.unit
+  const before = pxPerBp()
   view.horizontalScroll(20)
   expect(pane.viewportOwner).toBe('fit')
   expect(pane.scale / scale).toBeCloseTo(1, 12)
@@ -40,7 +43,7 @@ test('a force drawing is placed by its window alone: a pan only slides it, a zoo
   })
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(2)
-  expect(pane.scale / scale).toBeCloseTo(2, 1)
+  expect(pxPerBp()).toBeCloseTo(2 * before, 9)
 })
 
 test('framed by the whole cut, a held cut is never refitted to a view it does not cover: a jump far along slides it away with the ruler until the new cut lands, and a jump to another sequence shows none of it', async () => {
