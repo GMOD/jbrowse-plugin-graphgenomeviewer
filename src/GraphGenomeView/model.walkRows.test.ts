@@ -459,10 +459,11 @@ describe('walk rows', () => {
       'Force-directed (FMMM)',
       'Force-directed (stress)',
     ])
-    expect(layoutItems().map(item => item.checked)).toEqual([true, false])
-    layoutItems()[1]!.onClick()
-    expect(model.chosenLayoutEngine).toBe('stress')
+    // the graph has a reference, so it opens level
     expect(layoutItems().map(item => item.checked)).toEqual([false, true])
+    layoutItems()[0]!.onClick()
+    expect(model.chosenLayoutEngine).toBe('fmmm')
+    expect(layoutItems().map(item => item.checked)).toEqual([true, false])
   })
 
   test("walk rows' Samples menu shows every sample or a chosen few", async () => {
