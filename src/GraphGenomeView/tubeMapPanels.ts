@@ -10,7 +10,6 @@ import { groupKeyComparator } from '@jbrowse/core/util/groupKeys'
 
 import { columnValueOf, groupsByColumn, plural } from './walkRowGroups'
 
-import type { RuledLayout } from './pane/onRuler'
 import type { SampleRow } from './walkRowGroups'
 import type { FacetBy } from '@jbrowse/bandage-core/facetGrid'
 import type { TubeMapDrawing } from '@jbrowse/bandage-core/layout/tubeMapLayout'
@@ -66,7 +65,7 @@ export interface TubeMapPanel extends TubeMapPanelGroup {
 
 // a pane's layout: a tube map split into panels carries them, and the stack's
 // extent and node positions in place of the whole map's
-export type PaneLayout = RuledLayout & { tubeMapPanels?: TubeMapPanel[] }
+export type PaneLayout = LayoutResult & { tubeMapPanels?: TubeMapPanel[] }
 
 const walkOf = (name: string) => pathOrigin(name).name
 

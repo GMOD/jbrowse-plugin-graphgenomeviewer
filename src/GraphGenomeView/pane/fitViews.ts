@@ -82,7 +82,6 @@ import { frameLinks, frameParts, ruledFrame, viewFrame } from './viewFrame'
 
 import type { SubgraphRegion } from '../../GetSubgraph'
 import type { Frame } from '../frame'
-import type { RulerFit } from './onRuler'
 import type { BuildView } from './paneBase'
 import type { FrameParts } from './viewFrame'
 import type { FacetGrid, FacetSetting } from '@jbrowse/bandage-core/facetGrid'
@@ -92,6 +91,7 @@ import type {
 } from '@jbrowse/bandage-core/layout/walkRowDraw'
 import type { Renderer } from '@jbrowse/bandage-core/renderer/types'
 import type { TrackFit } from '@jbrowse/bandage-core/trackFit'
+import type { Ruler } from '@jbrowse/bandage-core/layout/fitAssumptions'
 import type { Graph, LayoutResult } from '@jbrowse/bandage-core/types'
 import type { LaneBand } from '@jbrowse/bandage-core/util/edgeCurves'
 import type { LiftedWalk, WalkLift } from '@jbrowse/bandage-core/walkHighlight'
@@ -968,11 +968,11 @@ export const withFitViews = withHostViews
           )
         : undefined
     },
-    // What puts a layout that holds the reference level on the linear view's
-    // ruler (onRuler): the ruler's px a bp, to a step of a square root of two,
+    // What core lays a drawing that holds the reference level out on the linear
+    // view's ruler by: the ruler's px a bp, to a step of a square root of two,
     // so a zoom within one lays nothing out again, and the height a drawing
     // fitted to the track has. Undefined for any other drawing
-    get rulerFit(): RulerFit | undefined {
+    get rulerFit(): Pick<Ruler, 'pxPerBp' | 'heightPx'> | undefined {
       const { host } = self
       const window =
         host?.initialized &&
@@ -987,7 +987,6 @@ export const withFitViews = withHostViews
             heightPx: clipsToReference(this.trackFit)
               ? Infinity
               : this.layoutFit.height - 2 * FIT_PADDING,
-            laidIn: this.layoutFit,
           }
         : undefined
     },

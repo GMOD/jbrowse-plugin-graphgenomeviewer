@@ -61,7 +61,6 @@ import type { HoverHighlight } from '../hoverHighlight'
 import type { WalkRowGroupBy } from '../walkRowGroups'
 import type { ScreenTransform } from './keepInView'
 import type { MorphEntering } from './morph'
-import type { RuledLayout } from './onRuler'
 import type { BuildView, HoverReadout, HoveredTube } from './paneBase'
 import type { BubbleSpread } from '@jbrowse/bandage-core/bubbleSpreads'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
@@ -996,7 +995,7 @@ export const withSettingActions = withTubeMapViews
       // layout just landed, so a re-cut or a relayout reads as one picture
       // moving rather than a jump. Positions move in place as a drag moves
       // them, a frame at a time; anything new grows out of its neighbours.
-      morphFrom(previous: RuledLayout | undefined, before: ScreenTransform) {
+      morphFrom(previous: LayoutResult | undefined, before: ScreenTransform) {
         const next = self.layoutResult
         // the layout cache handing back the drawing on screen leaves its
         // morph running
