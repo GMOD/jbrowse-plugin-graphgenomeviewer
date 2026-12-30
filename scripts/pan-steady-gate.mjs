@@ -208,6 +208,11 @@ const read = page =>
       hash: ids.length > 0 ? hash.toString(16) : undefined,
       graphId: idOf(display.graph),
       layoutId: idOf(display.layoutResult),
+      // on the ruler, the px a base of the reference is drawn: its layouts have
+      // units of their own, so two of one stretch differ in scale alone
+      pxPerBase: display.rulerFrame
+        ? display.scaleX * display.layoutResult.ruled.unit
+        : undefined,
       error: display.error ? String(display.error) : undefined,
     }
   }, graphDisplay.toString())

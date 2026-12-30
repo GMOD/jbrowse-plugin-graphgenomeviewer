@@ -142,7 +142,16 @@ function measureIn(source) {
       const wide =
         (-low(p => -p.x, Infinity) - low(p => p.x, Infinity)) * scaleX
       const deep = -low(p => -Math.abs(p.y), Infinity) * scaleY
-      return wide > 100 && n.length * pxPerBp > wide && deep < 28
+      // as deep as an arc of its own length to scale, or an arch, stands over
+      // that width, up to two lanes
+      // between its feet, with the link of 2 px at each
+      const longer = (n.length * pxPerBp) / (wide + 4)
+      const due = Math.min(
+        28,
+        wide / 4,
+        wide * Math.sqrt((3 / 8) * Math.max(0, longer - 1)),
+      )
+      return wide > 100 && longer > 1 && deep < due - 1
         ? [
             `${n.id} (${n.length} bp) ${deep.toFixed(0)} px deep over ${wide.toFixed(0)}`,
           ]

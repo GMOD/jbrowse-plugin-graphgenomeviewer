@@ -37,8 +37,19 @@ export function steadyProblems(steps) {
         problems.push(`step ${i}: no ${key} once settled`)
       }
     }
-    if (atOnce && atOnce.cut === s.cut && !same(atOnce.scale, s.scale)) {
-      problems.push(`step ${i}: scale ${atOnce.scale} then ${s.scale}`)
+    // of a drawing on the ruler, what a base takes on screen, whatever the cut
+    const measure =
+      atOnce?.pxPerBase !== undefined && s.pxPerBase !== undefined
+        ? 'pxPerBase'
+        : 'scale'
+    if (
+      atOnce &&
+      (measure === 'pxPerBase' || atOnce.cut === s.cut) &&
+      !same(atOnce[measure], s[measure])
+    ) {
+      problems.push(
+        `step ${i}: ${measure} ${atOnce[measure]} then ${s[measure]}`,
+      )
     }
     if (atOnce && atOnce.height !== s.height) {
       problems.push(`step ${i}: height ${atOnce.height} then ${s.height}`)
