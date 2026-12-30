@@ -512,8 +512,17 @@ export const withFitViews = withHostViews
       return (
         FIT_PADDING +
         Math.max(0, rows - 1) * GENE_ROW_PX +
-        self.referenceStripZonePx
+        self.referenceStripZonePx +
+        this.cornerButtonsPx
       )
+    },
+    // The row of buttons at the top right, which a drawing placed by the
+    // linear view starts under: it runs the pane's whole width, and a skip's
+    // line along its top went behind them
+    get cornerButtonsPx() {
+      return this.followsWindow && self.legendPlacement === 'corner'
+        ? self.keyControlsSize.height
+        : 0
     },
     // The pane a force layout is sized for, the one the fit maps it into:
     // the width to the key's column, and the height the fit fills less the

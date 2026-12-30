@@ -143,7 +143,7 @@ test('a snapped cut wider than the bp cap is never asked for: the window is cut 
   expect(pane.cutRegion).toMatchObject({ start: 1_100_000, end: 1_160_000 })
 })
 
-test("a drawing its window places and fits to the track sits centred between the pane's top and bottom pads, below the reference strip", async () => {
+test("a drawing its window places and fits to the track starts at the pane's top pad, below the reference strip, and leaves its spare room under it", async () => {
   const { pane } = await forceGraph({ paths: true })
   pane.setHeightMode('fit')
   const { top, bottom } = pane.fitPads
@@ -151,8 +151,8 @@ test("a drawing its window places and fits to the track sits centred between the
   const bounds = pane.heldBounds!
   const y0 = bounds.minY * pane.scale + pane.translateY
   const y1 = (bounds.minY + bounds.h) * pane.scale + pane.translateY
-  expect(y0 - top).toBeCloseTo(pane.canvasHeight - bottom - y1, 6)
-  expect(y0).toBeGreaterThan(top + 1)
+  expect(y0).toBeCloseTo(top, 6)
+  expect(y1).toBeLessThan(pane.canvasHeight - bottom - 1)
 })
 
 test('a force track restored with a viewport of its own is placed by its window once its cut lands, not where the session left the drawing', async () => {
