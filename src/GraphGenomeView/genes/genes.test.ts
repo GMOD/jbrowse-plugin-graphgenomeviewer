@@ -247,7 +247,7 @@ const positions = {
   'a1+': [{ x: 50, y: 30 }],
 }
 
-test('exons land on the backbone stretch they cover, and the name at the midpoint', () => {
+test('exons land on the backbone stretch they cover, and the name on the one nearest the midpoint', () => {
   const [pin] = genePins(graph, geneModelsFrom([gene]), positions)
   expect(pin!.exons).toBe('M20,0L60,0M100,20L100,80')
   expect(pin!.exonsByNode).toEqual([
@@ -272,7 +272,7 @@ test('exons land on the backbone stretch they cover, and the name at the midpoin
       ],
     },
   ])
-  expect(pin!.at).toEqual({ x: 100, y: 0 })
+  expect(pin!.at).toEqual({ x: 100, y: 50 })
   expect(pin!.covered).toBe(1)
 })
 

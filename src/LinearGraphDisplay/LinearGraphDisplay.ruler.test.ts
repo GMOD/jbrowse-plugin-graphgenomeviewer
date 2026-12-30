@@ -281,3 +281,70 @@ test('a pan and a zoom leave every bp under the ruler at each step, before and a
     onRuler()
   }
 }, 60_000)
+
+const locusNamed = (name: string) => LOCI.find(l => l.name === name)!
+
+// GSTM1's window starts inside a skip of 109,661,274-109,674,856
+test('a skip with a foot out of the view has a tip at the edge and says all it skips, and neither jumps nor goes out as the view pans', async () => {
+  const drawn = await drawnAt(locusNamed('gstm1'), 1440)
+  const { pane, view, rulerX } = drawn
+  const seen = () => {
+    const { sizes, edgeTips = [] } = pane.overlayLabels
+    return {
+      label: sizes.find(l => l.text === 'skips 13.6 kb'),
+      tip: edgeTips.find(t => t.points[1].x < 5)?.points[1],
+    }
+  }
+  const { label, tip } = seen()
+  expect(tip).toBeDefined()
+  // over the part in view, which ends at the foot
+  expect(label!.x).toBeGreaterThan(0)
+  expect(label!.x).toBeLessThan(rulerX(109_674_856))
+  let before = seen()
+  for (let step = 0; step < 90; step++) {
+    view.horizontalScroll(step < 45 ? -1 : 1)
+    const now = seen()
+    for (const [a, b] of [
+      [before.label, now.label],
+      [before.tip, now.tip],
+    ] as const) {
+      expect(Math.hypot(b!.x - a!.x, b!.y - a!.y)).toBeLessThan(5)
+    }
+    before = now
+  }
+}, 30_000)
+
+test("each gene with an exon in view is named on one of its own, clear of the pane's edges", async () => {
+  for (const [name, wanted] of [
+    ['cyp2d6', ['NDUFA6-DT', 'CYP2D6', 'CYP2D7']],
+    ['c4', ['DXO', 'WHR1', 'C4A', 'C4B', 'CYP21A2', 'TNXB']],
+    ['rhd', ['RHD', 'TMEM50A']],
+  ] as const) {
+    const { pane, genes, rulerX } = await drawnAt(locusNamed(name), 1440)
+    const labels = pane.overlayLabels.genes
+    const names = labels.map(l => l.item.pin.gene.name)
+    expect(names).toEqual(expect.arrayContaining([...wanted]))
+    for (const { item, x, w } of labels.filter(l => l.item.pin.onReference)) {
+      expect(x - w / 2).toBeGreaterThanOrEqual(6)
+      expect(x + w / 2).toBeLessThanOrEqual(1440 - 6)
+      const at = pane.toScreen(item.pin.at).x
+      const { exons } = genes.find(g => g.name === item.pin.gene.name)!
+      expect(
+        exons.some(
+          e => at > rulerX(e.start) - SLACK_PX && at < rulerX(e.end) + SLACK_PX,
+        ),
+      ).toBe(true)
+    }
+  }
+}, 60_000)
+
+test("an inversion's name stands over the part of its arrow in view", async () => {
+  const { pane, rulerX } = await drawnAt(locusNamed('rhd'), 1440)
+  const label = pane.overlayLabels.sizes.find(l =>
+    l.text.startsWith('inversion'),
+  )!
+  // it turns 25,329,028-25,362,422, and the view ends at 25,345,000
+  const half = label.text.length * 2.5
+  expect(label.x - half).toBeGreaterThan(rulerX(25_329_028))
+  expect(label.x + half).toBeLessThan(1440)
+}, 30_000)
