@@ -6,6 +6,11 @@ import { hydrateTrackConfig, readConfObject } from '@jbrowse/core/configuration'
 import SerializableFilterChain from '@jbrowse/core/pluggableElementTypes/renderers/util/serializableFilterChain'
 import { isGeneLikeType } from '@jbrowse/core/util'
 import {
+  DEFAULT_CANONICAL_TRANSCRIPTS,
+  isoformScorer,
+  rankIsoforms,
+} from '@jbrowse/core/util/isoformRank'
+import {
   colorConfigSchema,
   colorSnapshotOf,
 } from '@jbrowse/display-kit/colorConfigSchema'
@@ -23,6 +28,7 @@ import type {
 } from '@jbrowse/core/configuration'
 import type { Feature } from '@jbrowse/core/util'
 import type { FieldPredicate } from '@jbrowse/core/util/fieldPredicate'
+import type { IsoformReader } from '@jbrowse/core/util/isoformRank'
 import type { JexlInstance } from '@jbrowse/core/util/jexlStrings'
 import type { ColorSetting } from '@jbrowse/display-kit/colorConfigSchema'
 import type { Instance } from '@jbrowse/mobx-state-tree'
@@ -215,6 +221,31 @@ function nameOf(f: FeatureLike) {
   return Array.isArray(name) ? name.join(', ') : (name as string | undefined)
 }
 
+const isoformReader: IsoformReader<FeatureLike> = {
+  type: f => ownField(f, 'type') as string | undefined,
+  start: f => ownField(f, 'start') as number,
+  end: f => ownField(f, 'end') as number,
+  subfeatures: childrenOf,
+  attribute: ownField,
+}
+
+const isoformScore = isoformScorer(isoformReader, DEFAULT_CANONICAL_TRANSCRIPTS)
+
+// The transcript whose exons stand for a gene: the one JBrowse's own gene glyph
+// draws first, MANE Select where a gene has it, so the graph's boxes are those
+// of the gene track over it. All of a gene's transcripts merged put an exon of
+// RSRP1's non-coding ones inside RHD. The row itself where it holds none
+function shownTranscript(f: FeatureLike) {
+  const transcripts = childrenOf(f).filter(child => {
+    const exons: { start: number; end: number }[] = []
+    childrenOf(child).forEach(part => {
+      exonsOf(part, exons)
+    })
+    return exons.length > 0
+  })
+  return rankIsoforms(transcripts, isoformScore)[0] ?? f
+}
+
 const isGene = (f: FeatureLike) =>
   /gene(_segment)?$/i.test((ownField(f, 'type') as string | undefined) ?? '')
 
@@ -230,8 +261,8 @@ function rowsOf(f: FeatureLike): FeatureLike[] {
 
 // Genes from a track's features: every top-level feature but a whole-sequence
 // record, an operon's genes each as their own, that `admits` passes. A gene is
-// named by the first of gene_name, name, gene and gene_id it carries, and the
-// exons found anywhere under it are merged. A feature with no exons is one
+// named by the first of gene_name, name, gene and gene_id it carries, and its
+// exons are its shownTranscript's. A feature with no exons is one
 // exon, its whole span. A BED track gives one feature per transcript, so a
 // name's overlapping features merge, while its copies down the contig stay
 // apart. UCSC's ncbiRefSeq.gff gene records carry their symbol only as gene_id.
@@ -256,7 +287,7 @@ export function geneModelsFrom(
       continue
     }
     const exons: { start: number; end: number }[] = []
-    exonsOf(f, exons)
+    exonsOf(shownTranscript(f), exons)
     genes.push({
       name,
       refName: ownField(f, 'refName') as string,
@@ -298,7 +329,7 @@ function codingOf(f: FeatureLike, into: { start: number; end: number }[]) {
 export function withCoding(gene: TrackGene): TrackGene {
   const coding: { start: number; end: number }[] = []
   for (const f of gene.features) {
-    codingOf(f, coding)
+    codingOf(shownTranscript(f), coding)
   }
   return coding.length > 0 ? { ...gene, coding: mergedIntervals(coding) } : gene
 }

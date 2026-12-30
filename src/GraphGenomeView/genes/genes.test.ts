@@ -36,7 +36,7 @@ const gene = {
   ],
 }
 
-test('a gene merges the exons of every transcript under it', () => {
+test("a gene's exons are those of the one transcript JBrowse's gene glyph draws: the longest, or one tagged MANE Select", () => {
   const [g] = geneModelsFrom([gene])
   expect(g).toMatchObject({
     name: 'LPA',
@@ -44,12 +44,20 @@ test('a gene merges the exons of every transcript under it', () => {
     end: 18,
     strand: -1,
     exons: [
-      { start: 2, end: 6 },
+      { start: 2, end: 5 },
       { start: 12, end: 18 },
     ],
   })
   expect(geneModelsFrom([{ name: 'x', start: 0, end: 4 }])[0]!.exons).toEqual([
     { start: 0, end: 4 },
+  ])
+  const [long, short] = gene.subfeatures
+  const tagged = { ...short!, tag: ['basic', 'MANE Select'] }
+  expect(
+    geneModelsFrom([{ ...gene, subfeatures: [long!, tagged] }])[0]!.exons,
+  ).toEqual([
+    { start: 3, end: 6 },
+    { start: 12, end: 16 },
   ])
 })
 
@@ -249,15 +257,15 @@ const positions = {
 
 test('exons land on the backbone stretch they cover, and the name on the one nearest the midpoint', () => {
   const [pin] = genePins(graph, geneModelsFrom([gene]), positions)
-  expect(pin!.exons).toBe('M20,0L60,0M100,20L100,80')
+  expect(pin!.exons).toBe('M20,0L50,0M100,20L100,80')
   expect(pin!.exonsByNode).toEqual([
     {
       nodeId: 'v1+',
-      d: 'M20,0L60,0',
+      d: 'M20,0L50,0',
       stretches: [
         [
           { x: 20, y: 0 },
-          { x: 60, y: 0 },
+          { x: 50, y: 0 },
         ],
       ],
     },
