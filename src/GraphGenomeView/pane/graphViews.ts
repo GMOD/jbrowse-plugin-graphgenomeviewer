@@ -2192,14 +2192,6 @@ export const withGraphViews = paneBase
               ...kept.arches,
             ])
           : self.notDrawn
-        let minX = Infinity
-        let maxX = -Infinity
-        for (const points of Object.values(layout?.nodePositions ?? {})) {
-          for (const { x } of points) {
-            minX = Math.min(minX, x)
-            maxX = Math.max(maxX, x)
-          }
-        }
         return exonStretches(
           pins,
           id => halfWidths.get(id) ?? 0,
@@ -2208,8 +2200,6 @@ export const withGraphViews = paneBase
           notOutlined,
           axis,
           this.exonOutlineStyle.linePx,
-          // the px the drawing spans, over which the genes are told apart
-          axis && maxX > minX ? (maxX - minX) * axis.scaleX : undefined,
         )
       },
       // under threads.mark 'line', the lifted walks' lines and casings over
