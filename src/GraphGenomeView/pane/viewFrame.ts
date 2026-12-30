@@ -372,7 +372,8 @@ export function viewFrame(
 
 // viewFrame for a drawing on the ruler (onRuler), whose x the linear view
 // gives: height alone is fitted, to no more than x's own scale, so what is
-// short keeps its shape and what is tall is flattened to the room
+// short keeps its shape and what is tall is flattened to the room. It starts at
+// the top, near the ruler, and the room it leaves is below it
 export function ruledFrame(
   parts: FrameParts,
   cut: Span,
@@ -396,7 +397,7 @@ export function ruledFrame(
     return {
       ...x,
       scaleY,
-      translateY: pads.padTop + (room - y.low - y.high) / 2,
+      translateY: pads.padTop - y.low,
     }
   }
   return undefined
