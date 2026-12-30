@@ -150,6 +150,7 @@ function measureIn(source) {
     trackFit: display.trackFit,
     height: display.height,
     scale: scaleY,
+    onRuler: display.rulerFrame !== undefined,
     nodes: display.graph?.nodes.length ?? 0,
     counted: held?.counted?.size,
     countedTop: crossed.top.size,

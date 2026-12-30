@@ -391,8 +391,9 @@ export function frameProblems(s, where) {
               : [
                   `${name}eased reach ${s.reach.x.toFixed(1)} x ${s.reach.y.toFixed(1)} px overflows the room ${s.room.x} x ${s.room.y}`,
                 ]),
+            // a drawing with no height, one bar, is as large as any at every scale
             ...((s.onRuler
-              ? s.scaleY >= s.scale * (1 - 1e-9)
+              ? s.scaleY >= s.scale * (1 - 1e-9) || s.reach.y <= SLACK_PX
               : s.reach.x >= s.room.x - SLACK_PX) ||
             s.reach.y >= s.room.y - SLACK_PX
               ? []
@@ -511,8 +512,8 @@ export function inkSceneIn(source) {
     id,
     drawn: (runs?.get(id)?.count ?? 0) > 0,
     points: line.map(p => ({
-      x: box.left + p.x * d.scale + d.translateX,
-      y: box.top + p.y * d.scale + d.translateY,
+      x: box.left + p.x * d.scaleX + d.translateX,
+      y: box.top + p.y * d.scaleY + d.translateY,
     })),
   }))
   return { track, edges, covers, apart, band, lines }

@@ -4,7 +4,8 @@
 
 export const DEFAULT_TRACK_HEIGHT = 600
 
-// The scale is no lower than the locus's floor for the frame drawn. Framed
+// The scale is no lower than the locus's floor for the frame drawn, but on the
+// ruler, which gives it: frameClauses.mjs holds that one to the ruler. Framed
 // by the whole cut, every node the scale counts is inside the track.
 export function paneFitProblems(m, floors) {
   const floor = m.framesView ? floors.view : floors.cut
@@ -25,6 +26,8 @@ export function paneFitProblems(m, floors) {
           ...(m.countedTop > 0 ? ['counted nodes run past the top'] : []),
           ...(m.countedBottom > 0 ? ['counted nodes run past the bottom'] : []),
         ]),
-    ...(m.scale >= floor ? [] : [`scale under the floor ${floor}`]),
+    ...(m.onRuler || m.scale >= floor
+      ? []
+      : [`scale under the floor ${floor}`]),
   ]
 }
