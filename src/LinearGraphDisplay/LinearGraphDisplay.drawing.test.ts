@@ -10,6 +10,7 @@ import {
   forceGraph,
   shownWalkIndexed,
   wait,
+  FMMM,
 } from './displayTestSupport'
 
 import type { SubgraphRegion } from '../GetSubgraph'
@@ -76,11 +77,13 @@ test('a Bandage drawing folds no walks to threads, cuts only the snapped stretch
   ])
 })
 
+// by the engine that keeps every point: on the ruler a line is thinned to what
+// its bends need
 test('haplotype threads are drawn as curves through every point the force layout placed, and a Bandage graph as the layout placed it', async () => {
-  const threads = await forceGraph({ paths: true })
+  const threads = await forceGraph({ paths: true, display: FMMM })
   const bandage = await forceGraph({
     paths: true,
-    display: { transform: [] },
+    display: { ...FMMM, transform: [] },
   })
   const laid = (pane: LinearGraphDisplayModel) =>
     Object.values(pane.nodePositions!).filter(line => line.length > 1)
