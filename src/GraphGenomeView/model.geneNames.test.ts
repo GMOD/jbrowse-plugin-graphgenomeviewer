@@ -162,15 +162,17 @@ async function drawn(connectedViewId?: string) {
 }
 
 // Every name the labels would write, whether or not the crowd leaves it
-// room, as the pane counts them: its five genes pinned on one point name only
-// the first ranked
+// room, as the pane counts them: its genes pinned on one point are named in one
+// chip
 const chips = (model: Awaited<ReturnType<typeof drawn>>) => {
   const names = namedGenePins(model.genePins, model.liftedWalks).map(
     geneLabelText,
   )
   expect(model.overlayLabels.genesNamed?.of).toBe(names.length)
   for (const chip of model.overlayLabels.genes) {
-    expect(names).toContain(chip.text.replace(/ \+\d+$/, ''))
+    for (const name of chip.text.replace(/ \+\d+$/, '').split(', ')) {
+      expect(names).toContain(name)
+    }
   }
   return names.sort()
 }
@@ -225,20 +227,20 @@ test('the key counts a gene a deeper zoom names, and keeps no line under the gen
   expect(exonRow()).not.toHaveProperty('under')
 })
 
-// Genes on one point pile under the first ranked, so a gene the reader picks
-// in a linear view, selected or under the view's highlights, is named
+// Genes on one point are named in one chip, so a gene the reader picks in a
+// linear view, selected or under the view's highlights, is named first,
 // whatever the crowd, and a highlight on another assembly names none
 test('the feature selected in a linear view, and a gene under its highlight, is named on the crowded point', async () => {
   const model = await drawn('lgv')
   const named = () => model.overlayLabels.genes.map(chip => chip.text)
-  expect(named().some(text => text.startsWith('CFHR2'))).toBe(false)
+  expect(named()[0]).not.toContain('CFHR2')
   const fields: Record<string, unknown> = {
     name: 'CFHR2',
     refName: 'chr1',
     start: 1005,
   }
   Object.assign(mockSession, { selection: { get: (k: string) => fields[k] } })
-  expect(named().some(text => text.startsWith('CFHR2'))).toBe(true)
+  expect(named()[0]).toContain('CFHR2')
   Object.assign(mockSession, { selection: undefined })
   expect(named()).not.toContain('CFHR3')
   const shading = (assemblyName: string) => [
