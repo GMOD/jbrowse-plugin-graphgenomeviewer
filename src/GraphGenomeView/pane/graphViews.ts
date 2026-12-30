@@ -342,7 +342,7 @@ export const withGraphViews = paneBase
     get viewWindow(): ViewWindow | undefined {
       return undefined
     },
-    // The bp the position colours go once round in, in a track that follows a
+    // The bp the position colours run there and back in, in a track that follows a
     // linear view (rampPeriodOf); unset, they run once over rampDomain
     get rampPeriod(): number | undefined {
       return undefined
@@ -895,7 +895,7 @@ export const withGraphViews = paneBase
     // view's window and draws only the view ramps over the view, so the hues
     // and the key's range describe what it draws. Undefined for a
     // graph with none of these, where the ramp spans the drawn extent
-    // (computeReferenceRamp). A track's own ramp goes round once in
+    // (computeReferenceRamp). A track's own ramp runs there and back in
     // rampPeriod, so there the range is only what the key states
     get rampDomain(): RampDomain | undefined {
       const stated = this.openBubbleDomain ?? self.statedColorDomain

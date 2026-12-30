@@ -241,10 +241,10 @@ test('a base keeps its colour in the next cut a pan fetches, and takes another o
   expect(cuts).toHaveLength(2)
   expect(pane.graphRegion).toMatchObject(cuts[1]!.region)
   expect(colorsAt(bps)).toEqual(before)
-  // the view spans at most a third of a turn, and its cut at most one
+  // the view spans at most a sixth of it, and its cut at most half
   const { start, end, period } = pane.rampDomain!
-  expect(end - start).toBeLessThanOrEqual(period!)
-  expect(view.bpPerPx * view.width).toBeLessThanOrEqual(period! / 3)
+  expect(end - start).toBeLessThanOrEqual(period! / 2)
+  expect(view.bpPerPx * view.width).toBeLessThanOrEqual(period! / 6)
   view.zoomTo(view.bpPerPx / 1.01)
   await wait(SETTLE_MS)
   expect(colorsAt(bps)).toEqual(before)

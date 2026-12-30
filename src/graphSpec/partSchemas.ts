@@ -103,7 +103,7 @@ export function colorChannelSchema<const F extends string>(
           period: boundedSlot(
             `${name}Period`,
             POSITIVE,
-            'how much of the field a linear rainbow goes once round the hue circle in; a track following a linear view sets it by the zoom where unset',
+            'how much of the field a linear rainbow goes from green to violet and back in; a track following a linear view sets it by the zoom where unset',
           ),
           ...colorDomainEndsSlots,
         },
