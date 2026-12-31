@@ -201,6 +201,35 @@ test("an assembly mapped to a diploid's sample names neither of its two lanes, w
   expect(await lanesOf({ haplotypes: ['HG002#2'] })).toEqual(['HG002#2'])
 })
 
+test('two haplotypes read as length only that share a lane are both said there', async () => {
+  const read = WalkFile.prototype.getCutForRange
+  const cut = vi
+    .spyOn(WalkFile.prototype, 'getCutForRange')
+    .mockImplementation(async function (this: WalkFile, ...args) {
+      const result = await read.apply(this, args)
+      return {
+        ...result,
+        abridged: {
+          ...result.abridged,
+          walks: ['HG002#1', 'HG002#2'].map((haplotype, i) => ({
+            name: `${haplotype}#chr1`,
+            haplotype,
+            bp: 550 + i,
+            fragmentBp: 550 + i,
+            status: 'tooLarge' as const,
+          })),
+        },
+      }
+    })
+  const adapter = makeAdapter({
+    assemblyNameToPanSN: { hg38: 'GRCh38', hg002: 'HG002' },
+  })
+  const found = await feats(adapter, { targetAssemblyName: 'hg002' })
+  cut.mockRestore()
+  const both = 'HG002#1: 550 bp not read; HG002#2: 551 bp not read'
+  expect(found.map(f => f.get('description'))).toEqual([both, both])
+})
+
 test('an anchor the walk file names under no prefix says to map it, rather than drawing no lanes', async () => {
   await expect(feats(makeAdapter({ assemblyNameToPanSN: {} }))).rejects.toThrow(
     /hg38 chr1 is not in this graph's index/,

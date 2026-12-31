@@ -57,15 +57,22 @@ import type { Region } from '@jbrowse/core/util/types'
 // the path `grape#chr1`, which has no haplotype field
 const haplotypeOf = ({ name }: { name: string }) => panSNHaplotypeOrSample(name)
 
+interface LaneNote {
+  haplotype: string
+  note: string
+}
+
 // A record of a lane, or of a pair of lanes, where a haplotype was read as
 // length only says so, and states no identity: part of the sequence it would
 // be measured over was never read
 function describedBy(
   feature: SyntenyFeature,
-  notes: Map<string, string>,
+  notes: Map<string, LaneNote[]>,
   lanes = [mateAssemblyOf(feature)],
 ) {
-  const said = [...new Set(lanes)].flatMap(lane => notes.get(lane) ?? [])
+  const said = [...new Set(lanes)]
+    .flatMap(lane => notes.get(lane) ?? [])
+    .map(({ note }) => note)
   const { identity, numMatches, blockLen, ...record } = feature.toJSON()
   return said.length === 0
     ? feature
@@ -88,7 +95,7 @@ interface LaneRead {
   folded: boolean
   placed: () => FoldedCut
   against: (lanes: string[]) => FoldedCut
-  notes: { haplotype: string; note: string }[]
+  notes: LaneNote[]
 }
 
 function foldedRead(runs: LineRuns): LaneRead {
@@ -548,9 +555,8 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
           }),
         ],
       }))
-    const notes = new Map(
-      unread.map(({ haplotype, note }) => [nameOf(haplotype), note]),
-    )
+    // both haplotypes of a sample may share a lane
+    const notes = Map.groupBy(unread, ({ haplotype }) => nameOf(haplotype))
     return [...walked, ...spanning]
       .sort((a, b) => a.rank - b.rank)
       .flatMap(lane => lane.features)
@@ -586,9 +592,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       opts,
       lanePairsStatus(pairs),
     )
-    const notes = new Map(
-      unread.map(({ haplotype, note }) => [haplotype, note]),
-    )
+    const notes = Map.groupBy(unread, ({ haplotype }) => haplotype)
     return sides.flatMap(({ pair, featurePrefix, matePrefix }) => {
       const { nodes, fragments } = against([featurePrefix, matePrefix])
       const walksOf = (prefix: string) =>
