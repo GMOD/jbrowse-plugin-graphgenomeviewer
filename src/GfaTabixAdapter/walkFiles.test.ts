@@ -1,6 +1,11 @@
 import { existsSync } from 'node:fs'
 
-import { CUT_PRESETS, RegionTooLargeError, WalkFile } from '@gmod/gfa-tabix'
+import {
+  CUT_PRESETS,
+  DepartureReadError,
+  RegionTooLargeError,
+  WalkFile,
+} from '@gmod/gfa-tabix'
 import { TabixIndexedFile } from '@gmod/tabix'
 import { foldedCut } from '@jbrowse/bandage-core/foldedCut'
 import {
@@ -551,6 +556,19 @@ test('the byte gate measures the bytes a cut of the window reads', async () => {
   expect(bytesFor.mock.calls.map(call => call.slice(0, 3))).toEqual([
     ['GRCh38#0#chr1', 2100, 2600],
   ])
+  bytesFor.mockRestore()
+})
+
+test('the byte gate sizes a window whose departures are too many to read, rather than failing', async () => {
+  const adapter = await warmed(makeAdapter(headerPrefix))
+  const bytesFor = vi
+    .spyOn(WalkFile.prototype, 'getBytesForRange')
+    .mockRejectedValueOnce(new DepartureReadError(5_000_000, 2_000_000))
+  expect(await adapter.getRegionByteSize([chr1(1000, 2600)])).toBe(5_000_000)
+  bytesFor.mockRejectedValueOnce(new Error('404'))
+  await expect(adapter.getRegionByteSize([chr1(1000, 2600)])).rejects.toThrow(
+    '404',
+  )
   bytesFor.mockRestore()
 })
 

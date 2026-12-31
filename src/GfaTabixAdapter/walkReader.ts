@@ -1,5 +1,6 @@
 import {
   CUT_PRESETS,
+  DepartureReadError,
   RunsRefusedError,
   checkRange,
   walksKept,
@@ -66,7 +67,16 @@ export class WalkIndex {
       let total = 0
       for (const { refName, start, end } of regions) {
         checkRange(refName, start, end)
-        total += await this.reader.getBytesForRange(refName, start, end, opts)
+        total += await this.reader
+          .getBytesForRange(refName, start, end, opts)
+          .catch((e: unknown) => {
+            // the reader sizes a window by reading its departures, and gives
+            // the bytes of those too many to read
+            if (e instanceof DepartureReadError) {
+              return e.bytes
+            }
+            throw e
+          })
       }
       return total
     },
