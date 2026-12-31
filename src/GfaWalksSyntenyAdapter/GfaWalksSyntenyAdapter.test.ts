@@ -1242,6 +1242,44 @@ describe('the list of moved copies', () => {
     expect(placed('HG00133#1')).toEqual([[1_229_703, 1_253_575, ['15162D']]])
   })
 
+  const UNREAD =
+    'The list of moved copies could not be read, so no lanes are drawn'
+  const listAt = (localPath: string) => ({
+    movedCopiesLocation: { localPath, locationType: 'LocalPathLocation' },
+  })
+
+  test.each([
+    ['is missing', listAt('/no/such/list.bed.gz'), /ENOENT/],
+    [
+      'was made for another walk file',
+      listAt(
+        require.resolve('../GfaTabixAdapter/test_data/walks8/moved.R.moved-copies.v1.bed.gz'),
+      ),
+      /^The list of moved copies is for graph/,
+    ],
+  ])(
+    'lanes read against the reference fail where the list %s, and those of a track that names none do not',
+    async (_, unreadable, why) => {
+      const failure = await read(unreadable).catch((error: unknown) => error)
+      expect(failure).toMatchObject({
+        message: UNREAD,
+        cause: { message: expect.stringMatching(why) as string },
+      })
+      expect((await read()).length).toBeGreaterThan(0)
+      expect(
+        (await read({ ...unreadable, laneRibbons: 'neighbours' })).length,
+      ).toBeGreaterThan(0)
+    },
+  )
+
+  test('a view that gives up the read is told so, and not that the list could not be read', async () => {
+    const gone = new AbortController()
+    gone.abort(new Error('panned away'))
+    await expect(read(moved, { signal: gone.signal })).rejects.toThrow(
+      'panned away',
+    )
+  })
+
   test('lanes read against each other do not read it', async () => {
     const moves = vi.spyOn(Adapter.prototype, 'getMovedCopies')
     const neighbours = { laneRibbons: 'neighbours' }

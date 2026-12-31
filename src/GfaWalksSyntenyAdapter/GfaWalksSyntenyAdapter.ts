@@ -463,6 +463,23 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     )
   }
 
+  // Without the list a lane would say its haplotype skips what it may have near
+  // by, so a list that is named and can't be read or trusted leaves none
+  private async movedCopiesForLanes(
+    region: Region,
+    { signal }: LaneFeatureOptions,
+  ) {
+    try {
+      return await this.getMovedCopies(region, { signal })
+    } catch (error) {
+      signal?.throwIfAborted()
+      throw new Error(
+        'The list of moved copies could not be read, so no lanes are drawn',
+        { cause: error },
+      )
+    }
+  }
+
   /**
    * Each haplotype's records against the reference, on the reference with the
    * haplotype as its mate: read from where the walk file places its steps
@@ -475,7 +492,8 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * one for each gap in the assembly of a haplotype with steps there, so that
    * it reads no change between the records either side. Lanes read against the
    * reference have no record over what the list of moved copies names, neither
-   * the stretch a haplotype skips nor its own copy of it.
+   * the stretch a haplotype skips nor its own copy of it, and fail where the
+   * track names a list that can't be read.
    */
   private async anchorFeatures(
     refName: string,
@@ -506,7 +524,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       await Promise.all([
         this.laneWalks(refName, region, prefixes, opts, status),
         this.readsAgainstReference(opts)
-          ? this.getMovedCopies(region, { signal: opts.signal })
+          ? this.movedCopiesForLanes(region, opts)
           : undefined,
       ])
     const { nodes, fragments, departures } = placed()
