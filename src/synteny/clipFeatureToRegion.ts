@@ -18,6 +18,8 @@ interface ClippedIntervals extends Interval {
   mateEnd: number
 }
 
+type Run = ReturnType<typeof splitSyntenyFeatureAtGaps>[number]
+
 interface Piece extends ClippedIntervals {
   suffix: string
   cigar?: Uint32Array
@@ -68,6 +70,57 @@ function interpolateClip(
     : undefined
 }
 
+// The gap-free runs of a record, the gap a record begins or ends with kept on the
+// run beside it whatever its length. The splitter reads a gap as lying between two
+// runs and leaves such a one out
+function runsOf(
+  ops: Uint32Array,
+  own: Interval,
+  mate: Interval,
+  strand: number,
+  splitAtGapBp: number,
+) {
+  const runs = splitSyntenyFeatureAtGaps(
+    ops,
+    own.start,
+    mate.start,
+    mate.end,
+    strand,
+    splitAtGapBp,
+  )
+  const gapOver = (start: number, end: number) =>
+    end > start
+      ? clipSyntenyFeature(
+          ops,
+          own.start,
+          mate.start,
+          mate.end,
+          strand,
+          start,
+          end,
+        )
+      : undefined
+  const joined = (left: Run | undefined, right: Run | undefined) =>
+    left && right
+      ? {
+          start: left.start,
+          end: right.end,
+          mateStart: Math.min(left.mateStart, right.mateStart),
+          mateEnd: Math.max(left.mateEnd, right.mateEnd),
+          cigar: Uint32Array.from([...left.cigar, ...right.cigar]),
+        }
+      : (left ?? right)
+  const [first] = runs
+  if (first) {
+    runs[0] = joined(gapOver(own.start, first.start), first)!
+  }
+  const last = runs.at(-1)
+  if (last) {
+    runs[runs.length - 1] = joined(last, gapOver(last.end, own.end))!
+  }
+  return runs
+}
+
 // A record inside the window is its own clip, and skips parsing its alignment
 // string, unless the runs or the ops are wanted, which only the string knows.
 function clipIntervals(
@@ -95,14 +148,7 @@ function clipIntervals(
     const runs =
       splitAtGapBp === undefined
         ? [{ ...own, mateStart: mate.start, mateEnd: mate.end, cigar: ops }]
-        : splitSyntenyFeatureAtGaps(
-            ops,
-            own.start,
-            mate.start,
-            mate.end,
-            strand,
-            splitAtGapBp,
-          )
+        : runsOf(ops, own, mate, strand, splitAtGapBp)
     return runs.flatMap((run, i) => {
       const clipped = clipSyntenyFeature(
         run.cigar,
@@ -138,7 +184,11 @@ function clippedFeature(
     ...source,
     uniqueId: `${feature.id()}${suffix}`,
     recordId: source.recordId ?? feature.id(),
+    recordBp: source.recordBp ?? feature.get('end') - feature.get('start'),
     clipWindow: `${window.start}-${window.end}`,
+    ...(feature.get('start') < window.start || feature.get('end') > window.end
+      ? { recordCut: true }
+      : {}),
     start: clipped.start,
     end: clipped.end,
     mate: { ...mate, start: clipped.mateStart, end: clipped.mateEnd },
@@ -159,13 +209,15 @@ function clippedFeature(
  * The pieces of one pairwise record inside `window`, on both axes: none when
  * the record misses the window, one otherwise, and with `splitAtGapBp` one per
  * gap-free run of its alignment, each its own feature and its own `syntenyId`
- * group. A piece the window cuts is named after the window, and one it holds
+ * group. A gap the record begins or ends with stays on its first or last run. A
+ * piece the window cuts is named after the window, and one it holds
  * whole is not, so a selected piece survives a pan; a run is numbered by its
  * place in the record. A piece keeps every field of the record except the
  * alignment strings, a `recordId` that names the record it was cut from, so a
- * display can tell two runs of one record from two records, and a `clipWindow`
+ * display can tell two runs of one record from two records, that record's uncut bp
+ * in `recordBp`, which a `length` filter tests, and a `clipWindow`
  * that names the window, so a display draws no gap between pieces of two
- * windows; `keepAlignment` hands back its own stretch of the alignment as
+ * windows, with `recordCut` where the record goes on past it; `keepAlignment` hands back its own stretch of the alignment as
  * packed ops in `alignmentOps`. Passed through whole are a feature with no
  * `mate`, which is not a pairwise record, a `spansWindow` one, a deletion
  * whose length the display reads off its extent, and an array record (type

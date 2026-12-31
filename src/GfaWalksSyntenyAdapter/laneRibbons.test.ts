@@ -175,23 +175,28 @@ const withoutRead = (reading: Record<string, unknown>) =>
     ),
   ) as unknown
 
-test("a display that reads lanes against the reference gets every fixture's records the same under laneRibbons neighbours as under reference, but for the read stretch neighbours states", async () => {
-  expect(
-    withoutRead(
+test("a display that reads lanes against the reference gets every fixture's records the same under laneRibbons neighbours as under reference, but for the read stretch neighbours states and the skips across a window's edge reference states", async () => {
+  const [neighbours, reference] = await Promise.all(
+    ['neighbours', 'reference'].map(async laneRibbons =>
       recordsOf(
-        await everyReading(
-          { laneRibbons: 'neighbours' },
-          { readsLanesAgainstAnchor: true },
-        ),
+        await everyReading({ laneRibbons }, { readsLanesAgainstAnchor: true }),
       ),
     ),
-  ).toEqual(
-    recordsOf(
-      await everyReading(
-        { laneRibbons: 'reference' },
-        { readsLanesAgainstAnchor: true },
-      ),
-    ),
+  )
+  const same = withoutRead(neighbours!) as Record<string, unknown>
+  const differing = Object.keys(reference!).filter(
+    key => JSON.stringify(same[key]) !== JSON.stringify(reference![key]),
+  )
+  expect([...new Set(differing.map(key => key.split(' {')[0]))].sort()).toEqual(
+    [
+      'follow 0-3600',
+      'follow 1200-2400',
+      'maxnode 2000-3000',
+      'rejoin 0-3600',
+      'rejoin 1200-2400',
+      'skipfollow 0-3600',
+      'skipfollow 1200-2400',
+    ],
   )
 })
 

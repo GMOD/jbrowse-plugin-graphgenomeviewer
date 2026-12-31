@@ -1,7 +1,7 @@
 import { panSNContig } from '@jbrowse/bandage-core/pansn'
 
 import SyntenyFeature from '../synteny/SyntenyFeature.ts'
-import { matchFeature } from '../synteny/matchFeature.ts'
+import { matchFeature, matchId } from '../synteny/matchFeature.ts'
 import {
   lanePasses,
   pairCigar,
@@ -9,7 +9,7 @@ import {
   sharedNodeAligner,
 } from './sharedNodePairs.ts'
 
-import type { ArrayRecord } from './placementRecords.ts'
+import type { ArrayRecord, LaneChain } from './placementRecords.ts'
 import type { LaneWalk, PairChain, PairEdit } from './sharedNodePairs.ts'
 import type { WalkDeparture, WalkFragment, WalkNode } from '@gmod/gfa-tabix'
 
@@ -27,7 +27,10 @@ export function bubblesAsMismatches(edits: PairEdit[]) {
   for (let i = 0; i < edits.length; i++) {
     const [op, len] = edits[i]!
     const [nextOp, nextLen] = edits[i + 1] ?? []
+    // edits end in a gap only where the window's edge cuts it, and its length there
+    // is the window's
     if (
+      i + 2 < edits.length &&
       len === nextLen &&
       len <= BALANCED_BUBBLE_MAX_BP &&
       ((op === 'I' && nextOp === 'D') || (op === 'D' && nextOp === 'I'))
@@ -174,7 +177,11 @@ export function coarseCigar(edits: PairEdit[]) {
 /**
  * One record of a walk aligned to another, with its short balanced bubbles as
  * mismatches. A `folded` one, whose small changes are in none of its edits, has a
- * coarse CIGAR and states no identity, which it can't know
+ * coarse CIGAR and states no identity, which it can't know. A skip it begins or ends
+ * with counts neither in its identity nor in its id, since a window that cuts the
+ * skip elsewhere reads the same record. Such a record states its length without that
+ * skip in `recordBp`, and in `recordCut` that the walk goes on past the window, as
+ * JBrowse's own clip states them of a record it cuts
  */
 export function chainFeature({
   chain,
@@ -186,7 +193,7 @@ export function chainFeature({
   folded = false,
   attributes,
 }: {
-  chain: PairChain
+  chain: LaneChain
   target: Pick<WalkFragment, 'name' | 'hapStart'>
   query: Pick<WalkFragment, 'name' | 'hapStart'>
   assemblyName: string
@@ -195,31 +202,46 @@ export function chainFeature({
   folded?: boolean
   attributes?: Record<string, number>
 }) {
-  return matchFeature({
+  const { aligned = chain } = chain
+  const sidesOf = (record: PairChain) => ({
     target: {
       name: target.name,
       assemblyName,
       refName,
-      start: target.hapStart + chain.targetStart,
-      end: target.hapStart + chain.targetEnd,
+      start: target.hapStart + record.targetStart,
+      end: target.hapStart + record.targetEnd,
     },
     query: {
       name: query.name,
       assemblyName: mateAssemblyName,
       refName: panSNContig(query.name),
-      start: query.hapStart + chain.queryStart,
-      end: query.hapStart + chain.queryEnd,
+      start: query.hapStart + record.queryStart,
+      end: query.hapStart + record.queryEnd,
     },
+  })
+  return matchFeature({
+    ...sidesOf(chain),
+    id: matchId(sidesOf(aligned)),
     strand: chain.strand,
     alignment: folded
       ? { coarseCigar: coarseCigar(chain.edits) }
-      : alignmentOf(bubblesAsMismatches(chain.edits)),
-    attributes,
+      : {
+          cigar: pairCigar(bubblesAsMismatches(chain.edits)),
+          ...countsOf(bubblesAsMismatches(aligned.edits)),
+        },
+    attributes: {
+      ...attributes,
+      ...(aligned === chain
+        ? {}
+        : {
+            recordBp: aligned.targetEnd - aligned.targetStart,
+            recordCut: true,
+          }),
+    },
   })
 }
 
-const alignmentOf = (edits: PairEdit[]) => ({
-  cigar: pairCigar(edits),
+const countsOf = (edits: PairEdit[]) => ({
   matches: edits.reduce((sum, [op, n]) => sum + (op === '=' ? n : 0), 0),
   columns: edits.reduce((sum, [, n]) => sum + n, 0),
 })
@@ -344,9 +366,11 @@ export type LaneDeparture = Pick<
   | 'ownBp'
   | 'nBp'
   | 'leavePos'
+  | 'leaveReversed'
   | 'rejoinPos'
   | 'rejoinReversed'
->
+> &
+  Partial<Pick<WalkDeparture, 'missingBp'>>
 
 /** Whether the reference between a departure's ends covers the whole window */
 export function departureSpans(

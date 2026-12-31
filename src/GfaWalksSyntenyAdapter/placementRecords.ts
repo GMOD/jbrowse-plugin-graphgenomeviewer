@@ -3,6 +3,7 @@ import { panSNHaplotypeOrSample, withoutMovedCopies } from '@gmod/gfa-tabix'
 import { appendEdit, nodeLength, stepOffsets } from './sharedNodePairs.ts'
 
 import type { LaneWalk, PairChain, PairEdit } from './sharedNodePairs.ts'
+import type { LaneDeparture } from './walkLanes.ts'
 import type { Departure, MovedCopy, WalkNode } from '@gmod/gfa-tabix'
 
 interface Place {
@@ -14,6 +15,15 @@ interface Place {
 interface Span {
   start: number
   end: number
+}
+
+/**
+ * A lane's record against the reference. `aligned` is the record without the skips
+ * it begins or ends with, whose length there is the window's: what is said of the
+ * record as an alignment is said of that
+ */
+export interface LaneChain extends PairChain {
+  aligned?: PairChain
 }
 
 interface Run {
@@ -97,41 +107,141 @@ function between(
   }
 }
 
-const NO_STEPS: ReadonlySet<number> = new Set()
+// Which of a haplotype's departures the list of moved copies names, a stretch it
+// skips or its copy of one: @gmod/gfa-tabix's rule, by which the graph gives the
+// haplotype no call there
+function areMovedCopies(
+  haplotype: string,
+  departures: Departure[],
+  listed: readonly MovedCopy[],
+) {
+  const [read] = withoutMovedCopies(
+    [{ haplotype, covered: [], departures }],
+    listed,
+  )
+  return read!.departures.map(({ gap }) => gap === true)
+}
 
-/**
- * The steps of a fragment before which its walk skips a stretch `listed` names
- * its haplotype on, or has its copy of one: @gmod/gfa-tabix's rule, by which the
- * graph gives the haplotype no call there
- */
-function stepsPastMovedCopies(
+// Each place where a fragment leaves the reference and rejoins it further on the
+// same way, the step it leaves from and the one it rejoins at
+function departuresWithin(
   nodes: Map<number, WalkNode>,
   fragment: LaneWalk,
   hapAt: Float64Array,
-  listed: readonly MovedCopy[],
-): ReadonlySet<number> {
-  const steps: number[] = []
-  const departures: Departure[] = []
+) {
+  const found: {
+    left: number
+    step: number
+    at: number
+    departure: Departure
+  }[] = []
   let last = -1
   let lastPlace: Place | undefined
   for (let i = 0; i < fragment.ids.length; i++) {
     const place = placeOf(nodes, fragment, i)
     if (place !== undefined) {
       if (lastPlace !== undefined && follows(lastPlace, place)) {
-        steps.push(i)
-        departures.push(between(lastPlace, place, hapAt[last + 1]!, hapAt[i]!))
+        const at = hapAt[last + 1]!
+        const departure = between(lastPlace, place, at, hapAt[i]!)
+        if (departure.refEnd > departure.refStart || departure.altLength > 0) {
+          found.push({ left: last, step: i, at, departure })
+        }
       }
       last = i
       lastPlace = place
     }
   }
-  const haplotype = panSNHaplotypeOrSample(fragment.name)
-  const [read] = withoutMovedCopies(
-    [{ haplotype, covered: [], departures }],
-    listed,
-  )
-  return new Set(steps.filter((_, k) => read!.departures[k]!.gap))
+  return found
 }
+
+type Edge = 'start' | 'end'
+
+// The end of the window a skip runs up to or past, with the other end of it inside
+function edgeReached(
+  { refStart, refEnd }: Pick<Departure, 'refStart' | 'refEnd'>,
+  window: Span,
+): Edge | undefined {
+  const atStart = refStart <= window.start
+  const atEnd = refEnd >= window.end
+  return atStart === atEnd || refStart >= window.end || refEnd <= window.start
+    ? undefined
+    : atStart
+      ? 'start'
+      : 'end'
+}
+
+// A skip up to or past an edge of the window: the haplotype's own bases in its
+// place start at `at` on the fragment, and `reversed` is the strand it is walked on
+interface EdgeSkip {
+  departure: Departure
+  edge: Edge
+  at: number
+  reversed: boolean
+}
+
+// The skip of a departure the walk makes along one strand, where the walk file
+// has every base of the contig between its ends
+function skipOf({
+  ownBp,
+  nBp = 0,
+  missingBp = 0,
+  leavePos,
+  leaveReversed,
+  rejoinPos,
+  rejoinReversed,
+}: LaneDeparture): Departure | undefined {
+  const [refStart, refEnd] = leaveReversed
+    ? [rejoinPos, leavePos]
+    : [leavePos, rejoinPos]
+  return nBp === 0 &&
+    missingBp === 0 &&
+    leaveReversed === rejoinReversed &&
+    refEnd > refStart
+    ? { refStart, refEnd, altLength: ownBp, invertedBp: 0, repeatedBp: 0 }
+    : undefined
+}
+
+/**
+ * A record with the part in the window of a skip at one end of it, where it is
+ * the record beside the skip: a deletion up to the edge, and before it, where the
+ * skip starts in the window, the haplotype's own bases in its place as an
+ * insertion, as between two steps
+ */
+function withEdgeSkip(
+  chain: LaneChain,
+  { departure, edge, at, reversed }: EdgeSkip,
+  window: Span,
+): LaneChain {
+  const { refStart, refEnd, altLength } = departure
+  const { queryStart, queryEnd, targetStart, targetEnd, strand } = chain
+  const startsRecord = edge === 'start'
+  // whether the walk takes the skip before the record's steps or after them
+  const before = startsRecord !== reversed
+  if (
+    (strand === '-') !== reversed ||
+    (startsRecord ? targetStart !== refEnd : targetEnd !== refStart) ||
+    (before ? queryStart !== at + altLength : queryEnd !== at)
+  ) {
+    return chain
+  }
+  const from = Math.max(refStart, window.start)
+  const to = Math.min(refEnd, window.end)
+  const own = from === refStart ? altLength : 0
+  const edits: PairEdit[] = startsRecord ? [] : chain.edits.slice()
+  appendEdit(edits, 'I', own)
+  appendEdit(edits, 'D', to - from)
+  return {
+    ...chain,
+    aligned: chain.aligned ?? chain,
+    queryStart: before ? queryStart - own : queryStart,
+    queryEnd: before ? queryEnd : queryEnd + own,
+    targetStart: startsRecord ? from : targetStart,
+    targetEnd: startsRecord ? targetEnd : to,
+    edits: startsRecord ? edits.concat(chain.edits) : edits,
+  }
+}
+
+const NO_STEPS: ReadonlySet<number> = new Set()
 
 function readSteps(
   nodes: Map<number, WalkNode>,
@@ -139,7 +249,7 @@ function readSteps(
   hapAt: Float64Array,
   from: number,
   to: number,
-  pastMovedCopies = NO_STEPS,
+  startsAnew = NO_STEPS,
 ) {
   const records: PairChain[] = []
   let run: Run | undefined
@@ -164,7 +274,7 @@ function readSteps(
       if (
         run !== undefined &&
         follows(run.lastRef, place) &&
-        !pastMovedCopies.has(i)
+        !startsAnew.has(i)
       ) {
         const { refStart, refEnd, altLength } = between(
           run.lastRef,
@@ -336,12 +446,27 @@ function arrayRecord(
  * where the walk skips a stretch the list names its haplotype on, and where it
  * has its copy of one, and the next starts past it, so that no record says the
  * haplotype skips the one or adds the other.
+ *
+ * `window` is the stretch of the reference read, and `departures` where the
+ * walks leave it. A record beside a skip that crosses an edge of the window ends
+ * or begins with the part of it inside, whether or not the walk's next step is
+ * among the ones read. It has none where the list names the skip, nor where the
+ * contig between its ends was left out or is a gap in the assembly.
  */
 export function laneRecords(
   nodes: Map<number, WalkNode>,
-  { listed = [] }: { listed?: readonly MovedCopy[] } = {},
+  {
+    listed = [],
+    window,
+    departures = [],
+  }: {
+    listed?: readonly MovedCopy[]
+    window?: Span
+    departures?: LaneDeparture[]
+  } = {},
 ) {
   const breaksOf = pickBreaks(nodes)
+  const departuresOf = window && Map.groupBy(departures, ({ name }) => name)
   const listedOn = Map.groupBy(
     listed.flatMap(copy =>
       copy.haplotypes.map(name => ({ ...copy, haplotypes: [name] })),
@@ -359,13 +484,62 @@ export function laneRecords(
           ? undefined
           : stretchHolding(stretches, place)
       }
-      const chains: PairChain[] = []
+      const chains: LaneChain[] = []
       const arrays: ArrayRecord[] = []
-      const its = listedOn.get(panSNHaplotypeOrSample(fragment.name))
-      const past = its && stepsPastMovedCopies(nodes, fragment, hapAt, its)
+      const haplotype = panSNHaplotypeOrSample(fragment.name)
+      const its = listedOn.get(haplotype) ?? []
+      const startsAnew = new Set<number>()
+      const edgeSkips: EdgeSkip[] = []
+      if (its.length > 0 || window) {
+        const within = departuresWithin(nodes, fragment, hapAt)
+        const moved = areMovedCopies(
+          haplotype,
+          within.map(({ departure }) => departure),
+          its,
+        )
+        const inArray = (i: number) => (stretchAt(i) ?? -1) >= 0
+        within.forEach(({ left, step, at, departure }, k) => {
+          const { refStart, refEnd } = departure
+          const edge =
+            window && (refStart < window.start || refEnd > window.end)
+              ? edgeReached(departure, window)
+              : undefined
+          if (moved[k] || edge) {
+            startsAnew.add(step)
+          }
+          if (edge && !moved[k] && !inArray(left) && !inArray(step)) {
+            const reversed = fragment.against[step] === 1
+            edgeSkips.push({ departure, edge, at, reversed })
+          }
+        })
+        const rejoined = new Set(within.map(({ at }) => at))
+        for (const left of departuresOf?.get(fragment.name) ?? []) {
+          const at = left.hapStart - fragment.hapStart
+          const departure = rejoined.has(at) ? undefined : skipOf(left)
+          const edge = departure && window && edgeReached(departure, window)
+          if (edge && !areMovedCopies(haplotype, [departure], its)[0]) {
+            const reversed = left.leaveReversed
+            edgeSkips.push({ departure, edge, at, reversed })
+          }
+        }
+      }
       const read = (from: number, to: number) => {
-        for (const chain of readSteps(nodes, fragment, hapAt, from, to, past)) {
-          chains.push(chain)
+        for (const chain of readSteps(
+          nodes,
+          fragment,
+          hapAt,
+          from,
+          to,
+          startsAnew,
+        )) {
+          chains.push(
+            window
+              ? edgeSkips.reduce(
+                  (record, skip) => withEdgeSkip(record, skip, window),
+                  chain,
+                )
+              : chain,
+          )
         }
       }
       let from = 0

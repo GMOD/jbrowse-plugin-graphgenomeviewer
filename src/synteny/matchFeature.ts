@@ -8,29 +8,40 @@ export interface MatchSide {
   end: number
 }
 
+/** Each side's walk name and extent */
+export const matchId = ({
+  target,
+  query,
+}: {
+  target: MatchSide
+  query: MatchSide
+}) =>
+  `${target.name}:${target.start}-${target.end}|${query.name}:${query.start}-${query.end}`
+
 /**
  * One record of a walk aligned to another, on the target walk's contig with
  * the query walk as its mate and the CIGAR read along the target, a `D` being
- * target bases the query lacks. Each side's walk name and extent make the id. One
+ * target bases the query lacks. `id` is `matchId`'s of the two sides unless given. One
  * with a coarse CIGAR alone, whose small changes are folded away, states no
  * identity.
  */
 export function matchFeature({
   target,
   query,
+  id = matchId({ target, query }),
   strand,
   alignment,
   attributes = {},
 }: {
   target: MatchSide
   query: MatchSide
+  id?: string
   strand: string
   alignment:
     | { cigar: string; matches: number; columns: number }
     | { coarseCigar: string }
-  attributes?: Record<string, number>
+  attributes?: Record<string, number | boolean>
 }) {
-  const id = `${target.name}:${target.start}-${target.end}|${query.name}:${query.start}-${query.end}`
   return new SyntenyFeature({
     uniqueId: id,
     assemblyName: target.assemblyName,

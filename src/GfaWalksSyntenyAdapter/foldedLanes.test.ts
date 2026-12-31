@@ -49,7 +49,8 @@ const adapterOf = (
   events: string | undefined = eventsOf(name),
 ) => new Adapter(configSchema.create({ ...slotsFor(name, events), ...slots }))
 
-const refNameOf = (name: string) => (name === 'wide' ? 'c' : 'chr1')
+const refNameOf = (name: string) =>
+  ({ wide: 'c', tpsab1: 'chr16' })[name] ?? 'chr1'
 
 const read = (
   adapter: Adapter,
@@ -113,6 +114,28 @@ describe('lanes read from the paths lie where the walk file puts them', () => {
     expect(drawn.length).toBeGreaterThan(0)
     expect(places(folded)).toEqual(places(drawn))
   })
+
+  test.each([
+    ['assemblygap', [1200, 3600]],
+    ['assemblygap', [3500, 5500]],
+    ['tpsab1', [1_231_000, 1_240_000]],
+    ['tpsab1', [1_240_000, 1_250_000]],
+    ['wide', [0, 22_000]],
+    ['wide', [22_000, 60_000]],
+  ] as const)(
+    '%s over %j, whose edge a skip crosses, up to the edge',
+    async (name, window) => {
+      const reference = { laneRibbons: 'reference' }
+      const spans = async (opts: LaneFeatureOptions) =>
+        (await read(adapterOf(name, reference), name, window, opts))
+          .filter(f => !f.get('spansWindow'))
+          .map(f => [mateOf(f).assemblyName, f.get('start'), f.get('end')])
+          .sort()
+      const [fine, folded] = await Promise.all([spans({}), spans(coarse)])
+      expect(folded).toEqual(fine)
+      expect(fine.length).toBeGreaterThan(0)
+    },
+  )
 
   // A skips 500 bp at 40,000, of which the file says only that they are somewhere
   // from 25,000 on

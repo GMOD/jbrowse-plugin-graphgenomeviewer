@@ -48,6 +48,7 @@ import type { LaneFeatureOptions, LanePair } from '../synteny/lanePairs.ts'
 import type { GfaWalksSyntenyAdapterConfig } from './configSchema.ts'
 import type { FoldedCut } from './foldedLanes.ts'
 import type { LaneWalk } from './sharedNodePairs.ts'
+import type { LaneDeparture } from './walkLanes.ts'
 import type {
   EventsLevel,
   LineRuns,
@@ -126,6 +127,7 @@ interface LaneReading {
   walking: Set<string>
   statesRead: boolean
   movedCopies: readonly MovedCopy[]
+  edges?: { window: Region; departures: LaneDeparture[] }
 }
 
 function alignedLanes({
@@ -168,8 +170,9 @@ function placedLanes({
   statesRead,
   folded,
   movedCopies,
+  edges,
 }: LaneReading) {
-  const readLane = laneRecords(nodes, { listed: movedCopies })
+  const readLane = laneRecords(nodes, { listed: movedCopies, ...edges })
   const readOf = ({ hapStart, hapEnd }: LaneWalk) =>
     statesRead ? { readStart: hapStart, readEnd: hapEnd } : undefined
   const lanes = new Map<string, LaneWalk[]>()
@@ -493,7 +496,9 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * it reads no change between the records either side. Lanes read against the
    * reference have no record over what the list of moved copies names, neither
    * the stretch a haplotype skips nor its own copy of it, and fail where the
-   * track names a list that can't be read.
+   * track names a list that can't be read. A record of such a lane beside a skip
+   * that crosses an edge of the window goes on to the edge, over the part of the
+   * skip inside.
    */
   private async anchorFeatures(
     refName: string,
@@ -527,7 +532,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
           ? this.movedCopiesForLanes(region, opts)
           : undefined,
       ])
-    const { nodes, fragments, departures } = placed()
+    const { nodes, fragments, departures, beyond = [] } = placed()
     // lanes come back in the order the fetch names them, which is the order
     // the display stacks lanes of equal weight in
     const rankOf = cached((name: string) =>
@@ -560,6 +565,9 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       walking,
       statesRead: !this.readsAgainstReference(opts),
       movedCopies,
+      ...(this.readsAgainstReference(opts)
+        ? { edges: { window: region, departures: departures.concat(beyond) } }
+        : {}),
     }
     const readsLanes = opts.readsLanesAgainstAnchor === true
     // no walk of the reference is among the paths to align a lane to

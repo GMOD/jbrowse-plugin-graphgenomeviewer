@@ -430,3 +430,56 @@ test('splitAtGapBp: an indel beside a cut belongs to the gap, so the gap holds b
     [14_367, 14_467, 5113, 5213],
   ])
 })
+
+test('splitAtGapBp: a gap a record begins or ends with stays on the run beside it, and the clip cuts it', () => {
+  const ends = (strand: number, window = { start: 0, end: 1_000_000 }) =>
+    clipFeatureToRegion(
+      record({
+        start: 1000,
+        end: 1000 + 12_000 + 100 + 20_000 + 100 + 15_000,
+        strand,
+        CIGAR: '12000D100=20000D100=13I15000D',
+        mate: {
+          refName: 'mchr1',
+          assemblyName: 'mate',
+          start: 5000,
+          end: 5213,
+        },
+      }),
+      window,
+      10_000,
+      true,
+    ).map(f => [...extents(f), opsOf(f)])
+  expect(ends(1)).toEqual([
+    [1000, 13_100, 5000, 5100, '12000D100='],
+    [33_100, 48_200, 5100, 5213, '100=13I15000D'],
+  ])
+  expect(ends(-1)).toEqual([
+    [1000, 13_100, 5113, 5213, '12000D100='],
+    [33_100, 48_200, 5000, 5113, '100=13I15000D'],
+  ])
+  expect(ends(1, { start: 40_000, end: 45_000 })).toEqual([
+    [40_000, 45_000, 5213, 5213, '5000D'],
+  ])
+})
+
+test("a piece states its record's uncut length, or the one the record states, and whether the window cuts the record", () => {
+  const stated = (
+    window: { start: number; end: number },
+    extra: Partial<SimpleFeatureSerialized> = {},
+  ) =>
+    clipFeatureToRegion(gapped(extra), window, 10_000).map(f => [
+      f.get('recordBp'),
+      f.get('recordCut'),
+    ])
+  const whole = { start: 0, end: 1_000_000 }
+  expect(stated(whole)).toEqual([
+    [27_700, undefined],
+    [27_700, undefined],
+  ])
+  expect(stated({ start: 126_500, end: 1_000_000 })).toEqual([[27_700, true]])
+  expect(stated(whole, { recordBp: 300, recordCut: true })).toEqual([
+    [300, true],
+    [300, true],
+  ])
+})

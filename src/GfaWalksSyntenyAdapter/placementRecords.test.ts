@@ -6,6 +6,8 @@ import {
 import { arrayFeature } from './walkLanes.ts'
 
 import type { PairChain } from './sharedNodePairs.ts'
+import type { LaneDeparture } from './walkLanes.ts'
+import type { MovedCopy } from '@gmod/gfa-tabix'
 
 // Reference >1>2>3>4, four 100 bp nodes from 0 to 400; node 9 is 40 bp of a
 // haplotype's own and node 8 25 bp
@@ -466,5 +468,154 @@ describe('a lane named on the list of moved copies', () => {
         cigar: '100=200I300=40I100=',
       },
     ])
+  })
+})
+
+describe("a skip across the window's edge", () => {
+  const strands = { '+': false, '-': true }
+  // a walk that leaves the reference at one end of 200-300 for the other, with 40 bp
+  // of its own in its place, read as far as that
+  const leaves = (
+    strand: '+' | '-',
+    side: 'left' | 'right',
+    more: Partial<LaneDeparture> = {},
+  ) => {
+    const reversed = strands[strand]
+    const before = (side === 'right') === reversed
+    const steps: [number, number, number?][] =
+      side === 'right'
+        ? [
+            [1, 0, 0],
+            [2, 0, 100],
+          ]
+        : [[4, 0, 300]]
+    const walked = steps.map(([id, , at]): [number, number, number?] => [
+      id,
+      reversed ? 1 : 0,
+      at,
+    ])
+    const read = {
+      ...fragment(reversed ? walked.reverse() : walked),
+      hapStart: 1000,
+    }
+    const length = steps.length * 100
+    const departure = {
+      name: read.name,
+      hapStart: before ? 1000 - 40 : 1000 + length,
+      ownBp: 40,
+      leavePos: reversed ? 300 : 200,
+      leaveReversed: reversed,
+      rejoinPos: reversed ? 200 : 300,
+      rejoinReversed: reversed,
+      ...more,
+    }
+    return { read, departures: [departure] }
+  }
+  const drawnOver = (
+    window: { start: number; end: number },
+    { read, departures }: ReturnType<typeof leaves>,
+    listed: MovedCopy[] = [],
+  ) =>
+    drawn(
+      laneRecords(nodes, { window, departures, listed })([read])[0]!.chains,
+    )[0]!
+  const right = { start: 0, end: 260 }
+  const left = { start: 240, end: 400 }
+
+  test('is a deletion up to the edge at the end of the record beside it, after the bases the haplotype has in its place', () => {
+    expect(drawnOver(right, leaves('+', 'right'))).toEqual({
+      query: '0-240',
+      target: '0-260',
+      strand: '+',
+      cigar: '200=40I60D',
+    })
+    expect(drawnOver(right, leaves('-', 'right'))).toEqual({
+      query: '-40-200',
+      target: '0-260',
+      strand: '-',
+      cigar: '200=40I60D',
+    })
+  })
+
+  test('is one from the edge at the start of the record past it, without those bases, whose place is off the window', () => {
+    for (const strand of ['+', '-'] as const) {
+      expect(drawnOver(left, leaves(strand, 'left'))).toEqual({
+        query: '0-100',
+        target: '240-400',
+        strand,
+        cigar: '60D100=',
+      })
+    }
+  })
+
+  test('that ends on the edge is whole, with those bases', () => {
+    const start = { start: 200, end: 400 }
+    expect(drawnOver(start, leaves('+', 'left'))).toEqual({
+      query: '-40-100',
+      target: '200-400',
+      strand: '+',
+      cigar: '40I100D100=',
+    })
+    expect(
+      drawnOver({ start: 0, end: 300 }, leaves('+', 'right')),
+    ).toMatchObject({ target: '0-300', cigar: '200=40I100D' })
+  })
+
+  test('ends the record at the edge where the step past it was read too, and that step has one of its own', () => {
+    const steps: [number, number, number?][] = [
+      [1, 0, 0],
+      [9, 0],
+      [4, 0, 300],
+    ]
+    const over = (window: { start: number; end: number }) =>
+      drawn(laneRecords(nodes, { window })([fragment(steps)])[0]!.chains)
+    expect(over({ start: 0, end: 150 })).toEqual([
+      { query: '0-140', target: '0-150', strand: '+', cigar: '100=40I50D' },
+      { query: '140-240', target: '300-400', strand: '+', cigar: '100=' },
+    ])
+    expect(over({ start: 0, end: 300 })).toEqual([
+      {
+        query: '0-240',
+        target: '0-400',
+        strand: '+',
+        cigar: '100=40I200D100=',
+      },
+    ])
+  })
+
+  test('is left out where the list of moved copies names it', () => {
+    const listed = (haplotype: string) => [
+      { start: 200, end: 300, copies: [], haplotypes: [haplotype] },
+    ]
+    const skip = leaves('+', 'right')
+    const without = {
+      query: '0-200',
+      target: '0-200',
+      strand: '+',
+      cigar: '200=',
+    }
+    expect(drawnOver(right, skip, listed('HG002#1'))).toEqual(without)
+    expect(drawnOver(right, skip, listed('HG003#1')).cigar).toBe('200=40I60D')
+    const steps: [number, number, number?][] = [
+      [1, 0, 0],
+      [2, 0, 100],
+      [4, 0, 300],
+    ]
+    expect(
+      drawn(
+        laneRecords(nodes, { window: right, listed: listed('HG002#1') })([
+          fragment(steps),
+        ])[0]!.chains,
+      )[0],
+    ).toEqual(without)
+  })
+
+  test.each([
+    ['a gap in the assembly', { nBp: 30, missingBp: 30 }],
+    ['contig the graph left out', { missingBp: 30 }],
+    ['a turn', { rejoinReversed: true }],
+    ['a jump back', { rejoinPos: 100 }],
+  ])('is not read into %s', (_, more) => {
+    expect(drawnOver(right, leaves('+', 'right', more)).cigar).toBe('200=')
   })
 })

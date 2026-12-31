@@ -1,6 +1,8 @@
+import { END_KINDS } from '@gmod/gfa-tabix'
+
 import type { LaneWalk } from './sharedNodePairs.ts'
 import type { LaneDeparture } from './walkLanes.ts'
-import type { LineRuns, WalkNode } from '@gmod/gfa-tabix'
+import type { LineRuns, WalkEnds, WalkNode } from '@gmod/gfa-tabix'
 
 interface Span {
   start: number
@@ -9,12 +11,15 @@ interface Span {
 
 /**
  * Lanes as a cut of the walk file gives them, for the code that reads one: the
- * nodes, each lane's walk over them, and where a lane leaves the reference
+ * nodes, each lane's walk over them, and where a lane leaves the reference.
+ * `beyond` is where one with a walk here leaves it for reference past what was read,
+ * where that is not among `departures`
  */
 export interface FoldedCut {
   nodes: Map<number, WalkNode>
   fragments: LaneWalk[]
   departures: LaneDeparture[]
+  beyond?: LaneDeparture[]
 }
 
 // A stretch of a haplotype on the reference, all one way and in no hole of it:
@@ -200,12 +205,21 @@ export function foldedCut(
       trimmedAfter: walks.trimmedAfter[p]!,
     }
   })
-  return { nodes, fragments, departures: departuresOf(runs) }
+  const ends = Map.groupBy(endsOf(runs), ({ nBp }) => nBp !== undefined)
+  return {
+    nodes,
+    fragments,
+    departures: departuresOf(runs, ends.get(true) ?? []),
+    beyond: ends.get(false),
+  }
 }
 
-// A gap in a haplotype's assembly next to one of its walks here, as the departure
-// a cut lists: the walk stops at it, and goes on past it
-function gapsOf({ walks, stretches, holes }: LineRuns) {
+const BEYOND = END_KINDS.indexOf('beyond')
+
+// How the haplotypes leave the reference past the ends of their walks here, as the
+// departures a cut lists: the walk stops, and goes on past a gap in the assembly or
+// where it is next on the reference
+function endsOf({ walks, stretches, holes }: LineRuns) {
   const { names, starts, ends, offsets, leadBp, tailBp, before, after } = walks
   const reach = (k: number) => ({
     low: stretches.starts[k]!,
@@ -214,33 +228,39 @@ function gapsOf({ walks, stretches, holes }: LineRuns) {
       stretches.starts[k]!,
     against: stretches.against[k] === 1,
   })
+  const lacks = ({ nBp, missingBp }: WalkEnds, p: number) => ({
+    ...(nBp?.[p] ? { nBp: nBp[p] } : {}),
+    missingBp: missingBp[p]!,
+  })
+  const goesOn = ({ kinds, nBp }: WalkEnds, p: number) =>
+    kinds[p] === BEYOND || (nBp?.[p] ?? 0) > 0
   return names.flatMap((name, p): LaneDeparture[] => {
     const first = reach(offsets[p]!)
     const final = reach(offsets[p + 1]! - 1)
-    const nBefore = before.nBp?.[p] ?? 0
-    const nAfter = after.nBp?.[p] ?? 0
     return [
-      ...(nBefore > 0
+      ...(goesOn(before, p)
         ? [
             {
               name,
               hapStart: starts[p]! + leadBp[p]! - before.ownBp[p]!,
               ownBp: before.ownBp[p]!,
-              nBp: nBefore,
+              ...lacks(before, p),
               leavePos: before.pos[p]!,
+              leaveReversed: before.reversed[p] === 1,
               rejoinPos: first.against ? first.high : first.low,
               rejoinReversed: first.against,
             },
           ]
         : []),
-      ...(nAfter > 0
+      ...(goesOn(after, p)
         ? [
             {
               name,
               hapStart: ends[p]! - tailBp[p]!,
               ownBp: after.ownBp[p]!,
-              nBp: nAfter,
+              ...lacks(after, p),
               leavePos: final.against ? final.low : final.high,
+              leaveReversed: final.against,
               rejoinPos: after.pos[p]!,
               rejoinReversed: after.reversed[p] === 1,
             },
@@ -252,8 +272,7 @@ function gapsOf({ walks, stretches, holes }: LineRuns) {
 
 // The departures over the window of the lanes with no walk in it, and the gaps
 // beside the walks there, each once though the walks on both sides have it
-function departuresOf(runs: LineRuns) {
-  const { departing } = runs
+function departuresOf({ departing }: LineRuns, gaps: LaneDeparture[]) {
   const jumps = departing.names.map((name, d): LaneDeparture => {
     const nBp = departing.nBp?.[d] ?? 0
     return {
@@ -262,14 +281,13 @@ function departuresOf(runs: LineRuns) {
       ownBp: departing.ownBp[d]!,
       ...(nBp > 0 ? { nBp } : {}),
       leavePos: departing.leavePos[d]!,
+      leaveReversed: departing.leaveReversed[d] === 1,
       rejoinPos: departing.rejoinPos[d]!,
       rejoinReversed: departing.rejoinReversed[d] === 1,
     }
   })
   const seen = new Map(
-    jumps
-      .concat(gapsOf(runs))
-      .map(d => [`${d.name}:${d.hapStart}:${d.leavePos}`, d]),
+    jumps.concat(gaps).map(d => [`${d.name}:${d.hapStart}:${d.leavePos}`, d]),
   )
   return [...seen.values()]
 }

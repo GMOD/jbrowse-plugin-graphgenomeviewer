@@ -3,6 +3,7 @@ import { graphTablesGFA } from '@jbrowse/bandage-core/gfa/graphTables'
 import { walkRowsOf } from '@jbrowse/bandage-core/layout/walkRowRuns'
 import { walkRows } from '@jbrowse/bandage-core/layout/walkRows'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
+import { numericCigarToString } from '@jbrowse/cigar-utils'
 import PluginManager from '@jbrowse/core/PluginManager'
 import { readConfObject } from '@jbrowse/core/configuration'
 import { firstValueFrom } from 'rxjs'
@@ -19,7 +20,7 @@ import {
 } from './walkLanes.ts'
 
 import type { LaneFeatureOptions } from '../synteny/lanePairs.ts'
-import type { PairChain } from './sharedNodePairs.ts'
+import type { PairChain, PairEdit } from './sharedNodePairs.ts'
 import type { SyntenyMate } from '@jbrowse/synteny-core'
 
 // Four walks over a 3.6 kb reference of six 600 bp nodes, in 1 kb tiles
@@ -752,6 +753,15 @@ test('a short balanced bubble is mismatches, in either order, and any other stay
   ])
 })
 
+test("a gap the window's edge cuts is no mismatch where what is left of it is as long as the bases in its place", () => {
+  const cut: PairEdit[] = [
+    ['=', 10],
+    ['I', 2],
+    ['D', 2],
+  ]
+  expect(bubblesAsMismatches(cut)).toEqual(cut)
+})
+
 // Reference >1>2>3, a haplotype that passes node 2 three times, and one that
 // runs the other way
 const repeatNodes = new Map(
@@ -1288,5 +1298,197 @@ describe('the list of moved copies', () => {
     ).toEqual((await read(neighbours)).map(f => f.toJSON()))
     expect(moves).not.toHaveBeenCalled()
     moves.mockRestore()
+  })
+})
+
+describe("a skip across the window's edge, in lanes read against the reference", () => {
+  const clipped = {
+    clipToRegion: true,
+    splitAtGapBp: 10_000,
+    keepAlignment: true,
+  }
+  const read = async (
+    name: string,
+    region: { refName: string; start: number; end: number },
+    slots: Record<string, unknown> = {},
+    opts: Record<string, unknown> = clipped,
+  ) => {
+    const found = await firstValueFrom(
+      makeAdapter({ laneRibbons: 'reference', ...slots }, name)
+        .getFeaturesInMultipleRegions([{ assemblyName: 'hg38', ...region }], {
+          readsLanesAgainstAnchor: true,
+          ...opts,
+        } as never)
+        .pipe(toArray()),
+    )
+    return found.map(f => {
+      const { lane, start, end, mate } = summary(f)
+      const ops: unknown = f.get('alignmentOps')
+      return [
+        lane,
+        `${start}-${end}`,
+        mate.replace(/.*:/, ''),
+        f.get('strand') === -1 ? '-' : '+',
+        f.get('spansWindow')
+          ? 'spans'
+          : ops instanceof Uint32Array
+            ? numericCigarToString(ops)
+            : f.get('CIGAR'),
+      ].join(' ')
+    })
+  }
+  const chr1 = (start: number, end: number) => ({ refName: 'chr1', start, end })
+
+  test('a record ends with the part of it inside, whichever way the haplotype runs', async () => {
+    expect(await read('skipfollow', chr1(1200, 3600))).toEqual([
+      'HG002#1 1200-3600 1200-2000 + 800=1600D',
+      'HG003#1 1200-3600 1200-3600 + 2400=',
+      'HG004#1 1200-3600 15000-15800 - 800=1600D',
+      'HG005#1 1200-3600 1200-2500 + 800=500I1600D',
+      'HG007#1 1200-3600 101200-102000 + 800=1600D',
+    ])
+  })
+
+  test('a record begins with it at the other edge', async () => {
+    expect(await read('skipfollow', chr1(3500, 5500))).toEqual([
+      'HG003#1 3500-5500 3500-5500 + 2000=',
+      'HG002#1 3500-5500 2000-2500 + 1500D500=',
+      'HG004#1 3500-5500 14500-15000 - 1500D500=',
+      'HG005#1 3500-5500 2500-3000 + 1500D500=',
+      'HG007#1 3500-5500 102000-102500 + 1500D500=',
+    ])
+  })
+
+  test('a haplotype with no step in the window keeps its one record of the whole stretch', async () => {
+    const spanning = await read('skipfollow', chr1(3100, 3900))
+    expect(spanning.filter(record => record.endsWith('spans'))).toEqual([
+      'HG002#1 2000-5000 2000-2000 + spans',
+      'HG004#1 2000-5000 15000-15000 - spans',
+      'HG005#1 2000-5000 2000-2500 + spans',
+      'HG007#1 2000-5000 102000-102000 + spans',
+    ])
+    expect(spanning).toHaveLength(5)
+  })
+
+  test('a gap in the assembly, and a break of the contig with no N listed, leave the records as they are', async () => {
+    for (const region of [chr1(1200, 3600), chr1(3500, 5500)]) {
+      expect(await read('assemblygap', region)).toEqual(
+        await read('assemblygap', region, { laneRibbons: 'neighbours' }),
+      )
+    }
+  })
+
+  const tpsab1 = (start: number, end: number) => ({
+    refName: 'chr16',
+    start,
+    end,
+  })
+
+  const lost = { haplotypes: ['HG00133#1'] }
+
+  test("a record says the same of its alignment, and has one id, wherever a window's edge cuts the skip beside it", async () => {
+    const cutAt = async (end: number) => {
+      const [record, ...none] = await firstValueFrom(
+        makeAdapter({ laneRibbons: 'reference' }, 'tpsab1')
+          .getFeatures(
+            { assemblyName: 'hg38', ...tpsab1(1_231_600, end) },
+            { readsLanesAgainstAnchor: true, haplotypes: ['HG00133#1'] },
+          )
+          .pipe(toArray()),
+      )
+      expect(none).toEqual([])
+      const { CIGAR, end: to, ...same } = record!.toJSON()
+      expect(to).toBe(end)
+      return { same, skipped: /204I(\d+)D$/.exec(String(CIGAR))?.[1] }
+    }
+    const [near, far] = [await cutAt(1_233_000), await cutAt(1_246_000)]
+    expect([near.skipped, far.skipped]).toEqual(['659', '13659'])
+    expect(near.same).toEqual(far.same)
+  })
+
+  test("a record's length is that of what it aligns, without the skip a window's edge cuts, and it says the window cuts it", async () => {
+    const pieceIn = async (start: number, end: number) => {
+      const found = await firstValueFrom(
+        makeAdapter({ laneRibbons: 'reference' }, 'tpsab1')
+          .getFeaturesInMultipleRegions(
+            [{ assemblyName: 'hg38', ...tpsab1(start, end) }],
+            {
+              readsLanesAgainstAnchor: true,
+              ...clipped,
+              ...lost,
+            } as never,
+          )
+          .pipe(toArray()),
+      )
+      expect(found).toHaveLength(1)
+      return ['start', 'end', 'recordBp', 'recordCut'].map(key =>
+        found[0]!.get(key),
+      )
+    }
+    // the walk matches from 1,229,703, where the fixture starts, to 1,232,341
+    const matched = 1_232_341 - 1_229_703
+    expect(await pieceIn(1_229_000, 1_233_000)).toEqual([
+      1_229_703,
+      1_233_000,
+      matched,
+      true,
+    ])
+    expect(await pieceIn(1_229_000, 1_246_000)).toEqual([
+      1_229_703,
+      1_246_000,
+      matched,
+      true,
+    ])
+    // the window's start cuts the match, which leaves its length
+    expect((await pieceIn(1_230_000, 1_233_000)).slice(2)).toEqual([
+      matched,
+      true,
+    ])
+  })
+  test('one of 10 kb or more is kept on the record beside it, in the clip too', async () => {
+    const [left, ...rest] = await read(
+      'tpsab1',
+      tpsab1(1_232_000, 1_247_000),
+      {},
+      { ...clipped, ...lost },
+    )
+    expect(rest).toEqual([])
+    expect(left).toMatch(/^HG00133#1 1232000-1247000 .*=204I14659D$/)
+    const [right, ...none] = await read(
+      'tpsab1',
+      tpsab1(1_233_000, 1_248_000),
+      {},
+      { ...clipped, ...lost },
+    )
+    expect(none).toEqual([])
+    expect(right).toMatch(/^HG00133#1 1233000-1248000 \S+ \+ 14503D11=/)
+  })
+
+  test('a lane on the list of moved copies has none, where its neighbour not on it has', async () => {
+    const ends = async (haplotype: string, slots: Record<string, unknown>) =>
+      (
+        await read('tpsab1', tpsab1(1_231_600, 1_240_000), slots, {
+          ...clipped,
+          haplotypes: [haplotype],
+        })
+      ).map(record => [
+        record.split(' ')[1],
+        /(\d{3,}I)?\d{3,}D$/.exec(record)?.[0],
+      ])
+    const listed = {
+      movedCopiesLocation: {
+        localPath: fixture('tpsab1').replace(
+          'walks.gz',
+          'moved-copies.v1.bed.gz',
+        ),
+        locationType: 'LocalPathLocation',
+      },
+    }
+    const stated = [['1231600-1240000', '204I7659D']]
+    expect(await ends('HG00621#1', listed)).toEqual([
+      ['1231600-1232341', undefined],
+    ])
+    expect(await ends('HG00621#1', {})).toEqual(stated)
+    expect(await ends('HG00133#1', listed)).toEqual(stated)
   })
 })
