@@ -456,8 +456,8 @@ describe('walk rows', () => {
         }
       ).subMenu.filter(item => item.label?.startsWith('Force-directed'))
     expect(layoutItems().map(item => item.label)).toEqual([
-      'Force-directed (FMMM)',
-      'Force-directed (stress)',
+      'Force-directed (Settled freely)',
+      'Force-directed (Reference straight)',
     ])
     // the graph has a reference, so it opens level
     expect(layoutItems().map(item => item.checked)).toEqual([false, true])

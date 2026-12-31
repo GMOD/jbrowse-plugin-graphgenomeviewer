@@ -59,9 +59,11 @@ import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { Graph } from '@jbrowse/bandage-core/types'
 import type { MenuItem } from '@jbrowse/core/ui'
 
+// Named for what the picture does, as jb2hubs' pangenome pages name the same
+// two: "FMMM" and "stress" said nothing to a reader
 const ENGINE_NAMES: readonly (readonly [LayoutEngineKind, string])[] = [
-  ['fmmm', 'FMMM'],
-  ['stress', 'stress'],
+  ['fmmm', 'Settled freely'],
+  ['stress', 'Reference straight'],
 ]
 
 const layoutMenuLabel = (mode: { label: string }) =>

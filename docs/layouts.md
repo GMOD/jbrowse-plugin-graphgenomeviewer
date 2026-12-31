@@ -23,12 +23,13 @@
   a pan back draws one again without a fetch. Where a cut is over the node limit
   the window is cut alone. In a flipped view the drawing is mirrored, so it
   reads the way the ruler does
-  - With **stress**, the track's default, each base of the reference is drawn
-    under its place on the ruler, so a skip starts and ends under the bp it
-    skips from and to, and a gene on the graph is under the same gene in the
-    gene track. Only height is fitted to the track: a tall loop or skip is
-    flattened, and one that reaches past the view runs off its edge. **FMMM**
-    bends the reference, so its drawing doesn't line up with the ruler
+  - With **Reference straight** (the `stress` engine), the track's default, each
+    base of the reference is drawn under its place on the ruler, so a skip
+    starts and ends under the bp it skips from and to, and a gene on the graph
+    is under the same gene in the gene track. Only height is fitted to the
+    track: a tall loop or skip is flattened, and one that reaches past the view
+    runs off its edge. **Settled freely** (the `fmmm` engine) bends the
+    reference, so its drawing doesn't line up with the ruler
   - **Track sizing** in the track menu sets how the drawing meets the track:
     - **Fit graph around the view to track** (the default) draws the reference
       in view, and every variant and link whose place on the reference touches
@@ -58,9 +59,9 @@
       all the track's height is drawn smaller to clear it
     - The **key** button at the top right hides the key and shows it again. With
       the key hidden, the track's top right holds only the **haplotypes** button
-      and **key**; the layout switch (**FMMM**, **stress**, **Tube map** and
-      **more**) is the key's first row and comes back with it. The Layout menu
-      switches layouts either way
+      and **key**; the layout switch (**Settled freely**, **Reference
+      straight**, **Tube map** and **more**) is the key's first row and comes
+      back with it. The Layout menu switches layouts either way
     - `legend.placement: column` gives the key a column of its own at the right
       instead, set apart by a thin rule, and the drawing the width beside it. A
       drawing on the linear view's own bp (stress, Anchored, Sample rows and
