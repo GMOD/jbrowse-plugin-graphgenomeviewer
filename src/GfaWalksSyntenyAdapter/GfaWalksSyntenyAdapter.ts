@@ -48,7 +48,12 @@ import type { LaneFeatureOptions, LanePair } from '../synteny/lanePairs.ts'
 import type { GfaWalksSyntenyAdapterConfig } from './configSchema.ts'
 import type { FoldedCut } from './foldedLanes.ts'
 import type { LaneWalk } from './sharedNodePairs.ts'
-import type { EventsLevel, LineRuns, WalkNode } from '@gmod/gfa-tabix'
+import type {
+  EventsLevel,
+  LineRuns,
+  MovedCopy,
+  WalkNode,
+} from '@gmod/gfa-tabix'
 import type { BaseOptions } from '@jbrowse/core/data_adapters/BaseAdapter'
 import type { Feature } from '@jbrowse/core/util'
 import type { Region } from '@jbrowse/core/util/types'
@@ -120,6 +125,7 @@ interface LaneReading {
   laneOf: (walk: { name: string }) => string
   walking: Set<string>
   statesRead: boolean
+  movedCopies: readonly MovedCopy[]
 }
 
 function alignedLanes({
@@ -161,8 +167,9 @@ function placedLanes({
   walking,
   statesRead,
   folded,
+  movedCopies,
 }: LaneReading) {
-  const readLane = laneRecords(nodes)
+  const readLane = laneRecords(nodes, { listed: movedCopies })
   const readOf = ({ hapStart, hapEnd }: LaneWalk) =>
     statesRead ? { readStart: hapStart, readEnd: hapEnd } : undefined
   const lanes = new Map<string, LaneWalk[]>()
@@ -466,7 +473,9 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * the haplotype's own sequence between the departure's ends, a point where
    * it has none. A display that reads lanes against the reference also gets
    * one for each gap in the assembly of a haplotype with steps there, so that
-   * it reads no change between the records either side.
+   * it reads no change between the records either side. Lanes read against the
+   * reference have no record over what the list of moved copies names, neither
+   * the stretch a haplotype skips nor its own copy of it.
    */
   private async anchorFeatures(
     refName: string,
@@ -493,11 +502,13 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     }
     const { start, end } = region
     const status = `Reading walks ${region.refName}:${start.toLocaleString()}-${end.toLocaleString()}`
-    const {
-      folded,
-      placed,
-      notes: unread,
-    } = await this.laneWalks(refName, region, prefixes, opts, status)
+    const [{ folded, placed, notes: unread }, movedCopies = []] =
+      await Promise.all([
+        this.laneWalks(refName, region, prefixes, opts, status),
+        this.readsAgainstReference(opts)
+          ? this.getMovedCopies(region, { signal: opts.signal })
+          : undefined,
+      ])
     const { nodes, fragments, departures } = placed()
     // lanes come back in the order the fetch names them, which is the order
     // the display stacks lanes of equal weight in
@@ -530,6 +541,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       laneOf,
       walking,
       statesRead: !this.readsAgainstReference(opts),
+      movedCopies,
     }
     const readsLanes = opts.readsLanesAgainstAnchor === true
     // no walk of the reference is among the paths to align a lane to

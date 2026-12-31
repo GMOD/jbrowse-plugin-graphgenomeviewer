@@ -72,6 +72,8 @@ function gfaWalksSyntenyAdapterSchema(name: string) {
        * #slot
        * the list of moved copies made for the walk file, which the graph
        * display's labels read, as GfaTabixAdapter's `movedCopiesLocation`.
+       * A lane read against the reference is blank where the list says its
+       * haplotype has near by what the graph has it skip, and at its own copy.
        * `movedCopies` names it for short
        */
       movedCopiesLocation: fileLocationSlot(''),

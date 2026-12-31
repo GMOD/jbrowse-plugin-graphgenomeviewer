@@ -381,3 +381,90 @@ test('an array record is a band with no CIGAR and no identity, on the reference 
     },
   })
 })
+
+describe('a lane named on the list of moved copies', () => {
+  const listed = (haplotype: string) => [
+    {
+      start: 100,
+      end: 300,
+      copies: [{ start: 400, end: 400 }],
+      haplotypes: [haplotype],
+    },
+  ]
+  // node 5 stands past node 4, and node 7 is a 200 bp copy of 2 and 3
+  const withCopy = new Map(nodes)
+    .set(5, node(400, 500, 0))
+    .set(7, node(0, 200, 1))
+  const read = (steps: [number, number, number?][], haplotype = 'HG002#1') =>
+    drawn(
+      laneRecords(withCopy, { listed: listed(haplotype) })([
+        fragment(steps),
+      ])[0]!.chains,
+    )
+
+  test('has a record either side of the stretch it skips and of its own copy, over neither', () => {
+    const forward: [number, number, number?][] = [
+      [1, 0, 0],
+      [4, 0, 300],
+      [7, 0],
+      [5, 0, 400],
+    ]
+    expect(read(forward)).toEqual([
+      { query: '0-100', target: '0-100', strand: '+', cigar: '100=' },
+      { query: '100-200', target: '300-400', strand: '+', cigar: '100=' },
+      { query: '400-500', target: '400-500', strand: '+', cigar: '100=' },
+    ])
+    expect(read(forward, 'HG003#1')).toEqual([
+      {
+        query: '0-500',
+        target: '0-500',
+        strand: '+',
+        cigar: '100=200D100=200I100=',
+      },
+    ])
+  })
+
+  test('has the same where it runs against the reference', () => {
+    expect(
+      read([
+        [5, 1, 400],
+        [7, 0],
+        [4, 1, 300],
+        [1, 1, 0],
+      ]),
+    ).toEqual([
+      { query: '0-100', target: '400-500', strand: '-', cigar: '100=' },
+      { query: '300-400', target: '300-400', strand: '-', cigar: '100=' },
+      { query: '400-500', target: '0-100', strand: '-', cigar: '100=' },
+    ])
+  })
+
+  test('keeps the skips that reach past the stretch, the additions off the copy, and those of under 50 bp at it', () => {
+    expect(
+      read([
+        [1, 0, 0],
+        [5, 0, 400],
+      ]),
+    ).toEqual([
+      { query: '0-200', target: '0-500', strand: '+', cigar: '100=300D100=' },
+    ])
+    expect(
+      read([
+        [1, 0, 0],
+        [7, 0],
+        [2, 0, 100],
+        [3, 0, 200],
+        [4, 0, 300],
+        [9, 0],
+        [5, 0, 400],
+      ]),
+    ).toEqual([
+      {
+        query: '0-740',
+        target: '0-500',
+        strand: '+',
+        cigar: '100=200I300=40I100=',
+      },
+    ])
+  })
+})

@@ -50,8 +50,18 @@ BIN=$E build moved moved.R.gfa --refs R --tile 1000
 # A skips 200 bp, 5 kb and 500 bp, and B the same 5 kb, which it has at 40000
 BIN=$P build wide wide.R.gfa --refs R --tile 10000
 "$P" events wide.R.walks.gz > /dev/null 2>&1
+# HPRC release 2 over TPSAB1, chr16:1,230,705-1,252,554, cut from its GRCh38 walk
+# file for five haplotypes: HG00621#1 and HG00408#1 are listed, HG00133#1 skips the
+# same stretch and is not, and nor are HG00280#2 and HG02451#1
+BIN=$P build tpsab1 tpsab1.GRCh38.gfa --refs GRCh38 --tile 1000
+{
+  echo "# graph:Z:$(grep -o 'graph:Z:[0-9a-f]*' tpsab1.GRCh38.walks.gz.idx | cut -d: -f3) reference:Z:GRCh38"
+  printf '#chrom\tstart\tend\tstretch\tcopies\thaplotypes\n'
+  printf 'chr16\t1230978\t1247503\t1232341-1247503\t1230978-1230979\tHG00621#1\n'
+  printf 'chr16\t1230978\t1247503\t1232341-1247503\t1230978-1230979 1232341-1247503\tHG00408#1\n'
+} | bgzip > tpsab1.GRCh38.moved-copies.v1.bed.gz
 # the paths that lanes are read from when zoomed out
-for name in assemblygap inversion lanepairs twopart; do
+for name in assemblygap inversion lanepairs tpsab1 twopart; do
   "$P" events "$name.GRCh38.walks.gz" > /dev/null 2>&1
 done
 # the whole graph as the coarse pair of a track that also names the events file

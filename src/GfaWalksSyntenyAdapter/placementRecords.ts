@@ -1,7 +1,9 @@
+import { panSNHaplotypeOrSample, withoutMovedCopies } from '@gmod/gfa-tabix'
+
 import { appendEdit, nodeLength, stepOffsets } from './sharedNodePairs.ts'
 
 import type { LaneWalk, PairChain, PairEdit } from './sharedNodePairs.ts'
-import type { WalkNode } from '@gmod/gfa-tabix'
+import type { Departure, MovedCopy, WalkNode } from '@gmod/gfa-tabix'
 
 interface Place {
   start: number
@@ -78,12 +80,66 @@ function runEdits({ firstRef, matches, own, inserted, deleted }: Run) {
   return edits
 }
 
+// The reference and the haplotype's own bases between two steps on the
+// reference, the second following the first
+function between(
+  last: Place,
+  next: Place,
+  ownStart: number,
+  ownEnd: number,
+): Departure {
+  return {
+    refStart: next.reversed ? next.end : last.end,
+    refEnd: next.reversed ? last.start : next.start,
+    altLength: ownEnd - ownStart,
+    invertedBp: 0,
+    repeatedBp: 0,
+  }
+}
+
+const NO_STEPS: ReadonlySet<number> = new Set()
+
+/**
+ * The steps of a fragment before which its walk skips a stretch `listed` names
+ * its haplotype on, or has its copy of one: @gmod/gfa-tabix's rule, by which the
+ * graph gives the haplotype no call there
+ */
+function stepsPastMovedCopies(
+  nodes: Map<number, WalkNode>,
+  fragment: LaneWalk,
+  hapAt: Float64Array,
+  listed: readonly MovedCopy[],
+): ReadonlySet<number> {
+  const steps: number[] = []
+  const departures: Departure[] = []
+  let last = -1
+  let lastPlace: Place | undefined
+  for (let i = 0; i < fragment.ids.length; i++) {
+    const place = placeOf(nodes, fragment, i)
+    if (place !== undefined) {
+      if (lastPlace !== undefined && follows(lastPlace, place)) {
+        steps.push(i)
+        departures.push(between(lastPlace, place, hapAt[last + 1]!, hapAt[i]!))
+      }
+      last = i
+      lastPlace = place
+    }
+  }
+  const haplotype = panSNHaplotypeOrSample(fragment.name)
+  const [read] = withoutMovedCopies(
+    [{ haplotype, covered: [], departures }],
+    listed,
+  )
+  return new Set(steps.filter((_, k) => read!.departures[k]!.gap))
+}
+
 function readSteps(
   nodes: Map<number, WalkNode>,
   fragment: LaneWalk,
   hapAt: Float64Array,
   from: number,
   to: number,
+  pastMovedCopies = NO_STEPS,
 ) {
   const records: PairChain[] = []
   let run: Run | undefined
@@ -105,13 +161,19 @@ function readSteps(
     const place = placeOf(nodes, fragment, i)
     if (place !== undefined) {
       const own = hapAt[i + 1]! - hapAt[i]!
-      if (run !== undefined && follows(run.lastRef, place)) {
-        run.inserted.push(hapAt[i]! - hapAt[run.last + 1]!)
-        run.deleted.push(
-          place.reversed
-            ? run.lastRef.start - place.end
-            : place.start - run.lastRef.end,
+      if (
+        run !== undefined &&
+        follows(run.lastRef, place) &&
+        !pastMovedCopies.has(i)
+      ) {
+        const { refStart, refEnd, altLength } = between(
+          run.lastRef,
+          place,
+          hapAt[run.last + 1]!,
+          hapAt[i]!,
         )
+        run.inserted.push(altLength)
+        run.deleted.push(refEnd - refStart)
         run.matches.push(place.end - place.start)
         run.own.push(own)
         run.last = i
@@ -269,9 +331,23 @@ function arrayRecord(
  * `placementRecords`' rule. A lane whose steps pass no node the reference
  * passes more than once has no stretch, so each fragment reads as
  * `placementRecords` reads it.
+ *
+ * `listed` is the list of moved copies on the reference sequence. A record ends
+ * where the walk skips a stretch the list names its haplotype on, and where it
+ * has its copy of one, and the next starts past it, so that no record says the
+ * haplotype skips the one or adds the other.
  */
-export function laneRecords(nodes: Map<number, WalkNode>) {
+export function laneRecords(
+  nodes: Map<number, WalkNode>,
+  { listed = [] }: { listed?: readonly MovedCopy[] } = {},
+) {
   const breaksOf = pickBreaks(nodes)
+  const listedOn = Map.groupBy(
+    listed.flatMap(copy =>
+      copy.haplotypes.map(name => ({ ...copy, haplotypes: [name] })),
+    ),
+    ({ haplotypes: [name] }) => name,
+  )
   return (fragments: LaneWalk[]) => {
     const stretches = arrayStretches(fragments.flatMap(breaksOf))
     return fragments.map(fragment => {
@@ -285,8 +361,10 @@ export function laneRecords(nodes: Map<number, WalkNode>) {
       }
       const chains: PairChain[] = []
       const arrays: ArrayRecord[] = []
+      const its = listedOn.get(panSNHaplotypeOrSample(fragment.name))
+      const past = its && stepsPastMovedCopies(nodes, fragment, hapAt, its)
       const read = (from: number, to: number) => {
-        for (const chain of readSteps(nodes, fragment, hapAt, from, to)) {
+        for (const chain of readSteps(nodes, fragment, hapAt, from, to, past)) {
           chains.push(chain)
         }
       }

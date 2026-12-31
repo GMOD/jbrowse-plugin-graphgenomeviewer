@@ -96,7 +96,8 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
   [list](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/moved-copies.md)
   made for the walk file, `<prefix>.<sample>.moved-copies.v1.bed.gz`. It lists
   the haplotypes that have near by, as sequence of their own, a stretch that the
-  graph has them skip, and the label of a skip then counts them
+  graph has them skip, and the label of a skip then counts them. A haplotype
+  lane read against the reference is blank there and at the haplotype's own copy
 - **The events file, for wide windows:** `gfa-to-tabix events <walk file>` of
   6.9.0 or later writes it beside the walk file, and
   `"eventsLocation": { "uri": "<walksUri>.walks.gz.events.gz" }` on a

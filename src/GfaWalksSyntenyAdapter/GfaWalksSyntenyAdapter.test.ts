@@ -1113,3 +1113,142 @@ test("a reference mapped to a sample the walk file has nothing of is read under 
   )
   expect(features).toHaveLength(3)
 })
+
+// HPRC release 2 over TPSAB1 (GfaTabixAdapter/test_data/walks8/build.sh), where two
+// of five haplotypes are listed as having the 15,162 bp they skip near by
+describe('the list of moved copies', () => {
+  const tpsab1 = {
+    refName: 'chr16',
+    assemblyName: 'hg38',
+    start: 1_229_703,
+    end: 1_253_575,
+  }
+  const moved = {
+    movedCopiesLocation: {
+      localPath: fixture('tpsab1').replace(
+        'walks.gz',
+        'moved-copies.v1.bed.gz',
+      ),
+      locationType: 'LocalPathLocation',
+    },
+  }
+  const readsLanes = { readsLanesAgainstAnchor: true }
+  const read = async (
+    slots: Record<string, unknown> = {},
+    opts: LaneFeatureOptions = {},
+  ) =>
+    firstValueFrom(
+      makeAdapter({ laneRibbons: 'reference', ...slots }, 'tpsab1')
+        .getFeatures(tpsab1, { ...readsLanes, ...opts } as never)
+        .pipe(toArray()),
+    )
+  const laneOf = (found: Awaited<ReturnType<typeof read>>, lane: string) =>
+    found
+      .filter(f => mateOf(f).assemblyName === lane)
+      .map(f => f.toJSON() as Record<string, unknown>)
+  // where on the reference a lane's records have an op of 100 bp or more
+  const large = (lane: Record<string, unknown>[]) =>
+    lane.map(record => {
+      let at = record.start as number
+      return [...String(record.CIGAR).matchAll(/(\d+)([=XID])/g)].flatMap(
+        ([, len, op]) => {
+          const from = at
+          at += op === 'I' ? 0 : Number(len)
+          return (op === 'I' || op === 'D') && Number(len) >= 100
+            ? [`${from} ${len}${op}`]
+            : []
+        },
+      )
+    })
+
+  test('a lane read against the reference has no record over the stretch it is listed as having, nor over its copy, and keeps its other changes', async () => {
+    const [without, withList] = await Promise.all([read(), read(moved)])
+    for (const [lane, copyBp] of [
+      ['HG00621#1', 15_741],
+      ['HG00408#1', 10_320],
+    ] as const) {
+      const whole = laneOf(without, lane)
+      const cut = laneOf(withList, lane)
+      expect(large(whole)).toEqual([
+        [
+          `1230978 ${copyBp}I`,
+          '1231002 297D',
+          '1231414 138D',
+          '1232341 204I',
+          '1232341 15162D',
+          '1248166 135D',
+        ],
+      ])
+      expect(cut.map(({ start, end }) => [start, end])).toEqual([
+        [1_229_703, 1_230_978],
+        [1_230_978, 1_232_341],
+        [1_247_503, 1_253_575],
+      ])
+      expect(large(cut)).toEqual([
+        [],
+        ['1231002 297D', '1231414 138D'],
+        ['1248166 135D'],
+      ])
+      const own = (records: Record<string, unknown>[]) =>
+        records.map(record => record.mate as SyntenyMate)
+      expect(own(cut)[0]!.start).toBe(own(whole)[0]!.start)
+      expect(own(cut)[1]!.start - own(cut)[0]!.end).toBe(copyBp)
+      expect(own(cut)[2]!.start - own(cut)[1]!.end).toBe(204)
+      expect(own(cut)[2]!.end).toBe(own(whole)[0]!.end)
+    }
+  })
+
+  test('a lane it does not name keeps its records whole: one that skips the same stretch, one that skips part of it, and one with sequence of its own at the copy', async () => {
+    const [without, withList] = await Promise.all([read(), read(moved)])
+    for (const lane of ['HG00133#1', 'HG00280#2', 'HG02451#1']) {
+      expect(laneOf(withList, lane)).toEqual(laneOf(without, lane))
+    }
+    expect(large(laneOf(withList, 'HG00133#1')).flat()).toContain(
+      '1232341 15162D',
+    )
+    expect(large(laneOf(withList, 'HG00280#2')).flat()).toContain(
+      '1238056 985D',
+    )
+    expect(large(laneOf(withList, 'HG02451#1')).flat()).toContain(
+      '1230978 15454I',
+    )
+  })
+
+  test('the lanes read from the paths of the events file have none there either', async () => {
+    const events = `${fixture('tpsab1')}.events.gz`
+    const found = await read(
+      {
+        ...moved,
+        eventsLocation: {
+          localPath: events,
+          locationType: 'LocalPathLocation',
+        },
+      },
+      { lodTier: 'coarse' },
+    )
+    const placed = (lane: string) =>
+      laneOf(found, lane).map(({ start, end, coarseCigar }) => [
+        start,
+        end,
+        String(coarseCigar).match(/\d{4,}[ID]/g),
+      ])
+    for (const lane of ['HG00621#1', 'HG00408#1']) {
+      expect(placed(lane)).toEqual([
+        [1_229_703, 1_230_978, null],
+        [1_230_978, 1_232_341, null],
+        [1_247_503, 1_253_575, null],
+      ])
+    }
+    expect(placed('HG00133#1')).toEqual([[1_229_703, 1_253_575, ['15162D']]])
+  })
+
+  test('lanes read against each other do not read it', async () => {
+    const moves = vi.spyOn(Adapter.prototype, 'getMovedCopies')
+    const neighbours = { laneRibbons: 'neighbours' }
+    expect(
+      (await read({ ...moved, ...neighbours })).map(f => f.toJSON()),
+    ).toEqual((await read(neighbours)).map(f => f.toJSON()))
+    expect(moves).not.toHaveBeenCalled()
+    moves.mockRestore()
+  })
+})
