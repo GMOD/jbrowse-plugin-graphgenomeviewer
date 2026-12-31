@@ -10,6 +10,7 @@ import { firstValueFrom } from 'rxjs'
 import { toArray } from 'rxjs/operators'
 
 import { PairTargetError } from '../synteny/lanePairs.ts'
+import { twoBitRunsOfN } from '../twoBitRunsOfN.ts'
 import Adapter from './GfaWalksSyntenyAdapter.ts'
 import configSchema from './configSchema.ts'
 import GfaWalksSyntenyAdapterF from './index.ts'
@@ -22,6 +23,8 @@ import {
 import type { LaneFeatureOptions } from '../synteny/lanePairs.ts'
 import type { PairChain, PairEdit } from './sharedNodePairs.ts'
 import type { SyntenyMate } from '@jbrowse/synteny-core'
+
+vi.mock('../twoBitRunsOfN.ts')
 
 // Four walks over a 3.6 kb reference of six 600 bp nodes, in 1 kb tiles
 // (GfaTabixAdapter/walkFiles.test.ts builds on the same files):
@@ -709,7 +712,7 @@ test("the adapter type expands walksUri with the schema's preprocessor", () => {
   })
 })
 
-test('the adapter type declares lanes, lane pairs and the graph cut', () => {
+test('the adapter type declares lanes, lane pairs, the graph cut and that it reads the reference', () => {
   const pluginManager = new PluginManager()
   GfaWalksSyntenyAdapterF(pluginManager)
   pluginManager.createPluggableElements()
@@ -720,6 +723,7 @@ test('the adapter type declares lanes, lane pairs and the graph cut', () => {
     'headerLanes',
     'lanePairsOnAnchor',
     'lanePairBatches',
+    'readsReference',
   ])
 })
 
@@ -1490,5 +1494,212 @@ describe("a skip across the window's edge, in lanes read against the reference",
     ])
     expect(await ends('HG00621#1', {})).toEqual(stated)
     expect(await ends('HG00133#1', listed)).toEqual(stated)
+  })
+})
+
+// HPRC release 2 over chr1:12,952,384-13,006,384, where GRCh38 has 50 kb of N that
+// both haplotypes skip with the 517 bp after it, 23 kb of their own in its place
+// (GfaTabixAdapter/test_data/walks8/build.sh)
+describe('a run of N of the reference', () => {
+  const N = { start: 12_954_384, end: 13_004_384 }
+  const REJOINS = 13_004_901
+  const region = {
+    refName: 'chr1',
+    originalRefName: '1',
+    assemblyName: 'hg38',
+    start: 12_952_384,
+    end: 13_006_384,
+  }
+  const local = (path: string) => ({
+    localPath: path,
+    locationType: 'LocalPathLocation',
+  })
+  // the bases of the assembly as its sequence file has them, by its own name for chr1
+  const bases = vi.fn(
+    ({
+      refName,
+      start,
+      end,
+    }: {
+      refName: string
+      start: number
+      end: number
+    }) =>
+      Promise.resolve(
+        refName === '1'
+          ? Array.from({ length: end - start }, (_, i) =>
+              start + i >= N.start && start + i < N.end ? 'N' : 'A',
+            ).join('')
+          : undefined,
+      ),
+  )
+  const events = {
+    eventsLocation: local(`${fixture('chr1n')}.events.gz`),
+  }
+  const lanes = (type: string | undefined, slots: object = {}) => {
+    const walks = fixture('chr1n')
+    return new Adapter(
+      configSchema.create({
+        walksLocation: local(walks),
+        walksIndex: local(`${walks}.idx`),
+        assemblyNames: ['hg38'],
+        assemblyNameToPanSN: { hg38: 'GRCh38' },
+        laneRibbons: 'reference',
+        ...slots,
+      }),
+      () =>
+        Promise.resolve({
+          dataAdapter: {
+            getSequence: bases,
+            getConf: () => local('/hg38.2bit'),
+          },
+        } as never),
+      undefined,
+      type === undefined ? undefined : { type },
+    )
+  }
+  const FASTA = 'BgzipFastaAdapter'
+  const TWO_BIT = 'TwoBitAdapter'
+  const read = async (
+    adapter: Adapter,
+    opts: Record<string, unknown> = {},
+    window: Partial<typeof region> = {},
+  ) =>
+    (
+      await firstValueFrom(
+        adapter
+          .getFeatures(
+            { ...region, ...window },
+            { readsLanesAgainstAnchor: true, ...opts },
+          )
+          .pipe(toArray()),
+      )
+    ).map(f => {
+      let at = f.get('start')
+      const cigar = String(f.get('CIGAR') ?? f.get('coarseCigar'))
+      const ops = [...cigar.matchAll(/(\d+)(?::\d+)?([=XIDM])/g)].map(
+        ([, len, op]) => {
+          const start = at
+          at += op === 'I' ? 0 : Number(len)
+          return { op: op!, len: Number(len), start, end: at }
+        },
+      )
+      expect(at).toBe(f.get('end'))
+      return {
+        lane: `${mateOf(f).assemblyName} ${f.get('strand')}`,
+        start: f.get('start'),
+        end: f.get('end'),
+        ops,
+      }
+    })
+  type Read = Awaited<ReturnType<typeof read>>
+  // from where the walks leave the reference for the run of N to where they are back
+  const inDeparture = (found: Read) =>
+    found.flatMap(({ ops }) =>
+      ops.filter(
+        ({ op, start, end }) =>
+          (start < REJOINS && end > N.start) ||
+          (op === 'I' && (start === N.start || start === REJOINS)),
+      ),
+    )
+  const large = (found: Read) =>
+    found.map(({ lane, ops }) => [
+      lane,
+      ops
+        .filter(({ op, len }) => (op === 'I' || op === 'D') && len >= 100)
+        .map(({ op, len, start }) => `${start} ${len}${op}`),
+    ])
+
+  beforeEach(() => {
+    bases.mockClear()
+    vi.mocked(twoBitRunsOfN)
+      .mockClear()
+      .mockResolvedValue([[N.start, N.end]])
+  })
+
+  test.each([
+    ['the walk file', {}, {}],
+    ['the events file', events, { lodTier: 'coarse' }],
+  ])(
+    'a lane read from %s has no op anywhere in the departure that skips it, and keeps the others',
+    async (_, slots, opts) => {
+      for (const type of [FASTA, TWO_BIT]) {
+        const found = await read(lanes(type, slots), opts)
+        expect(inDeparture(found)).toEqual([])
+        expect(found.filter(({ end }) => end === N.start)).toHaveLength(3)
+        expect(found.filter(({ start }) => start === REJOINS)).toHaveLength(3)
+        const before = found.filter(({ end }) => end === N.start)
+        const added = { 'HG00097#1 1': 60_148 }
+        expect(large(before).sort()).toEqual(
+          ['HG00097#1 1', 'NA21309#2 -1', 'NA21309#2 1'].map(lane => [
+            lane,
+            expect.arrayContaining([
+              `12953788 ${(added as Record<string, number>)[lane] ?? 60_139}I`,
+            ]) as unknown,
+          ]),
+        )
+      }
+    },
+  )
+
+  test('a skip of it that crosses an edge of the window is judged by all it skips', async () => {
+    // hg38.2bit lists its runs; of a FASTA the window's bases are read
+    const past = { start: 13_004_500, end: 13_006_384 }
+    const ofTheRest = (found: Read) =>
+      found.map(({ start, ops }) => [start, ops[0]!.op])
+    const stated = await read(lanes(undefined), {}, past)
+    expect(ofTheRest(stated)).toEqual(stated.map(() => [past.start, 'D']))
+    for (const type of [FASTA, TWO_BIT]) {
+      const found = await read(lanes(type), {}, past)
+      expect(ofTheRest(found)).toEqual(stated.map(() => [REJOINS, '=']))
+    }
+    // the chromosome has no N there
+    vi.mocked(twoBitRunsOfN).mockResolvedValue([])
+    expect(await read(lanes(TWO_BIT), {}, past)).toEqual(stated)
+  })
+
+  test('is read once, over the window, by the name the sequence has for it, and not where the window is over 1 Mb', async () => {
+    await read(lanes(FASTA))
+    expect(bases.mock.calls.map(([asked]) => asked)).toEqual([
+      { refName: '1', start: region.start, end: region.end },
+    ])
+    bases.mockClear()
+    await read(lanes(FASTA), {}, { start: 12_000_000, end: 13_006_384 })
+    expect(bases).not.toHaveBeenCalled()
+  })
+
+  test("is not looked for in a haplotype's own genome, whose sequence comes with a region on it", async () => {
+    for (const type of [FASTA, TWO_BIT]) {
+      const adapter = lanes(type)
+      for (const assemblyName of ['HG00097#1', 'HG00097.1']) {
+        expect(await read(adapter, {}, { assemblyName })).toEqual([])
+      }
+    }
+    expect(bases).not.toHaveBeenCalled()
+    expect(twoBitRunsOfN).not.toHaveBeenCalled()
+  })
+
+  test('is asked for by no header, which an adapter built without the sequence gives the same', async () => {
+    const [without, withIt] = await Promise.all(
+      [lanes(undefined), lanes(FASTA)].map(adapter =>
+        adapter.getHeader({ readsLanesAgainstAnchor: true }),
+      ),
+    )
+    expect(without).toEqual(withIt)
+    expect(without!.lanes).toHaveLength(2)
+    expect(bases).not.toHaveBeenCalled()
+  })
+
+  test('is skipped as before where the request names no sequence, or one that has none, and no lane read against another asks', async () => {
+    const without = await read(lanes(undefined))
+    expect(without).toHaveLength(3)
+    expect(
+      large(without).every(([, ops]) => ops!.includes(`${N.start} 50517D`)),
+    ).toBe(true)
+    await read(lanes(FASTA, { laneRibbons: 'neighbours' }))
+    await read(lanes(FASTA), { readsLanesAgainstAnchor: undefined })
+    expect(bases).not.toHaveBeenCalled()
+    bases.mockResolvedValueOnce(undefined)
+    expect(await read(lanes(FASTA))).toEqual(without)
   })
 })

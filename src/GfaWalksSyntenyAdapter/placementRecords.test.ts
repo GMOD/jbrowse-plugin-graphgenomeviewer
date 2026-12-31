@@ -5,6 +5,7 @@ import {
 } from './placementRecords.ts'
 import { arrayFeature } from './walkLanes.ts'
 
+import type { ReferenceN } from '../referenceGaps.ts'
 import type { PairChain } from './sharedNodePairs.ts'
 import type { LaneDeparture } from './walkLanes.ts'
 import type { MovedCopy } from '@gmod/gfa-tabix'
@@ -617,5 +618,145 @@ describe("a skip across the window's edge", () => {
     ['a jump back', { rejoinPos: 100 }],
   ])('is not read into %s', (_, more) => {
     expect(drawnOver(right, leaves('+', 'right', more)).cigar).toBe('200=')
+  })
+})
+
+describe('a departure that skips a run of N of the reference', () => {
+  const window = { start: 0, end: 400 }
+  const everywhere = (...gaps: [number, number][]) => ({
+    gaps,
+    start: 0,
+    end: Infinity,
+  })
+  const over = (
+    steps: [number, number, number?][],
+    referenceN: ReferenceN,
+    more: { window?: typeof window; listed?: MovedCopy[] } = {},
+  ) =>
+    drawn(
+      laneRecords(nodes, { window, referenceN, ...more })([fragment(steps)])[0]!
+        .chains,
+    )
+  const skips: [number, number, number?][] = [
+    [1, 0, 0],
+    [9, 0],
+    [4, 0, 300],
+  ]
+  const eitherSide = [
+    { query: '0-100', target: '0-100', strand: '+', cigar: '100=' },
+    { query: '140-240', target: '300-400', strand: '+', cigar: '100=' },
+  ]
+
+  test.each([
+    ['inside it', [150, 250]],
+    ['at its start', [50, 180]],
+    ['at its end', [180, 350]],
+    ['over it all', [50, 350]],
+    ['of a base of it', [90, 101]],
+  ] as [string, [number, number]][])(
+    'is stated by no record, neither what it skips nor the bases in its place, with the run %s',
+    (_, run) => {
+      expect(over(skips, everywhere(run))).toEqual(eitherSide)
+    },
+  )
+
+  test('is stated by none where the haplotype runs against the reference', () => {
+    expect(
+      over(
+        [
+          [4, 1, 300],
+          [9, 0],
+          [1, 1, 0],
+        ],
+        everywhere([150, 250]),
+      ),
+    ).toEqual([
+      { query: '0-100', target: '300-400', strand: '-', cigar: '100=' },
+      { query: '140-240', target: '0-100', strand: '-', cigar: '100=' },
+    ])
+  })
+
+  test('leaves the departures beside it as they are, and one that only touches a run', () => {
+    const steps: [number, number, number?][] = [
+      [1, 0, 0],
+      [8, 0],
+      [3, 0, 200],
+      [9, 0],
+      [4, 0, 300],
+    ]
+    const whole = [
+      {
+        query: '0-365',
+        target: '0-400',
+        strand: '+',
+        cigar: '100=25I100D100=40I100=',
+      },
+    ]
+    // over bases the haplotype walks, up to where it leaves and from where it is back
+    const beside = everywhere([20, 100], [200, 210], [290, 310])
+    expect(over(steps, beside)).toEqual(whole)
+    expect(over(steps, everywhere([120, 140]))).toEqual([
+      { query: '0-100', target: '0-100', strand: '+', cigar: '100=' },
+      {
+        query: '125-365',
+        target: '200-400',
+        strand: '+',
+        cigar: '100=40I100=',
+      },
+    ])
+  })
+
+  test('ends the same records where the list of moved copies names it too', () => {
+    const listed = [
+      { start: 100, end: 300, copies: [], haplotypes: ['HG002#1'] },
+    ]
+    expect(over(skips, everywhere(), { listed })).toEqual(eitherSide)
+    expect(over(skips, everywhere([150, 250]), { listed })).toEqual(eitherSide)
+  })
+
+  describe("across the window's edge", () => {
+    const right = { start: 0, end: 160 }
+    const read = fragment([[1, 0, 0]])
+    const departure: LaneDeparture = {
+      name: read.name,
+      hapStart: 100,
+      ownBp: 40,
+      leavePos: 100,
+      leaveReversed: false,
+      rejoinPos: 300,
+      rejoinReversed: false,
+    }
+    // with the walk's next step read, and without it
+    const ends = (
+      referenceN: ReferenceN,
+      more: Partial<LaneDeparture> = {},
+    ) => [
+      over(skips, referenceN, { window: right })[0]!.cigar,
+      drawn(
+        laneRecords(nodes, {
+          window: right,
+          referenceN,
+          departures: [{ ...departure, ...more }],
+        })([read])[0]!.chains,
+      )[0]!.cigar,
+    ]
+
+    test('is judged by all it skips, past the window too', () => {
+      expect(ends(everywhere([200, 250]))).toEqual(['100=', '100='])
+      expect(ends(everywhere([120, 140]))).toEqual(['100=', '100='])
+      expect(ends(everywhere([310, 350]))).toEqual(['100=40I60D', '100=40I60D'])
+    })
+
+    test('is not stated where part of what it skips was not looked for N', () => {
+      const looked = (end: number) => ({ gaps: [], start: 0, end })
+      expect(ends(looked(160))).toEqual(['100=', '100='])
+      expect(ends(looked(300))).toEqual(['100=40I60D', '100=40I60D'])
+    })
+
+    test('is not stated over a gap in the assembly, with or without N there', () => {
+      const gap = { nBp: 40, missingBp: 40 }
+      expect(ends(everywhere(), gap)[1]).toBe('100=')
+      expect(ends(everywhere([200, 250]), gap)[1]).toBe('100=')
+    })
   })
 })

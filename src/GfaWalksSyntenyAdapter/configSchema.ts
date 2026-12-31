@@ -21,7 +21,11 @@ import type { Instance } from '@jbrowse/mobx-state-tree'
  * bubble with equal bases on both sides is written as mismatches and any other
  * as an insertion and a deletion. Where the assemblies are scaffolds, give
  * `gfa-to-tabix` (6.8.0 or later) their runs of N with `--gaps`: a lane then
- * states no change across a gap in its assembly.
+ * states no change across a gap in its assembly. In a JBrowse later than
+ * 5.0.0-rc.4 a lane read against the reference states none across a run of 10 N or
+ * more of the reference either. The assembly's sequence says where those are: a
+ * `.2bit` over any width, another file over a window of up to 1 Mb, and with one of
+ * those a skip that runs past the window is blank.
  *
  * `walksUri` takes the prefix of one reference's walk file, `<prefix>.<sample>`,
  * and resolves `<walksUri>.walks.gz` and its directory `<walksUri>.walks.gz.idx`.

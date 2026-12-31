@@ -2,6 +2,7 @@ import { panSNHaplotypeOrSample, withoutMovedCopies } from '@gmod/gfa-tabix'
 
 import { appendEdit, nodeLength, stepOffsets } from './sharedNodePairs.ts'
 
+import type { ReferenceN } from '../referenceGaps.ts'
 import type { LaneWalk, PairChain, PairEdit } from './sharedNodePairs.ts'
 import type { LaneDeparture } from './walkLanes.ts'
 import type { Departure, MovedCopy, WalkNode } from '@gmod/gfa-tabix'
@@ -120,6 +121,29 @@ function areMovedCopies(
     listed,
   )
   return read!.departures.map(({ gap }) => gap === true)
+}
+
+// Whether a departure skips any of a run of N of the reference. A lane states no change
+// across a gap in the reference, as it states none across one in its own assembly:
+// nobody knows what the reference has there, so neither what a haplotype lacks of it
+// nor whether the bases it has in its place are more. A run is one of 10 N or more
+// (`LEAST_N` in referenceGaps.ts), which is what the graph display takes for a gap, and
+// a departure that skips no base of the reference holds none
+function holdsN(
+  { refStart, refEnd }: Departure,
+  { gaps }: Pick<ReferenceN, 'gaps'>,
+) {
+  let lo = 0
+  let hi = gaps.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (gaps[mid]![1] <= refStart) {
+      lo = mid + 1
+    } else {
+      hi = mid
+    }
+  }
+  return refEnd > refStart && lo < gaps.length && gaps[lo]![0] < refEnd
 }
 
 // Each place where a fragment leaves the reference and rejoins it further on the
@@ -452,6 +476,13 @@ function arrayRecord(
  * or begins with the part of it inside, whether or not the walk's next step is
  * among the ones read. It has none where the list names the skip, nor where the
  * contig between its ends was left out or is a gap in the assembly.
+ *
+ * `referenceN` is where the reference is N, as far as it was looked for. A departure
+ * that skips any of a run of N is stated by no record: one ends at its start and the
+ * next begins at its end, with neither the reference skipped nor the haplotype's own
+ * bases between them, nor any part of it at an edge of the window. The whole skip is
+ * asked about, not the part in the window, so an edge states none of a skip that was
+ * not looked for N from end to end.
  */
 export function laneRecords(
   nodes: Map<number, WalkNode>,
@@ -459,13 +490,22 @@ export function laneRecords(
     listed = [],
     window,
     departures = [],
+    referenceN,
   }: {
     listed?: readonly MovedCopy[]
     window?: Span
     departures?: LaneDeparture[]
+    referenceN?: ReferenceN
   } = {},
 ) {
   const breaksOf = pickBreaks(nodes)
+  const overN = (departure: Departure) =>
+    referenceN !== undefined && holdsN(departure, referenceN)
+  const freeOfN = (departure: Departure) =>
+    referenceN === undefined ||
+    (departure.refStart >= referenceN.start &&
+      departure.refEnd <= referenceN.end &&
+      !holdsN(departure, referenceN))
   const departuresOf = window && Map.groupBy(departures, ({ name }) => name)
   const listedOn = Map.groupBy(
     listed.flatMap(copy =>
@@ -504,10 +544,16 @@ export function laneRecords(
             window && (refStart < window.start || refEnd > window.end)
               ? edgeReached(departure, window)
               : undefined
-          if (moved[k] || edge) {
+          if (moved[k] || edge || overN(departure)) {
             startsAnew.add(step)
           }
-          if (edge && !moved[k] && !inArray(left) && !inArray(step)) {
+          if (
+            edge &&
+            !moved[k] &&
+            freeOfN(departure) &&
+            !inArray(left) &&
+            !inArray(step)
+          ) {
             const reversed = fragment.against[step] === 1
             edgeSkips.push({ departure, edge, at, reversed })
           }
@@ -517,7 +563,11 @@ export function laneRecords(
           const at = left.hapStart - fragment.hapStart
           const departure = rejoined.has(at) ? undefined : skipOf(left)
           const edge = departure && window && edgeReached(departure, window)
-          if (edge && !areMovedCopies(haplotype, [departure], its)[0]) {
+          if (
+            edge &&
+            freeOfN(departure) &&
+            !areMovedCopies(haplotype, [departure], its)[0]
+          ) {
             const reversed = left.leaveReversed
             edgeSkips.push({ departure, edge, at, reversed })
           }

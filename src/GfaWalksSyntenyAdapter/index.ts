@@ -1,3 +1,4 @@
+import { READS_REFERENCE } from '@jbrowse/core/data_adapters/dataAdapterCache'
 import AdapterType from '@jbrowse/core/pluggableElementTypes/AdapterType'
 
 import configSchema, { WalkTabixSyntenyAdapter } from './configSchema.ts'
@@ -26,12 +27,14 @@ export default function GfaWalksSyntenyAdapterF(pluginManager: PluginManager) {
           // the capabilities GbzBaseSyntenyAdapter declares, for the same
           // reasons: the header lists every haplotype as a lane, and one read
           // of an anchor window answers any pair of lanes, or several. The
-          // header's lanesReadAgainstAnchor sets which the display reads
+          // header's lanesReadAgainstAnchor sets which the display reads. The
+          // reference says where it is N, which no lane skips
           adapterCapabilities: [
             'getSubgraph',
             'headerLanes',
             'lanePairsOnAnchor',
             'lanePairBatches',
+            READS_REFERENCE,
           ],
           adapterMetadata: metadata,
           getAdapterClass: () =>

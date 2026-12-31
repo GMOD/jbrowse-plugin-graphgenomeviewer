@@ -20,6 +20,7 @@ import { isRecord } from '../isRecord.ts'
 import { locationIsSet } from '../locationName.ts'
 import { isReadLimitError } from '../nodeLimitError.ts'
 import { PanSNRefNames, openWalkReader } from '../panSNTabix.ts'
+import { readReferenceN } from '../referenceGaps.ts'
 import { ComparativeAdapterBase } from '../synteny/ComparativeAdapterBase.ts'
 import SyntenyFeature from '../synteny/SyntenyFeature.ts'
 import {
@@ -44,6 +45,7 @@ import {
 } from './walkLanes.ts'
 
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
+import type { ReferenceN } from '../referenceGaps.ts'
 import type { LaneFeatureOptions, LanePair } from '../synteny/lanePairs.ts'
 import type { GfaWalksSyntenyAdapterConfig } from './configSchema.ts'
 import type { FoldedCut } from './foldedLanes.ts'
@@ -55,9 +57,12 @@ import type {
   MovedCopy,
   WalkNode,
 } from '@gmod/gfa-tabix'
-import type { BaseOptions } from '@jbrowse/core/data_adapters/BaseAdapter'
+import type {
+  BaseOptions,
+  BaseSequenceAdapter,
+} from '@jbrowse/core/data_adapters/BaseAdapter'
 import type { Feature } from '@jbrowse/core/util'
-import type { Region } from '@jbrowse/core/util/types'
+import type { AugmentedRegion, Region } from '@jbrowse/core/util/types'
 
 // The lane a walk belongs to, as the walk file's header lists it: `grape` for
 // the path `grape#chr1`, which has no haplotype field
@@ -127,7 +132,11 @@ interface LaneReading {
   walking: Set<string>
   statesRead: boolean
   movedCopies: readonly MovedCopy[]
-  edges?: { window: Region; departures: LaneDeparture[] }
+  edges?: {
+    window: Region
+    departures: LaneDeparture[]
+    referenceN: ReferenceN | undefined
+  }
 }
 
 function alignedLanes({
@@ -483,6 +492,39 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     }
   }
 
+  // Where the reference is N, from the sequence of the assembly the request is on,
+  // which is the reference's: a region on another assembly is answered with nothing
+  // before this is asked (getFeatures).
+  // A JBrowse whose lanes' request names none, as 5.0.0-rc.4's, has lanes say they
+  // skip N as they do other bases
+  private async referenceN(
+    { refName, originalRefName = refName, start, end }: AugmentedRegion,
+    { signal }: LaneFeatureOptions,
+  ) {
+    const { sequenceAdapterConfig, pluginManager } = this
+    return (
+      sequenceAdapterConfig &&
+      readReferenceN(
+        async () => {
+          const { dataAdapter } = await this.getSubAdapter(
+            sequenceAdapterConfig,
+          )
+          return 'getSequence' in dataAdapter
+            ? (dataAdapter as BaseSequenceAdapter)
+            : undefined
+        },
+        {
+          type: sequenceAdapterConfig.type,
+          refName: originalRefName,
+          start,
+          end,
+          signal,
+          pluginManager,
+        },
+      )
+    )
+  }
+
   /**
    * Each haplotype's records against the reference, on the reference with the
    * haplotype as its mate: read from where the walk file places its steps
@@ -498,7 +540,7 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * the stretch a haplotype skips nor its own copy of it, and fail where the
    * track names a list that can't be read. A record of such a lane beside a skip
    * that crosses an edge of the window goes on to the edge, over the part of the
-   * skip inside.
+   * skip inside. None states a change across a run of N of the reference.
    */
   private async anchorFeatures(
     refName: string,
@@ -525,12 +567,12 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
     }
     const { start, end } = region
     const status = `Reading walks ${region.refName}:${start.toLocaleString()}-${end.toLocaleString()}`
-    const [{ folded, placed, notes: unread }, movedCopies = []] =
+    const againstReference = this.readsAgainstReference(opts)
+    const [{ folded, placed, notes: unread }, movedCopies = [], referenceN] =
       await Promise.all([
         this.laneWalks(refName, region, prefixes, opts, status),
-        this.readsAgainstReference(opts)
-          ? this.movedCopiesForLanes(region, opts)
-          : undefined,
+        againstReference ? this.movedCopiesForLanes(region, opts) : undefined,
+        againstReference ? this.referenceN(region, opts) : undefined,
       ])
     const { nodes, fragments, departures, beyond = [] } = placed()
     // lanes come back in the order the fetch names them, which is the order
@@ -563,10 +605,16 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       rank,
       laneOf,
       walking,
-      statesRead: !this.readsAgainstReference(opts),
+      statesRead: !againstReference,
       movedCopies,
-      ...(this.readsAgainstReference(opts)
-        ? { edges: { window: region, departures: departures.concat(beyond) } }
+      ...(againstReference
+        ? {
+            edges: {
+              window: region,
+              departures: departures.concat(beyond),
+              referenceN,
+            },
+          }
         : {}),
     }
     const readsLanes = opts.readsLanesAgainstAnchor === true

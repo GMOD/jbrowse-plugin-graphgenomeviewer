@@ -60,8 +60,11 @@ BIN=$P build tpsab1 tpsab1.GRCh38.gfa --refs GRCh38 --tile 1000
   printf 'chr16\t1230978\t1247503\t1232341-1247503\t1230978-1230979\tHG00621#1\n'
   printf 'chr16\t1230978\t1247503\t1232341-1247503\t1230978-1230979 1232341-1247503\tHG00408#1\n'
 } | bgzip > tpsab1.GRCh38.moved-copies.v1.bed.gz
+# the same over the run of N at chr1:12,954,384-13,004,384, which most haplotypes skip
+# with the 517 bp after it, for two of them, one with a contig each way
+BIN=$P build chr1n chr1n.GRCh38.gfa --refs GRCh38 --tile 1000
 # the paths that lanes are read from when zoomed out
-for name in assemblygap inversion lanepairs tpsab1 twopart; do
+for name in assemblygap chr1n inversion lanepairs tpsab1 twopart; do
   "$P" events "$name.GRCh38.walks.gz" > /dev/null 2>&1
 done
 # the whole graph as the coarse pair of a track that also names the events file
