@@ -10,13 +10,12 @@
 | Tube map              | node order, widths log-scaled                | W or P lines                 |
 | Tube map on reference | reference bp                                 | W or P lines and a reference |
 
-- **Force-directed** uses the stress engine in a graph track, which holds the
-  reference level and keeps each allele on its side of it across a zoom, and
-  Bandage's OGDF FMMM engine in a graph view, which lays out unbranching runs,
-  so a 15,000-node cut draws in a few seconds. The Layout menu and the settings
-  dialog switch engines. A graph view opened from a track draws FMMM too, even
-  where the track picks stress: stress is the track's default, and a config at
-  its default states no engine to pass on
+- **Force-directed** holds the reference level and keeps each allele on its side
+  of it across a zoom, in a graph track and in a graph view (the stress engine).
+  A graph view uses Bandage's OGDF FMMM engine instead for a graph with no
+  reference, and for one whose reference passes a segment twice, as a syng
+  graph's does. FMMM lays out unbranching runs, so a 15,000-node cut draws in a
+  few seconds. The Layout menu and the settings dialog switch engines
 - In a linear view's track, a force-directed drawing is cut on a fixed grid and
   held while the view stays inside its cut, so a pan lays nothing out again
   until the view crosses to the next cut. The track keeps its last four cuts, so
