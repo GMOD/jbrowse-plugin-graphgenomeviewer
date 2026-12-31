@@ -91,7 +91,7 @@
   that lists more than it had room for when the drawing was laid out scrolls
 - **Show › Show links that skip reference** (on by default) draws each link that
   skips reference sequence, with no words, as an arch over what it skips. In a
-  graph with walks the arch is a solid line in link grey at its walks' width;
+  graph with walks the arch is a solid line in link grey, as thin as any link;
   without walks it is a solid line in near-black, darker than the grey links.
   Where the span it jumps on screen is short it arches low between its ends, and
   where too short to arch it is a plain line. The key's row is the skip's arch

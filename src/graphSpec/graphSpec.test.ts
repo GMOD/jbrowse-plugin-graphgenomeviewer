@@ -339,7 +339,7 @@ test('ggvSpec states GGV defaults where a spec states none: threads folded, Band
   const bandage = ggvSpec({ transform: [] })
   expect(bandage.transform).toEqual([])
   expect(bandage.nodes?.encoding?.strokeWidth).toEqual({ value: 12 })
-  expect(bandage.links?.encoding?.strokeWidth).toEqual({ value: 2 })
+  expect(bandage.links?.encoding?.strokeWidth).toEqual({ value: 1 })
   expect(ggvSpec({ layout: { mode: 'tubemap' } }).transform).toEqual([
     THREADS,
     { type: 'merge' },

@@ -195,7 +195,7 @@ Auto-generated from `ggvDefaults` in [`src/graphSpec/hostSpec.ts`](https://githu
 | The spec states | GGV adds, where the spec leaves it unset |
 | --- | --- |
 | a node layout, no `transform` | `{"transform":[{"type":"fold","threshold":"auto"}],"frame":"view"}` |
-| a node layout and a `transform` with no fold | `{"transform":[],"frame":"view","nodes":{"encoding":{"strokeWidth":{"value":12}}},"links":{"encoding":{"strokeWidth":{"value":2}}}}` |
+| a node layout and a `transform` with no fold | `{"transform":[],"frame":"view","nodes":{"encoding":{"strokeWidth":{"value":12}}},"links":{"encoding":{"strokeWidth":{"value":1}}}}` |
 | `layout.mode` `tubemap` or `tubemapref` | `{"transform":[{"type":"fold","threshold":"auto"},{"type":"merge"}],"frame":"view"}` |
 <!-- prettier-ignore-end -->
 <!-- end generated: GGV defaults -->
