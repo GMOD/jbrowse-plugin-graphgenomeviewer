@@ -1,3 +1,4 @@
+import { CIGAR_I, CIGAR_INDEL_MASK } from '@jbrowse/cigar-utils'
 import {
   clipSyntenyFeature,
   getAlignmentOps,
@@ -18,7 +19,7 @@ interface ClippedIntervals extends Interval {
   mateEnd: number
 }
 
-type Run = ReturnType<typeof splitSyntenyFeatureAtGaps>[number]
+type ClippedSyntenyFeature = NonNullable<ReturnType<typeof clipSyntenyFeature>>
 
 interface Piece extends ClippedIntervals {
   suffix: string
@@ -70,55 +71,51 @@ function interpolateClip(
     : undefined
 }
 
-// The gap-free runs of a record, the gap a record begins or ends with kept on the
-// run beside it whatever its length. The splitter reads a gap as lying between two
-// runs and leaves such a one out
-function runsOf(
-  ops: Uint32Array,
-  own: Interval,
-  mate: Interval,
+function pairsBases(ops: Uint32Array) {
+  return ops.some(packed => ((1 << (packed & 0xf)) & CIGAR_INDEL_MASK) === 0)
+}
+
+/** consecutive stretches of one alignment as one */
+function joined(
+  stretches: (ClippedSyntenyFeature | undefined)[],
+): ClippedSyntenyFeature {
+  const all = stretches.filter(s => s !== undefined)
+  const first = all[0]!
+  const last = all.at(-1)!
+  return all.length === 1
+    ? first
+    : {
+        start: first.start,
+        end: last.end,
+        mateStart: Math.min(first.mateStart, last.mateStart),
+        mateEnd: Math.max(first.mateEnd, last.mateEnd),
+        cigar: Uint32Array.from(all.flatMap(s => [...s.cigar])),
+      }
+}
+
+/**
+ * `piece` less the insertions it ends with at `edge`. A point on the edge two
+ * windows share is the second's, so one that a record goes on past is left to
+ * the window that starts there.
+ */
+function withoutInsertionAt(
+  piece: ClippedSyntenyFeature,
+  edge: number,
   strand: number,
-  splitAtGapBp: number,
 ) {
-  const runs = splitSyntenyFeatureAtGaps(
-    ops,
-    own.start,
-    mate.start,
-    mate.end,
-    strand,
-    splitAtGapBp,
-  )
-  const gapOver = (start: number, end: number) =>
-    end > start
-      ? clipSyntenyFeature(
-          ops,
-          own.start,
-          mate.start,
-          mate.end,
-          strand,
-          start,
-          end,
-        )
-      : undefined
-  const joined = (left: Run | undefined, right: Run | undefined) =>
-    left && right
-      ? {
-          start: left.start,
-          end: right.end,
-          mateStart: Math.min(left.mateStart, right.mateStart),
-          mateEnd: Math.max(left.mateEnd, right.mateEnd),
-          cigar: Uint32Array.from([...left.cigar, ...right.cigar]),
-        }
-      : (left ?? right)
-  const [first] = runs
-  if (first) {
-    runs[0] = joined(gapOver(own.start, first.start), first)!
+  const { cigar } = piece
+  const last = cigar.findLastIndex(packed => (packed & 0xf) !== CIGAR_I)
+  if (piece.end !== edge || last === cigar.length - 1) {
+    return piece
   }
-  const last = runs.at(-1)
-  if (last) {
-    runs[runs.length - 1] = joined(last, gapOver(last.end, own.end))!
+  const bp = cigar.subarray(last + 1).reduce((sum, w) => sum + (w >>> 4), 0)
+  return {
+    ...piece,
+    ...(strand === -1
+      ? { mateStart: piece.mateStart + bp }
+      : { mateEnd: piece.mateEnd - bp }),
+    cigar: cigar.slice(0, last + 1),
   }
-  return runs
 }
 
 // A record inside the window is its own clip, and skips parsing its alignment
@@ -148,7 +145,28 @@ function clipIntervals(
     const runs =
       splitAtGapBp === undefined
         ? [{ ...own, mateStart: mate.start, mateEnd: mate.end, cigar: ops }]
-        : runsOf(ops, own, mate, strand, splitAtGapBp)
+        : splitSyntenyFeatureAtGaps(
+            ops,
+            own.start,
+            mate.start,
+            mate.end,
+            strand,
+            splitAtGapBp,
+          )
+    const opsOver = (start: number, end: number) =>
+      clipSyntenyFeature(
+        ops,
+        own.start,
+        mate.start,
+        mate.end,
+        strand,
+        start,
+        end,
+      )
+    // the ops a run is parted from its neighbours by, as far as the window goes
+    const statesGaps = splitAtGapBp !== undefined && keepAlignment
+    const gapOver = (start: number, end: number) =>
+      statesGaps && end >= start ? opsOver(start, end) : undefined
     return runs.flatMap((run, i) => {
       const clipped = clipSyntenyFeature(
         run.cigar,
@@ -159,15 +177,30 @@ function clipIntervals(
         window.start,
         window.end,
       )
+      if (
+        clipped === undefined ||
+        (splitAtGapBp !== undefined && !pairsBases(clipped.cigar))
+      ) {
+        return []
+      }
       const numbered = runs.length > 1 ? `/${i}` : ''
-      return clipped === undefined
-        ? []
-        : [
-            {
-              ...clipped,
-              suffix: `${holds(run) ? '' : windowSuffix}${numbered}`,
-            },
-          ]
+      const suffix = `${holds(run) ? '' : windowSuffix}${numbered}`
+      const piece = joined([
+        gapOver(
+          Math.max(window.start, runs[i - 1]?.end ?? own.start),
+          run.start,
+        ),
+        clipped,
+        gapOver(run.end, Math.min(window.end, runs[i + 1]?.start ?? own.end)),
+      ])
+      return [
+        {
+          ...(statesGaps && own.end > window.end
+            ? withoutInsertionAt(piece, window.end, strand)
+            : piece),
+          suffix,
+        },
+      ]
     })
   }
 }
@@ -209,7 +242,10 @@ function clippedFeature(
  * The pieces of one pairwise record inside `window`, on both axes: none when
  * the record misses the window, one otherwise, and with `splitAtGapBp` one per
  * gap-free run of its alignment, each its own feature and its own `syntenyId`
- * group. A gap the record begins or ends with stays on its first or last run. A
+ * group. With `keepAlignment` too, a piece's `alignmentOps` and extents go on over
+ * the gaps either side of its run, to the runs next to it or the window's edge: a
+ * display paints only a gap that a piece states. An insertion on the edge two
+ * windows share is the second's. A
  * piece the window cuts is named after the window, and one it holds
  * whole is not, so a selected piece survives a pan; a run is numbered by its
  * place in the record. A piece keeps every field of the record except the

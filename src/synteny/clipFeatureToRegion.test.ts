@@ -431,7 +431,7 @@ test('splitAtGapBp: an indel beside a cut belongs to the gap, so the gap holds b
   ])
 })
 
-test('splitAtGapBp: a gap a record begins or ends with stays on the run beside it, and the clip cuts it', () => {
+test('splitAtGapBp with keepAlignment: each run states the gaps either side of it, to the next run or the edge of the window', () => {
   const ends = (strand: number, window = { start: 0, end: 1_000_000 }) =>
     clipFeatureToRegion(
       record({
@@ -451,16 +451,25 @@ test('splitAtGapBp: a gap a record begins or ends with stays on the run beside i
       true,
     ).map(f => [...extents(f), opsOf(f)])
   expect(ends(1)).toEqual([
-    [1000, 13_100, 5000, 5100, '12000D100='],
-    [33_100, 48_200, 5100, 5213, '100=13I15000D'],
+    [1000, 33_100, 5000, 5100, '12000D100=20000D'],
+    [13_100, 48_200, 5100, 5213, '20000D100=13I15000D'],
   ])
   expect(ends(-1)).toEqual([
-    [1000, 13_100, 5113, 5213, '12000D100='],
-    [33_100, 48_200, 5000, 5113, '100=13I15000D'],
+    [1000, 33_100, 5113, 5213, '12000D100=20000D'],
+    [13_100, 48_200, 5000, 5113, '20000D100=13I15000D'],
   ])
-  expect(ends(1, { start: 40_000, end: 45_000 })).toEqual([
-    [40_000, 45_000, 5213, 5213, '5000D'],
+  // cut by the window's edges, and never beyond them
+  expect(ends(1, { start: 5000, end: 20_000 })).toEqual([
+    [5000, 20_000, 5000, 5100, '8000D100=6900D'],
   ])
+  // a window with no matched base has no run to state a gap beside
+  expect(ends(1, { start: 40_000, end: 45_000 })).toEqual([])
+  // an insertion on the edge two windows share is the second's
+  for (const strand of [1, -1]) {
+    expect(
+      ends(strand, { start: 33_000, end: 33_200 }).map(p => p.at(-1)),
+    ).toEqual(['100D100='])
+  }
 })
 
 test("a piece states its record's uncut length, or the one the record states, and whether the window cuts the record", () => {

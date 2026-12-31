@@ -1363,6 +1363,24 @@ describe("a skip across the window's edge, in lanes read against the reference",
     ])
   })
 
+  test('one whole inside the window and long enough to cut a record at is stated by the pieces either side of it', async () => {
+    const lost = { haplotypes: ['HG00133#1'] }
+    const pieces = await read(
+      'tpsab1',
+      { refName: 'chr16', start: 1_231_600, end: 1_253_000 },
+      {},
+      { ...clipped, ...lost },
+    )
+    expect(pieces).toHaveLength(2)
+    const [left, right] = pieces
+    expect(left).toMatch(
+      /^HG00133#1 1231600-1247503 1258717-1259662 \+ .*=204I15162D$/,
+    )
+    expect(right).toMatch(
+      /^HG00133#1 1232341-1253000 1259458-1265045 \+ 204I15162D11=/,
+    )
+  })
+
   test('a haplotype with no step in the window keeps its one record of the whole stretch', async () => {
     const spanning = await read('skipfollow', chr1(3100, 3900))
     expect(spanning.filter(record => record.endsWith('spans'))).toEqual([
