@@ -447,6 +447,8 @@ export const paneBase = types
     // the walks a fold of runs was made of, which has no unfolded graph
     cutWalks: undefined as PathOrigin[] | undefined,
     cutFoldBelowBp: 0,
+    // counts the cuts shown, since one shown again may be the same graph
+    cutsShown: 0,
     // the gene track's features over the cut window, read once per cut
     geneTrackFeatures: undefined as Feature[] | undefined,
     // each walk row's genes, read from its haplotype's own assembly, by walk

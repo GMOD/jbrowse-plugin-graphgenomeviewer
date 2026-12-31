@@ -2,10 +2,12 @@ import { WALK_CONTEXT, WalkFile } from '@gmod/gfa-tabix'
 import { genesOverNode } from '@jbrowse/bandage-core/genes/geneNames'
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import { readConfObject } from '@jbrowse/core/configuration'
+import { waitFor } from '@testing-library/react'
 
 import { foldedRuns } from '../foldedRuns'
 import { ggvSpec } from '../graphSpec/hostSpec'
 import { mockRpcCall, mockSession } from './modelTestMocks'
+import { fakeRenderer } from './modelTestSupport'
 import stateModelFactory from './viewModel'
 
 import type { SubgraphCutOptions } from '../GetSubgraph'
@@ -243,6 +245,32 @@ test("the spec's gene names pick by the name annotated, where a loop gives both 
   expect(await named()).toEqual(['GSTT1', 'C4A/B'])
   expect(await named(['C4A', 'C4B'])).toEqual(['C4A/B'])
   expect(await named(['C4A'])).toEqual(['C4A'])
+})
+
+// Drawn by a renderer, so the pane reads the genes itself
+test("a kept cut shown again while still on screen has its haplotypes' genes read again", async () => {
+  const model = stateModelFactory().create({
+    type: 'GraphGenomeView',
+    spec: ggvSpec({ layout: { mode: 'anchored' } }),
+    loadedTrackId: 'walks',
+  })
+  model.setWidth(1600)
+  model.startRenderingBackend(fakeRenderer())
+  const cut = (end: number) =>
+    model.cutSubgraph(ADAPTER, { ...REGION, end }, {}, 500, true)
+  const named = () =>
+    waitFor(() => {
+      expect(model.genePins.map(pin => pin.gene.name)).toEqual(['GSTT1'])
+    })
+  await cut(6000)
+  await named()
+  const shown = model.graph
+  // the view pans off and back before the next cut lands
+  const next = cut(5000)
+  await cut(6000)
+  await next
+  expect(model.graph).toBe(shown)
+  await named()
 })
 
 test('no gene is read while genes are off, and a failed read names none', async () => {

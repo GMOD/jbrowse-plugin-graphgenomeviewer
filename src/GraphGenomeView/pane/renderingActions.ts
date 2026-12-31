@@ -195,58 +195,37 @@ export const withRenderingActions = withLoadActions
               },
             ),
           )
-          // The walk rows' genes follow the rows: a new cut, a repeat pick or
-          // a sample filter changes which haplotypes and spans they read
-          addDisposer(
-            self,
-            reaction(
-              () => ({
-                graph: self.graph,
-                reads: JSON.stringify(self.walkGeneReads?.reads ?? []),
-              }),
-              () => {
-                void self.loadWalkGenes()
-              },
-              {
-                fireImmediately: true,
-                equals: (a, b) => a.graph === b.graph && a.reads === b.reads,
-              },
-            ),
-          )
-          // and the haplotypes' own genes on their nodes off the reference
-          addDisposer(
-            self,
-            reaction(
-              () => ({
-                graph: self.graph,
-                reads: JSON.stringify(self.ownGeneReads),
-              }),
-              () => {
-                void self.loadOwnGenes()
-              },
-              {
-                fireImmediately: true,
-                equals: (a, b) => a.graph === b.graph && a.reads === b.reads,
-              },
-            ),
-          )
-          // and some carriers' genes on each site off the reference
-          addDisposer(
-            self,
-            reaction(
-              () => ({
-                graph: self.graph,
-                reads: JSON.stringify(self.siteGeneReads),
-              }),
-              () => {
-                void self.loadSiteGenes()
-              },
-              {
-                fireImmediately: true,
-                equals: (a, b) => a.graph === b.graph && a.reads === b.reads,
-              },
-            ),
-          )
+          // The walk rows' genes, which follow the rows, as a repeat pick or
+          // a sample filter changes which haplotypes and spans they read, the
+          // haplotypes' own genes on their nodes off the reference, and some
+          // carriers' genes on each site off it. Every cut shown drops all
+          // three, so each is read again for it
+          for (const [readsOf, load] of [
+            [() => self.walkGeneReads?.reads ?? [], self.loadWalkGenes],
+            [() => self.ownGeneReads, self.loadOwnGenes],
+            [() => self.siteGeneReads, self.loadSiteGenes],
+          ] as const) {
+            addDisposer(
+              self,
+              reaction(
+                () => ({
+                  cut: self.cutsShown,
+                  graph: self.graph,
+                  reads: JSON.stringify(readsOf()),
+                }),
+                () => {
+                  void load()
+                },
+                {
+                  fireImmediately: true,
+                  equals: (a, b) =>
+                    a.cut === b.cut &&
+                    a.graph === b.graph &&
+                    a.reads === b.reads,
+                },
+              ),
+            )
+          }
           // Walk rows and tube map panels read the source track's samples
           // TSV, to group by its columns, and lifted walks to take its colours,
           // again for a graph after a dropped one, and each new cut retries a
