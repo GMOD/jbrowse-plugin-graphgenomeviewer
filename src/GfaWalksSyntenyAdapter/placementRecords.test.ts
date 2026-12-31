@@ -584,6 +584,62 @@ describe("a skip across the window's edge", () => {
     ])
   })
 
+  test('is on the record it was made from, where the haplotype passes the place twice', () => {
+    // both passes end at 200, and only the second leaves for 300 from there
+    const twice = fragment([
+      [1, 0, 0],
+      [2, 0, 100],
+      [9, 0],
+      [1, 0, 0],
+      [2, 0, 100],
+    ])
+    const read = { ...twice, hapStart: 1000 }
+    const departures = [
+      {
+        name: read.name,
+        hapStart: 1440,
+        ownBp: 40,
+        leavePos: 200,
+        leaveReversed: false,
+        rejoinPos: 300,
+        rejoinReversed: false,
+      },
+    ]
+    expect(
+      drawn(
+        laneRecords(nodes, { window: right, departures })([read])[0]!.chains,
+      ),
+    ).toEqual([
+      { query: '0-200', target: '0-200', strand: '+', cigar: '200=' },
+      { query: '240-480', target: '0-260', strand: '+', cigar: '200=40I60D' },
+    ])
+  })
+
+  test('is at both ends of a record that has one at each, and in its length at neither', () => {
+    const read = { ...fragment([[2, 0, 100]]), hapStart: 1000 }
+    const skip = {
+      name: read.name,
+      ownBp: 0,
+      leaveReversed: false,
+      rejoinReversed: false,
+    }
+    const departures = [
+      { ...skip, hapStart: 1000, leavePos: 0, rejoinPos: 100 },
+      { ...skip, hapStart: 1100, leavePos: 200, rejoinPos: 300 },
+    ]
+    const [chain, ...rest] = laneRecords(nodes, {
+      window: { start: 50, end: 260 },
+      departures,
+    })([read])[0]!.chains
+    expect(rest).toEqual([])
+    expect(drawn([chain!])).toEqual([
+      { query: '0-100', target: '50-260', strand: '+', cigar: '50D100=60D' },
+    ])
+    expect(drawn([chain!.aligned!])).toEqual([
+      { query: '0-100', target: '100-200', strand: '+', cigar: '100=' },
+    ])
+  })
+
   test('is left out where the list of moved copies names it', () => {
     const listed = (haplotype: string) => [
       { start: 200, end: 300, copies: [], haplotypes: [haplotype] },

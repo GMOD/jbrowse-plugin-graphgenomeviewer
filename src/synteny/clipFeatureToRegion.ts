@@ -250,7 +250,7 @@ function clippedFeature(
  * whole is not, so a selected piece survives a pan; a run is numbered by its
  * place in the record. A piece keeps every field of the record except the
  * alignment strings, a `recordId` that names the record it was cut from, so a
- * display can tell two runs of one record from two records, that record's uncut bp
+ * display can tell two runs of one record from two records, that record's own bp
  * in `recordBp`, which a `length` filter tests, and a `clipWindow`
  * that names the window, so a display draws no gap between pieces of two
  * windows, with `recordCut` where the record goes on past it; `keepAlignment` hands back its own stretch of the alignment as

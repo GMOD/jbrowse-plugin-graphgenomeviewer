@@ -78,6 +78,23 @@ test('a file that lists none is read for the bases of the window, up to 1 Mb', a
   expect(getSequence).toHaveBeenCalledTimes(1)
 })
 
+test('10 N are a gap and 9 are not, in the bases as in a list', async () => {
+  const getSequence = vi
+    .fn()
+    .mockResolvedValue(`A${'N'.repeat(9)}C${'N'.repeat(10)}G`)
+  expect(await gapsOf({ getSequence }, 0, 22, FASTA)).toEqual([[11, 21]])
+  expect(
+    await gapsOf(
+      listing(
+        Promise.resolve([
+          [1, 10],
+          [11, 21],
+        ]),
+      ),
+    ),
+  ).toEqual([[11, 21]])
+})
+
 test('an assembly with no sequence has no list', async () => {
   // a ChromSizesAdapter answers undefined
   expect(

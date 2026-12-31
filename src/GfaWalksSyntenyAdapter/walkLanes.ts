@@ -181,7 +181,8 @@ export function coarseCigar(edits: PairEdit[]) {
  * with counts neither in its identity nor in its id, since a window that cuts the
  * skip elsewhere reads the same record. Such a record states its length without that
  * skip in `recordBp`, and in `recordCut` that the walk goes on past the window, as
- * JBrowse's own clip states them of a record it cuts
+ * JBrowse's own clip states them of a record it cuts. The length is of what was read,
+ * and walks are read to 1 kb past the window, so a longer one has more in a wider one
  */
 export function chainFeature({
   chain,

@@ -68,8 +68,7 @@ export interface ReferenceN {
  * Where the reference is N, by the adapter `open` gives of its sequence: the whole
  * chromosome's runs from a .2bit, which lists them, else those in the bases of the
  * window, where it is not too wide to read, and none looked for where it is.
- * Undefined where the assembly has no sequence or it can't be read. Never rejects, so
- * a caller can start it and wait for it later.
+ * Undefined where the assembly has no sequence, or none of this name.
  */
 export async function readReferenceN(
   open: () => Promise<BaseSequenceAdapter | undefined>,
@@ -91,40 +90,35 @@ export async function readReferenceN(
     pluginManager?: PluginManager
   },
 ): Promise<ReferenceN | undefined> {
-  try {
-    const adapter = await open()
-    if (!adapter) {
-      return undefined
-    }
-    if (type === 'TwoBitAdapter') {
-      const gaps = await listed(pluginManager, adapter, refName)
-      return gaps && { gaps, start: 0, end: Infinity }
-    }
-    if (end - start > READ_BP) {
-      return { gaps: [], start, end: start }
-    }
-    const bases = await adapter.getSequence({ refName, start, end }, { signal })
-    return bases?.length === end - start
-      ? {
-          gaps: [...bases.matchAll(RUN_OF_N)].map(
-            ({ index, 0: run }) =>
-              [start + index, start + index + run.length] as const,
-          ),
-          start,
-          end,
-        }
-      : undefined
-  } catch (e) {
-    if (!signal?.aborted) {
-      console.warn(`The reference's gaps could not be read: ${String(e)}`)
-    }
+  const adapter = await open()
+  if (!adapter) {
     return undefined
   }
+  if (type === 'TwoBitAdapter') {
+    const gaps = await listed(pluginManager, adapter, refName)
+    return gaps && { gaps, start: 0, end: Infinity }
+  }
+  if (end - start > READ_BP) {
+    return { gaps: [], start, end: start }
+  }
+  const bases = await adapter.getSequence({ refName, start, end }, { signal })
+  // a sequence that ends inside the window was looked at as far as it goes
+  return bases
+    ? {
+        gaps: [...bases.matchAll(RUN_OF_N)].map(
+          ({ index, 0: run }) =>
+            [start + index, start + index + run.length] as const,
+        ),
+        start,
+        end: start + bases.length,
+      }
+    : undefined
 }
 
 /**
  * The runs of N `readReferenceN` finds for a request of the graph, which names the
- * sequence, or undefined where it looked for none
+ * sequence, or undefined where it looked for none or could not read it. Never
+ * rejects, so a caller can start it and wait for it later
  */
 export async function readReferenceGaps(
   pluginManager: PluginManager,
@@ -144,16 +138,23 @@ export async function readReferenceGaps(
     return undefined
   }
   const { adapterConfig, refName } = sequence
-  const read = await readReferenceN(
-    async () => {
-      const { adapter } = await adapterImplementing<BaseSequenceAdapter>(
-        pluginManager,
-        { sessionId, adapterConfig },
-        'getSequence',
-      )
-      return adapter
-    },
-    { type: adapterConfig.type, refName, start, end, signal, pluginManager },
-  )
-  return read && read.end > read.start ? read.gaps : undefined
+  try {
+    const read = await readReferenceN(
+      async () => {
+        const { adapter } = await adapterImplementing<BaseSequenceAdapter>(
+          pluginManager,
+          { sessionId, adapterConfig },
+          'getSequence',
+        )
+        return adapter
+      },
+      { type: adapterConfig.type, refName, start, end, signal, pluginManager },
+    )
+    return read && read.end > read.start ? read.gaps : undefined
+  } catch (e) {
+    if (!signal?.aborted) {
+      console.warn(`The reference's gaps could not be read: ${String(e)}`)
+    }
+    return undefined
+  }
 }

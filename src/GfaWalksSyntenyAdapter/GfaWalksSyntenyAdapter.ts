@@ -496,33 +496,42 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
   // which is the reference's: a region on another assembly is answered with nothing
   // before this is asked (getFeatures).
   // A JBrowse whose lanes' request names none, as 5.0.0-rc.4's, has lanes say they
-  // skip N as they do other bases
+  // skip N as they do other bases. One that names a sequence which can't be read has
+  // none, as for the list of moved copies
   private async referenceN(
     { refName, originalRefName = refName, start, end }: AugmentedRegion,
     { signal }: LaneFeatureOptions,
   ) {
     const { sequenceAdapterConfig, pluginManager } = this
-    return (
-      sequenceAdapterConfig &&
-      readReferenceN(
-        async () => {
-          const { dataAdapter } = await this.getSubAdapter(
-            sequenceAdapterConfig,
-          )
-          return 'getSequence' in dataAdapter
-            ? (dataAdapter as BaseSequenceAdapter)
-            : undefined
-        },
-        {
-          type: sequenceAdapterConfig.type,
-          refName: originalRefName,
-          start,
-          end,
-          signal,
-          pluginManager,
-        },
+    try {
+      return (
+        sequenceAdapterConfig &&
+        (await readReferenceN(
+          async () => {
+            const { dataAdapter } = await this.getSubAdapter(
+              sequenceAdapterConfig,
+            )
+            return 'getSequence' in dataAdapter
+              ? (dataAdapter as BaseSequenceAdapter)
+              : undefined
+          },
+          {
+            type: sequenceAdapterConfig.type,
+            refName: originalRefName,
+            start,
+            end,
+            signal,
+            pluginManager,
+          },
+        ))
       )
-    )
+    } catch (error) {
+      signal?.throwIfAborted()
+      throw new Error(
+        'The reference sequence could not be read, so no lanes are drawn',
+        { cause: error },
+      )
+    }
   }
 
   /**
@@ -540,7 +549,9 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
    * the stretch a haplotype skips nor its own copy of it, and fail where the
    * track names a list that can't be read. A record of such a lane beside a skip
    * that crosses an edge of the window goes on to the edge, over the part of the
-   * skip inside. None states a change across a run of N of the reference.
+   * skip inside. None states a change across a run of N of the reference where the
+   * request carries the reference's sequence: a FASTA is asked only up to 1 Mb,
+   * and a sequence that can't be read fails the lanes too.
    */
   private async anchorFeatures(
     refName: string,

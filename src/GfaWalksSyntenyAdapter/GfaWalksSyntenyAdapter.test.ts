@@ -1720,4 +1720,42 @@ describe('a run of N of the reference', () => {
     bases.mockResolvedValueOnce(undefined)
     expect(await read(lanes(FASTA))).toEqual(without)
   })
+
+  test('that can’t be looked for leaves no lanes, which would skip it, and is asked for again', async () => {
+    for (const [type, fails] of [
+      [FASTA, () => bases.mockRejectedValueOnce(new Error('503'))],
+      [
+        TWO_BIT,
+        () => vi.mocked(twoBitRunsOfN).mockRejectedValueOnce(new Error('503')),
+      ],
+    ] as const) {
+      const adapter = lanes(type)
+      fails()
+      await expect(read(adapter)).rejects.toThrow(
+        'The reference sequence could not be read, so no lanes are drawn',
+      )
+      expect(inDeparture(await read(adapter))).toEqual([])
+    }
+  })
+
+  test('is not said to be unreadable by a view that gave up the read', async () => {
+    const gone = new AbortController()
+    bases.mockImplementationOnce(() => {
+      gone.abort(new Error('panned away'))
+      return Promise.reject(new Error('aborted'))
+    })
+    await expect(read(lanes(FASTA), { signal: gone.signal })).rejects.toThrow(
+      'panned away',
+    )
+  })
+
+  test('is looked for as far as a sequence that ends in the window goes', async () => {
+    const all = await bases({
+      refName: '1',
+      start: region.start,
+      end: region.end,
+    })
+    bases.mockResolvedValueOnce(all!.slice(0, -100))
+    expect(inDeparture(await read(lanes(FASTA)))).toEqual([])
+  })
 })
