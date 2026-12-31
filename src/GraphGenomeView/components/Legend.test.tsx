@@ -1,5 +1,6 @@
 import { abridgedKeyText } from '@jbrowse/bandage-core/abridgedKey'
 import { PLACEMENT_CHOICE_TEXT } from '@jbrowse/bandage-core/gfa/departures'
+import { keyMotif } from '@jbrowse/bandage-core/renderer/keyMotifs'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import { LegendRowView, keyRuns } from './Legend'
@@ -246,4 +247,32 @@ test("a view's own key in a corner takes two columns at most and breaks no group
   const runs = laid(Infinity, 2, false)
   expect(runs).toHaveLength(2)
   expect(runs.flat().every(([, columns]) => columns === 1)).toBe(true)
+})
+
+test("a skip's row is drawn as dots, as the graph draws a skip, and a highlighted haplotype's as a line", () => {
+  for (const [lane, dash] of [
+    [undefined, '0 5'],
+    [true, null],
+  ] as const) {
+    const { container, unmount } = render(
+      <LegendRowView
+        row={{
+          key: 'deletion',
+          label: 'skips part of GRCh38 chr6',
+          swatch: {
+            kind: 'motif',
+            motif: keyMotif({
+              kind: 'skip',
+              ink: 0xff888888,
+              ...(lane && { lane }),
+            }),
+          },
+        }}
+      />,
+    )
+    const arch = container.querySelector('path')!
+    expect(arch.getAttribute('stroke-dasharray')).toBe(dash)
+    expect(arch.getAttribute('stroke-linecap')).toBe('round')
+    unmount()
+  }
 })

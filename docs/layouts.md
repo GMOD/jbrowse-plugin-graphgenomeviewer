@@ -90,14 +90,14 @@
   the window is not keyed. A pan or zoom never moves the pane's height; a key
   that lists more than it had room for when the drawing was laid out scrolls
 - **Show › Show links that skip reference** (on by default) draws each link that
-  skips reference sequence, with no words, as an arch over what it skips. In a
-  graph with walks the arch is a solid line in link grey, as thin as any link;
-  without walks it is a solid line in near-black, darker than the grey links.
-  Where the span it jumps on screen is short it arches low between its ends, and
-  where too short to arch it is a plain line. The key's row is the skip's arch
-  alone in the ink it is drawn in, "skips part of GRCh38 chr6". No skip is
-  dashed. A skip's hover says "skips 1,839 bp of GRCh38 chr5". A link has an
-  arrowhead only where it goes back along the reference, as in a tandem
+  skips reference sequence, with no words, as an arch of round dots over what it
+  skips, where every other link is a line. In a graph with walks the dots are
+  link grey; without walks they are near-black. Where the span it jumps on
+  screen is short it arches low between its ends, and where too short to arch it
+  is a plain line. The key's row is the skip's arch alone in the ink it is drawn
+  in, "skips part of GRCh38 chr6". A highlighted haplotype's own lane is solid
+  along a skip. A skip's hover says "skips 1,839 bp of GRCh38 chr5". A link has
+  an arrowhead only where it goes back along the reference, as in a tandem
   duplication, or turns strand, as at an inversion, keyed "link goes back or
   turns strand". Every other link leaves the reference and rejoins it further
   along. In a graph with no reference each link with room has one, keyed "link
