@@ -67,7 +67,7 @@
     "@gmod/bgzf-filehandle": "^6.8.8",
     "@gmod/gfa": "^1.2.1",
     "@gmod/gfa-tabix": "^14.9.0",
-    "@jbrowse/autogen": "^2.0.2",
+    "@jbrowse/autogen": "^2.0.3",
     "@jbrowse/bandage-core": "^43.0.0",
     "@jbrowse/cli": "5.0.0-rc.4",
     "@jbrowse/graph-fold": "^6.3.1",

@@ -52,8 +52,8 @@ importers:
         specifier: ^14.9.0
         version: 14.9.0
       '@jbrowse/autogen':
-        specifier: ^2.0.2
-        version: 2.0.2
+        specifier: ^2.0.3
+        version: 2.0.3
       '@jbrowse/bandage-core':
         specifier: ^43.0.0
         version: 43.0.0
@@ -504,8 +504,8 @@ packages:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@jbrowse/autogen@2.0.2':
-    resolution: {integrity: sha512-WV8ezwDJuoo4uGpCsw5NwljBfS6m5keOmAibxuPE54vwBvwq4zdqvPiO9lsxAURb4WsWAMDjCN7kHG5RPT22AQ==}
+  '@jbrowse/autogen@2.0.3':
+    resolution: {integrity: sha512-ln9zU866/ZaOGQx1y8+HW+4IIqi8zM65QFduGiEvn/OikcS1ABSNyMKIIVGNpczpRC42I+D++jGY3S3CCv3yPg==}
     engines: {node: '>=22.15.0'}
 
   '@jbrowse/bandage-core@43.0.0':
@@ -2903,7 +2903,7 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@jbrowse/autogen@2.0.2':
+  '@jbrowse/autogen@2.0.3':
     dependencies:
       typescript: 7.1.2
 
