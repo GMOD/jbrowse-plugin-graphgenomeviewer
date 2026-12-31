@@ -316,7 +316,14 @@ test("a sample filter that reads the rows' genes again leaves the placed labels 
 })
 
 test('a view closed while a read is on its way is not written to when the read lands', async () => {
-  reads.haplotype = () => later([gene('CFHR3', 'CM1', 5011, 5019)], 200)
+  // held here, since a busy machine outlasts any time a read is given
+  const land: (() => void)[] = []
+  reads.haplotype = () =>
+    new Promise(resolve => {
+      land.push(() => {
+        resolve([gene('CFHR3', 'CM1', 5011, 5019)])
+      })
+    })
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
   const model = stateModelFactory().create({
     type: 'GraphGenomeView',
@@ -329,10 +336,15 @@ test('a view closed while a read is on its way is not written to when the read l
     {},
     { refName: 'chr1', assemblyName: 'hg38', start: 1000, end: 1030 },
   )
-  await later(undefined, 60)
+  await vi.waitFor(() => {
+    expect(land.length).toBeGreaterThan(0)
+  })
   expect(model.featureReadsInFlight).toBeGreaterThan(0)
   destroy(model)
-  await later(undefined, 300)
+  for (const settle of land) {
+    settle()
+  }
+  await later(undefined, 50)
   expect(
     warn.mock.calls.filter(call =>
       String(call[0]).includes('featureReadsInFlight'),
