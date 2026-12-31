@@ -21,6 +21,7 @@ import {
 } from '@jbrowse/bandage-core/pathAnchoring'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { assemblyWalk, refNameBinding } from '@jbrowse/bandage-core/reference'
+import { hiddenUnderPx } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { specTubeMapFold } from '@jbrowse/bandage-core/tubeMap/fold'
 import {
   walkEventBoundBp,
@@ -171,6 +172,39 @@ const withEngineSettings = withSettingActions
     get engineSettings() {
       const { layout, deletions } = self.fullSpec
       return { layout, deletions }
+    },
+    // What a force layout of `graph` is fitted to: the pane, and each base of
+    // the reference at its bp under a linear view's ruler. A small variant of an
+    // insertion is left out there at the size the drawing of `graph` hides one of
+    // the reference at, by the zoom itself
+    forceFit(graph: Graph): FitSize {
+      const { host, rulerFit } = self
+      const region = self.axisRegionOf(graph)
+      const window = host && hostWindow(host)
+      return {
+        ...self.layoutFit,
+        ...(window && rulerFit && region
+          ? {
+              ruler: {
+                refName: region.refName,
+                start: region.start,
+                end: region.end,
+                ...rulerFit,
+                ...(self.smallSites === 'hidden'
+                  ? {
+                      hides: {
+                        px: hiddenUnderPx(
+                          resolveGraphSpec(self.baseSpec, graph).spec,
+                          graph,
+                        ),
+                        pxPerBp: 1 / window.bpPerPx,
+                      },
+                    }
+                  : {}),
+              },
+            }
+          : {}),
+      }
     },
   }))
   .actions(() => ({
@@ -330,21 +364,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     // walk rows and tube maps fall back here for a graph with no walks
     assertDrawable(graph)
     const settings = self.engineSettings
-    // each base of the reference at its bp under a linear view's ruler
-    const { rulerFit } = self
-    const fit: FitSize = {
-      ...self.layoutFit,
-      ...(rulerFit && region
-        ? {
-            ruler: {
-              refName: region.refName,
-              start: region.start,
-              end: region.end,
-              ...rulerFit,
-            },
-          }
-        : {}),
-    }
+    const fit = self.forceFit(graph)
     // kept sites sized at the scale the track draws now, which a zoom within
     // a held cut changes
     const bp = viewBp()

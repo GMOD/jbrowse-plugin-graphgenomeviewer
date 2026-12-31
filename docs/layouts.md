@@ -106,8 +106,10 @@
 - **Show › Show small sites** (off by default) draws every node at any zoom.
   Off, a site too small to see at the current zoom, a stretch off the reference
   or a skip only a few pixels long, is left out: the reference runs straight
-  through it, and zooming in draws each site again. Either way, in a graph with
-  walks, a skip too short on screen to arch is drawn as its plain line
+  through it, and zooming in draws each site again. With **Reference straight**
+  so is one inside an insertion, which is drawn as the way most haplotypes take
+  through it. Either way, in a graph with walks, a skip too short on screen to
+  arch is drawn as its plain line
 - **Show › Show a tip where sequence continues outside the region** (on by
   default, `ends.show`): a line whose sequence continues outside the region ends
   in a small arrow tip in its own colour, keyed as the tip leaving a node,

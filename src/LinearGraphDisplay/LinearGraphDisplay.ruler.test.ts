@@ -7,6 +7,7 @@ import {
 } from '@jbrowse/bandage-core/anchoredNodes'
 import { strandSides } from '@jbrowse/bandage-core/util/geometry'
 import SimpleFeature from '@jbrowse/core/util/simpleFeature'
+import { autorun } from 'mobx'
 
 import { hostWindow } from '../GraphGenomeView/host'
 import { foldedRuns } from '../foldedRuns'
@@ -41,6 +42,8 @@ const LOCI: {
   marks?: number
   // the fold of a locus kept as its walks' runs
   foldBp?: number
+  // a cut written here in place of a file's
+  gfa?: string
 }[] = [
   { name: 'rhd', contig: 'chr1', start: 25_255_000, end: 25_345_000 },
   { name: 'c4', contig: 'chr6', start: 31_972_000, end: 32_062_000 },
@@ -90,7 +93,10 @@ function genesOf(locus: Locus) {
 }
 
 // the answer to the locus's cut, on the test session's one contig
-function cutOf({ name, contig, foldBp }: Locus) {
+function cutOf({ name, contig, foldBp, gfa }: Locus) {
+  if (gfa) {
+    return gfa
+  }
   if (foldBp === undefined) {
     return readFileSync(`${FIXTURES}/${name}.gfa`, 'utf8').replaceAll(
       `SN:Z:${contig}\t`,
@@ -110,7 +116,11 @@ function cutOf({ name, contig, foldBp }: Locus) {
 }
 
 // the locus in a track `width` px wide, laid out by the engine it ships with
-async function drawnAt(locus: Locus, width: number) {
+async function drawnAt(
+  locus: Locus,
+  width: number,
+  watch?: (pane: LinearGraphDisplayModel) => void,
+) {
   const genes = genesOf(locus)
   const env = createEnvironment({
     contig: CONTIG_BP,
@@ -139,6 +149,7 @@ async function drawnAt(locus: Locus, width: number) {
   view.scrollTo(locus.start / view.bpPerPx)
   view.showTrack('graph-bare')
   const pane = view.tracks[0]!.displays[0] as LinearGraphDisplayModel
+  watch?.(pane)
   pane.startRenderingBackend(fakeRenderer())
   await wait(SETTLE_MS)
   pane.setLegendSize({ width: 600, height: 80 })
@@ -407,4 +418,110 @@ test("an inversion's name stands over the part of its arrow in view", async () =
   const half = label.text.length * 2.5
   expect(label.x - half).toBeGreaterThan(rulerX(25_329_028))
   expect(label.x + half).toBeLessThan(1440)
+}, 30_000)
+
+// An insertion of 1.4 kb in twelve haplotypes, drawn whole as a view this narrow
+// is, one of them with 80 bp more in the middle of it and one with 23 less
+const INSERTION: Locus = {
+  name: 'insertion',
+  contig: REF,
+  start: 1_000_000,
+  end: 1_001_400,
+  gfa: [
+    ...(
+      [
+        ['r1', 700, 1_000_000],
+        ['r2', 700, 1_000_700],
+        ['a', 700],
+        ['more', 80],
+        ['b', 50],
+        ['most', 23],
+        ['c', 600],
+      ] as [string, number, number?][]
+    ).map(
+      ([id, bp, start]) =>
+        `S\t${id}\t*\tLN:i:${bp}` +
+        (start === undefined ? '' : `\tSN:Z:${REF}\tSO:i:${start}\tSR:i:0`),
+    ),
+    ...[
+      'r1 r2',
+      'r1 a',
+      'a b',
+      'a more',
+      'more b',
+      'b most',
+      'most c',
+      'b c',
+      'c r2',
+    ].map(link => {
+      const [from, to] = link.split(' ')
+      return `L\t${from}\t+\t${to}\t+\t0M`
+    }),
+    ...[
+      '>r1>r2',
+      '>r1>a>more>b>most>c>r2',
+      '>r1>a>b>c>r2',
+      ...Array.from({ length: 10 }, () => '>r1>a>b>most>c>r2'),
+    ].map((walk, i) => `W\tHG${i}\t1\tchr\t0\t*\t${walk}`),
+  ].join('\n'),
+}
+
+test('small variants of an insertion are left out under the size the drawing folds at, by the zoom itself', async () => {
+  const { pane, view } = await drawnAt(INSERTION, 1440)
+  const hidden = () =>
+    (pane.layoutResult?.leftOut ?? [])
+      .map(({ bp }) => bp)
+      .toSorted((a, b) => a - b)
+  const { collapsed } = pane.buildDrawing(undefined, false)!.batch
+  expect(pane.contigThickness).toBe(7)
+  expect(pane.forceFit(pane.graph!).ruler!.hides!.px).toBe(collapsed!.smallPx)
+  expect(hidden()).toEqual([23, 80])
+  const { pxPerBp } = pane.rulerFit!
+  const laid = pane.layoutResult
+  // to 84 bp, and 76, both within the step of the ruler it is laid out at
+  view.zoomTo(1 / 1.05)
+  await wait(SETTLE_MS)
+  expect(pane.layoutResult).toBe(laid)
+  view.zoomTo(1 / 1.15)
+  await wait(SETTLE_MS)
+  expect(pane.rulerFit!.pxPerBp).toBe(pxPerBp)
+  expect(hidden()).toEqual([23])
+  pane.setShown(['sites', 'small'], true)
+  await wait(SETTLE_MS)
+  expect(pane.forceFit(pane.graph!).ruler!.hides).toBeUndefined()
+  expect(hidden()).toEqual([])
+}, 30_000)
+
+// A zoom out and back while the layout for the first is still in flight: what is
+// on screen is as the second wants it, and what then lands is not
+test('a layout that lands after the zoom has moved on is laid out again as it is now', async () => {
+  const { pane, view } = await drawnAt(INSERTION, 1440)
+  const hidden = () =>
+    (pane.layoutResult?.leftOut ?? [])
+      .map(({ bp }) => bp)
+      .toSorted((a, b) => a - b)
+  expect(hidden()).toEqual([23, 80])
+  const { bpPerPx } = view
+  view.zoomTo(1 / 1.15)
+  void pane.recomputeLayout()
+  view.zoomTo(bpPerPx)
+  await wait(SETTLE_MS)
+  expect(hidden()).toEqual([23, 80])
+  expect(view.bpPerPx).toBe(bpPerPx)
+}, 30_000)
+
+// Myo5a's cut folds to threads, which are drawn wider than the nodes of no graph.
+// A layout asked for again at the height it was made for is the one it was
+test('a graph is laid out once as it lands, though its walks set the width nodes are drawn at', async () => {
+  const landed: unknown[] = []
+  const { pane } = await drawnAt(locusNamed('myo5a'), 1440, made => {
+    autorun(() => {
+      if (made.layoutResult && landed.at(-1) !== made.layoutResult) {
+        landed.push(made.layoutResult)
+        made.setHeight(made.height + 40)
+      }
+    })
+  })
+  await wait(SETTLE_MS)
+  expect(landed).toEqual([pane.layoutResult])
 }, 30_000)

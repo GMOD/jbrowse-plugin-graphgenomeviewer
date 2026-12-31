@@ -115,6 +115,7 @@ function heldLayoutOf(
     landed: structuredClone({
       nodes: layout.nodePositions,
       routes: layout.deletionRoutes,
+      courses: layout.courses,
     }),
   }
 }
@@ -138,6 +139,7 @@ interface FrameInputs {
   landed: {
     nodes: LayoutResult['nodePositions']
     routes: LayoutResult['deletionRoutes']
+    courses: LayoutResult['courses']
   }
   deletions: Map<number, string[]> | undefined
   stranded: boolean | undefined
@@ -175,6 +177,8 @@ const curve = (inputs: FrameInputs, axis: PairScale) =>
       undefined,
       inputs.lanes,
       inputs.straight,
+      undefined,
+      inputs.landed.courses,
     ),
   )
 

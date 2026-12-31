@@ -1,4 +1,5 @@
 import { sameBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
+import { leavesOutAsNow } from '@jbrowse/bandage-core/pipeline'
 import { getSession } from '@jbrowse/core/util'
 import { addDisposer, isAlive } from '@jbrowse/mobx-state-tree'
 import { autorun, computed, reaction } from 'mobx'
@@ -668,6 +669,34 @@ export const withRenderingActions = withLoadActions
               a.drawnBy === b.drawnBy,
             delay: VIEWPORT_DEBOUNCE_MS,
           },
+        ),
+      )
+      // and again where the size it hides small variants under, which goes by the
+      // zoom itself, hides others of insertions than it was laid out without. A
+      // layout that lands is asked too, for a zoom made while it was in flight
+      addDisposer(
+        self,
+        reaction(
+          () => {
+            const { graph, layoutResult } = self
+            return graph &&
+              layoutResult?.ruled &&
+              !self.awaitsLayout &&
+              !leavesOutAsNow(
+                graph,
+                self.engineSettings,
+                self.forceFit(graph),
+                layoutResult,
+              )
+              ? { stale: layoutResult }
+              : undefined
+          },
+          stale => {
+            if (stale) {
+              void self.recomputeLayout()
+            }
+          },
+          { delay: VIEWPORT_DEBOUNCE_MS },
         ),
       )
       // a tube map folding to its px lays out again once a resize settles,
