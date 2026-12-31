@@ -235,9 +235,12 @@ async function readFramed(page, previous) {
 async function opened(browser, query, width) {
   const page = await browser.newPage()
   await page.setViewport({ width, height: 1500, deviceScaleFactor: 1 })
-  await candidateServer(values.dist)(page)
+  const served = await candidateServer(values.dist)(page)
   await gotoHosted(page, NEWEST_HOST, query)
   await settled(page)
+  if (served.length === 0) {
+    throw new Error('the candidate bundle was never loaded')
+  }
   if (query.includes('session=spec-')) {
     await page.evaluate(
       (source, frame) => {

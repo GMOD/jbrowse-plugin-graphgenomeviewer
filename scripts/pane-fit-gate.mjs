@@ -246,7 +246,7 @@ for (const { name, loc, width, from = HPRC, floors } of loci) {
   })
   try {
     const page = await browser.newPage()
-    await candidateServer(values.dist)(page)
+    const served = await candidateServer(values.dist)(page)
     const session = encodeURIComponent(JSON.stringify(sessionOf(loc, from)))
     await gotoHosted(
       page,
@@ -265,6 +265,7 @@ for (const { name, loc, width, from = HPRC, floors } of loci) {
     const inked = await inkProblems(page, graphDisplay.toString(), 'open')
     const fixed = await fixedInSameHeight(page)
     const problems = [
+      ...(served.length > 0 ? [] : ['the candidate bundle was never loaded']),
       ...(framed.frame === expectedFrame
         ? []
         : [`the track frames by ${framed.frame}, not ${expectedFrame}`]),
