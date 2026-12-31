@@ -73,7 +73,7 @@ test('a Bandage drawing folds no walks to threads, cuts only the snapped stretch
   ]).toEqual(['uniform', 12, 'uniform'])
   expect([threads.pane.chosenNodeWidth, threads.pane.contigThickness]).toEqual([
     'walks',
-    14,
+    7,
   ])
 })
 
@@ -122,19 +122,19 @@ test('a drawing written to the config by the config editor or a reset cuts as th
 test('threads keep their thickness zoomed in past the fold, where the graph with walks is drawn unfolded', async () => {
   const { pane } = await forceGraph({ paths: true, windowBp: 2_000 })
   expect(pane.graph!.threadFold).toBeUndefined()
-  expect([pane.chosenNodeWidth, pane.contigThickness]).toEqual(['walks', 14])
+  expect([pane.chosenNodeWidth, pane.contigThickness]).toEqual(['walks', 7])
 })
 
-test("a node width picked on threads stating none keeps the threads' 14 px", async () => {
+test("a node width picked on threads stating none keeps the threads' 7 px", async () => {
   const { pane } = await forceGraph({ paths: true })
-  expect(pane.contigThickness).toBe(14)
+  expect(pane.contigThickness).toBe(7)
   pane.setNodeWidth('walks')
   expect(pane.hostSpec.nodes?.encoding?.strokeWidth?.scale?.range?.at(-1)).toBe(
-    14,
+    7,
   )
-  expect(pane.contigThickness).toBe(14)
+  expect(pane.contigThickness).toBe(7)
   pane.setNodeWidth('uniform')
-  expect(pane.hostSpec.nodes?.encoding?.strokeWidth).toEqual({ value: 14 })
+  expect(pane.hostSpec.nodes?.encoding?.strokeWidth).toEqual({ value: 7 })
 })
 
 test("a node or link width picked writes the track's stated thickness, not the drawing's own default", async () => {

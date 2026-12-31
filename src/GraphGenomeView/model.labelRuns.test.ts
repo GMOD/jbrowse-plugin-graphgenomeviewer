@@ -201,8 +201,8 @@ test('a settled view lays its labels out once on the laid-out graph', async () =
     legendSize: { width: 220, height: 105 },
     transform: [26.446666666666665, -26312.066666666666, 70],
     chips: [
-      ['CFH', 531.2999999999993, 49],
-      ['CFHR3', 531.2999999999993, 122],
+      ['CFH', 531.2999999999993, 56],
+      ['CFHR3', 531.2999999999993, 115],
     ],
     // the reference's nodes carry no length
     sizes: [],

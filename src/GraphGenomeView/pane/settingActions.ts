@@ -402,7 +402,7 @@ export const withSettingActions = withTubeMapViews
       self.writeSpec(['data', 'unabridged'], unabridged)
     },
     // A width preset, at the thickness the spec states, or where it states
-    // none the thick threads' that core draws walks folded to threads at
+    // none the one that core draws walks folded to threads at
     setNodeWidth(value: string) {
       const channel = NODE_WIDTH_PRESETS.find(p => p.value === value)?.channel
       const threaded =
