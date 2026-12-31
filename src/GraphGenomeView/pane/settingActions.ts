@@ -787,6 +787,8 @@ export const withSettingActions = withTubeMapViews
 
     // A gesture on a hosted graph moves the linear view, and the frame
     // clock brings x back here; y stays the pane's own.
+    // The canvas starts none where the host places x, but a wheel zoom still
+    // easing, or a drag begun before it did, goes on calling these two.
     setTransform(s: number, tx: number, ty: number) {
       const { host } = self
       if (self.viewportOwner === 'host' && host) {
