@@ -31,6 +31,7 @@ import GraphTrackF from '../GraphTrack/index'
 import LinearGraphDisplayF from './index'
 
 import type { SubgraphRegion, SubgraphTier } from '../GetSubgraph'
+import type { FoldCut } from '../sentFold'
 import type { LinearGraphDisplayModel } from './model'
 import type { EngineRequest } from '@jbrowse/bandage-core/pipeline'
 import type { Renderer } from '@jbrowse/bandage-core/renderer/types'
@@ -343,9 +344,10 @@ export function createEnvironment({
   zigzag = 0,
   display = ANCHORED,
   coarseTips = undefined as CoarseTips | undefined,
-  // a graph to answer every cut with in place of the synthetic one, the genes
-  // over it, and whether the engine asked for lays it out
-  gfa: ownGfa = undefined as string | undefined,
+  // a graph to answer every cut with in place of the synthetic one, as GFA or as
+  // the worker folds a walk file's, the genes over it, and whether the engine
+  // asked for lays it out
+  gfa: ownGfa = undefined as string | FoldCut | undefined,
   genes = GENE_FEATURES,
   runsEngine = false,
 } = {}) {
@@ -727,7 +729,7 @@ export function createEnvironment({
       }
       const hold = held
       return hold
-        ? new Promise<string>(resolve => {
+        ? new Promise<string | FoldCut>(resolve => {
             hold(() => {
               resolve(gfa)
             })

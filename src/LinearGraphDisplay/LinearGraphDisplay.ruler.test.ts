@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 
 import {
   drawnAlongStable,
@@ -8,6 +9,7 @@ import { strandSides } from '@jbrowse/bandage-core/util/geometry'
 import SimpleFeature from '@jbrowse/core/util/simpleFeature'
 
 import { hostWindow } from '../GraphGenomeView/host'
+import { foldedRuns } from '../foldedRuns'
 import {
   createEnvironment,
   screenXOf,
@@ -18,18 +20,41 @@ import {
 } from './displayTestSupport'
 
 import type { LinearGraphDisplayModel } from './model'
+import type { WalkRuns } from '@gmod/gfa-tabix'
 import type { AnchoredNode } from '@jbrowse/bandage-core/anchoredNodes'
 
 // Four loci of HPRC release 2's graph as the hosted track draws them, each a
 // cut of its haplotypes' walks folded at 10 px: a node a stretch of GRCh38 or
-// of a haplotype, a link where some walk goes, no walks. genes.tsv is NCBI
-// RefSeq's genes over the four cuts, by contig, start, end, name and exons
+// of a haplotype, a link where some walk goes, no walks. They are read as GFA,
+// which is clipped to the cut's window, so nothing of theirs runs on past it.
+// Myo5a, of the mouse strains' graph, is the walks' runs as its walk file gives
+// them, for the worker's own fold: one strain alone goes on past the reference.
+// genes.tsv is NCBI RefSeq's genes over the cuts, by contig, start, end, name
+// and exons
 const FIXTURES = 'test_data/on_ruler'
-const LOCI = [
+const LOCI: {
+  name: string
+  contig: string
+  start: number
+  end: number
+  // the fewest of the reference's node ends, and of feet, the view shows
+  marks?: number
+  // the fold of a locus kept as its walks' runs
+  foldBp?: number
+}[] = [
   { name: 'rhd', contig: 'chr1', start: 25_255_000, end: 25_345_000 },
   { name: 'c4', contig: 'chr6', start: 31_972_000, end: 32_062_000 },
   { name: 'gstm1', contig: 'chr1', start: 109_670_000, end: 109_720_000 },
   { name: 'cyp2d6', contig: 'chr22', start: 42_115_000, end: 42_140_000 },
+  {
+    name: 'myo5a',
+    contig: 'chr9',
+    start: 75_065_000,
+    end: 75_125_000,
+    // two nodes meet in the view, at one insertion
+    marks: 2,
+    foldBp: 468,
+  },
 ]
 type Locus = (typeof LOCI)[number]
 const WIDTHS = [1440, 900]
@@ -64,17 +89,32 @@ function genesOf(locus: Locus) {
     }))
 }
 
-// the locus in a track `width` px wide, laid out by the engine it ships with,
-// on the test session's one contig
+// the answer to the locus's cut, on the test session's one contig
+function cutOf({ name, contig, foldBp }: Locus) {
+  if (foldBp === undefined) {
+    return readFileSync(`${FIXTURES}/${name}.gfa`, 'utf8').replaceAll(
+      `SN:Z:${contig}\t`,
+      `SN:Z:${REF}\t`,
+    )
+  }
+  const runs = JSON.parse(
+    gunzipSync(readFileSync(`${FIXTURES}/${name}.runs.json.gz`))
+      .toString()
+      .replaceAll(`#${contig}"`, `#${REF}"`),
+  ) as WalkRuns
+  const fold = foldedRuns(runs, foldBp)
+  if ('refusal' in fold) {
+    throw new Error(fold.refusal)
+  }
+  return { fold }
+}
+
+// the locus in a track `width` px wide, laid out by the engine it ships with
 async function drawnAt(locus: Locus, width: number) {
-  const gfa = readFileSync(`${FIXTURES}/${locus.name}.gfa`, 'utf8').replaceAll(
-    `SN:Z:${locus.contig}\t`,
-    `SN:Z:${REF}\t`,
-  )
   const genes = genesOf(locus)
   const env = createEnvironment({
     contig: CONTIG_BP,
-    gfa,
+    gfa: cutOf(locus),
     runsEngine: true,
     geneLaneFilter: [],
     genes: genes.map(
@@ -216,13 +256,19 @@ function exonEnds({ pane, genes }: Drawn) {
     })
 }
 
-// the ends of the reference's nodes, what leaves it and the exons on it
+// the ends of the reference's nodes, what leaves it and the exons on it, and
+// bases between, as a node with an end past the view is off the ruler inside it
 function expectOnRuler(drawn: Drawn, atLeast?: number) {
   const exons = exonEnds(drawn).map(({ bp, near }) => ({
     bp,
     x: near(drawn.rulerX(bp)),
   }))
-  for (const points of [referenceEnds(drawn), feet(drawn), exons]) {
+  for (const points of [
+    referenceEnds(drawn),
+    feet(drawn),
+    exons,
+    acrossView(drawn),
+  ]) {
     expect(worst(points, drawn, atLeast)).toBeLessThan(SLACK_PX)
   }
 }
@@ -232,7 +278,7 @@ for (const locus of LOCI) {
     test(`${locus.name}, ${width} px wide: the reference, what leaves it and its genes' exons lie under the ruler, and no gene wholly outside the view is named or outlined`, async () => {
       const drawn = await drawnAt(locus, width)
       const { pane, genes, inView } = drawn
-      expectOnRuler(drawn)
+      expectOnRuler(drawn, locus.marks)
 
       const meetsView = (name: string) => {
         const gene = genes.find(g => g.name === name)!
@@ -291,7 +337,7 @@ test.each(LOCI.flatMap(locus => WIDTHS.map(width => ({ locus, width }))))(
     await wait(SETTLE_MS)
     expect(pane.hostReversed).toBe(true)
     onRuler()
-    expectOnRuler(drawn)
+    expectOnRuler(drawn, locus.marks)
   },
   60_000,
 )

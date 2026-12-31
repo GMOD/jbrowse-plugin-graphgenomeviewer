@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 //
-// Opens loci on the hosted HPRC config with a candidate dist standing in for
-// the published bundle, the walk graph track at its default settings (or
+// Opens loci on the hosted HPRC and mouse configs with a candidate dist standing
+// in for the published bundle, the walk graph track at its default settings (or
 // framed as --frame says) beside the gene track, and fails unless at each the
 // track is sized `fit` at its configured default height and frames as it
 // should, the ink of no drawn line stops short of an edge a reader sees,
-// the scale is no lower than the floor recorded for the locus,
+// the scale is no lower than the floor recorded for the locus (one with none
+// must lie on the ruler, which gives the scale),
 // and (paneFitClauses.mjs, frameClauses.mjs): framed by the whole cut, no
 // node the scale counts (bandage-core's countedNodes) runs past the track's
 // top or bottom; framed by the view, the reference in view and every counted
@@ -33,6 +34,19 @@ import { frameProblems, frameStateIn, inkProblems } from './frameClauses.mjs'
 import { paneFitProblems } from './paneFitClauses.mjs'
 import { candidateServer } from './serveCandidate.mjs'
 import { NEWEST_HOST } from './hostReleases.mjs'
+
+const HPRC = {
+  config: HPRC_CONFIG,
+  assembly: 'hg38',
+  genes: 'hg38_ncbiRefSeq_ucsc',
+  graph: 'hprc_v2_1_walks',
+}
+const MOUSE = {
+  config: 'https://jbrowse.org/pangenome/mouse-mm39/config.json',
+  assembly: 'mm39',
+  genes: 'mm39_ncbiRefSeq_ucsc',
+  graph: 'mouse_minigraph_segments',
+}
 
 // Each floor is nine tenths of the scale bandage-core 31.7.0 draws under
 // stress, the track's default engine, at 520 px with oneEnded nodes left out of
@@ -71,6 +85,14 @@ const LOCI = [
     width: 1400,
     floors: { cut: 1.183, view: 0.82 },
   },
+  // one strain alone goes on past the cut's reference, with sequence of its own
+  {
+    name: 'Myo5a',
+    loc: 'chr9:75,065,001-75,125,000',
+    width: 1400,
+    from: MOUSE,
+    floors: {},
+  },
 ]
 
 const { values } = parseArgs({
@@ -86,15 +108,15 @@ const expectedFrame = values.frame || 'view'
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-const sessionOf = loc => ({
+const sessionOf = (loc, { assembly, genes, graph }) => ({
   views: [
     {
       type: 'LinearGenomeView',
-      assembly: 'hg38',
+      assembly,
       loc,
       tracks: [
         {
-          trackId: 'hg38_ncbiRefSeq_ucsc',
+          trackId: genes,
           type: 'LinearBasicDisplay',
           transcripts: { mode: 'representative' },
           compactness: 'compact',
@@ -102,7 +124,7 @@ const sessionOf = loc => ({
         },
         {
           type: 'LinearGraphDisplay',
-          trackId: 'hprc_v2_1_walks',
+          trackId: graph,
           data: { haplotypes: [] },
           ...(values.frame ? { frame: values.frame } : {}),
         },
@@ -211,7 +233,7 @@ async function fixedInSameHeight(page) {
 const loci = LOCI.filter(({ name }) => new RegExp(values.only).test(name))
 const failed = []
 const records = {}
-for (const { name, loc, width, floors } of loci) {
+for (const { name, loc, width, from = HPRC, floors } of loci) {
   const browser = await launchBrowser({
     pipe: true,
     protocolTimeout: 1_200_000,
@@ -225,11 +247,11 @@ for (const { name, loc, width, floors } of loci) {
   try {
     const page = await browser.newPage()
     await candidateServer(values.dist)(page)
-    const session = encodeURIComponent(JSON.stringify(sessionOf(loc)))
+    const session = encodeURIComponent(JSON.stringify(sessionOf(loc, from)))
     await gotoHosted(
       page,
       NEWEST_HOST,
-      `config=${encodeURIComponent(HPRC_CONFIG)}&session=spec-${session}`,
+      `config=${encodeURIComponent(from.config)}&session=spec-${session}`,
     )
     await sleep(3000)
     await waitGraphPainted(page, Number(values.timeout))
@@ -257,7 +279,7 @@ for (const { name, loc, width, floors } of loci) {
         problems.length > 0 ? 'FAIL' : 'ok  ',
         name,
         `${m.trackFit} ${m.height} px, framed by ${framed.frame}`,
-        `scale ${m.scale?.toFixed(4)} (floor ${floor})`,
+        `scale ${m.scale?.toFixed(4)} (floor ${floor ?? 'none'})`,
         `ink stops ${inked.stops}`,
         `fixed ${fixed?.toFixed(4)}`,
         `counted past top ${m.countedTop} bottom ${m.countedBottom}`,
