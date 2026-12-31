@@ -1,3 +1,48 @@
+## [17.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v16.3.0...v17.0.0) (2026-12-31)
+
+### Bug Fixes
+
+- A graph track drawn with stress lies under the linear view's ruler, each base of the reference at its bp, and only height is fitted to the track ([78c5b53](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/78c5b533cfde4dd68289daa1dd2ac7ab6c72087f))
+- With haplotypes highlighted each skip keeps its length, and its arrow where it leaves the view ([50ac6ae](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/50ac6aea13242411d9c5d1b6ea9ddca5d9b68f34))
+- A graph drawn under the linear view's ruler starts at the top of its track, under the row of buttons, and leaves its spare room below ([2e32d07](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2e32d0761dd458a7f10cb822b39e6a14ed8e8580))
+- The ruler is given the contig in view, and the fit gate holds a ruled drawing's height ([562fb5c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/562fb5c6719c0e3194f65422760a96a215a7c25b))
+- On the ruler a bubble's leader drops to the reference under it ([905ceaa](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/905ceaab17aae27fc8d5f34496fc452ce61de7c2))
+
+### Features
+
+- The track draws the tip of a skip that runs out of the view, and its tests hold gene names to exons in view ([54f8d67](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/54f8d6728983b8547729bae85994df86c5def625))
+- A base keeps its colour as the view pans: in a track, position colours go once round the hue circle in three snap levels, by absolute bp ([798b19c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/798b19cc09c6eeff80587767b47bef6cef1886c9))
+- A track's position colours run from green to violet and back, over two held cuts' width ([05495e8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/05495e8035a94dd219a3aa9f12532a09017d6c66))
+- A gene's exon boxes are those of the transcript JBrowse's gene track shows, MANE Select where there is one ([a836d9d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a836d9d56bd1efff3004c375fe412ef908058c77))
+- The length of a skip that runs out of the view is written larger, in bold ([777104d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/777104de987e680cb48cc9c4dbf4b8a00b182a9a))
+- The two force-directed layouts are named for what the picture does, Reference straight and Settled freely ([4bfe4d9](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4bfe4d9800177801a5fb7943af9c1700f2485261))
+- A size label says what its number is, counting replaced reference from the size the key says is hidden ([5846394](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/58463940d6b38108cd6a8c6af3bc22bdb84c1088))
+
+### Other Changes
+
+- The graph view draws a graph with a reference level, as the track does ([6004382](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/60043828be99be383c31a6ac2b7f2bbffdbeff6c))
+- Take core's exon outlines, which need no span ([918dc09](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/918dc093ea4bcbef5035e32f65b3707c0ff9312c))
+- Core places the drawing on the ruler, unfinished when its builder stopped ([1506bfb](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1506bfbe645f625dd34926b3bd2d7a8a9a1cf28c))
+- Ruler checks run at both widths through a pan, a zoom and a flip, on the drawing core places ([cdc9926](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/cdc99265dd49326a07907a1d361bb2d80f315e38))
+- Links and skips are drawn 1 px wide, a Bandage drawing's links too: takes bandage-core's one link width ([457def7](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/457def77c8a24d1d4352d82b9f8da89f6cc35054))
+- The key draws a skip's row in the dots the graph draws it in ([90c28d6](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/90c28d6a63e4898fffcfc0e516a097f892279b2e))
+- Haplotype threads' nodes are up to 7 px thick, where they were 14: takes bandage-core's thinner fold ([668a647](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/668a647c48f05a42ce9b22905fb128c27bcca009))
+- The key no longer says which genes on a loop it leaves out ([fa7c959](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/fa7c9599efa252e05ee09036dbefc313f9e58ddd))
+- Bandage-core 43, and the @jbrowse packages at 5.0.0-rc.4 with mobx-state-tree 7 ([d37a12f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d37a12ffb8dc41596944fc400f438b88d60a42a1))
+
+### Reverts
+
+- Position colours run over the stretch drawn again, a full rainbow, as released ([c05c40f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c05c40f1d5cc96c5be0d61e06098d99b6d345615))
+
+### Tests
+
+- Genes on one point are named in full in one chip ([72ce7ca](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/72ce7cab89dcf96019b3f94b0b4d8cffefad4d96))
+- The gates read a ruled drawing by its two scales, and the engine's e2e fixture asks for the engine ([9f9b7c8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9f9b7c8ad2ba0c581eb049ff22f06d0a20c710a5))
+- The pan gate compares what a base takes on screen, and the fit gate what a loop's own length is due ([3687854](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3687854bac0cc77595c142e9ef2ca3e5dc98da59))
+- Threads are curves through every point by the engine that keeps every point ([9fdd455](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9fdd45591b1464db2934781c4ae9695b90721246))
+- The ruler test and the fit gate hold a cut whose last haplotype goes on alone past the reference ([00cf97c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/00cf97cc5c2854c27f353632051f2bc8caca6593))
+- The hover box has a test id, and a haplotype's contigs share a lane on JBrowse 5.0.0-rc.4 ([d996f94](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d996f9468ee7cdffc296855b00c089f96e75d2a8))
+
 ## [16.3.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v16.2.0...v16.3.0) (2026-12-28)
 
 ### Features
