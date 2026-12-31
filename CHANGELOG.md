@@ -1,3 +1,33 @@
+## [17.0.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v17.0.0...v17.0.1) (2026-12-31)
+
+### Bug Fixes
+
+- A haplotype highlighted on a thread it shares colours, keeps and labels its own walk row, and walk rows following the highlighted haplotypes are no longer empty ([55c3420](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/55c3420704219214d0fb94cde158af417b9df732))
+- The SVG export leaves out the wash over a selected node's genes, and writes the length of a skip that runs out of the view as large and bold as the screen does ([387df8c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/387df8ca41c8075f17036055280844183291b791))
+- Haplotypes' genes come back when the view pans off a cut and returns before the next one lands ([0aeccf8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/0aeccf8022da7c9386cac2551c60f9f4d2db85a4))
+- The segments lane sizes a window over a collapsed repeat, where the walk file refused to and the lane showed its error ([c45131d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c45131d85fac9f670e46dc081567ded45065b90c))
+- Where both haplotypes of a sample share a lane and both were read as length only, its records say so of both ([3e15d3d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3e15d3d76c6cc1b45823c9154cfdacd32d4ac771))
+- A graph view opened from a track no longer outlines the track's pinned bubbles across that track ([e8ffc2e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/e8ffc2e58e90806d942a1228e601c706227a8096))
+
+### Chores
+
+- Take @jbrowse/autogen 2.0.3 ([efff468](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/efff468ab367a91dfeedd7cdbf2dd199118e9392))
+
+### Documentation
+
+- Say why a hosted pane's setTransform and zoom still reach the host ([9e99fd3](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9e99fd3169335c3657e50fa0e2e73c1cb2496344))
+
+### Refactoring
+
+- A refused cut keeps the cut options it was refused under, in place of six setters that each forgot it ([ef8eb58](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ef8eb581e0e335463324d0e32dcac169e6f9e664))
+- Three grouping loops are Map.groupBy, the engine names a record that a third engine would have to join, and a view nothing read is gone ([b5eaa1d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/b5eaa1d471e3b86fe27253fc4e25fb525630ad35))
+
+### Tests
+
+- The host checks and figures read the walk file the hosted config names, with gap marks ([91e8838](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/91e88380b18b1f3c1d5d767d3afd77fe2087e0ad))
+- The pan and fit gates fail where the host never loaded the candidate bundle ([df4ba38](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/df4ba38a56baa66f14f0a5f2cb989b8a1084ce8d))
+- The closed view's read is held until the test lands it, where a busy machine outlasted its 200 ms ([33a2be1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/33a2be1e1bbb32de6bfe4a62fe6b5cf2d23fec13))
+
 ## [17.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v16.3.0...v17.0.0) (2026-12-31)
 
 ### Bug Fixes
