@@ -465,11 +465,32 @@ test('splitAtGapBp with keepAlignment: each run states the gaps either side of i
   // a window with no matched base has no run to state a gap beside
   expect(ends(1, { start: 40_000, end: 45_000 })).toEqual([])
   // an insertion on the edge two windows share is the second's
-  for (const strand of [1, -1]) {
-    expect(
-      ends(strand, { start: 33_000, end: 33_200 }).map(p => p.at(-1)),
-    ).toEqual(['100D100='])
-  }
+  const added = (strand: number, window: { start: number; end: number }) =>
+    clipFeatureToRegion(
+      record({
+        start: 1000,
+        end: 1200,
+        strand,
+        CIGAR: '100=40I100=',
+        mate: {
+          refName: 'mchr1',
+          assemblyName: 'mate',
+          start: 5000,
+          end: 5240,
+        },
+      }),
+      window,
+      10_000,
+      true,
+    ).map(f => [...extents(f), opsOf(f)])
+  const [first, second] = [
+    { start: 1000, end: 1100 },
+    { start: 1100, end: 1200 },
+  ]
+  expect(added(1, first)).toEqual([[1000, 1100, 5000, 5100, '100=']])
+  expect(added(1, second)).toEqual([[1100, 1200, 5100, 5240, '40I100=']])
+  expect(added(-1, first)).toEqual([[1000, 1100, 5140, 5240, '100=']])
+  expect(added(-1, second)).toEqual([[1100, 1200, 5000, 5140, '40I100=']])
 })
 
 test("a piece states its record's uncut length, or the one the record states, and whether the window cuts the record", () => {
