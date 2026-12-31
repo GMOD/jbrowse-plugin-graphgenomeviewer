@@ -227,8 +227,9 @@ describe.skipIf(!runE2E)('a window over the bp cap', () => {
   }
 
   it('has its haplotype lanes from the lines zoomed out and from the walk file zoomed in', async () => {
-    // a lane per contig, as the track names no assembly but the reference
-    const drawn = ['R', '{A#1}a', '{B#1}b', '{C#1}c']
+    // a lane per haplotype, its contigs side by side on it, which a JBrowse
+    // later than 5.0.0-rc.2 draws
+    const drawn = ['A#1', 'B#1', 'C#1', 'R']
     expect(await shownLanes('lanes', 'c:1-60000')).toEqual({
       tier: 'coarse',
       lanes: drawn,

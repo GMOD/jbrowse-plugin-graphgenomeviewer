@@ -165,22 +165,15 @@ describe.skipIf(!runE2E)('hovering a node or skip of a folded event', () => {
     })
   }
 
-  // the tooltip the pane has up: the smallest absolutely placed box in it that
-  // reads as a hover (the node and link tips have no test id)
+  // the tooltip the pane has up over a node or a link
   function tooltipText(id: string) {
-    return page.evaluate(viewId => {
-      const root = document.querySelector(
-        `[data-testid="view-container-${viewId}"]`,
-      )!
-      const boxes = [...root.querySelectorAll<HTMLElement>('div')].filter(
-        el =>
-          getComputedStyle(el).position === 'absolute' &&
-          /bp|haplotype|walk|skips/.test(el.innerText) &&
-          !el.innerText.includes('COLOR'),
-      )
-      boxes.sort((a, b) => a.innerText.length - b.innerText.length)
-      return boxes[0]?.innerText
-    }, id)
+    return page.evaluate(
+      viewId =>
+        document.querySelector<HTMLElement>(
+          `[data-testid="view-container-${viewId}"] [data-testid="graph-hover-tooltip"]`,
+        )?.innerText,
+      id,
+    )
   }
 
   function nodePoint(id: string, nodeId: string) {

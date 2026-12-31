@@ -387,7 +387,7 @@ const HoverTooltip = observer(function HoverTooltip({
         bottom: model.tooltipBottomPx,
         ...(left ? { left: TOOLTIP_INSET_PX } : { right }),
       }}
-      data-testid={tip.testId}
+      data-testid={tip.testId ?? 'graph-hover-tooltip'}
     >
       {tip.body}
     </div>
