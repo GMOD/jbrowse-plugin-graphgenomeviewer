@@ -1170,6 +1170,19 @@ describe('a walk-file cut', () => {
     expect(walk).not.toHaveProperty('referenceBp')
   })
 
+  test("keeps the lifted walks' rows in walk rows, where no lane is lifted", async () => {
+    const model = restoredView({
+      spec: {
+        layout: { mode: 'walkrows' },
+        walks: [{ name: 'HG002#1#chr1' }],
+        rows: { kept: ['lifted'] },
+      },
+    })
+    await model.load()
+    expect(model.walkCut).toBeDefined()
+    expect(model.walkRowBars!.rows.map(row => row.label)).toEqual(['HG002#1'])
+  })
+
   test('is asked for in walk rows, and draws the rows walkRows makes', async () => {
     const model = restoredView({ spec: { layout: { mode: 'walkrows' } } })
     await model.load()

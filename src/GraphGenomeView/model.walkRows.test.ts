@@ -257,6 +257,48 @@ describe('walk rows', () => {
     expect(model.walkStripRows!.rows.map(r => r.label)).toEqual(['A#2', 'B#1'])
   })
 
+  // A#1 and B#1 take one route, which a fold draws as one thread named for
+  // the first of them
+  test("a haplotype lifted on a thread it shares colours, keeps and labels its own strip row, not the thread's first haplotype's", async () => {
+    rpcRespond()
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: {
+        layout: { mode: 'ordered' },
+        rows: { show: true, kept: ['lifted'] },
+        data: { reference: 'GRCh38' },
+        transform: [{ type: 'fold', threshold: 100 }],
+        walks: [{ name: 'B#1#ctg', label: 'patient' }],
+      },
+    })
+    await model.loadGFA(
+      [
+        'H\tVN:Z:1.1',
+        'S\t1\t*\tLN:i:1000',
+        'S\t2\t*\tLN:i:2000',
+        'S\t3\t*\tLN:i:1000',
+        'L\t1\t+\t2\t+\t0M',
+        'L\t2\t+\t3\t+\t0M',
+        'L\t1\t+\t3\t+\t0M',
+        'W\tGRCh38\t0\tchr1\t0\t2000\t>1>3',
+        'W\tA\t1\tctg\t0\t4000\t>1>2>3',
+        'W\tB\t1\tctg\t0\t4000\t>1>2>3',
+        '',
+      ].join('\n'),
+      'walks',
+    )
+    model.setWidth(800)
+    expect(model.graph!.threadFold).toBeDefined()
+    expect(model.drawnWalks.map(walk => [walk.name, walk.picked])).toEqual([
+      ['A#1#ctg', ['B#1#ctg']],
+    ])
+    expect(model.walkStripInks.map(ink => ink.walk)).toEqual(['B#1#ctg'])
+    expect(model.walkStripRows!.rows.map(row => row.label)).toEqual(['B#1'])
+    expect(model.liftedWalks).toEqual(['B#1#ctg'])
+    expect(model.walkLabel('B#1#ctg')).toBe('patient')
+    expect(model.walkLabel('A#1#ctg')).not.toBe('patient')
+  })
+
   test('one click shades every lifted walk along itself, and another sets them flat again', async () => {
     rpcRespond()
     const model = stateModelFactory().create({

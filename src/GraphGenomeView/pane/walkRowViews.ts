@@ -21,6 +21,7 @@ import {
   contigsSharedIn,
   resolveLocationAssembly,
 } from '../../launchFromGraph/contributors'
+import { picksOf } from '../pickColors'
 import { measureReadout } from '../readoutMeasure'
 import { withLaunchViews } from './launchViews'
 import { WALK_GENE_ROWS } from './paneBase'
@@ -50,7 +51,11 @@ export const withWalkRowViews = withLaunchViews
     },
     // The lifted walks' colours, which the strip's rows they name take
     get walkStripInks() {
-      return liftedRowInks(self.drawnWalks)
+      return liftedRowInks(
+        self.drawnWalks.flatMap(walk =>
+          picksOf(walk).map(name => ({ ...walk, name })),
+        ),
+      )
     },
     // measured as the pane draws a readout, so the strip cuts one only where
     // it does not fit

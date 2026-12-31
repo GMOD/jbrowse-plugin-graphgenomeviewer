@@ -141,7 +141,7 @@ import {
   withColorValue,
 } from '../genes/geneTrackColor'
 import { hostWindow, isLinearHost } from '../host'
-import { pickColors } from '../pickColors'
+import { pickColors, picksOf } from '../pickColors'
 import {
   REPEAT_ADAPTER_TYPES,
   pickRepeatTrack,
@@ -1177,14 +1177,21 @@ export const withGraphViews = paneBase
         }
       )
     },
-    // the names of the lifted walks, whose own genes the labels name
+    // the names of the lifted walks, whose own genes the labels name: those
+    // picked, where a thread's name is its first haplotype's
     get liftedWalks() {
-      return this.walkLift?.walks.map(walk => walk.name)
+      return this.walkLift?.walks.flatMap(picksOf)
     },
     // the lifted walks' walks[].labels, which name their copies of genes,
     // a loop's walks and every other place a walk is named
     get liftedLabels() {
-      return liftedLabelsOf(this.walkLift?.walks)
+      return liftedLabelsOf(
+        this.walkLift &&
+          this.liftedWalkLayers.map(({ walk, label }) => ({
+            name: walk,
+            label,
+          })),
+      )
     },
     // A label per walk, which the pickers, the keys and a bubble's label all
     // read, so a walk name repeated across records reads the same everywhere
@@ -1902,13 +1909,14 @@ export const withGraphViews = paneBase
           : undefined
     },
     // The haplotypes of the cut's rows the lifted walks are, as the sample
-    // filter names them
+    // filter names them. Read off the walks picked, since walk rows lift no
+    // lane and a lane on a thread is named for the thread's first haplotype
     get liftedRowHaplotypes() {
-      const walks = self.drawnWalks
+      const layers = self.liftedWalkLayers
       return [
         ...new Set(
           (self.cutWalkRows?.rows ?? [])
-            .filter(row => walks.some(w => walkNamesRow(w.name, row)))
+            .filter(row => layers.some(({ walk }) => walkNamesRow(walk, row)))
             .map(rowHaplotype),
         ),
       ]
