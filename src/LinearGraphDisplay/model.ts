@@ -66,8 +66,6 @@ import type { HostWindow } from '../GraphGenomeView/host'
 import type { LaunchGraphGenomeViewArgs } from '../LaunchGraphGenomeView'
 import type { GraphDrawing } from '../graphDrawing'
 import type { SpecPath } from '../graphSpec/specPath'
-import type { LinksDrawn } from '../linksDrawn'
-import type { SiteWidthField } from '../sitesDrawn'
 import type { LinearGraphDisplayConfigModel } from './configSchema'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
 import type { AnyConfigurationModel } from '@jbrowse/core/configuration'
@@ -165,6 +163,8 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       denseError: undefined as unknown,
       // and what it was read from: a window read from another is its to cut
       denseRead: undefined as CutRead | undefined,
+      // and the cut options it was refused under, as others may fit
+      denseKey: undefined as string | undefined,
       // where graph-fold refused the lines of the events file and the coarse
       // pair is drawn in their place, under the cut options it refused
       linesRefused: undefined as
@@ -570,6 +570,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         const read = self.readAt(seen)
         return (
           self.denseRead === read &&
+          self.denseKey === self.cutKey &&
           denseCovers(
             self.dense,
             seen,
@@ -666,43 +667,6 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
       },
     }))
     .actions(self => {
-      const {
-        setSubgraphHops,
-        setSubgraphHaplotypes,
-        setLinks,
-        setSitesOpen,
-        setDrawing,
-        setSiteWidth,
-      } = self
-      return {
-        // a refused cut may fit under other options
-        setSubgraphHops(hops: number) {
-          setSubgraphHops(hops)
-          self.dense = undefined
-        },
-        setLinks(links: LinksDrawn) {
-          setLinks(links)
-          self.dense = undefined
-        },
-        setSitesOpen(open: boolean) {
-          setSitesOpen(open)
-          self.dense = undefined
-        },
-        setDrawing(drawing: GraphDrawing) {
-          setDrawing(drawing)
-          self.dense = undefined
-        },
-        setSiteWidth(field: SiteWidthField) {
-          setSiteWidth(field)
-          self.dense = undefined
-        },
-        setSubgraphHaplotypes(haplotypes: string[] | undefined) {
-          setSubgraphHaplotypes(haplotypes)
-          self.dense = undefined
-        },
-      }
-    })
-    .actions(self => {
       const { resizeHeight } = self
       return {
         // a drag leaves grow for fit rather than for display-kit's fixed, so
@@ -736,6 +700,7 @@ export function stateModelFactory(configSchema: LinearGraphDisplayConfigModel) {
         self.dense = window
         self.denseError = window && self.error
         self.denseRead = window && self.readAt(window)
+        self.denseKey = window && self.cutKey
       },
       // Cut `cutRegion` again with the current options. A coarse cut hops as
       // a fine one does, since a tier is the same graph folded.

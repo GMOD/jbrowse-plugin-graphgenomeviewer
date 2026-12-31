@@ -684,6 +684,26 @@ test('editing the haplotypes forgets a refused cut, since the next cut is for ot
   expect(display.dense).toBeUndefined()
 })
 
+test('a cut refused under options changed since is forgotten, though the load between was canceled', async () => {
+  const env = await shownWalks(1_000_000, e => {
+    e.setDenseAbove(500_000)
+  })
+  const { view, display, cuts } = env
+  await vi.waitFor(() => {
+    expect(display.dense).toBeDefined()
+  })
+  env.holdCuts()
+  view.zoomTo(100_000 / WIDTH_PX)
+  await wait(SETTLE_MS)
+  expect(display.canCancelLoad).toBe(true)
+  display.cancelLoad()
+  display.setSubgraphHops(0)
+  const before = cuts.length
+  view.zoomTo(1_000_000 / WIDTH_PX)
+  await wait(SETTLE_MS)
+  expect(cuts.length).toBeGreaterThan(before)
+})
+
 test('after a refused cut, a haplotype choice from the menu cuts the window again', async () => {
   const env = await shownWalks(1_000_000, e => {
     e.setDenseAbove(1_500_000)
