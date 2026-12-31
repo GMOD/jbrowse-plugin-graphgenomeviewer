@@ -1,6 +1,9 @@
 import { abridgedKeyText } from '@jbrowse/bandage-core/abridgedKey'
 import { BUBBLE_HALO_COLOR } from '@jbrowse/bandage-core/bubbles/bubbleLabel'
-import { LABEL_DEFAULTS } from '@jbrowse/bandage-core/graphLabels'
+import {
+  LABEL_DEFAULTS,
+  PAST_PANE_LABEL_PX,
+} from '@jbrowse/bandage-core/graphLabels'
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import {
   abgrToCssRgba,
@@ -772,5 +775,44 @@ test('nodes coloured by depth key a bar of their colours under Color, named by t
   expect(section?.heading).toBe('Color')
   expect(section?.rows.map(r => [r.label, r.under, r.swatch?.kind])).toEqual([
     ['nodes by depth', '1 to 2', 'fill'],
+  ])
+})
+
+test('the length of a skip that runs out of the view is as large and bold in the SVG export as on screen', async () => {
+  rpcRespond()
+  const model = createAnchoredModel()
+  model.setWidth(800)
+  await model.loadGFA(RGFA, 'rgfa')
+  const pane = new Proxy(model, {
+    get: (m, key): unknown =>
+      key === 'overlayLabels'
+        ? {
+            ...m.overlayLabels,
+            sizes: [
+              { key: 'in', node: '1', text: '400 bp', x: 40, y: 20 },
+              {
+                key: 'past',
+                node: '1',
+                text: 'skips 9 kb',
+                x: 90,
+                y: 20,
+                pastPane: true,
+              },
+            ],
+          }
+        : Reflect.get(m, key),
+  })
+  const texts = renderToStaticMarkup(
+    createElement(PaneSvg, { model: pane, idPrefix: 'k' }),
+  ).matchAll(/<text ([^>]*)>(400 bp|skips 9 kb)<\/text>/g)
+  expect(
+    [...texts].map(([, attributes, text]) => [
+      text,
+      /font-size="(\d+)"/.exec(attributes!)?.[1],
+      attributes!.includes('font-weight="bold"'),
+    ]),
+  ).toEqual([
+    ['400 bp', '10', false],
+    ['skips 9 kb', String(PAST_PANE_LABEL_PX), true],
   ])
 })

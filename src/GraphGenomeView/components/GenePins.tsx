@@ -33,8 +33,11 @@ const LitGenes = observer(function LitGenes({
 
 const GenePins = observer(function GenePins({
   model,
+  lit = true,
 }: {
   model: GraphPaneModel
+  // false in an SVG export, which leaves out hover and selection
+  lit?: boolean
 }) {
   const id = `exon-outline-${useSvgId()}`
   const tree = exonOutlineTree(model.exonOutlines, {
@@ -51,7 +54,7 @@ const GenePins = observer(function GenePins({
       <PaneSvgLayer model={model} zIndex={2} testId="graph-gene-pins">
         <ElTree el={tree} pane={model} />
       </PaneSvgLayer>
-      <LitGenes model={model} />
+      {lit ? <LitGenes model={model} /> : null}
     </>
   ) : null
 })

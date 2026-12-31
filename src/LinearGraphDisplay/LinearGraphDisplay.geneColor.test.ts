@@ -6,8 +6,10 @@ import { getSnapshot } from '@jbrowse/mobx-state-tree'
 import { render } from '@testing-library/react'
 import { autorun } from 'mobx'
 import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 import GenePins from '../GraphGenomeView/components/GenePins'
+import PaneSvg from '../GraphGenomeView/components/PaneSvg'
 import { drawnLegendSections } from '../GraphGenomeView/legendSections'
 import { restoredView } from '../GraphGenomeView/modelTestSupport'
 import { forceGraph, wait } from './displayTestSupport'
@@ -167,6 +169,13 @@ test('a filled gene lights with its node, hovered or selected, and an outlined o
   expect(lit()).toEqual(['0.13'])
   pane.setSelectedNode(nodeId)
   expect(lit()).toEqual(['0.38'])
+
+  // the export leaves the selection out
+  const svg = renderToStaticMarkup(
+    createElement(PaneSvg, { model: pane, idPrefix: 'export' }),
+  )
+  expect(svg).toContain('data-testid="graph-gene-pins"')
+  expect(svg).not.toContain('data-testid="graph-lit-genes"')
 
   const ramp = { nodes: { encoding: { color: { field: 'position' } } } }
   const outlined = await colored({ lane, nodes: ramp })
