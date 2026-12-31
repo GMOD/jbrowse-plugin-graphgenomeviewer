@@ -56,7 +56,11 @@ import {
   layoutModeByValue,
   modeUsesLayoutEngine,
 } from '@jbrowse/bandage-core/layoutModes'
-import { NO_FOLD, nodesNotDrawn } from '@jbrowse/bandage-core/levelOfDetail'
+import {
+  NO_FOLD,
+  foldedUnderBp,
+  nodesNotDrawn,
+} from '@jbrowse/bandage-core/levelOfDetail'
 import { assemblyByPanSNPrefix, panSNContig } from '@jbrowse/bandage-core/pansn'
 import {
   isReferenceWalk,
@@ -1737,6 +1741,12 @@ export const withGraphViews = paneBase
       },
       get skipAlleles() {
         return self.drawnBatch.collapsed?.skipAlleles
+      },
+      // the size of the variants left out, as the key states it, which a
+      // length off the reference counts what it stands in place of from
+      get foldedUnderBp() {
+        const { collapsed } = self.drawnBatch
+        return collapsed ? foldedUnderBp(collapsed) : 0
       },
     }
   })

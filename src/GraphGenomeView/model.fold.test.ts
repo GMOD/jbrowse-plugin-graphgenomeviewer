@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { layoutLabels } from '@jbrowse/bandage-core/labelLayout'
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
+import { foldedUnderBp } from '@jbrowse/bandage-core/levelOfDetail'
 import { nodeInk } from '@jbrowse/bandage-core/renderer/graphPaint'
 import { getSnapshot } from '@jbrowse/mobx-state-tree'
 
@@ -104,6 +105,15 @@ test('the labels are laid out without the nodes the drawing on the canvas folds'
     'node:large+',
   ])
   expect(model.overlayLabels.unlabelled).toBeUndefined()
+})
+
+// a length off the reference says it replaces reference from this size up
+test('labels count hidden variants under the size the key prints', async () => {
+  const model = await drawnGap571()
+  const { collapsed } = model.drawnBatch
+  expect(collapsed!.sites.length).toBeGreaterThan(0)
+  expect(model.labelSource.foldedUnderBp).toBe(foldedUnderBp(collapsed!))
+  expect(model.labelSource.foldedUnderBp).toBeGreaterThan(0)
 })
 
 // A lifted strand runs along a deletion as wide as along sequence, and level over

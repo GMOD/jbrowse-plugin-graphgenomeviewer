@@ -170,7 +170,7 @@ describe('Repeat names', () => {
     })
     expect(model.nodeNames?.get(node?.id ?? '')).toBe(CHIP)
     expect(model.overlayLabels.sizes.map(label => label.text)).toContain(
-      `4 kb · ${CHIP}`,
+      `2.5 kb replaced by 4 kb · ${CHIP}`,
     )
     expect(model.siteNameLines(node?.id ?? '')).toEqual([
       'RepeatMasker: SVA_F, Retroposon/SVA',
@@ -199,7 +199,7 @@ describe('Repeat names', () => {
     expect(asked()).toEqual([0, 1, 0, 1])
     expect(failing.nodeNames).toBeUndefined()
     expect(failing.overlayLabels.sizes.map(label => label.text)).toContain(
-      '4 kb',
+      '2.5 kb replaced by 4 kb',
     )
     expect(failing.repeatNamesSettled).toBe(true)
     expect(mockSession.notify).not.toHaveBeenCalled()
