@@ -704,6 +704,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // where a cut's fold reads which of the reference is N
   function sequenceOf({ assemblyName, refName }: SubgraphRegion) {
     const assembly = getSession(self).assemblyManager.get(assemblyName)
+    // eslint-disable-next-line typescript/no-unnecessary-condition -- on 5.0.0-rc.2, the oldest host supported, an assembly may have no configuration
     const sequence = assembly?.configuration?.sequence
     return assembly && sequence
       ? {

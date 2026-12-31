@@ -1,7 +1,7 @@
 # Developing
 
 The plugin needs [pnpm](https://pnpm.io/installation) and builds against
-`@jbrowse/*` 5.0.0-rc.2, which is also the oldest host it supports, the first
+`@jbrowse/*` 5.0.0-rc.4. The oldest host it supports is 5.0.0-rc.2, the first
 entry in `scripts/hostReleases.mjs`.
 
 ```console
@@ -111,7 +111,7 @@ Puppeteer boots a real JBrowse Web and loads the built plugin. The host is the
 newest release in `scripts/hostReleases.mjs`, here and in CI, fetched once:
 
 ```console
-host=v5.0.0-rc.2
+host=v5.0.0-rc.4
 npx @jbrowse/cli create .test-jbrowse-$host --url \
   https://s3.amazonaws.com/jbrowse.org/code/jb2/$host/jbrowse-web-$host.zip
 RUN_E2E=1 pnpm test:e2e
@@ -139,7 +139,7 @@ RUN_E2E=1 pnpm test:e2e
   harness writes `config.json`, `test.gfa` and `plugin/` into it, so point it at
   a copy
 - `TEST_JBROWSE_VERSION`: names the default dir (the newest release in
-  `scripts/hostReleases.mjs` if unset, as `v5.0.0-rc.2`)
+  `scripts/hostReleases.mjs` if unset, as `v5.0.0-rc.4`)
 - `JBROWSE_PORT` (9876): moves the server, so two sessions can run at once
 - `SKIP_BUILD=1`: skips the plugin build and tests whatever `dist/` holds, which
   once made a fixed import look broken
@@ -157,7 +157,7 @@ JBROWSE_TEST_DIR=$PWD/.test-jbrowse-local RUN_E2E=1 pnpm test:e2e
   `index.html`, so `serve` shows a directory listing and React never mounts.
   Check that `index.html` and `static/js` exist in the copy
 - From a git worktree, set `JBROWSE_TEST_DIR` to a copy of the primary
-  checkout's `.test-jbrowse-v5.0.0-rc.2`
+  checkout's `.test-jbrowse-v5.0.0-rc.4`
 - `walkRows` and `walkStrip` skip without a word on a host with no
   `test_data/graphgenomeview/kiv2_eight.gfa`, as CI's has none
 

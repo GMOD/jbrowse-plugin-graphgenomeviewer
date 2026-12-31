@@ -78,7 +78,7 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
       ? bedRepeatSource(
           () => openLocation(location, this.pluginManager).readFile('utf8'),
           async ({ repeats, index }) => {
-            const sub = await this.getSubAdapter?.({
+            const sub = await this.getSubAdapter({
               type: 'BedTabixAdapter',
               bedGzLocation: { uri: repeats, locationType: 'UriLocation' },
               index: {
@@ -86,7 +86,7 @@ export default class GfaTabixAdapter extends BaseFeatureDataAdapter<GfaTabixAdap
                 indexType: 'CSI',
               },
             })
-            return sub && isFeatureAdapter(sub.dataAdapter)
+            return isFeatureAdapter(sub.dataAdapter)
               ? sub.dataAdapter
               : undefined
           },

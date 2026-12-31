@@ -186,7 +186,7 @@ test('forwards the haplotype set to the adapter', async () => {
 // one cast is the price of not building an entire session to assert a refName.
 test('renames the region onto the adapter spelling before the call', async () => {
   const assembly = {
-    getRefNameMapForAdapter: async () => ({ '6': 'chr6' }),
+    getRefNamesForAdapter: async () => ({ refNameMap: { '6': 'chr6' } }),
     getSeqAdapterRefName: (refName: string) => refName,
   }
   // requireAssembly as well as waitForAssembly: renameRegionsIfNeeded resolves

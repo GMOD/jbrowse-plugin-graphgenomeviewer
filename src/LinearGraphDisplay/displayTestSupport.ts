@@ -290,7 +290,7 @@ export function addGeneLaneTypes(pluginManager: PluginManager) {
       const configSchema = ConfigurationSchema(
         name,
         {
-          filter: fieldPredicateList(),
+          filter: fieldPredicateList({ expressions: true }),
           encoding: featureEncodingConfigSchema,
         },
         { explicitIdentifier: 'displayId', explicitlyTyped: true },
