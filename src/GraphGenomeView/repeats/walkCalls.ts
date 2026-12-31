@@ -146,16 +146,7 @@ export function withCalls<
     return rows as (R & { call?: WalkCall })[]
   }
   const paired = new Map<R, WalkCall>()
-  const bySample = new Map<string, R[]>()
-  for (const row of rows) {
-    const group = bySample.get(row.sample)
-    if (group) {
-      group.push(row)
-    } else {
-      bySample.set(row.sample, [row])
-    }
-  }
-  for (const [sample, group] of bySample) {
+  for (const [sample, group] of Map.groupBy(rows, row => row.sample)) {
     const called = calls[sample]
     if (called) {
       for (const [i, call] of pairSample(group, called)) {

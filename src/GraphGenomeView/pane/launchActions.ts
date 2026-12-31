@@ -61,10 +61,10 @@ import type { MenuItem } from '@jbrowse/core/ui'
 
 // Named for what the picture does, as jb2hubs' pangenome pages name the same
 // two: "FMMM" and "stress" said nothing to a reader
-const ENGINE_NAMES: readonly (readonly [LayoutEngineKind, string])[] = [
-  ['fmmm', 'Settled freely'],
-  ['stress', 'Reference straight'],
-]
+const ENGINE_NAMES: Record<LayoutEngineKind, string> = {
+  fmmm: 'Settled freely',
+  stress: 'Reference straight',
+}
 
 const layoutMenuLabel = (mode: { label: string }) =>
   mode.label.replace(/ layout$/, '')
@@ -570,19 +570,17 @@ export const withLaunchActions = withRenderingActions
     },
     layoutLabel() {
       const mode = layoutModeByValue(self.chosenLayoutMode)
-      const engine = ENGINE_NAMES.find(
-        ([e]) => e === self.chosenLayoutEngine,
-      )![1]
+      const engine = ENGINE_NAMES[self.chosenLayoutEngine]
       return `${layoutMenuLabel(mode)}${mode.value === 'force' ? ` (${engine})` : ''}`
     },
     forceEngineRows() {
       const mode = layoutModeByValue('force')
-      return ENGINE_NAMES.map(([engine, name]) => ({
-        name,
-        about: LAYOUT_ENGINES.find(e => e.value === engine)!.description,
+      return LAYOUT_ENGINES.map(({ value: engine, description }) => ({
+        name: ENGINE_NAMES[engine],
+        about: description,
         row: {
           ...layoutRow(mode, self.graph),
-          label: `${layoutMenuLabel(mode)} (${name})`,
+          label: `${layoutMenuLabel(mode)} (${ENGINE_NAMES[engine]})`,
           checked:
             self.chosenLayoutMode === mode.value &&
             self.chosenLayoutEngine === engine,

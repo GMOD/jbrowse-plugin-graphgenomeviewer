@@ -206,16 +206,7 @@ export function tubeMapPanelGroups(
     split.by === 'sample'
       ? (walk: string) => parsePanSN(walk).sample
       : (walk: string) => walk
-  const groups = new Map<string, string[]>()
-  for (const name of names) {
-    const key = keyOf(walkOf(name))
-    const list = groups.get(key)
-    if (list) {
-      list.push(name)
-    } else {
-      groups.set(key, [name])
-    }
-  }
+  const groups = Map.groupBy(names, name => keyOf(walkOf(name)))
   const sort = split.sort ?? []
   const rank = new Map(sort.map((key, i) => [key, i]))
   const listed = (key: string) => rank.get(key) ?? sort.length

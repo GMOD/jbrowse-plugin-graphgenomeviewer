@@ -2268,21 +2268,6 @@ export const withGraphViews = paneBase
     get hiddenEdgeIndexes() {
       return this.deletionDrawing?.hidden
     },
-    // The interval the reference-position ramp runs over, for the key beside
-    // the drawing, and undefined when no key should be drawn. Two tutorials
-    // carry "red to magenta is left to right of the cut window" as a sentence
-    // in prose because nothing on screen said it.
-    //
-    // Read off the ramp the drawing is actually painted with rather than
-    // re-derived from the domain, so the key cannot come to describe a
-    // different interval from the hues beside it — and so a graph that states
-    // no domain, whose interval has to be measured, does not pay for a second
-    // neighbour walk to say what the first one already worked out.
-    // Whether nodes take their scheme's colour: the drawing's own, or a tube
-    // map's boxes. Walk rows draw bars with a key of their own.
-    get paintsNodeColors() {
-      return self.drawsNodes || !!self.layoutResult?.tubeMap
-    },
     // Each tube map box in its node's colour, where the scheme paints one
     get tubeMapNodeColors() {
       const graph = self.drawnGraph

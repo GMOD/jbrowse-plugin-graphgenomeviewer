@@ -82,16 +82,7 @@ export function groupsByColumn<T>(
   noun: string,
   nounOf: (item: T) => string,
 ) {
-  const groups = new Map<string, T[]>()
-  for (const item of items) {
-    const key = valueOf(item)
-    const group = groups.get(key)
-    if (group) {
-      group.push(item)
-    } else {
-      groups.set(key, [item])
-    }
-  }
+  const groups = Map.groupBy(items, valueOf)
   return [...groups.keys()].sort(groupKeyComparator(sort)).map(key => {
     const members = groups.get(key)!
     const n = new Set(members.map(nounOf)).size

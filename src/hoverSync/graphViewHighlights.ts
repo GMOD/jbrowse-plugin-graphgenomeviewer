@@ -190,14 +190,8 @@ export function graphViewHighlights(
       }
       spans.forEach((value: unknown, i) => {
         const region = readRegion(value)
-        if (
-          region?.assemblyName !== undefined &&
-          linearAssemblyNames?.includes(region.assemblyName)
-        ) {
-          highlights.push({
-            key: `${typeof graph.id === 'string' ? graph.id : 'graph'}-${i}`,
-            region,
-          })
+        if (region && onView(region)) {
+          highlights.push({ key: `${graphKey}-${i}`, region })
         }
       })
     }
