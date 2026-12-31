@@ -9,7 +9,7 @@ export const HPRC_CONFIG = 'https://jbrowse.org/demos/hprc/config.json'
 // file in place of the one it names, so a release that changes the walk format
 // can ship before the hosted config moves to the new file.
 export const HPRC_WALKS =
-  'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38-f8.GRCh38'
+  'https://jbrowse.org/demos/hprc/hprc-v2.1-mc-grch38.gapmarks.GRCh38'
 
 // The hosted config as readers get it, but reading this bundle's walk file,
 // for a candidateServer `documents` entry at the config's own path
