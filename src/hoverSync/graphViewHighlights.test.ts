@@ -352,4 +352,17 @@ test("a graph view opened from a track, carrying the track's pins, draws them on
   }
   const bands = graphViewHighlights([viewA, opened, viewB], 'lgvC', ['hg38'])
   expect(bands.filter(b => b.kind === 'pinned')).toHaveLength(1)
+
+  // and not across the track's own view, whichever comes first
+  expect(graphViewHighlights([viewA, opened], 'lgvA', ['hg38'])).toEqual([])
+  expect(graphViewHighlights([opened, viewA], 'lgvA', ['hg38'])).toEqual([])
+  // where a pin the track does not have is outlined
+  const added = { ...HIGHLIGHT, start: 32_500_700, end: 32_500_700 }
+  const more = graphView({
+    connectedViewId: 'lgvA',
+    pinnedHighlights: [PIN, added],
+  })
+  expect(
+    graphViewHighlights([viewA, more], 'lgvA', ['hg38']).map(b => b.region),
+  ).toEqual([added])
 })

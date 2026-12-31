@@ -102,6 +102,31 @@ function trackGraphs(view: Record<string, unknown>) {
   )
 }
 
+// A graph's pinned leaders' spans, each with its name and a key that is the
+// same for a pin carried from a track to the graph view opened from it
+function pinsOf(graph: Record<string, unknown>) {
+  const pins = Array.isArray(graph.pinnedHighlights)
+    ? graph.pinnedHighlights
+    : []
+  return pins.flatMap((value: unknown, i) => {
+    const region = readRegion(value)
+    const label =
+      isRecord(value) && typeof value.label === 'string'
+        ? value.label
+        : undefined
+    return region
+      ? [
+          {
+            i,
+            region,
+            label,
+            seenKey: `${region.assemblyName}:${region.refName}:${region.start}-${region.end}:${label}`,
+          },
+        ]
+      : []
+  })
+}
+
 // The highlights a linear view should draw for the graph views connected to it.
 // Reads `session.views` structurally: the members it needs are declared by
 // GraphGenomeView, not by the AbstractViewModel the session array is typed as.
@@ -114,9 +139,18 @@ export function graphViewHighlights(
 ): GraphViewHighlight[] {
   const highlights: GraphViewHighlight[] = []
   const candidates = withRows(views)
-  // a pinned span once per view: a graph view opened from a track carries
-  // the track's pins, and both reach the track's own linear view
-  const pinnedSeen = new Set<string>()
+  // A pinned span is outlined once per view, as a graph view opened from a
+  // track carries the track's pins, and never in the view the track is in: its
+  // line already leads to the span there, and outlines the view's height would
+  // cross the drawing and its names
+  const pinnedSeen = new Set(
+    candidates
+      .filter(isRecord)
+      .filter(view => view.id === linearViewId)
+      .flatMap(trackGraphs)
+      .flatMap(pinsOf)
+      .map(pin => pin.seenKey),
+  )
   const liveViewIds = new Set(
     candidates.map(view => (isRecord(view) ? view.id : undefined)),
   )
@@ -151,35 +185,21 @@ export function graphViewHighlights(
       // its assembly, so a genotype track in a view beside the graph's own
       // lights the same column
       const graphKey = typeof graph.id === 'string' ? graph.id : 'graph'
-      const onView = (region: HighlightRegion | undefined) =>
-        region?.assemblyName !== undefined &&
+      const onView = (region: HighlightRegion) =>
+        region.assemblyName !== undefined &&
         linearAssemblyNames?.includes(region.assemblyName)
-      // a pinned leader's goes there too, each under a key of its own, but
-      // not to the view the graph is a track of: its line already leads to
-      // the span there, and outlines the view's height would cross the
-      // drawing and its names
-      const ownView =
-        isRecord(view) && view.id === linearViewId && graph !== view
-      const pins =
-        !ownView && Array.isArray(graph.pinnedHighlights)
-          ? graph.pinnedHighlights
-          : []
-      pins.forEach((value: unknown, i) => {
-        const region = readRegion(value)
-        const label = isRecord(value) ? value.label : undefined
-        const seenKey = region
-          ? `${region.assemblyName}:${region.refName}:${region.start}-${region.end}:${String(label)}`
-          : ''
-        if (region && onView(region) && !pinnedSeen.has(seenKey)) {
+      // a pinned leader's goes there too, each under a key of its own
+      for (const { i, region, label, seenKey } of pinsOf(graph)) {
+        if (onView(region) && !pinnedSeen.has(seenKey)) {
           pinnedSeen.add(seenKey)
           highlights.push({
             key: `${graphKey}-pinned-${i}`,
             region,
             kind: 'pinned',
-            ...(typeof label === 'string' && { label }),
+            ...(label !== undefined && { label }),
           })
         }
-      })
+      }
       const leader = readRegion(graph.leaderHighlight)
       if (leader && onView(leader)) {
         highlights.push({
