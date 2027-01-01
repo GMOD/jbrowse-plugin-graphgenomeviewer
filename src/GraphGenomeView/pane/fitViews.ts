@@ -264,8 +264,8 @@ export const withFitViews = withHostViews
     get keyHoldsFoot() {
       return !!self.host
     },
-    // Whether the position colours run over all a track loaded, past both ends
-    // of its view
+    // Whether the position colours run over all a track loaded, which a pan or
+    // a zoom shows a part of
     get rampsOverLoaded() {
       return !!self.host && self.rampDomain === self.axisRegion
     },

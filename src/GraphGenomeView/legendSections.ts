@@ -702,7 +702,7 @@ export function facetKeyRows(model: GraphPaneModel) {
 
 // `160.37-160.76 Mb on GRCh38 chr6 (393 kb)`, of the position ramp's words
 // and the range core writes under them, a track's said to be `393 kb loaded`
-// where it is more than the ruler over it shows
+// where the ruler over it can show less
 function rampRows(model: GraphPaneModel, rows: LegendRow[]): LegendRow[] {
   const loaded = model.rampsOverLoaded ? ' loaded' : ''
   return rows.map(row => {
