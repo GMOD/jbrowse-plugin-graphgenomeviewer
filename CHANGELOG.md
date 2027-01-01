@@ -1,3 +1,30 @@
+## [17.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v17.0.1...v17.1.0) (2027-01-01)
+
+### Bug Fixes
+
+- A lane read against the reference says nothing where the list of moved copies has its haplotype down as having near by what the graph has it skip ([3257850](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3257850324918cdc2d15bef878858d1a522d0fff))
+- Lanes read against the reference are not drawn where the track's list of moved copies cannot be read, and the message says why ([35a141e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/35a141eb8ffddcaf2962e23fc3ba48f28dae7222))
+- A lane read against the reference states no change across the reference's own N, where JBrowse hands it the assembly's sequence ([d22994e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d22994e53e7692c01330e1a84a2588724acfd799))
+- A skip or an insertion of 10 kb or more is stated by the lane pieces either side of it, not only cut out between them ([6992c32](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6992c320ba9e08834454e32a1b6c3c78d828b56e))
+- Lanes read against the reference are not drawn where the reference sequence cannot be read, and the message says why ([a86616b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a86616bc68dc6d0ad8a793e7ecd2513931be8386))
+
+### Chores
+
+- Take @jbrowse/bandage-core 43.1.1, @gmod/gfa-tabix 14.10.0, @jbrowse/graph-fold 6.3.2 and @gmod/bgzf-filehandle 6.9.0 ([03bd78b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/03bd78ba0e921ac8bc4761034b3178c85bc7facb))
+
+### Documentation
+
+- Every figure on 17.0.1, and a graph view with a reference is said to draw it level ([57f90fb](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/57f90fb9ddfc08f23133d7bc23fa70a4bedf3460))
+
+### Features
+
+- A small variant of an insertion is left out as one of the reference is ([4b5596c](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/4b5596ccff7bd5b4a4038f0b330ec03d1015d27c))
+- A lane read against the reference states the part in the window of a skip that crosses its edge, for a JBrowse that keeps it ([650937b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/650937b951bf3a9ea6b4e677ead266bbbe0ab783))
+
+### Performance Improvements
+
+- The clip reads the gaps beside a record's pieces in one pass, where it walked the record again for each ([c7cb83e](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/c7cb83e19b5f45f43010747c31562db1e377138a))
+
 ## [17.0.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v17.0.0...v17.0.1) (2026-12-31)
 
 ### Bug Fixes
