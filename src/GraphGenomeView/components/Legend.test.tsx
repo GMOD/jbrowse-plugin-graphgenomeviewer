@@ -2,8 +2,13 @@ import { abridgedKeyText } from '@jbrowse/bandage-core/abridgedKey'
 import { keyMotif } from '@jbrowse/bandage-core/renderer/keyMotifs'
 import { fireEvent, render, screen } from '@testing-library/react'
 
+import { NOT_ON_WALK } from '../pane/paneBase'
+import { DIMMED_OPACITY } from './LabelChip'
 import { LegendRowView } from './Legend'
 import { LABEL_MAX_WIDTH_PX, NOTE_MAX_WIDTH_PX } from './legendStyles'
+
+// not the words that only size a cell
+const SHOWN = { ignore: '[aria-hidden]' }
 
 // this note on one line made pggb's key about 550 px wide
 test('a long note wraps at its width, so the key is no wider than that', () => {
@@ -221,26 +226,26 @@ test("a skip's row is drawn as dots, as the graph draws a skip, and a highlighte
   }
 })
 
-// Highlighting two haplotypes and hovering a variant said nothing of either
-test('a strip says where the hovered node sits on a walk after its name, in place of what follows it', () => {
+// The words for it widened the key under the pointer, past the track's edge
+test('a strip fades the row of a haplotype the hovered node is not on, and keeps its words', () => {
   const row = {
     key: 'walk',
     label: '',
     strong: 'HG00133#1',
+    aside: '512 kb',
     swatch: { kind: 'blank' as const },
   }
-  const { container, rerender } = render(
-    <LegendRowView row={row} flat at="not on this walk" />,
-  )
-  expect(container.textContent).toBe('HG00133#1 · not on this walk')
-  rerender(
-    <LegendRowView
-      row={{ ...row, under: '1 of 2 haplotypes' }}
-      flat
-      at="not on this walk"
-    />,
-  )
-  expect(container.textContent).toBe('HG00133#1 · not on this walk')
+  const faded = () => {
+    const line = container.firstElementChild!.firstElementChild as HTMLElement
+    return [line.style.opacity, screen.getByText(/512 kb/, SHOWN).textContent]
+  }
+  const { container, rerender } = render(<LegendRowView row={row} flat />)
+  expect(faded()).toEqual(['', '· 512 kb'])
+  rerender(<LegendRowView row={row} flat at={NOT_ON_WALK} />)
+  expect(faded()).toEqual([`${DIMMED_OPACITY}`, '· 512 kb'])
+  // a position stands in the length's place, which it is given room for
+  rerender(<LegendRowView row={row} flat at="1,201-1,300" />)
+  expect(screen.getByTestId('graph-walk-at').textContent).toBe('· 1,201-1,300')
 })
 
 // it took a second line, over the first of the classes

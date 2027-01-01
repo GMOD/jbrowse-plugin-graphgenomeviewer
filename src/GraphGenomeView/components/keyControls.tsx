@@ -29,6 +29,8 @@ export const useKeyControlStyles = makeStyles()({
     overflow: 'hidden',
     textOverflow: 'ellipsis',
   },
+  // as wide for every name, so that the buttons before it hold still
+  held: { width: 64 },
   // or in full, as wide as the widest of the names it can hold
   named: { display: 'grid', textAlign: 'left', whiteSpace: 'nowrap' },
   sizer: { height: 0, overflow: 'hidden', visibility: 'hidden' },

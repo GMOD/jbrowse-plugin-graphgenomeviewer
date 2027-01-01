@@ -18,7 +18,9 @@ import {
   swatchColumn,
   swatchWidth,
 } from '../legendSections'
+import { NOT_ON_WALK } from '../pane/paneBase'
 import { measureText } from '../textMeasure'
+import { DIMMED_OPACITY } from './LabelChip'
 import { LegendSwatchView } from './LegendSwatch'
 import {
   legendAsideStyle,
@@ -37,7 +39,8 @@ import type { ReactNode } from 'react'
 
 // One row: its swatch then its words, or a note with neither.
 // `at`, where the hovered node sits on a walk, stands in for the line under
-// it or what follows its name. A `column` centres the swatch in a slot that wide and indents the line
+// it or what follows its name; a strip, which no hover may widen, fades the row
+// of a walk the node is not on. A `column` centres the swatch in a slot that wide and indents the line
 // under to the words. A `oneLine` row, a panel's title, runs as wide as its
 // box instead of wrapping to the key column's width. A `flat` row, in a strip,
 // keeps to one line, what stands under it elsewhere after its words. A `bare`
@@ -75,6 +78,14 @@ export const LegendRowView = observer(function LegendRowView({
     : flat
       ? flatLabelStyle
       : legendLabelStyle
+  const count =
+    row.sizer === undefined ? null : (
+      <Sized
+        text={countWords(row.count)}
+        sizer={countWords(row.sizer)}
+        count={!bare}
+      />
+    )
   return row.swatch ? (
     <div
       title={
@@ -83,7 +94,13 @@ export const LegendRowView = observer(function LegendRowView({
           .join(' · ') || undefined
       }
     >
-      <div style={legendRowStyle}>
+      <div
+        style={
+          flat && at === NOT_ON_WALK
+            ? { ...legendRowStyle, opacity: DIMMED_OPACITY }
+            : legendRowStyle
+        }
+      >
         <span
           style={{
             display: 'flex',
@@ -96,17 +113,31 @@ export const LegendRowView = observer(function LegendRowView({
         </span>
         <span style={labelStyle}>
           {row.strong ? <strong>{row.strong}</strong> : null}
-          {at && (flat || row.aside !== undefined) ? (
+          {row.aside === undefined ? null : flat ? (
+            <>
+              {' '}
+              <Sized
+                text={
+                  at && at !== NOT_ON_WALK ? (
+                    <span data-testid="graph-walk-at">· {at}</span>
+                  ) : (
+                    <span style={legendAsideStyle}>· {row.aside}</span>
+                  )
+                }
+                sizer={asideRoom(row)}
+              />
+            </>
+          ) : at ? (
             <span data-testid="graph-walk-at"> · {at}</span>
-          ) : row.aside === undefined ? null : (
+          ) : (
             <span style={legendAsideStyle}> · {row.aside}</span>
           )}
           {row.label}
-          {flat && row.under && !at ? (
+          {flat && row.under ? (
             <span style={flatUnderStyle}>{row.under}</span>
           ) : null}
         </span>
-        <Count row={row} bare={bare} />
+        {count}
         {after}
       </div>
       {row.aside !== undefined || flat ? null : at ? (
@@ -148,42 +179,50 @@ export const LegendRowView = observer(function LegendRowView({
     <div style={noteStyle} title={row.title}>
       {row.strong ? <strong>{row.strong}</strong> : null}
       {row.label}
-      {row.sizer === undefined ? null : (
-        <>
-          {' '}
-          <Count row={row} bare={bare} />
-        </>
-      )}
+      {count ? <> {count}</> : null}
     </div>
   )
 })
 
-// A row's count, in room for the most it can come to
-const Count = observer(function Count({
-  row,
-  bare,
+// Words that change, in room for the widest they can come to; a `count` is one
+// a test picks out
+const Sized = observer(function Sized({
+  text,
+  sizer,
+  count = false,
 }: {
-  row: LegendRow
-  bare: boolean
+  text: ReactNode
+  sizer: string
+  count?: boolean
 }) {
-  return row.sizer === undefined ? null : (
-    <span style={countCellStyle}>
+  return (
+    <span style={sizedStyle}>
       <span
         style={sizerStyle}
         aria-hidden
-        data-testid={bare ? undefined : 'graph-key-sizer'}
+        data-testid={count ? 'graph-key-sizer' : undefined}
       >
-        {countWords(row.sizer)}
+        {sizer}
       </span>
       <span
-        style={countStyle}
-        data-testid={bare ? undefined : 'graph-key-count'}
+        style={sizedTextStyle}
+        data-testid={count ? 'graph-key-count' : undefined}
       >
-        {countWords(row.count)}
+        {text}
       </span>
     </span>
   )
 })
+
+// The widest of a walk's length and where on it a node sits, which only a walk
+// as long as its steps states
+function asideRoom({ aside = '', walk }: Pick<LegendRow, 'aside' | 'walk'>) {
+  const end =
+    walk?.ownLengths && walk.spansStated
+      ? walk.extent?.end.toLocaleString('en-US')
+      : undefined
+  return `· ${end ? `${end}-${end}` : aside}`
+}
 
 // The list's heading, and each asked-for haplotype with its ×, kept on one
 // line, so the list breaks between them
@@ -198,12 +237,12 @@ const removeStyle = {
   font: 'inherit',
 }
 
-// The count and its sizer share one cell, which the sizer's words make as
-// wide as the count can come to, so the count widens the key as much with
-// no label placed as with every one; it clips past that, and no wider
-const countCellStyle = { display: 'inline-grid' }
+// The words and their sizer share one cell, which the sizer makes as wide as
+// they can come to, so a count widens the key as much with no label placed as
+// with every one; they clip past that, and no wider
+const sizedStyle = { display: 'inline-grid' }
 const sizerStyle = { gridArea: '1 / 1', visibility: 'hidden' as const }
-const countStyle = {
+const sizedTextStyle = {
   gridArea: '1 / 1',
   width: 0,
   minWidth: '100%',
@@ -237,19 +276,21 @@ const textPx = (text: string, font: string) =>
 
 // How wide a row is drawn in a strip, its swatch in a slot or its own width
 const rowWidth = (
-  { swatch, strong = '', label, aside, under, sizer }: LegendRow,
+  { swatch, strong = '', label, aside, walk, under, sizer }: LegendRow,
   slot: number | undefined,
 ) =>
   (swatch ? (slot ?? swatchWidth(swatch)) + SWATCH_GAP_PX : 0) +
   textPx(strong, 'bold 11px') +
   textPx(label, '11px') +
-  (aside === undefined ? 0 : textPx(` · ${aside}`, '11px')) +
+  (aside === undefined ? 0 : textPx(` ${asideRoom({ aside, walk })}`, '11px')) +
   (under ? SWATCH_GAP_PX + textPx(under, '10px') : 0) +
   (sizer === undefined ? 0 : SWATCH_GAP_PX + textPx(countWords(sizer), '11px'))
 
 const SWATCH_GAP_PX = 5
 const stripBoxStyle = { padding: '4px 8px 5px' }
 const columnsStyle = { display: 'flex', columnGap: COLUMN_GAP_PX }
+// one row wider than the key wraps in it
+const columnStyle = { minWidth: 0 }
 const lineStyle = {
   display: 'flex',
   alignItems: 'center',
@@ -360,9 +401,9 @@ export const LegendPanel = observer(function LegendPanel({
       style={{ ...box, ...stripBoxStyle }}
       data-testid={bare ? undefined : 'graph-key'}
     >
-      <div style={columnsStyle}>
+      <div style={{ ...columnsStyle, maxWidth: model.keyPx }}>
         {columns.map(units => (
-          <div key={units[0]!.lines[0]![0]!.key}>
+          <div key={units[0]!.lines[0]![0]!.key} style={columnStyle}>
             {units.map(({ testid, lines, titled }) =>
               unit(
                 testid,
@@ -370,7 +411,7 @@ export const LegendPanel = observer(function LegendPanel({
                 lines.map(line => (
                   <div
                     key={line[0]!.key}
-                    style={{ ...lineStyle, height: pitch }}
+                    style={{ ...lineStyle, minHeight: pitch }}
                   >
                     {line.map(row => view(row, titled ? undefined : slot))}
                   </div>

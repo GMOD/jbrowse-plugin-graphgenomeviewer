@@ -45,8 +45,8 @@ export const NOTE_GAP_PX = 16
 export const CLASS_GAP_PX = 10
 
 // what the layout switch takes at a strip's foot, its names in full or cut
-export const NAMED_SWITCH_PX = 392
-export const SHORT_SWITCH_PX = 330
+export const NAMED_SWITCH_PX = 394
+export const SHORT_SWITCH_PX = 350
 
 // A unit as a strip draws it: along one line, or as many as `px` needs. One
 // that is `titled` stands apart from the swatches over and under it, so its own

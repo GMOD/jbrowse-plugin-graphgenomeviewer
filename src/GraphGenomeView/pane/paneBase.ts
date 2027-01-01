@@ -34,6 +34,9 @@ import type { AxisScale } from '@jbrowse/bandage-core/util/geometry'
 import type { Feature } from '@jbrowse/core/util'
 import type { FileLocation } from '@jbrowse/core/util/types'
 
+// what a lifted walk's key row reads while the node hovered is not on it
+export const NOT_ON_WALK = 'not on this walk'
+
 // Ceiling on the pane, and what it falls back to before there is a layout to
 // size against. A roughly square drawing (FMMM) hits this and keeps the
 // scrollable pane it has always had.
@@ -447,8 +450,7 @@ export const paneBase = types
     // the genes of some of each site's carriers over their own sequence there,
     // by the site's node (siteGeneReads)
     siteGeneFeatures: undefined as
-      | ReadonlyMap<string, readonly SiteGeneRead<TrackGene>[]>
-      | undefined,
+      ReadonlyMap<string, readonly SiteGeneRead<TrackGene>[]> | undefined,
     // the source track's samples TSV, which a tube map splits and colours by
     // and lifted walks take their colours from
     samplesTsvRows: undefined as SampleRow[] | undefined,
@@ -498,8 +500,7 @@ export const paneBase = types
     // The build window last settled, and the layout it was settled on (see
     // buildView)
     settledBuildView: undefined as
-      | { view: BuildView; layout: PaneLayout | undefined }
-      | undefined,
+      { view: BuildView; layout: PaneLayout | undefined } | undefined,
     // Bumped when the layout's positions are mutated IN PLACE, which only a
     // node drag does. Separate from the build window because that one also
     // moves on pan and zoom, and the things keyed off this — the two hit

@@ -7,6 +7,8 @@ export const legendBoxStyle = {
   padding: '3px 6px',
   fontSize: 11,
   lineHeight: '15px',
+  // the page's would draw a row wider than a strip measures it
+  letterSpacing: 'normal',
   whiteSpace: 'nowrap' as const,
 }
 

@@ -70,7 +70,9 @@ const LayoutSwitch = observer(function LayoutSwitch({
         aria-haspopup="menu"
       >
         <span
-          className={named ? classes.named : classes.clipped}
+          className={
+            named ? classes.named : cx(classes.clipped, inline && classes.held)
+          }
           title={other ? model.layoutLabel() : undefined}
         >
           {other ? model.layoutLabel() : named ? 'more layouts' : 'more'}

@@ -59,6 +59,7 @@ import {
   MAX_CANVAS_HEIGHT,
   MIN_CANVAS_HEIGHT,
   MIN_FIT_TUBE_PX,
+  NOT_ON_WALK,
   PAPER,
   SELECT_BRIGHTEN,
   VIEWPORT_PANES_BUILT,
@@ -1278,7 +1279,7 @@ export const withFitViews = withHostViews
         ? pieces.map(w => walkPosition(w, node.id, node.length))
         : []
       const on = positions.find(position => position.onWalk)
-      return node && (on ? on.at : 'not on this walk')
+      return node && (on ? on.at : NOT_ON_WALK)
     },
     // why the drawing cannot be written as SVG, which draws the canvas's nodes
     get figureUnavailable() {
