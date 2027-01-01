@@ -43,26 +43,26 @@ importers:
         specifier: ^11.14.1
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0)
       '@gmod/bgzf-filehandle':
-        specifier: ^6.8.8
-        version: 6.8.8
+        specifier: ^6.9.0
+        version: 6.9.0
       '@gmod/gfa':
         specifier: ^1.2.1
         version: 1.2.1
       '@gmod/gfa-tabix':
-        specifier: ^14.9.0
-        version: 14.9.0
+        specifier: ^14.10.0
+        version: 14.10.0
       '@jbrowse/autogen':
         specifier: ^2.0.3
         version: 2.0.3
       '@jbrowse/bandage-core':
-        specifier: ^43.0.0
-        version: 43.0.0
+        specifier: ^43.1.1
+        version: 43.1.1
       '@jbrowse/cli':
         specifier: 5.0.0-rc.4
         version: 5.0.0-rc.4
       '@jbrowse/graph-fold':
-        specifier: ^6.3.1
-        version: 6.3.1
+        specifier: ^6.3.2
+        version: 6.3.2
       '@jbrowse/mobx-state-tree':
         specifier: ^7.0.2
         version: 7.0.2(mobx@7.1.11)
@@ -451,8 +451,8 @@ packages:
   '@gmod/bcf@2.1.1':
     resolution: {integrity: sha512-GjxVMmQFLikTCDPwYZHflkOsmOQ/A621Hhsovv4muqJLXhLVoSdZFvjF4Gyr5lp2bR21zkbiUEc/hkAHgHSSUQ==}
 
-  '@gmod/bgzf-filehandle@6.8.8':
-    resolution: {integrity: sha512-hAoM5i0awi970D6SzyCbFdB3K29AsFHqhDNyz1N5t/Mu5FfHMhS1PXzZb2PXFyx5y7gI2q34ydpp8MDoMP70Yg==}
+  '@gmod/bgzf-filehandle@6.9.0':
+    resolution: {integrity: sha512-m9DlsG4f+JAIZZaevvSf8INuRJyLA5BdToX5r5FjCUMuZUA+oF60Ki9uhlP9n/k99yMfCbw6cj+rXYulGb7zwA==}
 
   '@gmod/faidx@3.1.1':
     resolution: {integrity: sha512-fhzO2l7EdNKd/KXt3+sSb3ItrwGvULkIfVvOn5fmPWZ+UWgrn8/fSjM9ZrVjJdcH4DVjxCXUElz9eQJWV+T1KQ==}
@@ -464,8 +464,8 @@ packages:
   '@gmod/genbank@1.1.0':
     resolution: {integrity: sha512-9Qo4X3c0kZO0iOTIediZZUrhlzTYS6Cm2fgABOAUPD9VenIhUJV48EZh8N8QmaW6j7bN25viyGjdgBxtaxenOg==}
 
-  '@gmod/gfa-tabix@14.9.0':
-    resolution: {integrity: sha512-0l34d2cB9c0AqSgljz/ZHSUn0d77DSTWz93hDk9PPVPIBQH4oXSExOwVhRlI7mB4Cumnl5EOxYaKyOAwq56OMQ==}
+  '@gmod/gfa-tabix@14.10.0':
+    resolution: {integrity: sha512-ztE3ceBRwbKnfCxJxsZ24WhPkfJjbfYF3jz92jFi94MGqOiqcW08b1u1j9u5OcbVYVTet2gXBBExxtHSuvXsWg==}
     engines: {node: '>=20'}
 
   '@gmod/gfa@1.2.1':
@@ -508,8 +508,8 @@ packages:
     resolution: {integrity: sha512-ln9zU866/ZaOGQx1y8+HW+4IIqi8zM65QFduGiEvn/OikcS1ABSNyMKIIVGNpczpRC42I+D++jGY3S3CCv3yPg==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@43.0.0':
-    resolution: {integrity: sha512-MGwG7BWycFP8c/BAPlOYsHlv8lRX771rt4pjLtigY0o8KYDoJczZ6Sij4dIi9rK/DspmRP4hLVjYmPW3OhPbUA==}
+  '@jbrowse/bandage-core@43.1.1':
+    resolution: {integrity: sha512-zC0DSTrvlsHdj3ccJ7OIu1YZpPhbCoGQfzLuAUFmgaiFpAHsUA/4ro9E2f3K/JNzwpomROZbJMhGfkzaibi7KQ==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -543,8 +543,8 @@ packages:
     resolution: {integrity: sha512-VX2ln4oGW6JL41bJyWlpcojCcoOdAfs7wtGbukL84NatWWxJudI7p49GD/6fA9OIAzt2Zfo0hEWXnBY0pshn+g==}
     engines: {node: '>=20'}
 
-  '@jbrowse/graph-fold@6.3.1':
-    resolution: {integrity: sha512-bjWECetJpb5fcqM1axDppBr735G8OCwYIxZ3zkDpaN76NvU3wp84P58N2/zUOX/FOlfDtCBbUucCEDirjYe7Zg==}
+  '@jbrowse/graph-fold@6.3.2':
+    resolution: {integrity: sha512-IgCnUF3OtyeWBFjwV0D3zlyumeZkDxtYxpL07d8QZrkqE5Q/XDT0iK6pZMQ6nofA7kxAqmLrUgXzKq+TLFy5+Q==}
 
   '@jbrowse/graph-stress-layout@2.0.2':
     resolution: {integrity: sha512-8KTO4Ufckkw5tEw6F8jW9U8sdsjnAeb6H5mR6w8ie3iTuv5gRdTh5NrhfEF4R7CWTqOqUbGIOzuaTlbAbtcxNg==}
@@ -2823,7 +2823,7 @@ snapshots:
 
   '@gmod/bam@11.0.0':
     dependencies:
-      '@gmod/bgzf-filehandle': 6.8.8
+      '@gmod/bgzf-filehandle': 6.9.0
       '@gmod/shared-read-cache': 2.1.1
       '@jbrowse/quick-lru': 8.0.0
       generic-filehandle2: 2.7.4
@@ -2831,14 +2831,14 @@ snapshots:
   '@gmod/bcf@2.1.1':
     dependencies:
       '@gmod/bam': 11.0.0
-      '@gmod/bgzf-filehandle': 6.8.8
+      '@gmod/bgzf-filehandle': 6.9.0
       '@gmod/shared-read-cache': 2.1.1
       '@gmod/vcf': 7.5.0
       generic-filehandle2: 2.7.4
 
-  '@gmod/bgzf-filehandle@6.8.8':
+  '@gmod/bgzf-filehandle@6.9.0':
     dependencies:
-      generic-filehandle2: 2.7.4
+      generic-filehandle2: 2.8.0
       pako-esm2: 2.0.2
 
   '@gmod/faidx@3.1.1': {}
@@ -2849,11 +2849,11 @@ snapshots:
 
   '@gmod/genbank@1.1.0': {}
 
-  '@gmod/gfa-tabix@14.9.0':
+  '@gmod/gfa-tabix@14.10.0':
     dependencies:
-      '@gmod/bgzf-filehandle': 6.8.8
+      '@gmod/bgzf-filehandle': 6.9.0
       '@gmod/shared-read-cache': 2.1.1
-      generic-filehandle2: 2.7.4
+      generic-filehandle2: 2.8.0
 
   '@gmod/gfa@1.2.1': {}
 
@@ -2873,7 +2873,7 @@ snapshots:
 
   '@gmod/tabix@3.13.4':
     dependencies:
-      '@gmod/bgzf-filehandle': 6.8.8
+      '@gmod/bgzf-filehandle': 6.9.0
       '@gmod/shared-read-cache': 2.1.0
       '@jbrowse/quick-lru': 8.0.0
       generic-filehandle2: 2.7.3
@@ -2907,14 +2907,14 @@ snapshots:
     dependencies:
       typescript: 7.1.2
 
-  '@jbrowse/bandage-core@43.0.0':
+  '@jbrowse/bandage-core@43.1.1':
     dependencies:
       '@gmod/gbz-base': 7.4.1
       '@gmod/gfa': 1.2.1
-      '@gmod/gfa-tabix': 14.9.0
+      '@gmod/gfa-tabix': 14.10.0
       '@gmod/tabix': 3.13.4
       '@jbrowse/graph-fmmm-layout': 1.3.0
-      '@jbrowse/graph-fold': 6.3.1
+      '@jbrowse/graph-fold': 6.3.2
       '@jbrowse/graph-stress-layout': 2.0.2
       '@jbrowse/tubemap-core': 10.0.0
 
@@ -2936,7 +2936,7 @@ snapshots:
       '@emotion/react': 11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0)
       '@emotion/serialize': 1.3.3
       '@emotion/utils': 1.4.2
-      '@gmod/bgzf-filehandle': 6.8.8
+      '@gmod/bgzf-filehandle': 6.9.0
       '@gmod/range-cache-filehandle': 2.1.4
       '@gmod/shared-read-cache': 2.1.1
       '@gmod/vcf': 7.5.0
@@ -3000,7 +3000,7 @@ snapshots:
 
   '@jbrowse/graph-fmmm-layout@1.3.0': {}
 
-  '@jbrowse/graph-fold@6.3.1': {}
+  '@jbrowse/graph-fold@6.3.2': {}
 
   '@jbrowse/graph-stress-layout@2.0.2': {}
 
