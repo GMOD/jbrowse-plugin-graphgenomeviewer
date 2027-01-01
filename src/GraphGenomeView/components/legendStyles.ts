@@ -12,9 +12,6 @@ export const legendBoxStyle = {
 
 const NOTE_INK = '#666'
 
-// Kept whole where a group's rows run in columns
-export const wholeRowStyle: CSSProperties = { breakInside: 'avoid' }
-
 export const legendRowStyle = { display: 'flex', alignItems: 'center', gap: 5 }
 
 // A row's words wrap at this, so a long row grows the key down, not across,
@@ -74,7 +71,6 @@ export const legendOneLineStyle: CSSProperties = {
 // A line with no swatch, such as what the drawing folded away, its lines as
 // close as a row's wrapped words and set off from the rows by the difference
 export const legendNoteStyle: CSSProperties = {
-  ...wholeRowStyle,
   color: NOTE_INK,
   maxWidth: NOTE_MAX_WIDTH_PX,
   whiteSpace: 'normal',
@@ -83,16 +79,6 @@ export const legendNoteStyle: CSSProperties = {
 }
 
 export const HEADING_INK = '#6b7479'
-export const HEADING_GAP_PX = 4
-
-// A group's name over its rows, set apart by a gap unless it opens the key
-export const legendHeadingStyle = {
-  color: HEADING_INK,
-  fontSize: 9.5,
-  fontWeight: 600,
-  letterSpacing: '0.06em',
-  textTransform: 'uppercase' as const,
-}
 
 // What follows a row's name on its line, a walk's length: in the notes'
 // grey, so the name leads

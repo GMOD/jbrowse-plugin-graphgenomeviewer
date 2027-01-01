@@ -164,7 +164,7 @@ test("the ramp key's bp read the same in every locale", () => {
   )
   const [ramp] = legendSections(model)
   german.mockRestore()
-  expect(ramp!.rows[0]!.under).toBe('1-123 kb (122 kb)')
+  expect(ramp!.rows[0]!.label).toMatch(/^1-123 kb on .+ \(122 kb\)$/)
 })
 
 test("the legend draws bandage-core's key, each section under the plugin's testid", () => {
@@ -174,7 +174,7 @@ test("the legend draws bandage-core's key, each section under the plugin's testi
     { compressed: true },
   )
   expect(rowsOf(model, 'graph-width-legend')!.map(r => r.label)).toEqual([
-    'depth 1 to 26',
+    'node thickness: depth 1 to 26',
   ])
   expect(
     rowsOf(model, 'graph-width-legend')!.map(r => swatchHeight(r.swatch!)),
@@ -185,7 +185,7 @@ test("the legend draws bandage-core's key, each section under the plugin's testi
   )
   // the link key reads the links' passes, not the nodes' depths
   expect(rowsOf(model, 'graph-link-width-legend')!.map(r => r.label)).toEqual([
-    '1 to 2 walks',
+    'link thickness: 1 to 2 walks',
   ])
   expect(rowsOf(model, 'graph-compressed-legend')!.map(r => r.label)).toEqual([
     COMPRESSED_KEY,
@@ -201,7 +201,7 @@ test('a plain link has no key row, with walks or without', () => {
   }
 })
 
-test('a tip drawn where a line continues outside the region has its key row among the marks, and none drawn has none', () => {
+test('a tip drawn where a line continues outside the region has its key row, and none drawn has none', () => {
   const drawn = keyModel(DEPTHS, { marks: { ...MARKS, ends: true } })
   expect(drawn.graphKey.map(section => section.id)).toContain('line-ends')
   expect(rowsOf(drawn, 'graph-line-end-legend')).toMatchObject([
@@ -215,14 +215,10 @@ test('a tip drawn where a line continues outside the region has its key row amon
       },
     },
   ])
-  expect(
-    legendSections(drawn).find(s => s.testid === 'graph-line-end-legend')
-      ?.group,
-  ).toBe('Marks')
   expect(rowsOf(keyModel(DEPTHS), 'graph-line-end-legend')).toBeUndefined()
 })
 
-test('an inversion drawn as a lane has its key row among the marks, the lane it draws, and none drawn has none', () => {
+test('an inversion drawn as a lane has its key row, the lane it draws, and none drawn has none', () => {
   const drawn = keyModel(DEPTHS, { marks: { ...MARKS, turnArc: true } })
   expect(rowsOf(drawn, 'graph-turn-legend')).toMatchObject([
     {
@@ -235,9 +231,6 @@ test('an inversion drawn as a lane has its key row among the marks, the lane it 
       },
     },
   ])
-  expect(
-    legendSections(drawn).find(s => s.testid === 'graph-turn-legend')?.group,
-  ).toBe('Marks')
   expect(rowsOf(keyModel(DEPTHS), 'graph-turn-legend')).toBeUndefined()
 })
 
@@ -253,44 +246,33 @@ test('a node off the reference is keyed as the piece of tube the drawing draws, 
   expect(ramp!.rows.find(r => r.key === 'off')!.swatch).toEqual({
     kind: 'motif',
     motif: expect.objectContaining({
-      width: keyMotif({ kind: 'tube', ink: 0 }).width,
+      strokes: keyMotif({ kind: 'tube', ink: expect.any(Number), px: 22 })
+        .strokes,
     }),
   })
 })
 
-// with no link drawn, so the Marks group holds nothing
-const NO_LINK = { marks: { ...MARKS, plainLink: false } }
-
-test('a key of several groups heads each once, a key of one stays bare', () => {
-  const both = legendSections(
-    keyModel(DEPTHS, {
-      spec: { ...NODES_BY_DEPTH, ...LINKS_BY_WALKS },
-      ...NO_LINK,
-    }),
-  )
-  expect(both.map(s => s.heading)).toEqual(['Node thickness', 'Link thickness'])
-  const one = legendSections(keyModel(DEPTHS, NO_LINK))
-  expect(one.map(s => s.heading)).toEqual([undefined])
-})
-
-test("nodes and links by walks are one thickness, under core's heading", () => {
-  const sections = legendSections(
-    keyModel(DEPTHS, {
-      spec: {
-        ...LINKS_BY_WALKS,
-        nodes: {
-          encoding: {
-            strokeWidth: { field: 'depth', scale: { type: 'linear' } },
-          },
+test('a row says which thickness it keys, and which of the two where nodes and links differ', () => {
+  const labels = (spec: GraphSpec) =>
+    legendSections(
+      keyModel(DEPTHS, { spec, marks: { ...MARKS, plainLink: false } }),
+    ).flatMap(s => s.rows.map(r => r.label))
+  expect(labels({ ...NODES_BY_DEPTH, ...LINKS_BY_WALKS })).toEqual([
+    'node thickness: depth 1 to 26',
+    'link thickness: 1 to 2 walks',
+  ])
+  expect(labels(NODES_BY_DEPTH)).toEqual(['thickness: depth 1 to 26'])
+  // one count draws one width on either
+  expect(
+    labels({
+      ...LINKS_BY_WALKS,
+      nodes: {
+        encoding: {
+          strokeWidth: { field: 'depth', scale: { type: 'linear' } },
         },
       },
-      ...NO_LINK,
     }),
-  )
-  expect(sections.map(s => [s.testid, s.heading])).toEqual([
-    ['graph-width-legend', undefined],
-  ])
-  expect(sections[0]!.group).toBe('Thickness')
+  ).toEqual([expect.stringMatching(/^thickness: 1 to /)])
 })
 
 test('every row of a key shares one pitch, roomy enough for its tallest', () => {

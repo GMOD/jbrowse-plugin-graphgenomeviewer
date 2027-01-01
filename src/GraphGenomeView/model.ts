@@ -54,7 +54,7 @@ import type {
   CarrierStretch,
   RepeatNameResult,
 } from '../repeatNames/sourceNames'
-import type { KeySpace } from './components/Legend'
+import type { KeySpace } from './keyLayout'
 import type { WalkLines } from './pane/paneBase'
 import type { PaneLayout } from './tubeMapPanels'
 import type {
@@ -360,16 +360,15 @@ export const GraphPane = withLaunchActions
         !self.facetPanels
       )
     },
-    // The room a key in a corner lays its groups in: a track's the pane's
-    // width, breaking a tall group into columns, a view's own two columns
+    // The room a key in a corner lies in: a track's the pane's width, a view's
+    // own two columns
     get keySpace(): KeySpace {
       return self.keyHoldsFoot
         ? {
             px: self.paneWidth - 2 * LEGEND_INSET_PX - KEY_FRAME_PX,
             most: Infinity,
-            splits: true,
           }
-        : { px: Infinity, most: 2, splits: false }
+        : { px: Infinity, most: 2 }
     },
     get keyControlsBox(): Box | undefined {
       const { width, height } = self.keyControlsSize

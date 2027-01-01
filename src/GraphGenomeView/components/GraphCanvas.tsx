@@ -179,7 +179,7 @@ const bandSizerStyle = {
   pointerEvents: 'none' as const,
 }
 // the layout switch's room in it
-const bandSwitchStyle = { width: 160, height: 44 }
+const bandSwitchStyle = { width: 392, height: 17 }
 
 const nodeLabelStyle = {
   position: 'absolute' as const,
@@ -308,7 +308,7 @@ export const Legends = observer(function Legends({
       <LegendPanel
         model={model}
         sections={drawnLegendSections(model)}
-        columns={corner}
+        strip={corner}
         controls={corner ? heading : undefined}
       />
     </>
@@ -379,7 +379,7 @@ export const Legends = observer(function Legends({
           <LegendPanel
             model={model}
             sections={legendSections(model, model.wholeGraphKey)}
-            columns
+            strip
             controls={heading ? <div style={bandSwitchStyle} /> : undefined}
             bare
           />

@@ -165,7 +165,7 @@ export function SvgSwatch({
         <rect
           x={x + inset}
           y={mid - swatch.height / 2 + inset}
-          width={SWATCH_PX - swatch.stroke}
+          width={swatchWidth(swatch) - swatch.stroke}
           height={swatch.height - swatch.stroke}
           rx={Math.max(0, swatch.radius - inset)}
           fill={swatch.fill ?? 'none'}

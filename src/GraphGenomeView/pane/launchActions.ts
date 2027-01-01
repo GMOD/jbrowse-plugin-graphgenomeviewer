@@ -440,6 +440,12 @@ export const withLaunchActions = withRenderingActions
         ? LAYOUT_ENGINES.find(e => e.value === self.chosenLayoutEngine)!.label
         : layoutMenuLabel(mode)
     },
+    // the layouts the switch has no button of its own for
+    otherLayoutLabels() {
+      return LAYOUT_MODES.filter(
+        ({ value }) => value !== 'force' && value !== 'tubemap',
+      ).map(layoutMenuLabel)
+    },
     forceEngineRows() {
       const mode = layoutModeByValue('force')
       return LAYOUT_ENGINES.map(({ value: engine, label, description }) => ({

@@ -8,6 +8,13 @@ import { svgCanvas } from '@jbrowse/bandage-core/renderer/svgCanvas'
 import { PaintLayer } from '@jbrowse/core/util/paintLayer'
 
 import {
+  COLUMN_GAP_PX,
+  NOTE_GAP_PX,
+  keyParts,
+  symbolLines,
+  unitColumns,
+} from '../keyLayout'
+import {
   countWords,
   drawnLegendSections,
   facetKeyRows,
@@ -23,13 +30,12 @@ import GenePins from './GenePins'
 import HighlightSpans from './HighlightSpans'
 import { DIMMED_OPACITY } from './LabelChip'
 import LabelLayer from './LabelLayer'
-import { keyRuns } from './Legend'
 import { SvgSwatch } from './LegendSwatch'
 import { paintReferenceStrip } from './ReferenceStripOverlay'
 import { paintTubeMap } from './TubeMapOverlay'
 import { canvasCtx } from './alphaCtx'
-import { HEADING_GAP_PX, HEADING_INK, KEY_MIN_WIDTH_PX } from './legendStyles'
 
+import type { KeyUnit } from '../keyLayout'
 import type { LegendRow } from '../legendSections'
 import type { GraphPaneModel } from '../model'
 import type { WalkLift } from '@jbrowse/bandage-core/walkHighlight'
@@ -95,52 +101,24 @@ interface KeyRow {
   draw: (left: number) => React.ReactNode
 }
 
-// A group's name in small capitals, a gap below the rows before it
-function svgHeading(
-  heading: string,
-  key: string,
-  pitch: number,
-  first: boolean,
-): KeyRow {
-  const gap = first ? 0 : HEADING_GAP_PX
-  const text = heading.toUpperCase()
-  return {
-    key,
-    width: text.length * LABEL_CHAR_PX,
-    height: pitch + gap,
-    draw: left => (
-      <text
-        key={key}
-        fontFamily="sans-serif"
-        fontSize={9.5}
-        fontWeight={600}
-        letterSpacing="0.06em"
-        x={left}
-        y={gap}
-        fill={HEADING_INK}
-      >
-        {text}
-      </text>
-    ),
-  }
-}
-
 // A legend row as the screen lays it out: its swatch, then its words, the
-// line under it if any; a note is grey words alone. A `column` is the slot
-// every swatch of the key is centred in.
+// line under it if any, which a `flat` row has after its words; a note is grey
+// words alone. A `column` is the slot every swatch of the key is centred in.
 function svgRow(
   row: LegendRow,
   id: string,
   pitch = ROW_PX,
   column?: number,
+  flat = false,
 ): KeyRow {
   if (!row.swatch) {
     return {
       key: row.key,
-      width: row.label.length * LABEL_CHAR_PX,
+      width: ((row.strong ?? '') + row.label).length * LABEL_CHAR_PX,
       height: pitch,
       draw: left => (
         <text key={row.key} {...FONT} x={left} y={0} fill="#666">
+          {row.strong ? <tspan fontWeight="bold">{row.strong}</tspan> : null}
           {row.label}
         </text>
       ),
@@ -151,13 +129,15 @@ function svgRow(
   const indent = column === undefined ? 0 : column + 5
   const words = (row.strong ?? '') + row.label
   const reserved = row.sizer === undefined ? '' : ` ${countWords(row.sizer)}`
+  const after = flat && row.under ? ` ${row.under}` : ''
+  const below = flat ? undefined : row.under
   return {
     key: row.key,
     width: Math.max(
-      sw + 5 + (words.length + reserved.length) * LABEL_CHAR_PX,
-      indent + (row.under?.length ?? 0) * LABEL_CHAR_PX,
+      sw + 5 + (words + after + reserved).length * LABEL_CHAR_PX,
+      indent + (below?.length ?? 0) * LABEL_CHAR_PX,
     ),
-    height: row.under === undefined ? pitch : pitch * 2,
+    height: below === undefined ? pitch : pitch * 2,
     draw: left => (
       <g key={row.key} {...FONT}>
         {row.count && row.title ? <title>{row.title}</title> : null}
@@ -169,11 +149,12 @@ function svgRow(
         <text x={left + sw + 5} y={0}>
           {row.strong ? <tspan fontWeight="bold">{row.strong}</tspan> : null}
           {row.label}
+          {after ? <tspan fill="#666">{after}</tspan> : null}
           {row.count ? <tspan>{` ${countWords(row.count)}`}</tspan> : null}
         </text>
-        {row.under ? (
+        {below ? (
           <text x={left + indent} y={pitch}>
-            {row.under}
+            {below}
           </text>
         ) : null}
       </g>
@@ -181,31 +162,7 @@ function svgRow(
   }
 }
 
-const KEY_RUN_GAP_PX = 14
-
-// Rows in order in this many columns, the tallest as short as it can be
-function rowColumns(rows: readonly KeyRow[], columns: number) {
-  const within = (room: number) => {
-    const out: KeyRow[][] = [[]]
-    let held = 0
-    for (const row of rows) {
-      if (held > 0 && held + row.height > room) {
-        out.push([])
-        held = 0
-      }
-      out.at(-1)!.push(row)
-      held += row.height
-    }
-    return out
-  }
-  let room = rows.reduce((sum, row) => sum + row.height, 0) / columns
-  while (within(room).length > columns) {
-    room++
-  }
-  return within(room)
-}
-
-// The screen's legend panel, section by section, in columns side by side
+// The screen's legend panel, its symbols in lines and its notes under them
 // where the screen lays it so, in a corner
 // eslint-disable-next-line local/no-restricted-syntax -- drawn inside a frozen SVG figure
 function Keys({
@@ -222,77 +179,55 @@ function Keys({
   const all = sections.flatMap(section => section.rows)
   const pitch = rowPitch(all)
   const column = swatchColumn(all)
-  const rowsOf = ({ testid, rows, spaced }: (typeof sections)[number]) => [
-    ...(spaced
-      ? [
-          {
-            key: `${testid}-gap`,
-            width: 0,
-            height: HEADING_GAP_PX,
-            draw: () => null,
-          },
-        ]
-      : []),
-    ...rows.map((row, i) =>
-      svgRow(row, `${idPrefix}-${testid}-${i}`, pitch, column),
-    ),
-  ]
-  // each row's place from the key's top left corner, in a key `px` wide
-  const layIn = (px: number) => {
-    const groups = model.keyInCorner
-      ? keyRuns(sections, { ...model.keySpace, px })
-      : [sections.map(section => ({ sections: [section], columns: 1 }))]
-    const placed: { row: KeyRow; x: number; y: number }[] = []
-    let across = 0
-    let down = 0
-    for (const run of groups) {
-      let y = 0
-      let width = 0
-      for (const { sections: held, columns } of run) {
-        const [first] = held
-        if (first?.heading) {
-          const row = svgHeading(
-            first.heading,
-            `${first.testid}-heading`,
-            pitch,
-            y === 0,
-          )
-          placed.push({ row, x: across, y })
-          y += row.height
-          width = Math.max(width, row.width)
-        }
-        let x = 0
-        let foot = y
-        for (const rows of rowColumns(held.flatMap(rowsOf), columns)) {
-          let at = y
-          for (const row of rows) {
-            placed.push({ row, x: across + x, y: at })
-            at += row.height
-          }
-          foot = Math.max(foot, at)
-          x += rows.reduce((w, r) => Math.max(w, r.width), 0) + KEY_RUN_GAP_PX
-        }
-        width = Math.max(width, x - KEY_RUN_GAP_PX)
-        y = foot
-      }
-      across += width + KEY_RUN_GAP_PX
-      down = Math.max(down, y)
+  const strip = model.keyInCorner
+  const drawn = ({ testid, rows }: KeyUnit) =>
+    rows.map(row =>
+      svgRow(row, `${idPrefix}-${testid}-${row.key}`, pitch, column, strip),
+    )
+  const widest = (rows: readonly KeyRow[]) =>
+    rows.reduce((w, row) => Math.max(w, row.width), 0)
+  const { symbols, notes } = keyParts(sections)
+  const placed: { row: KeyRow; x: number; y: number }[] = []
+  let width = 0
+  let height = 0
+  const stack = (rows: readonly KeyRow[], x: number, y: number) => {
+    let at = y
+    for (const row of rows) {
+      placed.push({ row, x, y: at })
+      at += row.height
     }
-    return { placed, width: across - KEY_RUN_GAP_PX, height: down }
+    width = Math.max(width, x + widest(rows))
+    height = Math.max(height, at)
   }
   const pad = 6
-  // a figure's rows do not wrap, so the screen's columns can run past the
-  // pane's edge: it takes fewer until they do not
-  const room = model.paneWidth - 2 * LEGEND_INSET_PX - 2 * pad
-  let asked = Math.min(model.keySpace.px, room)
-  let laid = layIn(asked)
-  while (model.keyInCorner && laid.width > room && asked > KEY_MIN_WIDTH_PX) {
-    asked -= KEY_MIN_WIDTH_PX / 4
-    laid = layIn(asked)
+  if (strip) {
+    const { lines, room } = symbolLines(symbols, unit => widest(drawn(unit)), {
+      ...model.keySpace,
+      px: Math.min(
+        model.keySpace.px,
+        model.paneWidth - 2 * LEGEND_INSET_PX - 2 * pad,
+      ),
+    })
+    let x = 0
+    for (const units of unitColumns(symbols, lines)) {
+      stack(units.flatMap(drawn), x, 0)
+      x = width + COLUMN_GAP_PX
+    }
+    x = 0
+    let y = height
+    for (const note of notes.flatMap(drawn)) {
+      if (x > 0 && x + note.width > room) {
+        x = 0
+        y += pitch
+      }
+      stack([note], x, y)
+      x += note.width + NOTE_GAP_PX
+    }
+  } else {
+    stack([...symbols, ...notes].flatMap(drawn), 0, 0)
   }
-  const { placed } = laid
-  const boxWidth = laid.width + pad * 2
-  const boxHeight = laid.height + pad
+  const boxWidth = width + pad * 2
+  const boxHeight = height + pad
   // under legend.placement 'corner', in the screen's corner, against its
   // edges there
   const corner = model.keyInCorner ? model.keyCorner : undefined

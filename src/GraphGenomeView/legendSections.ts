@@ -45,7 +45,10 @@ import type { LiftedWalk } from '@jbrowse/bandage-core/walkHighlight'
 
 export const SWATCH_PX = 18
 const MOTIF_HEIGHT_PX = 14
-const BAR_PX = 32
+// every swatch of a key's own fills one slot, so the words after them line up
+const BAR_PX = 28
+// what a tube's round ends add to its length
+const TUBE_ENDS_PX = 6
 
 const STRIP_SAMPLES = 6
 const TUBE_SWATCH_PX = 7
@@ -135,17 +138,12 @@ export interface LegendRow {
 interface LegendSection {
   testid: string
   rows: LegendRow[]
-  group?: string
-  // the group's name, over the first of its sections
-  heading?: string
-  // set apart from the group above by a heading's gap, though it has none
-  spaced?: true
 }
 
 export function swatchWidth(swatch: LegendSwatch) {
   return swatch.kind === 'fill'
     ? (swatch.width ?? SWATCH_PX)
-    : swatch.kind === 'wedge'
+    : swatch.kind === 'wedge' || swatch.kind === 'outline'
       ? BAR_PX
       : swatch.kind === 'motif'
         ? Math.max(SWATCH_PX, swatch.motif.width)
@@ -266,7 +264,7 @@ function legendSwatch(swatch: GraphKeySwatch): LegendSwatch {
     case 'scale':
       return { kind: 'fill', stops: cssStops(swatch.stops), width: BAR_PX }
     case 'swatch':
-      return { kind: 'fill', stops: flat(css(swatch.ink)), width: SWATCH_PX }
+      return { kind: 'fill', stops: flat(css(swatch.ink)), width: BAR_PX }
     case 'chip':
       return {
         kind: 'fill',
@@ -303,8 +301,12 @@ function legendSwatch(swatch: GraphKeySwatch): LegendSwatch {
     case 'skip':
     case 'turn':
     case 'lineEnd':
-    case 'tube':
       return { kind: 'motif', motif: keyMotif(swatch) }
+    case 'tube':
+      return {
+        kind: 'motif',
+        motif: keyMotif({ px: BAR_PX - TUBE_ENDS_PX, ...swatch }),
+      }
     case 'outline':
       return {
         kind: 'outline',
@@ -691,46 +693,82 @@ export function facetKeyRows(model: GraphPaneModel) {
     : []
 }
 
-// The keys in the order the panel stacks them, top first, each under its
-// group's heading once the key holds more than one group
+// `160.37-160.76 Mb on GRCh38 chr6 (393 kb)`, of the position ramp's words
+// and the range core writes under them
+function rampRows(rows: LegendRow[]): LegendRow[] {
+  return rows.map(row => {
+    const reference = /^position on (.+)$/.exec(row.label)
+    const range = RANGE.exec(row.under ?? '')
+    return reference && range
+      ? {
+          ...row,
+          label: `${range[1]} on ${reference[1]} (${range[2]})`,
+          under: undefined,
+        }
+      : row
+  })
+}
+
+// Rows after the channel they key, as `thickness: 1 to 9 haplotypes`, or
+// under it where they are classes, but for what a spec's title names
+function channelRows(channel: string, rows: LegendRow[]): LegendRow[] {
+  return rows[0] === undefined || rows[0].strong !== undefined
+    ? rows
+    : rows.length === 1
+      ? [{ ...rows[0], label: `${channel}: ${rows[0].label}` }]
+      : [{ key: `${channel}-title`, label: '', strong: channel }, ...rows]
+}
+
+// The keys in the order the panel lays them
 export function legendSections(
   model: GraphPaneModel,
   key: GraphKey = model.graphKey,
 ): LegendSection[] {
-  const core = (testid: string, id: GraphKeySectionId, group?: string) => ({
+  const core = (testid: string, id: GraphKeySectionId) => ({
     testid,
     rows: model.facetPanels && id === 'walks' ? [] : keyRowsOf(model, id, key),
-    group: key.find(section => section.id === id)?.group ?? group,
   })
-  const sections: LegendSection[] = [
+  const channel = (testid: string, id: GraphKeySectionId, name: string) => ({
+    testid,
+    rows: channelRows(name, keyRowsOf(model, id, key)),
+  })
+  const bothWidths = ['node-width', 'link-width'].every(id =>
+    key.some(section => section.id === id && section.entries.length > 0),
+  )
+  return [
     { testid: 'graph-open-bubble-legend', rows: openBubbleRows(model) },
     // the swatch and range line are the whole ramp key: a ticked bp bar under
     // them, for Ordered's stretched bp, was declined as too busy
-    core('graph-ramp-legend', 'ramp', 'Color'),
-    core('graph-node-color-legend', 'node-color', 'Color'),
-    core('graph-link-color-legend', 'link-color', 'Color'),
-    core('graph-walk-readout', 'walks', 'Walks'),
-    core('graph-width-legend', 'node-width', 'Node thickness'),
-    core('graph-link-width-legend', 'link-width', 'Link thickness'),
-    core('graph-opacity-legend', 'opacity', 'Opacity'),
-    core('graph-halo-legend', 'halo', 'Marks'),
-    core('graph-deletion-legend', 'skips', 'Marks'),
-    core('graph-turn-legend', 'turns', 'Marks'),
-    core('graph-line-end-legend', 'line-ends', 'Marks'),
-    core('graph-not-shown-legend', 'not-shown', 'Marks'),
-    core('graph-gene-legend', 'exon', 'Marks'),
-    core('graph-too-small-legend', 'too-small', 'Marks'),
-    core('graph-haplotypes-legend', 'haplotypes', 'Marks'),
-    { testid: 'graph-path-legend', rows: pathRows(model), group: 'Paths' },
+    {
+      testid: 'graph-ramp-legend',
+      rows: rampRows(keyRowsOf(model, 'ramp', key)),
+    },
+    core('graph-node-color-legend', 'node-color'),
+    core('graph-link-color-legend', 'link-color'),
+    core('graph-walk-readout', 'walks'),
+    core('graph-haplotypes-legend', 'haplotypes'),
+    channel(
+      'graph-width-legend',
+      'node-width',
+      bothWidths ? 'node thickness' : 'thickness',
+    ),
+    channel('graph-link-width-legend', 'link-width', 'link thickness'),
+    channel('graph-opacity-legend', 'opacity', 'opacity'),
+    core('graph-halo-legend', 'halo'),
+    core('graph-deletion-legend', 'skips'),
+    core('graph-turn-legend', 'turns'),
+    core('graph-line-end-legend', 'line-ends'),
+    core('graph-not-shown-legend', 'not-shown'),
+    core('graph-gene-legend', 'exon'),
+    core('graph-too-small-legend', 'too-small'),
+    { testid: 'graph-path-legend', rows: pathRows(model) },
     {
       testid: 'graph-tube-map-legend',
       rows: tubeMapRows(model),
-      group: 'Tube map',
     },
     {
       testid: 'graph-reference-strip-legend',
       rows: stripRows(model),
-      group: 'Reference strip',
     },
     core('graph-compressed-legend', 'compressed'),
     { testid: 'graph-fold-legend', rows: foldRows(model) },
@@ -739,22 +777,6 @@ export function legendSections(
     { testid: 'graph-asked-legend', rows: askedRows(model) },
     { testid: 'graph-missed-legend', rows: missedRows(model) },
   ].filter(section => section.rows.length > 0)
-  const groups = new Set(sections.flatMap(section => section.group ?? []))
-  if (groups.size < 2) {
-    return sections
-  }
-  const headed = new Set<string>()
-  return sections.map((section, i) => {
-    const { group } = section
-    if (!group) {
-      return i === 0 ? section : { ...section, spaced: true as const }
-    }
-    if (headed.has(group)) {
-      return section
-    }
-    headed.add(group)
-    return { ...section, heading: group }
-  })
 }
 
 // The key as drawn: the unlabelled count filled in once the labels are

@@ -7,6 +7,8 @@ import type { SpecPath } from '../../graphSpec/specPath'
 
 const INK = '#1c1c22'
 const HOVER_PAPER = '#eef1f3'
+const ON_PAPER = '#dfe3e5'
+const BUTTON_EDGE = '#a9b0b4'
 const FOCUS_RING = '#1a56c4'
 
 export const useKeyControlStyles = makeStyles()({
@@ -27,11 +29,13 @@ export const useKeyControlStyles = makeStyles()({
     overflow: 'hidden',
     textOverflow: 'ellipsis',
   },
-  // or in full under the switch, as wide as it is
-  named: { flex: 1, textAlign: 'left', whiteSpace: 'nowrap' },
-  stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 3 },
+  // or in full, as wide as the widest of the names it can hold
+  named: { display: 'grid', textAlign: 'left', whiteSpace: 'nowrap' },
+  sizer: { height: 0, visibility: 'hidden' },
   joined: {
     display: 'flex',
+    gap: 0,
+    '& > button': { borderRadius: 0 },
     '& > button + button': { marginLeft: -1 },
     '& > button:first-of-type': { borderRadius: '3px 0 0 3px' },
     '& > button:last-of-type': { borderRadius: '0 3px 3px 0' },
@@ -43,7 +47,7 @@ export const useKeyControlStyles = makeStyles()({
     font: 'inherit',
     color: 'inherit',
     background: legendBoxStyle.background,
-    border: `1px solid ${HEADING_INK}`,
+    border: `1px solid ${BUTTON_EDGE}`,
     borderRadius: 3,
     padding: '0 5px',
     cursor: 'pointer',
@@ -56,11 +60,8 @@ export const useKeyControlStyles = makeStyles()({
       zIndex: 1,
     },
   },
-  on: {
-    color: legendBoxStyle.background,
-    background: HEADING_INK,
-    '&:hover': { background: HEADING_INK },
-  },
+  // light, so that the layout drawn is not the darkest thing in the key
+  on: { background: ON_PAPER, '&:hover': { background: ON_PAPER } },
 })
 
 export const MenuButton = observer(function MenuButton(

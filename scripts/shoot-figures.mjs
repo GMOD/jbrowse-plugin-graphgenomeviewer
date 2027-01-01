@@ -1056,13 +1056,7 @@ async function shootLegends(page, name) {
   await page.setViewport({ ...page.viewport(), deviceScaleFactor: 2 })
   await sleep(1500)
   const boxes = await page.evaluate(() =>
-    [
-      ...new Set(
-        [...document.querySelectorAll('[data-testid^="graph-"]')]
-          .filter(el => el.dataset.testid.endsWith('-legend'))
-          .map(el => el.parentElement),
-      ),
-    ].map(el => {
+    [...document.querySelectorAll('[data-testid="graph-key"]')].map(el => {
       const r = el.getBoundingClientRect()
       return { x: r.x, y: r.y, width: r.width, height: r.height }
     }),

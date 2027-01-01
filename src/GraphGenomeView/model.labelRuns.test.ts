@@ -127,15 +127,14 @@ afterEach(() => {
 type Model = ReturnType<ReturnType<typeof stateModelFactory>['create']>
 
 // What the page's key does: it tells the model how to say what it draws,
-// and once the browser has laid it out measures it, a 15 px line per row and
-// heading
+// and once the browser has laid it out measures it, a 15 px line per row
 function measureKeyAsDrawn(model: Model, afterMs = 1) {
   model.setKeyShapeOf(() => JSON.stringify(legendSections(model)))
   return reaction(
     () => model.keyShape,
     shape => {
       const lines = legendSections(model).reduce(
-        (sum, section) => sum + section.rows.length + (section.heading ? 1 : 0),
+        (sum, section) => sum + section.rows.length,
         0,
       )
       setTimeout(() => {

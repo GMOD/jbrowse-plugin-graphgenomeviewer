@@ -739,10 +739,10 @@ test('the node thickness key draws its wedge from as wide as the thinnest node d
       r.label,
       r.swatch?.kind === 'wedge' && [r.swatch.fromPx, r.swatch.toPx],
     ]),
-  ).toEqual([['depth 1 to 4', [drawnPx('2+'), drawnPx('1+')]]])
+  ).toEqual([['thickness: depth 1 to 4', [drawnPx('2+'), drawnPx('1+')]]])
 })
 
-test('nodes coloured by depth key a bar of their colours under Color, named by the field and its range', async () => {
+test('nodes coloured by depth key a bar of their colours, named by the field and its range', async () => {
   mockRpcCall.mockImplementation(
     (_session: unknown, method: string, request: EngineRequest) =>
       method === 'GraphComputeLayout'
@@ -772,7 +772,6 @@ test('nodes coloured by depth key a bar of their colours under Color, named by t
   const section = legendSections(model).find(
     s => s.testid === 'graph-node-color-legend',
   )
-  expect(section?.heading).toBe('Color')
   expect(section?.rows.map(r => [r.label, r.under, r.swatch?.kind])).toEqual([
     ['nodes by depth', '1 to 2', 'fill'],
   ])

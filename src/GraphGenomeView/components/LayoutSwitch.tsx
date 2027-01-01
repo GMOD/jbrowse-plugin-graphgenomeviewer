@@ -7,11 +7,9 @@ import type { MenuItem } from '@jbrowse/core/ui'
 
 // The two force engines and the tube map as a switch, each named as the track
 // menu's Layout rows name it and running its row, then that menu's whole list,
-// whose button names the layout drawn when it is none of the switch's. It
-// carries no heading, so the row is no wider than the key under it. `named`, in
-// a key as wide as the track, that button lies under the others and as wide as
-// they are, so it says which tube map is drawn and the switch stands still
-// from one layout to the next
+// whose button names the layout drawn when it is none of the switch's. `named`,
+// in a key as wide as the track, that button joins the others and is as wide as
+// any name it can hold, so the switch stands still from one layout to the next
 const LayoutSwitch = observer(function LayoutSwitch({
   model,
   inline = false,
@@ -21,6 +19,7 @@ const LayoutSwitch = observer(function LayoutSwitch({
   named?: boolean
   model: {
     layoutLabel: () => string
+    otherLayoutLabels: () => string[]
     layoutMenuItems: () => MenuItem[]
     layoutSwitchRows: () => {
       name: string
@@ -38,34 +37,31 @@ const LayoutSwitch = observer(function LayoutSwitch({
   const { classes, cx } = useKeyControlStyles()
   const layouts = model.layoutSwitchRows()
   const other = !layouts.some(layout => layout.row.checked)
+  const buttons = layouts.map(({ name, about, row }) => (
+    <button
+      key={name}
+      type="button"
+      className={cx(classes.button, row.checked && classes.on)}
+      aria-pressed={row.checked}
+      disabled={row.disabled}
+      title={row.disabled ? row.disabledHelpText : `${row.label}. ${about}`}
+      onClick={row.onClick}
+    >
+      {name}
+    </button>
+  ))
   return (
     <div
       className={cx(
         classes.row,
         (inline || named) && classes.inline,
-        named && classes.stacked,
+        named && classes.joined,
       )}
       role="group"
       aria-label="Layout"
       data-testid="graph-layout-switch"
     >
-      <span className={classes.joined}>
-        {layouts.map(({ name, about, row }) => (
-          <button
-            key={name}
-            type="button"
-            className={cx(classes.button, row.checked && classes.on)}
-            aria-pressed={row.checked}
-            disabled={row.disabled}
-            title={
-              row.disabled ? row.disabledHelpText : `${row.label}. ${about}`
-            }
-            onClick={row.onClick}
-          >
-            {name}
-          </button>
-        ))}
-      </span>
+      {named ? buttons : <span className={classes.joined}>{buttons}</span>}
       <CascadingMenuButton
         ButtonComponent={MenuButton}
         menuItems={() => model.layoutMenuItems()}
@@ -78,6 +74,13 @@ const LayoutSwitch = observer(function LayoutSwitch({
           title={other ? model.layoutLabel() : undefined}
         >
           {other ? model.layoutLabel() : named ? 'more layouts' : 'more'}
+          {named
+            ? model.otherLayoutLabels().map(label => (
+                <span key={label} className={classes.sizer} aria-hidden>
+                  {label}
+                </span>
+              ))
+            : null}
         </span>
         <span aria-hidden>▾</span>
       </CascadingMenuButton>

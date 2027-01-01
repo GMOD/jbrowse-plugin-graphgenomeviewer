@@ -52,14 +52,15 @@
     - Panning past the loaded graph's end keeps the frame of its last view width
       until the next stretch loads; a jump wholly past it slides the old drawing
       away with the ruler at the whole stretch's scale
-    - The key is a strip at the track's bottom right, its groups side by side,
-      and the drawing has the track's whole width above it. A drawing that needs
-      all the track's height is drawn smaller to clear it
+    - The key is a strip at the track's bottom right: what each symbol means,
+      and under that, in grey, what is said of the drawing. The drawing has the
+      track's whole width above it, and one that needs all the track's height is
+      drawn smaller to clear the key
     - The **key** button at the top right hides the key and shows it again. With
       the key hidden, the track's top right holds only the **haplotypes** button
       and **key**; the layout switch (**FMMM (Bandage-style)**, **Stress
-      layout**, **Tube map** and **more**) is the key's first row and comes back
-      with it. The Layout menu switches layouts either way
+      layout**, **Tube map** and **more**) stands at the key's bottom right and
+      comes back with it. The Layout menu switches layouts either way
     - `legend.placement: column` gives the key a column of its own at the right
       instead, set apart by a thin rule, and the drawing the width beside it. A
       drawing on the linear view's own bp (stress, Anchored, Sample rows and
