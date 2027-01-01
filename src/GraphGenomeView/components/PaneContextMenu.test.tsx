@@ -10,12 +10,6 @@ const model = {
   nodeLaunchTargets: () => ({ own: [] }),
   canHighlightInLinearView: false,
   showNodeDetails: vi.fn(),
-  walkRowBars: { reference: { name: 'ref' }, rows: [] },
-  walkRowLaunchTarget: () => undefined,
-  walkRowSamples: undefined,
-  liftsWalks: false,
-  modeDrawsNodes: false,
-  walkLayers: [],
   hollowHaplotypes: [],
   hollowHaplotype: () => undefined,
 } as unknown as GraphPaneModel
@@ -59,58 +53,13 @@ test('a right-click on a node offers its details', () => {
   expect(onClose).toHaveBeenCalled()
 })
 
-test('a right-click on a walk row with no contig says why it opens nothing', () => {
-  render(
-    <PaneContextMenu
-      model={model}
-      at={{ clientX: 10, clientY: 10, row: 0 }}
-      onClose={() => {}}
-    />,
-  )
-  expect(screen.getByText('Linear genome view')).toBeTruthy()
-  expect(screen.queryByText('Node details')).toBeNull()
-})
-
 test('nothing opens without a right-click', () => {
   render(<PaneContextMenu model={model} at={undefined} onClose={() => {}} />)
   expect(screen.queryByRole('menu')).toBeNull()
 })
 
-const rowOf = (name: string) => ({
-  name,
-  label: name,
-  sample: name,
-  bp: 1000,
-  offReferenceBp: 0,
-  gapBp: 0,
-  complete: true,
-  runs: [],
-})
-
-const strip = {
-  reference: rowOf('ref'),
-  rows: [rowOf('HG1#1#c')],
-  origin: 0,
-}
-
 const menuLabels = () =>
   screen.getAllByRole('menuitem').map(item => item.textContent)
-
-test('a strip row whose walk the cut left hollow offers to load its haplotype in full, with no line under it', () => {
-  const pane = paneWith([held('HG1#1', 12_400)])
-  render(
-    <PaneContextMenu
-      model={pane}
-      at={{ clientX: 10, clientY: 10, row: 1, bars: strip }}
-      onClose={() => {}}
-    />,
-  )
-  expect(menuLabels()).toContain('Load HG1#1 in full')
-  expect(screen.queryByText(/not read/)).toBeNull()
-  expect(screen.queryByText(/^Load all/)).toBeNull()
-  fireEvent.click(screen.getByText('Load HG1#1 in full'))
-  expect(pane.loadInFull).toHaveBeenCalledWith('HG1#1')
-})
 
 const solid: GraphNode = {
   id: 'p+',
@@ -132,7 +81,7 @@ const withNodes = (
     ...more,
   })
 
-test('a hollow node leads its menu with Load for its haplotype, as its strip row does, and with more than one hollow offers them all', () => {
+test('a hollow node leads its menu with Load for its haplotype, and with more than one hollow offers them all', () => {
   const pane = withNodes(
     [hollow],
     [held('HG1#1', 12_400), held('HG2#1', 300), held('HG3#2', 40, 'tooLarge')],
@@ -256,28 +205,5 @@ test.each([
     />,
   )
   expect(screen.getByText('Node details')).toBeTruthy()
-  expect(screen.queryByText(/^Load .* in full$/)).toBeNull()
-})
-
-test('a walk row offers no load, since its bar would look the same', () => {
-  render(
-    <PaneContextMenu
-      model={paneWith([held('HG1#1', 6)], { walkRowBars: strip })}
-      at={{ clientX: 10, clientY: 10, row: 1 }}
-      onClose={() => {}}
-    />,
-  )
-  expect(screen.getByText('Linear genome view')).toBeTruthy()
-  expect(screen.queryByText(/^Load .* in full$/)).toBeNull()
-})
-
-test('a strip row with every node read offers no load', () => {
-  render(
-    <PaneContextMenu
-      model={model}
-      at={{ clientX: 10, clientY: 10, row: 1, bars: strip }}
-      onClose={() => {}}
-    />,
-  )
   expect(screen.queryByText(/^Load .* in full$/)).toBeNull()
 })

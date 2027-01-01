@@ -182,7 +182,7 @@ function contigsShared(
 }
 
 // the contigs contigsShared gives over every walk and node of a graph
-export function contigsSharedIn(graph: Graph) {
+function contigsSharedIn(graph: Graph) {
   let shared = sharedContigs.get(graph)
   if (shared === undefined) {
     const names = new Set(

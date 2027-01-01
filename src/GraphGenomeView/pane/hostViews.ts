@@ -1,4 +1,5 @@
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
+import { passBars } from '@jbrowse/bandage-core/passBar'
 import { stripReferenceLabel } from '@jbrowse/bandage-core/reference'
 import {
   referenceStripBlocks,
@@ -27,16 +28,29 @@ import {
 } from '../../hollowWalks'
 import { highlightMarks, highlightPaths } from '../highlightSpans'
 import { hostBlocks, hostFrame, hostRegionOf, hostReversed } from '../host'
+import { withLaunchViews } from './launchViews'
 import { dependOn } from './paneBase'
-import { withWalkRowViews } from './walkRowViews'
 
 import type { WalkApp } from '../../hollowWalks'
 
-export const withHostViews = withWalkRowViews
+export const withHostViews = withLaunchViews
   .views(self => ({
-    // Whether the drawing's x is reference bp a host can place. Walk rows
-    // put the backbone at its bp too, but their bars are lengths, so the
-    // mode's `cutMargins` is what says the drawing is a picture.
+    // Whether a cut that folds to threads is folded in the worker from the runs of
+    // the walks on the file's own reference, or cut here
+    get foldsRuns() {
+      return self.foldsToThreads && !self.referencePath
+    },
+    // Each walk lifted by pass along its own length, under a drawing of
+    // nodes in a view of its own, as bandage-core's figure stacks them; a
+    // faceted pane names no pass
+    get passBars() {
+      return !self.host && self.drawsNodes && !self.facetPanels
+        ? passBars(self.walkLift)
+        : []
+    },
+  }))
+  .views(self => ({
+    // whether the drawing's x is reference bp a host can place
     get xIsReferenceBp() {
       return (
         self.layoutResult?.referenceAxis === true &&
@@ -47,8 +61,8 @@ export const withHostViews = withWalkRowViews
   }))
   .views(self => ({
     // Whether the host places x. Only a layout whose x is reference bp can
-    // take the window's transform; force, ordered and walk rows draw in
-    // their own coordinates inside the track.
+    // take the window's transform; force and ordered draw in their own
+    // coordinates inside the track.
     get hostPlacesX() {
       const { host, axisRegion: region } = self
       return (

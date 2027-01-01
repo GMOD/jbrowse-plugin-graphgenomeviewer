@@ -11,11 +11,10 @@ import { APART_BP } from '@jbrowse/graph-fold'
 import { sentAbridged } from '../hollowWalks.ts'
 import { DEFAULT_LINKS_DRAWN } from '../linksDrawn.ts'
 import { openMovedCopies } from '../panSNTabix.ts'
-import { walkCutFor } from './walkCut.ts'
 
 import type { SubgraphAdapterOptions } from '../GetSubgraph.ts'
 import type { PanSNRefNames, RefNameSource } from '../panSNTabix.ts'
-import type { RunsCut } from './walkCut.ts'
+import type { RunsCut, WalkCut } from './walkCut.ts'
 import type {
   EventsLevel,
   MovedCopiesFile,
@@ -139,13 +138,11 @@ export class WalkIndex {
    * `haplotypes` (every walk when unset), the nodes they visit, the links
    * those walks take, with `links: 'between'` also the links any other walk
    * takes between those nodes, and every departure from the reference over
-   * the window, which walk rows draw.
-   * Walk rows draw runs, so the step budget spares them. The reader reads in
-   * full the abridged walks `unabridged` states, as many as keep the cut
-   * within the view's draw limit, and the cut's `abridged` states what it
-   * left hollow and which of the walks asked for by name it missed. A window
-   * over that limit with no walk read in full is still cut, for the view to
-   * fold or refuse.
+   * the window. The reader reads in full the abridged walks `unabridged`
+   * states, as many as keep the cut within the view's draw limit, and the
+   * cut's `abridged` states what it left hollow and which of the walks asked
+   * for by name it missed. A window over that limit with no walk read in full
+   * is still cut, for the view to fold or refuse.
    */
   async subgraph(
     refName: string,
@@ -154,13 +151,12 @@ export class WalkIndex {
       signal,
       haplotypes,
       context,
-      walkRows,
       links = DEFAULT_LINKS_DRAWN,
       unabridged,
       nodeLimit,
       forcedByteBudget = 0,
     }: SubgraphAdapterOptions,
-  ) {
+  ): Promise<WalkCut> {
     const options = this.cutOptions()
     const keep = walksKept(this.prefixes(haplotypes), refName)
     const { graph, kept, fragments, departures, abridged } =
@@ -168,19 +164,16 @@ export class WalkIndex {
         ...options,
         context: context ?? options.context,
         byteBudget: Math.max(options.byteBudget, forcedByteBudget),
-        stepBudget: walkRows ? Infinity : options.stepBudget,
-        links: walkRows ? 'walked' : links,
+        links,
         signal,
         keep,
         unabridged,
         ...drawLimit(nodeLimit),
       })
-    return walkCutFor(
-      graph.tables(kept, fragments, departures),
-      region,
-      walkRows,
-      abridged,
-    )
+    return {
+      ...graph.tables(kept, fragments, departures),
+      abridged: sentAbridged(abridged),
+    }
   }
 
   /**

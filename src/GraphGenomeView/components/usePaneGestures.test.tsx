@@ -90,7 +90,6 @@ test('the canvas reads out the gene chip under the pointer, since the chip leave
   const model = fakeModel({
     isPanning: false,
     draggingNode: null,
-    walkRowBars: undefined,
     overlayLabels: {
       genes: [{ item: { pin, name: 'LPA' }, x: 100, y: 30, w: 40 }],
     },
@@ -126,7 +125,6 @@ test('a pointer over a node or link the drawing folded finds neither, so neither
     isPanning: false,
     draggingNode: null,
     overlayLabels: { genes: [] },
-    walkRowBars: undefined,
     axisScale: { scaleX: 1, scaleY: 1 },
     positionsVersion: 0,
     nodeInk: undefined,
@@ -285,7 +283,6 @@ test('a link is hovered where the drawing draws it, joining the ends its strands
     isPanning: false,
     draggingNode: null,
     overlayLabels: { genes: [] },
-    walkRowBars: undefined,
     axisScale: axis,
     positionsVersion: 0,
     nodeInk: undefined,
@@ -318,15 +315,13 @@ test('a pan frame before any layout does not replay the last hover', () => {
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) =>
     frames.push(cb),
   )
-  const walkRowAt = vi.fn(() => undefined)
+  const setHoveredChip = vi.fn()
   const setTransform = vi.fn()
   const model = fakeModel({
     isPanning: false,
     draggingNode: null,
     overlayLabels: { genes: [] },
-    walkRowBars: { reference: { name: 'ref' }, rows: [] },
-    walkRowAt,
-    setHoveredWalkRow: vi.fn(),
+    setHoveredChip,
     scale: 1,
     setTransform,
   })
@@ -340,11 +335,11 @@ test('a pan frame before any layout does not replay the last hover', () => {
     })
   }
   move(40)
-  expect(walkRowAt).toHaveBeenCalledTimes(1)
+  expect(setHoveredChip).toHaveBeenCalledTimes(1)
   Object.assign(model, { isPanning: true })
   move(60)
   expect(setTransform).toHaveBeenCalledWith(1, 20, 0)
-  expect(walkRowAt).toHaveBeenCalledTimes(1)
+  expect(setHoveredChip).toHaveBeenCalledTimes(1)
   vi.unstubAllGlobals()
 })
 
@@ -640,7 +635,6 @@ test('the cursor offers a move over a node a press would drag, and not over the 
     nodePositions: {},
     graph: {},
     overlayLabels: { genes: [] },
-    walkRowBars: undefined,
     setHoveredPanel: vi.fn(),
     setHoveredNode: vi.fn(),
     setHoveredTube: vi.fn(),

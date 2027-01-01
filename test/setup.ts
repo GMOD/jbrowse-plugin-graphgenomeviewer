@@ -18,7 +18,7 @@ const JBROWSE_PORT = Number(process.env.JBROWSE_PORT ?? 9876)
 // graph_viz checkout (see forceLayout.test.ts), and TEST_JBROWSE_VERSION picks
 // another `.test-jbrowse-<version>` dir.
 const TEST_JBROWSE_VERSION = process.env.TEST_JBROWSE_VERSION || NEWEST_HOST
-export const TEST_JBROWSE_DIR =
+const TEST_JBROWSE_DIR =
   process.env.JBROWSE_TEST_DIR ??
   path.join(process.cwd(), `.test-jbrowse-${TEST_JBROWSE_VERSION}`)
 

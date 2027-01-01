@@ -212,16 +212,6 @@ const MAIZE_ROW_PX = 14
 const MAIZE_FOUNDERS = 25
 const MAIZE_SV_FILTER =
   "jexl:svType(feature) == 'INS' || svType(feature) == 'DEL'"
-const MAIZE_SHARED_ROWS = [
-  'HP301',
-  'Ky21',
-  'Tx303',
-  'Oh43',
-  'M162W',
-  'Mo18W',
-  'CML52',
-  'NC350',
-]
 // B73's genes and TEs, then the tracks given
 function maizeView(loc, tracks) {
   return linearView(
@@ -235,20 +225,13 @@ function maizeView(loc, tracks) {
     'B73',
   )
 }
-// The founders' insertions and deletions, a row each, kept to the rows given
-// under the chip that counts them
-function maizeVariants(rowPx, kept) {
-  return {
-    trackId: 'maize_nam_variants',
-    type: 'LinearVariantDisplay',
-    filter: [MAIZE_SV_FILTER],
-    rows: {
-      ...(kept ? { kept, sort: kept } : {}),
-      step: rowPx,
-      axis: { tree: false },
-    },
-    height: (kept?.length ?? MAIZE_FOUNDERS) * rowPx + (kept ? 20 : 0),
-  }
+// the founders' insertions and deletions, a row each
+const MAIZE_VARIANTS = {
+  trackId: 'maize_nam_variants',
+  type: 'LinearVariantDisplay',
+  filter: [MAIZE_SV_FILTER],
+  rows: { step: MAIZE_ROW_PX, axis: { tree: false } },
+  height: MAIZE_FOUNDERS * MAIZE_ROW_PX,
 }
 
 const kiv2Force = {
@@ -678,55 +661,6 @@ const FIGURES = {
       ],
     ),
   },
-  walk_rows_kiv2: {
-    session: trackView(
-      KIV2_ARRAY_LOC,
-      {
-        ...kiv2Lanes,
-        layout: { mode: 'walkrows' },
-        repeats: { data: { track: 'hprc_curated_vntrs' } },
-        height: 300,
-      },
-      [VNTR_TRACK],
-    ),
-    // Reads in full each walk the cut left abridged, where reading every walk
-    // in full did not fit, then the Repeat picker lists the arrays the repeat
-    // track has over the cut
-    act: async page => {
-      await page.evaluate(() => {
-        const display = window.JBrowseSession.views[0].tracks
-          .map(t => t.displays[0])
-          .find(d => d.type === 'LinearGraphDisplay')
-        display.wantWalks(
-          display.walkRowBars.rows
-            .filter(row => row.abridgedSteps || row.unloadedBp)
-            .map(row => row.name),
-        )
-      })
-      await page.waitForFunction(
-        () =>
-          !window.JBrowseSession.views[0].tracks
-            .map(t => t.displays[0])
-            .find(d => d.type === 'LinearGraphDisplay')
-            .walkRowBars?.rows.some(row => row.abridgedSteps || row.unloadedBp),
-        { timeout: 180_000 },
-      )
-      await page.waitForFunction(
-        () =>
-          window.JBrowseSession.views[0].tracks
-            .map(t => t.displays[0])
-            .find(d => d.type === 'LinearGraphDisplay')?.repeatChoices.length >
-          0,
-        { timeout: 60_000 },
-      )
-      await page.evaluate(() => {
-        const display = window.JBrowseSession.views[0].tracks
-          .map(t => t.displays[0])
-          .find(d => d.type === 'LinearGraphDisplay')
-        display.setRepeatKey(display.repeatChoices[0].key)
-      })
-    },
-  },
   // a panel per sample, both haplotypes beside the reference: HG01109,
   // HG01123, HG01960 and HG02055 lack CFHR3 and CFHR1 on both, the other four
   // carry them
@@ -880,45 +814,14 @@ const FIGURES = {
     ),
     act: hoverLongestAllele,
   },
-  // every founder's insertions and deletions at B73's bp above its walk, the
+  // every founder's insertions and deletions at B73's bp above the graph, the
   // window stopping short of the build's 450 kb end, where founder sequence
   // past B73's slice reads as one insertion in nearly every row
-  walk_rows_variants: {
-    dir: 'docs/maize',
-    config: MAIZE_CONFIG,
-    session: maizeView(MAIZE_LOC, [
-      maizeVariants(MAIZE_ROW_PX),
-      {
-        trackId: 'maize_nam_clip',
-        type: 'LinearGraphDisplay',
-        layout: { mode: 'walkrows' },
-        height: 560,
-      },
-    ]),
-  },
-  // HP301, Ky21 and Tx303 carry one insertion at 421 kb, Oh43 and M162W one
-  // at 413 kb, Mo18W and CML52 another there; NC350 carries neither. Each row
-  // boxes its founder's own TEs, so the insertions read as opie and fourf
-  shared_insertions: {
-    dir: 'docs/maize',
-    config: MAIZE_CONFIG,
-    session: maizeView('chr8:410,000-425,000', [
-      maizeVariants(20, MAIZE_SHARED_ROWS),
-      {
-        trackId: 'maize_nam_clip',
-        type: 'LinearGraphDisplay',
-        layout: { mode: 'walkrows' },
-        rows: { kept: ['B73', ...MAIZE_SHARED_ROWS] },
-        genes: { data: { track: 'b73_te' } },
-        height: 360,
-      },
-    ]),
-  },
   force_founders: {
     dir: 'docs/maize',
     config: MAIZE_CONFIG,
     session: maizeView(MAIZE_LOC, [
-      maizeVariants(MAIZE_ROW_PX),
+      MAIZE_VARIANTS,
       {
         trackId: 'maize_nam_clip',
         type: 'LinearGraphDisplay',
@@ -944,10 +847,10 @@ async function recolorAnnotations(page) {
   })
 }
 
-// A lane's rows in the order the graph's walk rows or key list the walks, so
-// the two read top to bottom alike: the MAF names a walk's row `HG00097.1`,
+// A lane's rows in the order the graph's key lists the walks, so the two read
+// top to bottom alike: the MAF names a walk's row `HG00097.1`,
 // the phased callset `HG00097 HP1`, a callset by sample `HG00097`. A drawing
-// with neither keeps the lane's own order. A lane's rows are `drawnRows` on
+// with no such key keeps the lane's own order. A lane's rows are `drawnRows` on
 // JBrowse main and `sources` on the releases before it.
 async function orderLaneRowsByKey(page) {
   await page.waitForFunction(
@@ -974,8 +877,7 @@ async function orderLaneRowsByKey(page) {
       const spell = spellings[lane.type]
       if (graph && spell) {
         const rows = new Set((lane.drawnRows ?? lane.sources).map(s => s.name))
-        const walks = graph.walkRowBars?.rows ?? graph.pathLegend
-        const order = walks.flatMap(({ name }) => {
+        const order = graph.pathLegend.flatMap(({ name }) => {
           const [sample, n] = name.split('#')
           const row = spell(sample, Number(n)).find(r => rows.has(r))
           return row ? [{ name: row }] : []

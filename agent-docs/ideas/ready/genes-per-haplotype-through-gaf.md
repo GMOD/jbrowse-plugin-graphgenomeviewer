@@ -25,11 +25,12 @@ description:
   gets a lane through the nodes it uses, and its cs tag marks the edits.
 - Where per-haplotype annotation comes from: the hosted HPRC config gives every
   release 2 haplotype assembly its CAT gene track (`HG00097.1_cat_genes`, tabix
-  BED), aliased by PanSN name (`HG00097#1`). Walk rows read it per row through
-  `walkGeneReads`; the tube map could read the same tracks, then map each gene
-  through the nodes of that haplotype's walk.
-- The same join from walk rows alone (`path`, `hapOffset`) is in gfa-to-tabix
-  `agent-docs/ideas/collections/gfaidx-preprint-leads.md`, "Genes per haplotype"
+  BED), aliased by PanSN name (`HG00097#1`). A site off the reference reads it
+  for some of its carriers through `siteGeneReads`; the tube map could read the
+  same tracks, then map each gene through the nodes of that haplotype's walk.
+- The same join from the walk file's rows alone (`path`, `hapOffset`) is in
+  gfa-to-tabix `agent-docs/ideas/collections/gfaidx-preprint-leads.md`, "Genes
+  per haplotype"
 - Limits inherited from reads (`docs/data.md#reads`, and `docs/layouts.md` for
   the 5000-read cap):
   - a tabix GAF index needs numeric node ids; without one a file is read whole,

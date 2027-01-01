@@ -10,8 +10,6 @@ import { siteGenes } from '@jbrowse/bandage-core/genes/siteGenes'
 import { resolveGraphSpec } from '@jbrowse/bandage-core/grammar/resolve'
 import { regionLabel } from '@jbrowse/bandage-core/hoverText'
 import { trimToWindow } from '@jbrowse/bandage-core/layout/trimToWindow'
-import { walkRowLayoutOf } from '@jbrowse/bandage-core/layout/walkRowLayout'
-import { walkRowsOf } from '@jbrowse/bandage-core/layout/walkRowRuns'
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
 import { panSNContig } from '@jbrowse/bandage-core/pansn'
 import {
@@ -62,7 +60,6 @@ import {
   tubeMapPanelGroups,
   withTubeMapPanels,
 } from '../tubeMapPanels'
-import { walkRowsGraph } from '../walkRowsCut.ts'
 import { holdReference } from './fitViews'
 import { mirroredLayout } from './mirrored'
 import {
@@ -151,7 +148,6 @@ type FoldedRuns = FoldedCut & { abridged?: AbridgedCut }
 
 interface ParsedCut {
   graph: Graph
-  walkCut: WalkCut | undefined
   abridged: AbridgedCut | undefined
   region: SubgraphRegion | undefined
   loadedReferencePath: string | undefined
@@ -218,7 +214,7 @@ const withEngineSettings = withSettingActions
 export const withLoadActions = withEngineSettings.actions(self => {
   let loadController = new AbortController()
   // the samples TSV location the table was read from, or is being read from
-  let sampleTableKey: string | undefined
+  let samplesTsvKey: string | undefined
   // The engine run the live layout waits on, which alone writes the status
   // line, and each run by the promise the force cache hands every request
   // that shares it. A run no live layout waits on is aborted, so it neither
@@ -253,9 +249,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       const ways =
         self.chosenDrawing === 'bandage' && graph.paths?.length
           ? 'Pick Drawing → Haplotype threads, which folds what this zoom cannot show, zoom in to a smaller region'
-          : layoutModeByValue('walkrows').available(graph)
-            ? 'Pick Layout → Walk rows, zoom in to a smaller region'
-            : 'Zoom in to a smaller region'
+          : 'Zoom in to a smaller region'
       throw new DrawLimitError(
         `Graph too large to draw: ${graph.nodes.length.toLocaleString()} nodes (limit ${self.maxGraphNodes.toLocaleString()}). ${ways}, or raise the node limit in Graph settings.`,
       )
@@ -302,7 +296,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
   function* computeLayout(graph: Graph, wanted: () => boolean) {
     const start = performance.now()
     const tubeMap = TUBE_MAP_MODES.has(self.chosenLayoutMode)
-    // a tube map draws the window; the cut's context is for walk rows
+    // a tube map draws the window alone, without the cut's context
     const region = self.axisRegionOf(graph)
     const drawn = tubeMap && region ? trimToWindow(graph, region) : graph
     // the spec's fold, `auto` by the px the drawing has: on the reference
@@ -330,15 +324,11 @@ export const withLoadActions = withEngineSettings.actions(self => {
         spec: resolveGraphSpec(self.statedSpec, g).spec,
         samples,
       })
-    const runs = self.walkCut?.walkRowRuns
-    const local =
-      self.chosenLayoutMode === 'walkrows' && runs
-        ? walkRowLayoutOf(graph, walkRowsOf(runs), self.graphRegion)
-        : tubeMap
-          ? tubeMapOf(laid)
-          : layoutModeByValue(self.chosenLayoutMode).run(laid, region, {
-              keepRows: self.host ? self.layoutResult?.sampleRows : undefined,
-            })
+    const local = tubeMap
+      ? tubeMapOf(laid)
+      : layoutModeByValue(self.chosenLayoutMode).run(laid, region, {
+          keepRows: self.host ? self.layoutResult?.sampleRows : undefined,
+        })
     if (local) {
       awaitRun()
       const withFold = (r: LayoutResult) =>
@@ -361,7 +351,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         mode: self.chosenLayoutMode,
       }
     }
-    // walk rows and tube maps fall back here for a graph with no walks
+    // a tube map falls back here for a graph with no walks
     assertDrawable(graph)
     const settings = self.engineSettings
     const fit = self.forceFit(graph)
@@ -402,11 +392,10 @@ export const withLoadActions = withEngineSettings.actions(self => {
   // the error the last failed layout raised, which the next one to land clears
   let layoutError: unknown
   // a haplotype's genes by track and contig span
-  const walkGeneCache = new Map<string, TrackGene[]>()
+  const haplotypeGeneCache = new Map<string, TrackGene[]>()
   // the reads of other tracks in flight, each aborted when the next of its
   // kind replaces it
   const trackReads = {
-    walk: new AbortController(),
     own: new AbortController(),
     site: new AbortController(),
     genes: new AbortController(),
@@ -443,7 +432,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     const { signal } = loadController
     let computed
     try {
-      // walk rows draw a bar per walk, not a node each
+      // a tube map draws a tube per walk, not a node each
       if (self.modeDrawsNodes) {
         assertDrawable(graph)
       }
@@ -526,13 +515,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
     source: string | WalkCut,
     name: string,
     region: SubgraphRegion | undefined,
-    whole = false,
   ) {
     const referencePath = self.referencePath || region?.assemblyName
-    const parsed =
-      typeof source !== 'string' && source.walkRowRuns && !whole
-        ? walkRowsGraph(source, name, referencePath)
-        : loadGraph(source, name, { referencePath })
+    const parsed = loadGraph(source, name, { referencePath })
     if (
       parsed.anchoredBy === 'tags' &&
       !parsed.referencePath &&
@@ -556,7 +541,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.cutsShown++
     self.cutGraph = cut?.graph
     self.graph = cut && self.stepped(cut.graph)
-    self.walkCut = cut?.walkCut
     self.abridged = cut?.abridged
     self.graphRegion = cut?.region
     self.graphHaplotypes = cut?.haplotypes
@@ -571,11 +555,10 @@ export const withLoadActions = withEngineSettings.actions(self => {
     self.readsShown = cut?.readsShown
     self.indexBubbles = undefined
     self.geneTrackFeatures = undefined
-    self.walkGeneFeatures = undefined
     self.ownGeneFeatures = undefined
     self.siteGeneFeatures = undefined
     self.labelsAwaitReads = true
-    walkGeneCache.clear()
+    haplotypeGeneCache.clear()
     abortTrackReads()
     self.repeatArrays = undefined
     self.clearInteractionState()
@@ -678,10 +661,9 @@ export const withLoadActions = withEngineSettings.actions(self => {
     region: SubgraphRegion | undefined,
     foldBelowBp: number,
     withReads: boolean,
-    whole = false,
     coarse = false,
   ) {
-    const parsed = parseCut(source, name, region, whole)
+    const parsed = parseCut(source, name, region)
     const loaded = region ? loadedReference(parsed, region) : undefined
     const anchored =
       !self.referencePath &&
@@ -751,9 +733,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
     coarse = false,
   ) {
     const { signal } = loadController
-    const tables =
-      typeof source !== 'string' && 'nodes' in source ? source : undefined
-    const walkCut = tables?.walkRowRuns ? tables : undefined
     const {
       graph,
       loadedReferencePath,
@@ -765,15 +744,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     } =
       typeof source !== 'string' && 'graph' in source
         ? { ...source, loadedReferencePath: undefined }
-        : deriveGraph(
-            source,
-            name,
-            region,
-            foldBelowBp,
-            !!readsOf,
-            false,
-            coarse,
-          )
+        : deriveGraph(source, name, region, foldBelowBp, !!readsOf, coarse)
     let readsShown: { shown: number; total: number } | undefined
     if (readsOf) {
       self.setStatusMessage('Reading alignments')
@@ -794,7 +765,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
     }
     return {
       graph,
-      walkCut,
       abridged: typeof source === 'string' ? undefined : source.abridged,
       region,
       loadedReferencePath,
@@ -1115,7 +1085,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
     signal: AbortSignal,
   ) {
     const cacheKey = `${trackId} ${region.refName}:${region.start}-${region.end}`
-    let genes = walkGeneCache.get(cacheKey)
+    let genes = haplotypeGeneCache.get(cacheKey)
     if (!genes) {
       const features = yield* trackFeatures(
         trackId,
@@ -1130,7 +1100,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
         ...g,
         refName: region.refName,
       }))
-      walkGeneCache.set(cacheKey, genes)
+      haplotypeGeneCache.set(cacheKey, genes)
     }
     return genes
   }
@@ -1167,8 +1137,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
   }
 
   // The annotation tracks read over the cut: genes, which `geneFeatures`
-  // makes genes of for the backbone to carry, and tandem repeat arrays, for
-  // the walk rows to measure between and tile by
+  // makes genes of for the backbone to carry, and tandem repeat arrays, which
+  // name the bubbles they cover
   const annotations = {
     genes: {
       trackId: () => self.geneTrack?.trackId,
@@ -1308,32 +1278,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
     liveRequestPending = false
   }
 
-  // The graph a layout of the current mode draws: a walk-rows cut's
-  // stepless walks parsed whole once a layout that draws nodes needs them.
-  // A switch between a layout that draws nodes and one that draws each walk
-  // changes the cut's options, so it cuts again and folds there
-  function wholeGraph() {
-    const cut = self.walkCut
-    const graph = self.graph
-    if (cut && graph && self.chosenLayoutMode !== 'walkrows') {
-      const whole = deriveGraph(
-        cut,
-        graph.name,
-        self.graphRegion,
-        self.cutFoldBelowBp,
-        graph.reads !== undefined,
-        true,
-      )
-      if (graph.reads) {
-        whole.graph.reads = graph.reads
-      }
-      self.showFold(whole)
-      self.walkCut = undefined
-      self.loadedReferencePath = whole.loadedReferencePath
-    }
-    return self.graph
-  }
-
   // Drops the graph and all it derived, and ends any load in flight, which
   // would otherwise land its graph afterwards
   function dropGraph() {
@@ -1349,8 +1293,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
     layoutError = undefined
     self.layoutResult = undefined
     self.drawnLayoutMode = undefined
-    self.walkRowSampleTable = undefined
-    sampleTableKey = undefined
+    self.samplesTsvRows = undefined
+    samplesTsvKey = undefined
     self.openBubbles = []
     self.error = undefined
     self.isLoading = false
@@ -1485,7 +1429,6 @@ export const withLoadActions = withEngineSettings.actions(self => {
             : undefined
         const foldsRuns =
           !readsOf &&
-          !opts.walkRows &&
           self.foldsRuns &&
           foldsThreads(foldBelowBp ?? 0, self.foldsToThreads)
         // a region over the bp cap is one of a view that found lines to read it
@@ -1595,8 +1538,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
           // A fold to threads of the walks on the file's own reference is
           // made in the worker, from their runs, whichever of them it reads in
           // full; where graph-fold refuses the runs, the worker cuts the
-          // window so it is drawn whole with the reason, as a refused cut is.
-          // The strip draws each walk of the cut, which the runs' fold drops
+          // window so it is drawn whole with the reason, as a refused cut is
           const foldOpts = foldsRuns
             ? {
                 foldBelowBp,
@@ -1689,17 +1631,17 @@ export const withLoadActions = withEngineSettings.actions(self => {
     reloadGenes: flow(function* () {
       yield* reloadAnnotation('genes')
     }),
-    // The source track's samples TSV, read once per location, for walk
-    // rows to group by and lifted walks to take colours from. A failed read
-    // leaves the rows ungrouped, says so, and is tried again on the next cut.
-    loadWalkRowSampleTable: flow(function* () {
-      const location = self.walkRowSamplesTsv
+    // The source track's samples TSV, read once per location, for a tube map
+    // to split and colour by and lifted walks to take colours from. A failed
+    // read says so, and is tried again on the next cut.
+    loadSamplesTsv: flow(function* () {
+      const location = self.samplesTsv
       const key = location ? JSON.stringify(location) : undefined
-      if (key === sampleTableKey) {
+      if (key === samplesTsvKey) {
         return
       }
-      sampleTableKey = key
-      self.walkRowSampleTable = undefined
+      samplesTsvKey = key
+      self.samplesTsvRows = undefined
       if (!location) {
         return
       }
@@ -1708,8 +1650,8 @@ export const withLoadActions = withEngineSettings.actions(self => {
           location,
           getEnv(self).pluginManager,
         ).readFile('utf8')) as string
-        if (isAlive(self) && key === sampleTableKey) {
-          self.walkRowSampleTable = parseSamplesTsv(
+        if (isAlive(self) && key === samplesTsvKey) {
+          self.samplesTsvRows = parseSamplesTsv(
             text,
             undefined,
             'the samples table',
@@ -1717,45 +1659,13 @@ export const withLoadActions = withEngineSettings.actions(self => {
           ).sources
         }
       } catch (e) {
-        if (isAlive(self) && key === sampleTableKey) {
-          sampleTableKey = undefined
+        if (isAlive(self) && key === samplesTsvKey) {
+          samplesTsvKey = undefined
           getSession(self).notify(
-            `Walk rows cannot be grouped: the samples table did not load (${String(e)})`,
+            `Haplotypes cannot be grouped or coloured by sample: the samples table did not load (${String(e)})`,
             'warning',
           )
         }
-      }
-    }),
-    // The walk rows' genes, each row's from its haplotype's assembly. A
-    // row's genes are its own contig's, so they take the row's name for
-    // their contig, whatever the track calls it.
-    loadWalkGenes: flow(function* () {
-      const reads = self.walkGeneReads?.reads ?? []
-      const key = JSON.stringify(reads)
-      const graph = self.graph
-      const signal = restartTrackRead('walk')
-      const fetched = new Map<string, TrackGene[]>()
-      if (reads.length > 0) {
-        yield* whileReading(
-          Promise.all(
-            reads.map(({ row, trackId, region }) =>
-              flow(function* () {
-                const genes = yield* haplotypeGenes(trackId, region, signal)
-                if (genes) {
-                  fetched.set(row, genes)
-                }
-              })(),
-            ),
-          ),
-        )
-      }
-      if (
-        !signal.aborted &&
-        isAlive(self) &&
-        self.graph === graph &&
-        JSON.stringify(self.walkGeneReads?.reads ?? []) === key
-      ) {
-        self.walkGeneFeatures = reads.length ? fetched : undefined
       }
     }),
     // Each loaded haplotype's genes on its own off-reference nodes, renamed
@@ -1859,7 +1769,7 @@ export const withLoadActions = withEngineSettings.actions(self => {
       }
     },
     recomputeLayout: flow(function* () {
-      const graph = wholeGraph()
+      const graph = self.graph
       if (!graph) {
         return
       }

@@ -299,22 +299,6 @@ test('a gene track read again on a settled view keeps the labels it does not tou
   stop()
 })
 
-test("a sample filter that reads the rows' genes again leaves the placed labels in place", async () => {
-  const { model } = await settledView({ rows: { show: true } })
-  const rowReads = () => model.walkGeneReads?.reads.map(read => read.row)
-  expect(rowReads()).toEqual(['HG00097#1#CM1'])
-  const { seen, stop } = chipsSeen(model)
-  model.setWalkRowSamples(['GRCh38'])
-  expect(rowReads()).toEqual([])
-  model.setWalkRowSamples(undefined)
-  expect(rowReads()).toEqual(['HG00097#1#CM1'])
-  await vi.waitFor(() => {
-    expect(model.walkGeneFeatures?.size).toBe(1)
-  })
-  expect(seen).toEqual([['CFH', 'CFHR3']])
-  stop()
-})
-
 test('a view closed while a read is on its way is not written to when the read lands', async () => {
   // held here, since a busy machine outlasts any time a read is given
   const land: (() => void)[] = []

@@ -789,7 +789,6 @@ export const GraphPane = withLaunchActions
           ? {}
           : { context: self.subgraphContextBp }),
         haplotypes: self.cutHaplotypes,
-        ...(self.chosenLayoutMode === 'walkrows' ? { walkRows: true } : {}),
         ...(self.modeDrawsNodes ? { links: self.chosenLinks } : {}),
         ...(self.foldsToThreads
           ? {
@@ -799,7 +798,6 @@ export const GraphPane = withLaunchActions
               site: self.chosenSite,
             }
           : {}),
-        ...(self.cutsWholeWalks ? { snarls: 'overlapping' as const } : {}),
         unabridged: self.cutUnabridged,
         ...(self.modeDrawsNodes ? { nodeLimit: self.maxGraphNodes } : {}),
         ...(self.forcedByteBudget
@@ -831,7 +829,6 @@ export const GraphPane = withLaunchActions
         ...(self.statedCutFoldBp === undefined
           ? {}
           : { fold: self.statedCutFoldBp }),
-        ...(self.stripReadsFoldedWalks ? { strip: true } : {}),
       })
     },
   }))

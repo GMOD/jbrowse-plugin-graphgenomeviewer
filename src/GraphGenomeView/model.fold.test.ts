@@ -263,7 +263,7 @@ test('a bubble is ringed along its drawn nodes, and not at all where the drawing
   expect(model.bubbleHalos).toHaveLength(model.bubbles.length)
 })
 
-test('a node the drawing folds is not lit as selected, nor ringed from the walk strip', async () => {
+test('a node the drawing folds is not lit as selected', async () => {
   const model = await drawnPlaceholders()
   const folded = 'small+'
   const drawn = 'large+'
@@ -277,11 +277,6 @@ test('a node the drawing folds is not lit as selected, nor ringed from the walk 
   model.setSelectedNode(drawn)
   model.applySelection(renderer)
   expect([...highlights.mock.lastCall![0].keys()]).toEqual([drawn])
-  model.setStripHover({ row: 'GRCh38', offset: 0 })
-  model.setHoveredNode(folded)
-  expect(model.walkStripLocator).toBeUndefined()
-  model.setHoveredNode(drawn)
-  expect(model.walkStripLocator).toBeDefined()
 })
 
 test('a node inside a run of folded sites is hit and outlined as wide as the run draws it', async () => {

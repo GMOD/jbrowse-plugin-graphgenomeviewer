@@ -86,12 +86,12 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
 
 - **Walk files:** the adapter reads `<walksUri>.walks.gz` and its directory
   `<walksUri>.walks.gz.idx`. `defaultHaplotypes` lists the haplotypes the track
-  cuts for until you pick others, and `samplesTsvLocation` a samples TSV whose
-  columns walk rows group by. `GfaWalksSyntenyAdapter` takes the same `walksUri`
-  and also opens in synteny, dotplot and circular views, a lane per haplotype. A
-  haplotype whose chromosome is in several contigs has them side by side on its
-  lane, in a JBrowse later than 5.0.0-rc.2; an earlier one draws the contig that
-  holds most of the window
+  cuts for until you pick others, and `samplesTsvLocation` a samples TSV by
+  whose columns a tube map splits into panels and colours its tubes.
+  `GfaWalksSyntenyAdapter` takes the same `walksUri` and also opens in synteny,
+  dotplot and circular views, a lane per haplotype. A haplotype whose chromosome
+  is in several contigs has them side by side on its lane, in a JBrowse later
+  than 5.0.0-rc.2; an earlier one draws the contig that holds most of the window
 - **The list of moved copies:** `movedCopies` names the
   [list](https://github.com/GMOD/gfa-to-tabix/blob/main/docs/moved-copies.md)
   made for the walk file, `<prefix>.<sample>.moved-copies.v1.bed.gz`. It lists
@@ -111,8 +111,8 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
   - It says how many bp of small changes a haplotype has and not where, so the
     key says "Variants < 1.6 Mb hidden" and not how many, and node thickness
     counts the haplotypes drawn through a node
-  - Tube maps, walk rows, Bandage's drawing and a fold stated under 1,000 bp
-    draw up to 5 Mb, as a track with no such file does
+  - Tube maps, Bandage's drawing and a fold stated under 1,000 bp draw up to 5
+    Mb, as a track with no such file does
   - A track that also names a `coarse` tier draws these paths in its place past
     the tier's zoom, over a window under 5 Mb too. The tier, which has no
     haplotypes, is drawn where the file has no paths, in the drawings named
@@ -126,8 +126,8 @@ plain GFA, pass a VCF from `vg deconstruct -a` or `pggb -V`.
     haplotypes takes
   - A config sets it on the track's display:
     `"displays": [{ "type": "LinearGraphDisplay", "displayId": "hprc_walks-LinearGraphDisplay", "data": { "links": "between" } }]`
-  - Walk rows, tube maps and haplotype lanes draw each haplotype as its own
-    path, so the setting changes nothing in them
+  - Tube maps and haplotype lanes draw each haplotype as its own path, so the
+    setting changes nothing in them
 - **Graph index:**
   `{ "type": "GfaTabixAdapter", "uri": "https://example.com/hprc", "coarse": { "uri": "https://example.com/hprc.fold10000", "foldBelowBp": 10000 } }`
   reads `<uri>.graph.bed.gz` and its `.tbi`. Past `aboveBpPerPx` (default

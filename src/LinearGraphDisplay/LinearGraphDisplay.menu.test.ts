@@ -260,12 +260,11 @@ test('the graph genome view a track opens takes every pane setting but its id an
   display.setTubeRoutes({ stat: 'route' })
   display.setTubeMapColorBy('sample')
   display.setRepeatTrackId('repeats')
-  display.setRepeatKey('chr1:1-10')
   const spec = display.graphViewSpec!
   expect(spec.spec).toMatchObject({
     transform: [{ type: 'fold', threshold: 50 }],
     tubes: { stat: 'route', encoding: { color: { field: 'sample' } } },
-    repeats: { data: { track: 'repeats' }, key: 'chr1:1-10' },
+    repeats: { data: { track: 'repeats' } },
   })
   const own = ['id', 'scale', 'translateX', 'translateY']
   expect(Object.keys(spec)).toEqual(

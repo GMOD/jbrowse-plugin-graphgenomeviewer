@@ -12,7 +12,6 @@ import {
   placeholderWalk,
   regionLabel,
 } from '@jbrowse/bandage-core/hoverText'
-import { segmentAt } from '@jbrowse/bandage-core/layout/walkStrip'
 import { THREAD_CONTIG_THICKNESS } from '@jbrowse/bandage-core/nodeWidths'
 import { panSNHaplotype, panSNSample } from '@jbrowse/bandage-core/pansn'
 import { anchorFromPaths } from '@jbrowse/bandage-core/pathAnchoring'
@@ -39,7 +38,6 @@ import {
 } from '../../launchFromGraph/contributors'
 import { liveViewIds } from '../../launchFromGraph/linearViewTarget'
 import { BANDS } from '../../sitesDrawn'
-import { LIFTED } from './graphViews'
 import { keepInView, onScreen } from './keepInView'
 import {
   blendInto,
@@ -58,7 +56,7 @@ import type { SpecPath } from '../../graphSpec/specPath'
 import type { LinksDrawn } from '../../linksDrawn'
 import type { SiteWidthField } from '../../sitesDrawn'
 import type { HoverHighlight } from '../hoverHighlight'
-import type { WalkRowGroupBy } from '../walkRowGroups'
+import type { FacetColumn } from '../sampleColumns'
 import type { ScreenTransform } from './keepInView'
 import type { MorphEntering } from './morph'
 import type { BuildView, HoverReadout, HoveredTube } from './paneBase'
@@ -445,9 +443,6 @@ export const withSettingActions = withTubeMapViews
     setRepeatTrackId(trackId: string) {
       self.writeSpec(['repeats', 'data', 'track'], trackId || undefined)
     },
-    setRepeatKey(key: string) {
-      self.writeSpec(['repeats', 'key'], key || undefined)
-    },
     setWalkLayers(walks: readonly WalkLayer[]) {
       self.writeSpec(
         ['walks'],
@@ -470,8 +465,8 @@ export const withSettingActions = withTubeMapViews
       ])
     },
     // The field the panels split on; a change of field drops the order
-    // written for the old one and keeps the column count
-    // Panels off clears only panels, leaving a walk-row grouping the facet
+    // written for the old one and keeps the column count.
+    // Panels off clears only panels, leaving a sample table column the facet
     // holds instead
     setFacet(field: FacetSetting['field']) {
       const facet = self.facetSetting
@@ -538,18 +533,9 @@ export const withSettingActions = withTubeMapViews
         })),
       )
     },
-    setWalkRowSamples(samples: string[] | 'lifted' | undefined) {
-      self.writeSpec(
-        ['rows', 'kept'],
-        samples === 'lifted' ? [LIFTED] : samples,
-      )
-    },
-    setWalkRowOrder(order: 'shared' | undefined) {
-      self.writeSpec(['rows', 'sort'], order)
-    },
-    setWalkRowGroupBy(groupBy: WalkRowGroupBy | undefined) {
-      if (groupBy || self.walkRowGroupBy) {
-        self.writeSpec(['facet'], groupBy)
+    setFacetColumn(column: FacetColumn | undefined) {
+      if (column || self.facetColumn) {
+        self.writeSpec(['facet'], column)
       }
     },
     // Pair with a linear view for the hover sync, without ever repointing an
@@ -587,9 +573,6 @@ export const withSettingActions = withTubeMapViews
         self.hoveredRowWalks = walks
       }
     },
-    setHoveredWalkRow(name: string | null) {
-      self.hoveredWalkRow = name
-    },
     setHoveredBubble(bubble: MinigraphBubble | null) {
       self.hoveredBubble = bubble
     },
@@ -601,28 +584,6 @@ export const withSettingActions = withTubeMapViews
     },
     setPointerInPane(inside: boolean) {
       self.pointerInPane = inside
-    },
-    setWalkStrip(show: boolean) {
-      this.setShown(['rows'], show)
-      self.stripHover = null
-    },
-    // The pointer over the strip: the node under it becomes the hovered
-    // node, so the drawing, the tooltip and a linked linear view follow
-    setStripHover(hover: { row: string; offset: number } | null) {
-      self.stripHover = hover
-      const bars = self.walkStripRows
-      const frame = self.walkStripFrame
-      const row =
-        hover && bars
-          ? [bars.reference, ...bars.rows].find(r => r.name === hover.row)
-          : undefined
-      const read = self.walkStripGraph
-      const node =
-        row && frame && read
-          ? segmentAt(read, row, hover!.offset, frame.scaleX)
-          : undefined
-      self.hoveredNode =
-        node === undefined ? null : (self.walkStripHolders?.get(node) ?? null)
     },
     setAnsweredKeyFloor(floor: number) {
       self.answeredKeyFloor = floor
@@ -706,7 +667,6 @@ export const withSettingActions = withTubeMapViews
       self.hoveredAt = null
       self.hoveredTube = null
       self.hoveredPanel = null
-      self.hoveredWalkRow = null
       self.hoveredBubble = null
       self.hoveredEdge = null
     },
@@ -715,7 +675,6 @@ export const withSettingActions = withTubeMapViews
     clearInteractionState() {
       this.clearHover()
       self.hoveredRowWalks = []
-      self.stripHover = null
       self.selectedNode = null
       self.draggingNode = null
       self.isPanning = false

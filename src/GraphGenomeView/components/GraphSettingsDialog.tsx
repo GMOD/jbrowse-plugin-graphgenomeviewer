@@ -295,7 +295,8 @@ const GraphSettingsDialog = observer(function GraphSettingsDialog(props: {
             }}
           >
             <Caption>
-              The tandem repeat annotation walk rows measure and tile by
+              The tandem repeat annotation that names a bubble by the repeat
+              array it lies in
             </Caption>
           </TrackPickSetting>
         </Group>

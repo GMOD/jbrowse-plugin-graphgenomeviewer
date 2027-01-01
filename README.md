@@ -21,8 +21,8 @@ With a gene track in the session, the plugin marks the genes on the graph:
   it
 - Hovering a node lists the genes over it
 - A tube map in a graph genome view has gene rows above the tubes
-- In walk rows, each haplotype's bar is boxed with the genes annotated on that
-  haplotype's assembly
+- A loop off the reference has the genes annotated on the assemblies of the
+  haplotypes that take it
 
 ![GSTM1 and GSTM2 outlined and named on a force layout, under the RefSeq track the plugin read them from](img/genes_gstm1.png)
 
@@ -61,7 +61,7 @@ and haplotype assemblies.
 
 - Explore:
   - Pick a layout from the track menu: force-directed, ordered, anchored, sample
-    rows, walk rows or tube map ([docs/layouts.md](docs/layouts.md))
+    rows or tube map ([docs/layouts.md](docs/layouts.md))
   - Lift haplotypes or show a panel per haplotype
     ([docs/haplotypes.md](docs/haplotypes.md))
   - Launch → **Graph genome view** on a track opens its cut as a view, where
@@ -82,10 +82,10 @@ the view.
 In reading order:
 
 - [Data and track config](docs/data.md): index a graph and write the track
-- [Layouts, bubbles and genes](docs/layouts.md): the seven layouts and tube maps
+- [Layouts, bubbles and genes](docs/layouts.md): the six layouts and tube maps
 - [Genes on the graph](docs/genes.md): adding a gene track, which track is read,
   haplotype assemblies, the repeat track
-- [Haplotypes](docs/haplotypes.md): lifting, panels, colouring, walk rows
+- [Haplotypes](docs/haplotypes.md): lifting, panels, colouring, lanes
 - [Worked examples](docs/examples.md): maize, and C4 as a syng graph
 - [Config reference](docs/config.md): every config slot
 - [How it works](docs/how-it-works.md): the libraries behind it

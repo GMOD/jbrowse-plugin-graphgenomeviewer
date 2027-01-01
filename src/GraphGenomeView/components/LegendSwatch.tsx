@@ -1,9 +1,4 @@
 import {
-  CHEVRON_HALO,
-  CHEVRON_INK,
-  chevronPoints,
-} from '@jbrowse/bandage-core/layout/walkRowDraw'
-import {
   NOT_LOADED_RIM_PX,
   abgrToCssRgba,
 } from '@jbrowse/bandage-core/renderer/colorBits'
@@ -87,39 +82,18 @@ export function SvgSwatch({
   switch (swatch.kind) {
     case 'fill': {
       const height = swatchHeight(swatch)
-      const width = swatchWidth(swatch)
       return (
-        <>
-          <Gradient
-            id={id}
-            x={x}
-            y={mid - height / 2}
-            stops={swatch.stops}
-            width={width}
-            height={height}
-            square={swatch.square}
-            edged={swatch.edged}
-            rim={swatch.rim}
-          />
-          {swatch.chevrons
-            ? chevronPoints(x, x + width, mid, height).map(points => (
-                <g key={points}>
-                  <polyline
-                    points={points}
-                    fill="none"
-                    stroke={CHEVRON_HALO}
-                    strokeWidth={1.5}
-                  />
-                  <polyline
-                    points={points}
-                    fill="none"
-                    stroke={CHEVRON_INK}
-                    strokeWidth={0.8}
-                  />
-                </g>
-              ))
-            : null}
-        </>
+        <Gradient
+          id={id}
+          x={x}
+          y={mid - height / 2}
+          stops={swatch.stops}
+          width={swatchWidth(swatch)}
+          height={height}
+          square={swatch.square}
+          edged={swatch.edged}
+          rim={swatch.rim}
+        />
       )
     }
     case 'bands': {
@@ -244,15 +218,13 @@ export function SvgSwatch({
       const y = mid - swatch.height / 2
       return (
         <>
-          {swatch.backing ? (
-            <rect
-              x={x}
-              y={y}
-              width={SWATCH_PX}
-              height={swatch.height}
-              fill={swatch.backing}
-            />
-          ) : null}
+          <rect
+            x={x}
+            y={y}
+            width={SWATCH_PX}
+            height={swatch.height}
+            fill={swatch.backing}
+          />
           <rect
             x={x + SWATCH_PX / 2 - 1}
             y={y}

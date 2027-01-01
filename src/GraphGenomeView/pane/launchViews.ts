@@ -166,15 +166,15 @@ export const withLaunchViews = withGraphViews
       return (sample: string) => loaded(byPrefix.get(sample)) ?? loaded(sample)
     },
     // Each assembly's gene track among the session's tracks, picked as the
-    // backbone's is and of the backbone's kind, so a walk row reads its
-    // haplotype's own TEs beside a backbone of TEs and its genes beside genes.
-    // One pass over the tracks, not one per row.
+    // backbone's is and of the backbone's kind, so a haplotype's own TEs are
+    // read beside a backbone of TEs and its genes beside genes. One pass over
+    // the tracks, not one per assembly.
     get geneTracksByAssembly() {
       const byAssembly = new Map<string, typeof self.sessionTracks>()
       for (const track of self.sessionTracks) {
         if (
           GENE_ADAPTER_TYPES.has(track.adapterType) &&
-          annotationNoun(track) === self.walkRowAnnotation
+          annotationNoun(track) === self.geneAnnotation
         ) {
           for (const asm of track.assemblies) {
             byAssembly.set(asm, [...(byAssembly.get(asm) ?? []), track])

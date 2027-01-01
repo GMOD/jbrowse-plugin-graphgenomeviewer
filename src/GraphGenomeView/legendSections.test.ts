@@ -18,7 +18,6 @@ import {
   rowPitch,
   swatchHeight,
   tubeMapRows,
-  walkRowSwatch,
 } from './legendSections'
 
 import type { GraphPaneModel } from './model'
@@ -320,33 +319,6 @@ test("a lifted lane's heads are keyed with a swatch of the lane and its head", (
     expect(swatchHeight(heads.swatch!)).toBeGreaterThan(0)
     expect(rowPitch(rows)).toBeGreaterThanOrEqual(swatchHeight(heads.swatch!))
   }
-})
-
-test("a walk row key's hollow bar keeps its rim round its fill", () => {
-  expect(
-    walkRowSwatch({
-      kind: 'bar',
-      fill: 'rgb(250, 240, 214)',
-      rim: 'rgb(217, 164, 65)',
-    }),
-  ).toEqual({
-    kind: 'fill',
-    stops: [{ offset: 0, color: 'rgb(250, 240, 214)' }],
-    height: expect.any(Number),
-    rim: 'rgb(217, 164, 65)',
-  })
-  expect(walkRowSwatch({ kind: 'bar', fill: '#3c4148' })).not.toHaveProperty(
-    'rim',
-  )
-})
-
-test("a walk row key's swatch for a stretch walked against the reference carries the rows' chevrons", () => {
-  expect(
-    walkRowSwatch({ kind: 'bar', fill: '#9e9e9e', chevrons: true }),
-  ).toMatchObject({ kind: 'fill', chevrons: true })
-  expect(walkRowSwatch({ kind: 'bar', fill: '#3c4148' })).not.toHaveProperty(
-    'chevrons',
-  )
 })
 
 function stripLegend(over: Record<string, unknown>) {

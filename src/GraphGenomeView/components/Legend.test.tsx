@@ -1,23 +1,22 @@
 import { abridgedKeyText } from '@jbrowse/bandage-core/abridgedKey'
-import { PLACEMENT_CHOICE_TEXT } from '@jbrowse/bandage-core/gfa/departures'
 import { keyMotif } from '@jbrowse/bandage-core/renderer/keyMotifs'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import { LegendRowView, keyRuns } from './Legend'
 import { LABEL_MAX_WIDTH_PX, NOTE_MAX_WIDTH_PX } from './legendStyles'
 
-// pggb's walk rows key wrote its placement choice note on one line, and the
-// key took about 550 px of the pane
+// this note on one line made pggb's key about 550 px wide
 test('a long note wraps at its width, so the key is no wider than that', () => {
   render(
     <LegendRowView
       row={{
         key: 'placement',
-        label: `${PLACEMENT_CHOICE_TEXT}: the writer chose which pass of a node the reference passes more than once a step takes`,
+        label:
+          'placement choice: the writer chose which pass of a node the reference passes more than once a step takes',
       }}
     />,
   )
-  const note = screen.getByText(new RegExp(`^${PLACEMENT_CHOICE_TEXT}:`))
+  const note = screen.getByText(/^placement choice:/)
   expect(note.style.maxWidth).toBe(`${NOTE_MAX_WIDTH_PX}px`)
   expect(note.style.whiteSpace).toBe('normal')
 })
@@ -173,7 +172,7 @@ test('a key that only takes room writes the asked-for list as one line of words,
   expect(screen.queryByRole('button')).toBeNull()
 })
 
-// GSTM1's walk row set the key's width by its unbreakable
+// GSTM1's lifted walk set the key's width by its unbreakable
 // `CM090045.1:109,693,797-109,812,658 (119 kb)`
 // MHC's ramp range, `32,510,009-32,600,009 (90 kb)`, broke before its `kb)`
 test('the line under a row may break after its colon and its hyphen and not inside its brackets, and reads the same', () => {

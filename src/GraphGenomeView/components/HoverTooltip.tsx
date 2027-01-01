@@ -39,9 +39,9 @@ import type { GraphNode } from '@jbrowse/bandage-core/types'
 import type { WalkEventMark } from '@jbrowse/bandage-core/walkEvents'
 import type { ReactNode } from 'react'
 
-// Bottom right of the canvas, clear of the row labels on the left edge and of
-// a walk strip under the canvas. It stands over a key along the canvas's foot,
-// and left of one that reaches down to it.
+// Bottom right of the canvas, clear of the row labels on the left edge. It
+// stands over a key along the canvas's foot, and left of one that reaches down
+// to it.
 const tooltipStyle = {
   position: 'absolute' as const,
   lineHeight: 'normal',
@@ -133,7 +133,7 @@ function walkEventTip(model: GraphPaneModel, marks: readonly WalkEventMark[]) {
 }
 
 // What the pointer is on, the most specific first: a gene chip, a node, an
-// edge, then a walk row or a tube
+// edge, then a tube
 function hoverTip(
   model: GraphPaneModel,
   chip: HoverReadout | undefined,
@@ -343,10 +343,6 @@ function hoverTip(
         </>
       ),
     }
-  }
-  const walkRow = model.hoveredWalkRowText
-  if (walkRow) {
-    return { testId: 'graph-walk-row-tooltip', body: labelled(walkRow) }
   }
   const tube = model.hoveredTubeText
   return tube

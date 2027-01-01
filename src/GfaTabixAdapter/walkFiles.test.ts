@@ -14,7 +14,6 @@ import {
 } from '@jbrowse/bandage-core/gfa/graphTables'
 import { absentHaplotypesText } from '@jbrowse/bandage-core/graphKey'
 import { tubeMapLayout } from '@jbrowse/bandage-core/layout/tubeMapLayout'
-import { walkRowsOf } from '@jbrowse/bandage-core/layout/walkRowRuns'
 import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { readConfObject } from '@jbrowse/core/configuration'
 import { CachedFilehandle, openLocation } from '@jbrowse/core/util/io'
@@ -231,7 +230,7 @@ test('walksUri names the walk file and its directory', () => {
   })
 })
 
-test('a walk-indexed track keeps the samples TSV its walk rows group by', () => {
+test('a walk-indexed track keeps the samples TSV its tube map groups by', () => {
   const samplesTsvLocation = {
     uri: 'https://example.com/samples.tsv',
     locationType: 'UriLocation',
@@ -431,29 +430,12 @@ test("links 'between' reaches graph-walks, and the cut lists the link another ha
   cut.mockRestore()
 })
 
-test("a walk-rows cut asks for 'walked' whatever links it is handed", async () => {
-  const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
-  const adapter = makeAdapter(skipFollowPrefix)
-  await adapter.getSubgraph(chr1(0, 8000), { walkRows: true })
-  await adapter.getSubgraph(chr1(0, 8000), {
-    walkRows: true,
-    links: 'between',
-  })
-  expect(cut.mock.calls.map(c => c[3]?.links)).toEqual(['walked', 'walked'])
-  cut.mockRestore()
-})
-
-test('a cut told nothing leaves the walks it reads in full to the reader, which reads as many as fit, walk rows too', async () => {
+test('a cut told nothing leaves the walks it reads in full to the reader, which reads as many as fit', async () => {
   const cut = vi.spyOn(WalkFile.prototype, 'getCutForRange')
   const adapter = makeAdapter(headerPrefix)
   await adapter.getSubgraph(chr1(1000, 2600), { haplotypes: ['HG002#1'] })
-  await adapter.getSubgraph(chr1(1000, 2600), {
-    haplotypes: ['HG002#1'],
-    walkRows: true,
-  })
-  await adapter.getSubgraph(chr1(1000, 2600), { walkRows: true })
+  await adapter.getSubgraph(chr1(1000, 2600))
   expect(cut.mock.calls.map(c => c[3]?.unabridged)).toEqual([
-    undefined,
     undefined,
     undefined,
   ])
@@ -465,7 +447,6 @@ test('a cut for some haplotypes keeps a reference walk named without a haplotype
     haplotypes: ['HG002#1'],
   })) as GraphTables
   expect(cut.walks.names).toEqual(['GRCh38#chr1', 'HG002#1#chr1'])
-  // the full parse names the walks as the walk rows do
   expect(graphFromTables(cut).paths?.map(p => p.name)).toEqual([
     'GRCh38#chr1',
     'HG002#1#chr1',
@@ -581,40 +562,21 @@ test.each([
 ])(
   'a walk leaving the window says where it rejoins the reference, in %s',
   async (_, prefix) => {
-    const cut = (await makeAdapter(prefix).getSubgraph(chr1(1000, 1500), {
-      walkRows: true,
-    })) as WalkCut
-    const rows = walkRowsOf(cut.walkRowRuns!).rows.map(
-      ({ label, bp, complete, stops }) => ({ label, bp, complete, stops }),
-    )
-    expect(rows).toEqual([
-      { label: 'HG002#2', bp: 500, complete: true, stops: undefined },
-      {
-        label: 'HG002#1',
-        bp: 500,
-        complete: false,
-        stops: {
-          right: {
-            contigEnds: false,
-            shortBp: 0,
-            goesOn: {
-              near: 4000,
-              departure: expect.objectContaining({
-                leavePos: 1500,
-                rejoinPos: 4000,
-                ownBp: 4000,
-              }),
-            },
-          },
-        },
-      },
-      {
-        label: 'HG003#1',
-        bp: 500,
-        complete: false,
-        stops: { right: { contigEnds: false, shortBp: 0 } },
-      },
+    const { walks, departures } = (await makeAdapter(prefix).getSubgraph(
+      chr1(1000, 1500),
+    )) as WalkCut
+    expect(walks.names.map((name, i) => [name, walks.ends[i]])).toEqual([
+      ['GRCh38#0#chr1', 2500],
+      ['HG002#1#chr1', 1500],
+      ['HG002#2#chr1', 2500],
+      ['HG003#1#chr1', 1500],
     ])
+    expect(departures.names).toEqual(['HG002#1#chr1'])
+    expect([
+      departures.leavePos[0],
+      departures.rejoinPos[0],
+      departures.ownBp[0],
+    ]).toEqual([1500, 4000, 4000])
   },
 )
 
@@ -624,32 +586,18 @@ test.each([
 const skipPrefix = fixture('skip')
 
 // HG002 steps on 2 and 9, the reference nodes either side of the window, so
-// its row across the reference's 30 bp is its departure from 20 to 80
-test('a haplotype that jumps over the window draws as a row of its departure', async () => {
-  const cut = (await makeAdapter(skipPrefix).getSubgraph(chr1(31, 60), {
-    walkRows: true,
-  })) as WalkCut
-  const { reference, rows } = walkRowsOf(cut.walkRowRuns!)
-  expect(reference.bp).toBe(30)
-  expect(
-    rows.map(({ label, bp, gapBp, complete, stepless, runs }) => ({
-      label,
-      bp,
-      gapBp,
-      complete,
-      stepless,
-      runs: runs.map(({ start, bp, cause }) => ({ start, bp, cause })),
-    })),
-  ).toEqual([
-    {
-      label: 'HG002#1',
-      bp: 0,
-      gapBp: 30,
-      complete: true,
-      stepless: true,
-      runs: [{ start: 0, bp: 30, cause: 'departure' }],
-    },
-  ])
+// what it does over the window is its departure from 20 to 80
+test('a haplotype that jumps over the window is in its cut as a departure with no sequence of its own', async () => {
+  const { walks, departures } = (await makeAdapter(skipPrefix).getSubgraph(
+    chr1(31, 60),
+  )) as WalkCut
+  expect(walks.names).toEqual(['GRCh38#0#chr1', 'HG002#1#ctg'])
+  expect(departures.names).toEqual(['HG002#1#ctg'])
+  expect([
+    departures.leavePos[0],
+    departures.rejoinPos[0],
+    departures.ownBp[0],
+  ]).toEqual([20, 80, 0])
 })
 
 test('a cut on a signal already aborted reads no unit', async () => {

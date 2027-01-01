@@ -27,9 +27,6 @@ import PaneContextMenu from './PaneContextMenu'
 import PassBars from './PassBars'
 import ReferenceStripOverlay from './ReferenceStripOverlay'
 import TubeMapOverlay from './TubeMapOverlay'
-import WalkRowsOverlay from './WalkRowsOverlay'
-import WalkStrip from './WalkStrip'
-import WalkStripLocator from './WalkStripLocator'
 import { KeySwitch, useKeyControlStyles } from './keyControls'
 import { KEY_MIN_WIDTH_PX } from './legendStyles'
 import {
@@ -538,8 +535,6 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
             <BubbleLeader model={model} />
             <GenePins model={model} />
             <LabelLayer model={model} />
-            <WalkRowsOverlay model={model} />
-            <WalkStripLocator model={model} />
             <Legends
               model={model}
               heading={
@@ -577,8 +572,6 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
       </div>
 
       <PassBars model={model} />
-
-      {model.walkStripShown ? <WalkStrip model={model} /> : null}
 
       <PaneContextMenu
         model={model}

@@ -28,7 +28,6 @@ const SPEC_SLOTS = [
   'threads',
   'tubes',
   'walks',
-  'rows',
   'labels',
   'facet',
   'legend',

@@ -6,7 +6,6 @@
 | Ordered               | reference order, so a bubble reads as a lens | rGFA or reference path       |
 | Anchored              | reference bp, a row per stable rank          | rGFA or reference path       |
 | Sample rows           | reference bp, a row per assembly             | W or P lines                 |
-| Walk rows             | each walk's own bp, a bar per haplotype      | W or P lines                 |
 | Tube map              | node order, widths log-scaled                | W or P lines                 |
 | Tube map on reference | reference bp                                 | W or P lines and a reference |
 
@@ -72,14 +71,13 @@
   - A dragged node keeps its place while its cut is one of the four kept. Once
     the track drops that cut, a pan back lays it out afresh and the node returns
     to where the layout puts it
-- **Walk rows** make a repeat expansion read as bar length. See
-  [haplotypes.md](haplotypes.md#walk-rows)
 - **Tube maps** follow
   [sequenceTubeMap](https://github.com/vgteam/sequenceTubeMap). See
   [Tube maps](#tube-maps)
 - **Show › Show node lengths** (off by default) writes each node's length on it
   where the node is long enough to hold it. A hollow loop, which stands for a
-  stretch of one haplotype [drawn as its length only](haplotypes.md#walk-rows),
+  stretch of one haplotype
+  [drawn as its length only](haplotypes.md#sequence-drawn-as-its-length-only),
   states its length either way. Hollow loops on one spot share one length, the
   longest, whether or not their loops could hold it, two lengths that read the
   same stand at least a line apart, and the key counts the rest as unlabelled,
@@ -297,7 +295,7 @@ Hovering a genotype cell of a callset or MAF row lifts that haplotype's walk:
 - Where a region is too large to read every haplotype in full, a stretch of a
   haplotype that was not read is a pale grey box with a solid rim, captioned
   with its length and "length only", and
-  [its haplotype can be loaded in full](haplotypes.md#walk-rows)
+  [its haplotype can be loaded in full](haplotypes.md#sequence-drawn-as-its-length-only)
 
 ### Fold variants
 

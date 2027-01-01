@@ -134,11 +134,6 @@ export const RGFA_RING = [
 - **Level-of-detail folding.** The same allele becomes a fold site over the
   interval between its anchors, and the reference nodes in that interval are
   counted as inside the site (`bandage-core/src/levelOfDetail.ts`).
-- **Walk rows with a window.** `walkRowRuns` misreads a walk that crosses the
-  origin. In `ORIGIN_VARIANT`, HAP3 runs through 350..450 and its row reads
-  "contig ends 50 bp before the window", with 0 bp drawn. HAP4 continues
-  straight on and its row reads "turns back out of the window". The fix needs
-  positions that wrap at the contig's length.
 - **The closing link.** The anchored and ordered layouts draw it as a straight
   line that lies on the reference line, so it cannot be seen. A back-link on a
   linear contig, such as a tandem duplication's, is drawn the same way.
@@ -190,7 +185,6 @@ export const RGFA_RING = [
     sites, which need spans that wrap
   - `superbubbles` and `bubblesFromGraph`, so a bubble across the origin gets
     its interval
-  - `walkRowRuns`, with positions taken modulo the contig length
   - `deletionEdges`, so a skip across the origin is found and its bp stated
   - `util/edgeCurves`, which routes the closing link
   - the reference strip, the key and the hover text, which say the contig is

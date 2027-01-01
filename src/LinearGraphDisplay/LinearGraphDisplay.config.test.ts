@@ -113,8 +113,6 @@ test('each grammar setter writes the track config, highlighted walks too, and th
   display.setLinkWidth('walks')
   display.setShown(['bubbles'], true)
   display.setFacet('walk')
-  display.setWalkRowSamples(['HG1'])
-  display.setWalkRowOrder('shared')
   display.setHover('off')
   display.setLinks('between')
   display.liftWalks(['HG1#1', 'HG2#1'])
@@ -127,8 +125,6 @@ test('each grammar setter writes the track config, highlighted walks too, and th
     getConf(display, ['nodes', 'encoding', 'strokeWidth', 'value']),
     getConf(display, ['links', 'encoding', 'strokeWidth', 'field']),
     getConf(display, ['bubbles', 'show']),
-    getConf(display, ['rows', 'kept']),
-    getConf(display, ['rows', 'sort']),
     getConf(display, 'hover'),
     getConf(display, ['data', 'links']),
     getConf(display, 'walks'),
@@ -139,8 +135,6 @@ test('each grammar setter writes the track config, highlighted walks too, and th
     6,
     'depth',
     true,
-    ['HG1'],
-    'shared',
     'off',
     'between',
     [{ name: 'HG2#1', encoding: { color: { scale: { scheme: 'red' } } } }],
@@ -154,7 +148,6 @@ test('each grammar setter writes the track config, highlighted walks too, and th
     display.chosenLinkWidth,
     display.showBubbles,
     display.facetSetting.field,
-    display.walkRowSamples,
     display.chosenHover,
     display.chosenLinks,
     display.walkLayers,
@@ -166,7 +159,6 @@ test('each grammar setter writes the track config, highlighted walks too, and th
     'walks',
     true,
     'walk',
-    ['HG1'],
     'off',
     'between',
     [{ walk: 'HG2#1', color: { scheme: 'red' } }],
@@ -178,7 +170,7 @@ test('each grammar setter writes the track config, highlighted walks too, and th
 test('a layout written to the config is drawn, and the menu recuts once', async () => {
   const { display, cuts } = await shownGraph()
   const before = cuts.length
-  await display.switchLayout('walkrows')
+  await display.switchLayout('tubemap')
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(before + 1)
   setConf(display, ['layout', 'mode'], 'anchored')
@@ -416,14 +408,13 @@ test("links written by the config editor cuts again, and going back shows the cu
   expect(linksAsked(rpcCall)).toEqual(['walked', 'between'])
 })
 
-test('walk rows cut with no links setting, and Links drawn is greyed out under them', async () => {
+test('a tube map cuts with no links setting, and Links drawn is greyed out under it', async () => {
   const { display, rpcCall } = await shownWalkIndexed()
   display.setLinks('between')
   await wait(SETTLE_MS)
-  await display.switchLayout('walkrows')
+  await display.switchLayout('tubemap')
   await wait(SETTLE_MS)
   const last = rpcCall.mock.calls.findLast(([, m]) => m === 'GetSubgraph')
-  expect(last?.[2].opts).toMatchObject({ walkRows: true })
   expect(last?.[2].opts).not.toHaveProperty('links')
   expect(linksMenu(display)?.disabled).toBe(true)
   const cuts = linksAsked(rpcCall).length
@@ -437,7 +428,6 @@ test.each([
   ['ordered', 'between'],
   ['anchored', 'between'],
   ['samplerows', 'between'],
-  ['walkrows', undefined],
   ['tubemap', undefined],
   ['tubemapref', undefined],
 ] as const)(
@@ -861,7 +851,7 @@ test('a layout switched to after a refusal, which draws the window, is not cover
     expect(display.dense).toBeDefined()
   })
   env.setDenseAbove(Infinity)
-  await display.switchLayout('walkrows')
+  await display.switchLayout('tubemap')
   await wait(SETTLE_MS)
   expect(display.error).toBeUndefined()
   expect(display.dense).toBeUndefined()

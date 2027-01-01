@@ -15,8 +15,8 @@ import type { Instance } from '@jbrowse/mobx-state-tree'
  * [gfa-to-tabix](https://github.com/GMOD/gfa-to-tabix) `--walks` filed under
  * tiles of a reference, as haplotype-versus-reference alignments, the shape
  * `MultiWaySyntenyDisplay` draws as one lane per haplotype, and as the graph
- * display's cut. A window on the reference reads the walk rows filed under
- * it, and each haplotype is aligned to the reference, or to another
+ * display's cut. A window on the reference reads the walks filed under it,
+ * and each haplotype is aligned to the reference, or to another
  * haplotype, on the nodes both walks visit. No base is compared, so a short
  * bubble with equal bases on both sides is written as mismatches and any other
  * as an insertion and a deletion. Where the assemblies are scaffolds, give
@@ -120,9 +120,9 @@ function gfaWalksSyntenyAdapterSchema(name: string) {
        * #slot
        * the most haplotype steps one window keeps; a window whose walks hold
        * more shows a zoom-in notice instead, as does one whose rows hold eight
-       * times as many. Counts only the haplotypes asked for. Walk rows draw
-       * runs rather than steps, as does a graph folded to threads, which reads
-       * the walks as runs, and both are bounded by `walkByteBudget` alone.
+       * times as many. Counts only the haplotypes asked for. A graph
+       * folded to threads reads the walks as runs rather than steps, and is
+       * bounded by `walkByteBudget` alone.
        */
       walkStepBudget: {
         type: 'integer',
@@ -151,10 +151,11 @@ function gfaWalksSyntenyAdapterSchema(name: string) {
       },
       /**
        * #slot
-       * A tab-separated table of per-sample metadata, which the graph view's
-       * walk rows group by. Its header row names the columns, and its first
-       * column is the walk's sample (`HG00097`) or haplotype (`HG00097#1`).
-       * Empty means no grouping. A `color` column (`#rgb` or `#rrggbb`) colours
+       * A tab-separated table of per-sample metadata, by whose columns the
+       * graph display's tube map splits into panels and colours its tubes. Its
+       * header row names the columns, and its first column is the walk's
+       * sample (`HG00097`) or haplotype (`HG00097#1`). Empty is no table. A
+       * `color` column (`#rgb` or `#rrggbb`) colours
        * that haplotype's lane, as the header's `lanes[].color` and
        * `anchorColor`, and its lifted walk in the graph display; a row whose
        * `assembly` column names a lane's assembly counts for it too.

@@ -53,6 +53,7 @@ Tube maps have no picker, since their tubes are the walks.
 - A lifted walk's key row gives its length after its name, and its contig and
   range on hover; hovering a node swaps the length for the node's position on
   the walk. An exported SVG's key writes the range out
+- Node lengths are not labelled while walks are lifted
 - A walk lifted alone shades light to dark along itself. Its key is a bar of
   that gradient with `contig:start-end (length)` under it
 - Walks lifted together each take a flat colour and a lane, like a metro map.
@@ -144,6 +145,14 @@ A walk whose `encoding` states no field, scheme or `value` takes its haplotype's
 match. Only `#rgb` and `#rrggbb` count. A field, scheme or
 `"color": { "value": "#2a9fd0" }` in the walk's `encoding` wins.
 
+Charcoal under Reference position is an alternative route through the graph, and
+may be sequence the reference has. In a tandem array the hue is the aligner's
+pick among near-identical copies: at KIV-2, 13 of 32 threaded copies take the
+hue of a reference copy of the other repeat type. To colour by the true unit,
+load
+[jbrowse-plugin-tandem-repeat](https://github.com/GMOD/jbrowse-plugin-tandem-repeat)
+and right-click a VCF 4.5 `<CNV:TR>` record.
+
 ### Example: KIV-2 overlaid
 
 With Progress along the walk on each lifted walk, the view shades each walk
@@ -180,106 +189,55 @@ lengths:
 ```
 
 A lifted walk is read in full where opening the region left it
-[length only](#walk-rows), so its key states its whole length. ggbandage's
-`kiv2_overlay` draws the same walks.
+[length only](#sequence-drawn-as-its-length-only), so its key states its whole
+length. ggbandage's `kiv2_overlay` draws the same walks.
 
-## Walk rows
+## Sequence drawn as its length only
 
-Walk rows draw one bar per haplotype. Under the reference-position ramp:
+Where haplotypes carry long extra sequence, such as a repeat array, a region can
+be too large to read whole. The viewer reads as many haplotypes in full as it
+can and draws the rest of that sequence as hollow marks that show only its
+length: a hollow grey loop in a node layout, and a pale grey box in a tube map.
 
-- A stretch on the reference's path takes the hue of the reference stretch it
-  runs through. A stretch off it is charcoal (blue and purple under other
-  schemes)
-- Charcoal is an alternative route through the graph, and may be sequence the
-  reference has. In the HPRC amylase cut, HG00133#1 has three AMY1 copies, at
-  GRCh38's length, yet 75 kb of its bar is purple. Count copies from the gene
-  boxes instead
-- The plugin boxes each bar's genes from the assembly named by its PanSN name
-  (`HG00097#1`), reading that assembly's gene track over the bar's span on its
-  own contig. A box is the haplotype's own annotation; the plugin lifts no
-  GRCh38 gene across the graph. In the HPRC config every release 2 haplotype has
-  one: HPRC's CAT annotation, or for HG002 RefSeq via JHU's Liftoff. CAT names
-  each copy of a duplicated gene after the GRCh38 copy it projected, so
-  HG00232#1's seven AMY1 copies read AMY1C five times.
-  [Haplotype assemblies](genes.md#haplotype-assemblies) shows how to name the
-  assembly
-- A haplotype with no step on the reference across the whole window is a row
-  reading "no step on the reference", from the departure record the walk file
-  keeps for where its walk leaves the reference and rejoins it
-- Where haplotypes carry long extra sequence, such as a repeat array, a region
-  can be too large to read whole. The viewer reads as many haplotypes in full as
-  it can and draws the rest of that sequence as hollow marks that show only its
-  length: a hollow grey loop in a node layout, a hollow stretch of the strip
-  under it, and a pale grey box in a tube map
-  - The key calls the mark "length only: sequence not read yet" and counts the
-    haplotypes that have one, such as "2 of 8 haplotypes". Where the hollow
-    haplotypes were left out for different reasons it says "length only:
-    sequence not read". Where everything was read, the key says nothing
-  - **Load HG002#1 in full**, in the right-click menu of a hollow loop or of its
-    strip row, reads that haplotype. A click on the loop opens its details,
-    which have the same button. **Load all 2 in full** reads every haplotype
-  - A haplotype loaded this way is read first in every region from then on. The
-    key lists it under "Always read in full:", and its × takes it off the list
-  - A haplotype can be left length only to make room for the others that were
-    read in full: its mark says "not read, to make room for the others", and its
-    Load reads it. That Load puts it first on the list, ahead of the haplotypes
-    that took the room, where any other Load adds to the end. Under "every
-    haplotype", a Load puts that haplotype on the list in place of "every
-    haplotype"
-  - A haplotype already on the list that the others left no room for is listed
-    as "(no room beside the others)", and its menu and details say to read fewer
-    haplotypes in full in place of Load
-  - Where a haplotype on the list is too large to read in a region, its mark
-    stays hollow, the rest of the drawing stays as it is, and the key says so
-    with what to do: zoom in, which reads the narrower region, or show fewer
-    haplotypes. A graph view of its own says to open a smaller region, since
-    zooming it reads nothing again
-  - A haplotype too large to read in a region says so in its menu and its
-    details in place of Load, with the same advice under it, whether or not it
-    is on the list
-  - A haplotype is called too large only once a read has tried it. Until then it
-    is offered a Load, and a Load that finds it too large leaves its mark hollow
-    and says so with the advice
-  - A name on the list that matches no haplotype in the region, such as a
-    misspelt sample, is listed as "(no match here)", and the key says how to
-    name a sample, a haplotype or a sequence
-  - The viewer reads fewer haplotypes in full where reading more would put the
-    drawing over **Graph settings… › Node limit**
-  - `data.unabridged` in the [display's config](config.md) states what to read
-    in full: `"auto"`, as many as fit; `"all"`; `"none"`; a list of samples,
-    haplotypes or walks, read first and then as many others as fit; or
-    `{ "only": [...] }` with such a list, read with no others. A walk that is
-    highlighted, followed or compared is read in full for its drawing under any
-    of these but `"all"`, which already reads it, and is never written to the
-    config
-- Right-click a bar to open its span in a linear view on that haplotype's
-  assembly
-- Node lengths are not labelled while walks are lifted
-- **Ribbons between rows** joins each stretch of a bar to where the bar below
-  walks the same nodes, in salmon, and in blue where it walks them backwards. A
-  duplicated copy fans out to both copies below it, and an inversion crosses
-  over
-- **Letter shared blocks** boxes each stretch of nodes off the reference's path
-  that two or more rows walk: A for the block with the most bp, then B and C in
-  colour and the rest in grey. A row with A twice carries that copy twice
-- **Order rows by shared sequence** stacks each row under the one it shares the
-  most sequence with, so ribbons stay short and blocks line up. A grouping keeps
-  this order within each section
-- These three compare the nodes rows walk. Turning one on fetches the nodes of
-  up to 64 rows that lack them; past that, those rows are left out, and the key
-  and the help icon beside each of the three say how many
-
-The **Repeat** picker tiles bars by a repeat annotation's unit and marks the
-allele a genotyper called. With the curated VNTR track, the picker tiles each
-KIV-2 bar by the 5,548 bp kringle, about 6 copies in GRCh38 and 27 in HG00133:
-
-![KIV-2 walk rows under LPA and the curated KIV-2 annotation](../img/walk_rows_kiv2.png)
-
-In a tandem array the copy hue is the aligner's pick among near-identical
-copies: at KIV-2, 13 of 32 threaded copies take the hue of a reference copy of
-the other repeat type. To colour by the true unit, load
-[jbrowse-plugin-tandem-repeat](https://github.com/GMOD/jbrowse-plugin-tandem-repeat)
-and right-click a VCF 4.5 `<CNV:TR>` record.
+- The key calls the mark "length only: sequence not read yet" and counts the
+  haplotypes that have one, such as "2 of 8 haplotypes". Where the hollow
+  haplotypes were left out for different reasons it says "length only: sequence
+  not read". Where everything was read, the key says nothing
+- **Load HG002#1 in full**, in the right-click menu of a hollow loop, reads that
+  haplotype. A click on the loop opens its details, which have the same button.
+  **Load all 2 in full** reads every haplotype
+- A haplotype loaded this way is read first in every region from then on. The
+  key lists it under "Always read in full:", and its × takes it off the list
+- A haplotype can be left length only to make room for the others that were read
+  in full: its mark says "not read, to make room for the others", and its Load
+  reads it. That Load puts it first on the list, ahead of the haplotypes that
+  took the room, where any other Load adds to the end. Under "every haplotype",
+  a Load puts that haplotype on the list in place of "every haplotype"
+- A haplotype already on the list that the others left no room for is listed as
+  "(no room beside the others)", and its menu and details say to read fewer
+  haplotypes in full in place of Load
+- Where a haplotype on the list is too large to read in a region, its mark stays
+  hollow, the rest of the drawing stays as it is, and the key says so with what
+  to do: zoom in, which reads the narrower region, or show fewer haplotypes. A
+  graph view of its own says to open a smaller region, since zooming it reads
+  nothing again
+- A haplotype too large to read in a region says so in its menu and its details
+  in place of Load, with the same advice under it, whether or not it is on the
+  list
+- A haplotype is called too large only once a read has tried it. Until then it
+  is offered a Load, and a Load that finds it too large leaves its mark hollow
+  and says so with the advice
+- A name on the list that matches no haplotype in the region, such as a misspelt
+  sample, is listed as "(no match here)", and the key says how to name a sample,
+  a haplotype or a sequence
+- The viewer reads fewer haplotypes in full where reading more would put the
+  drawing over **Graph settings… › Node limit**
+- `data.unabridged` in the [display's config](config.md) states what to read in
+  full: `"auto"`, as many as fit; `"all"`; `"none"`; a list of samples,
+  haplotypes or walks, read first and then as many others as fit; or
+  `{ "only": [...] }` with such a list, read with no others. A walk that is
+  highlighted is read in full for its drawing under any of these but `"all"`,
+  which already reads it, and is never written to the config
 
 ## Haplotype lanes
 
@@ -303,3 +261,10 @@ under the reference, each in the haplotype's own coordinates.
   not read draws as an insertion of its length, and a click on the lane's ribbon
   says so under Description, such as "HG00133#1: 106 kb not read", and states no
   identity. A narrower window may read it
+
+The plugin reads a lane's ribbons from the nodes two haplotypes share. Where
+haplotypes differ in copy number, as at KIV-2 and amylase, the graph may not
+have matching copies on one node, and the ribbons can leave those copies out.
+For such a locus, align the haplotypes' sequences with
+[minimap2](https://github.com/lh3/minimap2) and open the PAF in JBrowse's
+`MultiWaySyntenyDisplay`.

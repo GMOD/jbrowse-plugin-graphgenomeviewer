@@ -216,7 +216,7 @@ test("a highlight is drawn on the graph whether its linear view is the session's
 })
 
 // FWD's own bp, 900,000 on, says nothing of hg38's chr6:1000-3000
-test.each<LayoutModeValue>(['anchored', 'tubemapref', 'walkrows'])(
+test.each<LayoutModeValue>(['anchored', 'tubemapref'])(
   'x put along another walk in %s keeps the drawing in the pane, and bands no linear view of the cut',
   async mode => {
     const model = await shown(mode)

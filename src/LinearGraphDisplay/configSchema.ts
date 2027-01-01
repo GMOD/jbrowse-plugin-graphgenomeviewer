@@ -20,7 +20,6 @@ import {
   REFERENCE_LABEL_FIELDS,
   RESOLUTIONS,
   ROW_FIELDS,
-  ROW_SORTS,
   SITE_LIGHTNESS_FIELDS,
   SITE_WIDTH_FIELDS,
   STATS,
@@ -90,11 +89,11 @@ function readList(snap: Record<string, unknown>, key: 'transform' | 'walks') {
  * #config LinearGraphDisplay
  * The graph drawn as a track of the linear genome view, its drawing stated
  * in bandage-core's graph grammar: each part (`nodes`, `links`, `sites`,
- * `rows`, …) a key of its own with `show` and `encoding`, `layout` the
+ * `genes`, …) a key of its own with `show` and `encoding`, `layout` the
  * positions, `transform` the steps run on the graph before layout and `data`
  * what the cut reads. A layout whose x is reference bp draws under the view's
- * coordinates and re-cuts as the view moves; force, ordered and walk rows
- * draw in their own coordinates, fitted to the track.
+ * coordinates and re-cuts as the view moves; force and ordered draw in their
+ * own coordinates, fitted to the track.
  */
 export function configSchemaFactory() {
   return ConfigurationSchema(
@@ -699,9 +698,8 @@ export function configSchemaFactory() {
       ),
       /**
        * #slot
-       * the tandem repeat arrays walk rows measure between: read from
-       * `data.track`, or a track whose name says repeats where unset; `key`
-       * names the array the rows tile by
+       * the tandem repeat arrays that name the bubbles they cover: read from
+       * `data.track`, or a track whose name says repeats where unset
        */
       repeats: ConfigurationSchema(
         'GraphRepeats',
@@ -717,11 +715,6 @@ export function configSchemaFactory() {
             },
             partOptions,
           ),
-          key: {
-            type: 'maybeString',
-            description: 'the array the walk rows measure between and tile by',
-            plot: true,
-          },
         },
         partOptions,
       ),
@@ -862,43 +855,6 @@ export function configSchemaFactory() {
       },
       /**
        * #slot
-       * walk rows: `show` draws them under a node layout, `kept` names the
-       * samples or `sample#haplotype` haplotypes shown (`lifted` those of the
-       * lifted walks), `sort: 'shared'` stacks each row under the one it
-       * shares the most sequence with, and `ribbons` and `blocks` are the
-       * rows' own parts
-       */
-      rows: ConfigurationSchema(
-        'GraphRows',
-        {
-          show: {
-            type: 'boolean',
-            defaultValue: SHOWN.rows,
-            description: 'draws walk rows under a node layout',
-            plot: true,
-          },
-          kept: {
-            type: 'stringArray',
-            defaultValue: [],
-            description: 'the samples or haplotypes shown, or lifted',
-            plot: true,
-          },
-          sort: enumSlot('GraphRowSort', ROW_SORTS, 'shared'),
-          ribbons: shownSchema(
-            'GraphRowRibbons',
-            'draws a ribbon between neighbouring rows where they walk the same nodes',
-            SHOWN.ribbons,
-          ),
-          blocks: shownSchema(
-            'GraphRowBlocks',
-            'letters each stretch off the reference two or more rows walk',
-            SHOWN.blocks,
-          ),
-        },
-        partOptions,
-      ),
-      /**
-       * #slot
        * the labels: `lengths.show` writes each node's length on it, and
        * `repeats.show` names a collapsed site by its repeat family;
        * `haplotypes.show` writes how many haplotypes have what some lack; `loops` writes each loop's length (`show`), the names of
@@ -1003,9 +959,8 @@ export function configSchemaFactory() {
       ),
       /**
        * #slot
-       * one section per value of a field: a node layout draws a panel per
-       * `walk` or `sample`, and walk rows stack into a section per value of
-       * a sample table column, as `{ field, sort, columns }`
+       * one panel per value of a field: `walk` or `sample`, or in a tube map
+       * also a sample table column, as `{ field, sort, columns }`
        */
       facet: graphFacetConfigSchema,
       /**

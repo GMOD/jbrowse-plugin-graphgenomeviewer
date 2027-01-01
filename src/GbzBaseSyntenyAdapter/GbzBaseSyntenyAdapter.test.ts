@@ -12,9 +12,6 @@ import {
 } from '@jbrowse/bandage-core/gbzWindow'
 import { gfaTables } from '@jbrowse/bandage-core/gfa/gfaTables'
 import { graphTablesGFA } from '@jbrowse/bandage-core/gfa/graphTables'
-import { walkRowsOf } from '@jbrowse/bandage-core/layout/walkRowRuns'
-import { walkRows } from '@jbrowse/bandage-core/layout/walkRows'
-import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { numericCigarToString } from '@jbrowse/cigar-utils'
 import PluginManager from '@jbrowse/core/PluginManager'
 import { readConfObject } from '@jbrowse/core/configuration'
@@ -1138,16 +1135,23 @@ test("a cut's stated context is the bp it keeps, over the adapter's own", async 
   expect(stated).not.toEqual(await makeAdapter().getSubgraph(region))
 })
 
-test('a cut for walk rows carries the rows a Graph of its walks would make', async () => {
+test("each haplotype's walk in a cut is as long as the bp of its own contig it covers", async () => {
   const region = { ...window, end: 31520000 }
-  const cut = (await makeAdapter({ context: 1000 }).getSubgraph(region, {
-    walkRows: true,
-  })) as WalkCut
-  const fromRuns = walkRowsOf(cut.walkRowRuns!)
-  expect(fromRuns.rows.length).toBeGreaterThan(20)
-  expect(fromRuns).toEqual(
-    walkRows(loadGraph(cut, 'cut', { referencePath: 'GRCh38#0#chr6' }), region),
+  const cut = (await makeAdapter({ context: 1000 }).getSubgraph(
+    region,
+  )) as WalkCut
+  const { names, starts, ends, offsets, steps } = cut.walks
+  const stepped = names.map((_, i) =>
+    steps
+      .subarray(offsets[i], offsets[i + 1])
+      .reduce((bp, node) => bp + (cut.nodes.lengths[node] ?? 0), 0),
   )
-  const plain = await makeAdapter({ context: 1000 }).getSubgraph(region)
-  expect(plain).not.toHaveProperty('walkRowRuns')
+  expect(stepped).toEqual(Array.from(ends, (end, i) => end - (starts[i] ?? 0)))
+  expect(names[0]).toBe('GRCh38#0#chr6')
+  expect(stepped[0]).toBe(12_352)
+  const haplotypes = stepped.slice(1).toSorted((a, b) => a - b)
+  expect(haplotypes).toHaveLength(90)
+  expect([haplotypes[0], haplotypes[45], haplotypes[89]]).toEqual([
+    12_285, 12_357, 12_373,
+  ])
 })

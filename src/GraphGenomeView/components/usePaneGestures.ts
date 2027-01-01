@@ -379,12 +379,6 @@ export function usePaneGestures(model: GraphPaneModel) {
           ? undefined
           : chipReadoutAt(model.overlayLabels, sx, sy),
       )
-      if (model.walkRowBars) {
-        const i = model.walkRowAt(sx, sy)
-        model.setHoveredWalkRow(
-          i === undefined ? null : model.walkRowList[i]!.name,
-        )
-      }
       if (model.nodePositions && model.graph) {
         const node = nodeAt(sx, sy)
         model.setHoveredPanel(model.tubeMapPanelAt(sy))
@@ -534,12 +528,6 @@ export function usePaneGestures(model: GraphPaneModel) {
     if (node) {
       e.preventDefault()
       setContextMenu({ clientX, clientY, nodeId: node })
-      return
-    }
-    const row = model.walkRowAt(x, y)
-    if (row !== undefined) {
-      e.preventDefault()
-      setContextMenu({ clientX, clientY, row })
     }
   }
 

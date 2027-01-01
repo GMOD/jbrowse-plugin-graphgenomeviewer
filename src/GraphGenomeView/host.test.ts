@@ -155,6 +155,5 @@ test('only the force layout snaps its cut; the others cut with margins or the wi
   expect(cutRuleOf('anchored')).toBe('margins')
   expect(cutRuleOf('tubemapref')).toBe('margins')
   expect(cutRuleOf('ordered')).toBe('window')
-  expect(cutRuleOf('walkrows')).toBe('window')
   expect(cutRuleOf('tubemap')).toBe('window')
 })

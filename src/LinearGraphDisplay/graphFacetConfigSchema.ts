@@ -5,7 +5,7 @@ import { BOUNDS, boundedSlot, withoutRefused } from '../graphSpec/partSchemas'
 /**
  * #config GraphFacet
  * The graph display's `facet`, as the graph grammar's: a `field`, the
- * `sort` its sections lead with, and the `columns` a node layout's panels
+ * `sort` its panels lead with, and the `columns` a node layout's panels
  * wrap at. An object always, as every host of the grammar writes it.
  *
  * #example
@@ -18,8 +18,8 @@ export const graphFacetConfigSchema = ConfigurationSchema(
   {
     /**
      * #slot field
-     * `walk` or `sample` for a panel each under a node layout, or a sample
-     * table column walk rows stack a section per value of
+     * `walk` or `sample` for a panel each, or a sample table column a tube
+     * map draws a panel per value of
      */
     field: {
       type: 'maybeString',
@@ -28,12 +28,12 @@ export const graphFacetConfigSchema = ConfigurationSchema(
     },
     /**
      * #slot sort
-     * The values whose sections come first, in order
+     * The values whose panels come first, in order
      */
     sort: {
       type: 'stringArray',
       defaultValue: [],
-      description: 'values whose sections come first, in order',
+      description: 'values whose panels come first, in order',
       plot: true,
     },
     /**

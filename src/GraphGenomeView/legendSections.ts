@@ -7,21 +7,6 @@ import {
   walkKeyEntry,
 } from '@jbrowse/bandage-core/graphKey'
 import { formatBp } from '@jbrowse/bandage-core/graphLabels'
-import {
-  BAR_PX as WALK_ROW_BAR_PX,
-  CALL_TICK,
-  DISAGREES,
-  GENE_INK,
-  UNBACKED_TICK,
-  walkRowsKey,
-} from '@jbrowse/bandage-core/layout/walkRowDraw'
-import {
-  COLORED_BLOCKS,
-  blockFill,
-  blockLetter,
-  ribbonsKeyed,
-} from '@jbrowse/bandage-core/layout/walkRowPaint'
-import { RAMP_GRADIENT_STOPS } from '@jbrowse/bandage-core/referenceRampCss'
 import { arrowheadOutline } from '@jbrowse/bandage-core/renderer/Canvas2DRenderer'
 import { LIFT_BACKDROP_CSS } from '@jbrowse/bandage-core/renderer/GeometryBuilder'
 import { abgrToCssRgba } from '@jbrowse/bandage-core/renderer/colorBits'
@@ -41,8 +26,6 @@ import {
   REVERSE_READ_COLORS,
 } from '@jbrowse/bandage-core/tubeMap/reads'
 
-import { WALKS_WANTED_MAX } from '../GetSubgraph'
-import { CALL_TOLERANCE } from './repeats/walkCalls'
 import { PANEL_REFERENCE_TUBE } from './tubeMapPanels'
 
 import type { AskedChip } from '../hollowWalks'
@@ -54,7 +37,6 @@ import type {
   GraphKeySwatch,
   KeyStop,
 } from '@jbrowse/bandage-core/graphKey'
-import type { KeySwatch } from '@jbrowse/bandage-core/layout/walkRowDraw'
 import type { KeyMotif } from '@jbrowse/bandage-core/renderer/keyMotifs'
 import type { LiftedWalk } from '@jbrowse/bandage-core/walkHighlight'
 
@@ -70,7 +52,6 @@ const TUBE_SWATCH_PX = 7
 const FOLD_TICK_BACKING = '#b8b8c0'
 const BOX_FILL = '#ececf0'
 const BOX_SWATCH_PX = 10
-const WALK_ROW_SWATCH_PX = WALK_ROW_BAR_PX - 4
 const LINE_PX = 15
 const CHIP_PX = 10
 const HEADS_LANE_PX = 8
@@ -91,8 +72,6 @@ export type LegendSwatch =
       edged?: true
       // a hollow chip's rim, round the fill
       rim?: string
-      // chevrons along it, as walk rows draw a stretch walked reversed
-      chevrons?: true
     }
   // the reference strip, a band per lifted walk
   | { kind: 'bands'; bands: Stop[][] }
@@ -113,7 +92,7 @@ export type LegendSwatch =
       height: number
     }
   | { kind: 'glyph'; char: string }
-  | { kind: 'tick'; color: string; height: number; backing?: string }
+  | { kind: 'tick'; color: string; height: number; backing: string }
   | { kind: 'bracket' }
   | { kind: 'blank' }
   // a lane's threads side by side, one per pass through a node
@@ -690,107 +669,6 @@ export function tubeMapRows(model: GraphPaneModel): LegendRow[] {
   return rows
 }
 
-export function walkRowSwatch(swatch: KeySwatch): LegendSwatch {
-  return swatch.kind === 'gene'
-    ? {
-        kind: 'outline',
-        color: GENE_INK,
-        stroke: 1.5,
-        radius: 0,
-        height: WALK_ROW_SWATCH_PX,
-      }
-    : {
-        kind: 'fill',
-        stops:
-          swatch.kind === 'bar' && swatch.ramp
-            ? RAMP_GRADIENT_STOPS
-            : flat(swatch.fill),
-        height: swatch.kind === 'gap' ? swatch.px : WALK_ROW_SWATCH_PX,
-        ...(swatch.kind === 'bar' && swatch.rim ? { rim: swatch.rim } : {}),
-        ...(swatch.kind === 'bar' && swatch.chevrons
-          ? { chevrons: swatch.chevrons }
-          : {}),
-      }
-}
-
-// The shared blocks the rows draw: each coloured one by its letter, then one
-// row for the grey rest
-function blockRows(model: GraphPaneModel): LegendRow[] {
-  const present = new Set(model.sharedBlocks?.map(b => b.block))
-  const swatch = (block: number) => ({
-    kind: 'fill' as const,
-    stops: flat(blockFill(block)),
-    height: WALK_ROW_SWATCH_PX,
-  })
-  return [
-    ...[...present]
-      .filter(block => block < COLORED_BLOCKS)
-      .sort((a, b) => a - b)
-      .map(block => ({
-        key: `block-${block}`,
-        label: `${blockLetter(block)}: off the reference, walked by several rows`,
-        swatch: swatch(block),
-      })),
-    ...([...present].some(block => block >= COLORED_BLOCKS)
-      ? [
-          {
-            key: 'block-more',
-            label: 'more shared blocks',
-            swatch: swatch(COLORED_BLOCKS),
-          },
-        ]
-      : []),
-  ]
-}
-
-// The walk rows' bar colours, genes and ticks; each tick row appears once
-// the rows hold one, so a catalogue with no genotypes keeps the plain key
-function walkRowsRows(model: GraphPaneModel): LegendRow[] {
-  const bars = model.walkRowBars
-  if (!bars) {
-    return []
-  }
-  const calls = [bars.reference, ...bars.rows].flatMap(row => row.call ?? [])
-  const tick = (key: string, color: string, label: string): LegendRow => ({
-    key,
-    label,
-    swatch: { kind: 'tick', color, height: WALK_ROW_SWATCH_PX },
-  })
-  return [
-    ...walkRowsKey(bars, {
-      referenceName: model.keyReference,
-      ramp: model.referenceRampDomain,
-      genes: model.walkRowGeneKey,
-      annotation: model.walkRowAnnotation,
-      abridged: model.drawnAbridged,
-      ribbons: ribbonsKeyed(model.walkRowRibbons),
-      ...(model.rowVisitsNeeded
-        ? { comparing: { fetchLimit: WALKS_WANTED_MAX } }
-        : {}),
-    }).map(entry => ({
-      key: `rows-${entry.label}`,
-      label: entry.label,
-      swatch: entry.note ? undefined : walkRowSwatch(entry.swatch),
-    })),
-    ...blockRows(model),
-    ...(calls.some(call => call.spanningReads !== 0)
-      ? [tick('call', CALL_TICK, 'allele length called for this walk')]
-      : []),
-    ...(calls.some(call => call.spanningReads === 0)
-      ? [tick('unbacked', UNBACKED_TICK, 'called with no read spanning it')]
-      : []),
-    ...(calls.some(call => call.agrees === false)
-      ? [
-          tick(
-            'disagrees',
-            DISAGREES,
-            `walk and call over ${Math.round(CALL_TOLERANCE * 100)}% apart`,
-          ),
-        ]
-      : []),
-  ]
-}
-
 // One lifted walk's key: a swatch, or a short bar of the scale its lane
 // shades by, then its name, with the scale's stretch under it
 export function walkKeyRow(model: GraphPaneModel, walk: LiftedWalk) {
@@ -848,11 +726,6 @@ export function legendSections(
       testid: 'graph-tube-map-legend',
       rows: tubeMapRows(model),
       group: 'Tube map',
-    },
-    {
-      testid: 'graph-walk-rows-legend',
-      rows: walkRowsRows(model),
-      group: 'Walk rows',
     },
     {
       testid: 'graph-reference-strip-legend',

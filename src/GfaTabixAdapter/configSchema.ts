@@ -259,9 +259,8 @@ function gfaTabixAdapterSchema(name: string) {
        * the most haplotype steps a cut keeps; a window whose walks hold more
        * shows a zoom-in notice instead, as does one whose rows hold eight times
        * as many. Counts only the haplotypes the cut is for, so fewer haplotypes
-       * draw a wider window. Walk rows draw runs rather than steps, as does a
-       * graph folded to threads, which reads the walks as runs, and both are
-       * bounded by `walkByteBudget` alone.
+       * draw a wider window. A graph folded to threads reads the walks as
+       * runs rather than steps, and is bounded by `walkByteBudget` alone.
        */
       walkStepBudget: {
         type: 'integer',
@@ -310,12 +309,13 @@ function gfaTabixAdapterSchema(name: string) {
       readsIndex: tabixIndexSchema('GfaTabixReadsIndex'),
       /**
        * #slot
-       * A tab-separated table of per-sample metadata, which the graph view's
-       * walk rows group by ("Group by..."). Its header row names the columns
+       * A tab-separated table of per-sample metadata, by whose columns a tube
+       * map splits into panels (`facet.field`) and colours its tubes
+       * (`tubes.encoding.color`). Its header row names the columns
        * (`population`, `superpopulation`, ...), and its first column is the
-       * walk's sample (`HG00097`) or haplotype (`HG00097#1`). Empty means no
-       * grouping. A `color` column (`#rgb` or `#rrggbb`) colours that
-       * haplotype's lifted walk in the graph display.
+       * walk's sample (`HG00097`) or haplotype (`HG00097#1`). Empty is no
+       * table. A `color` column (`#rgb` or `#rrggbb`) colours that haplotype's
+       * lifted walk in the graph display.
        */
       samplesTsvLocation: fileLocationSlot(''),
       /**

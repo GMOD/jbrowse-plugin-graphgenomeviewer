@@ -38,8 +38,9 @@ export default observer(function PickNamesDialog({
   onClose: () => void
 }) {
   const [picked, setPicked] = useState<readonly string[]>(initial)
-  // a name picked before and not among the choices here, such as a sample with
-  // no walk in this cut, is offered too, so confirming does not drop it
+  // a name picked before and not among the choices here, as where a cut landed
+  // since the dialog opened lacks it, is offered too, so confirming does not
+  // drop it
   const [opened] = useState(initial)
   const offered = [...new Set([...options, ...opened])]
   return (

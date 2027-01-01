@@ -212,7 +212,6 @@ export function syntheticGraph(
 export interface Cut {
   tier: SubgraphTier
   region: SubgraphRegion
-  snarls?: string
   hops?: number
   context?: number
 }
@@ -601,12 +600,10 @@ export function createEnvironment({
         region: SubgraphRegion
         opts?: {
           tier?: SubgraphTier
-          snarls?: string
           hops?: number
           context?: number
           forcedByteBudget?: number
           links?: string
-          walkRows?: boolean
           unabridged?: 'auto' | boolean | readonly string[]
         }
         options?: { engine: string }
@@ -674,7 +671,6 @@ export function createEnvironment({
       const cut = {
         tier: args.opts?.tier ?? 'fine',
         region: args.region,
-        snarls: args.opts?.snarls,
         hops: args.opts?.hops,
         context: args.opts?.context,
       }

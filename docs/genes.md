@@ -23,8 +23,9 @@ then with the RefSeq track's genes:
 - **Gene rows over a tube map.** A tube map in a graph genome view draws the
   genes in up to four rows above the tubes. In a linear view, the gene track
   above the graph track shows the same genes at the same bp
-- **Genes on walk rows.** Each haplotype's bar is boxed with the genes annotated
-  on that haplotype's assembly ([Haplotype assemblies](#haplotype-assemblies))
+- **Haplotypes' own genes.** A loop off the reference has the genes annotated on
+  the assemblies of the haplotypes that take it
+  ([Haplotype assemblies](#haplotype-assemblies))
 
 [Layouts](layouts.md#genes) has the rules for where a name is placed and which
 records get one.
@@ -183,11 +184,6 @@ haplotype as an assembly with a gene track.
 - **Naming the assembly.** Name the assembly `sample.haplotype`, such as
   `HG00097.1`, or give it the alias `HG00097#1`, the name the graph uses for the
   haplotype
-- **Walk rows.** Each bar is boxed with the genes of that haplotype's assembly
-  over the stretch of contig the bar covers, read for the first 40 rows. The key
-  counts the rows with no gene track, as in "no gene track for 25 rows" below.
-  Right-click a bar to open that stretch in a linear view on the haplotype's
-  assembly, with its genes
 - **Nodes off the reference.** On an rGFA graph, a node that came from another
   haplotype gets that haplotype's genes, named with it: `LPA · HG02391#1`
 - **Loops off the reference.** On a graph read from a walk file, a loop off the
@@ -216,14 +212,14 @@ haplotype as an assembly with a gene track.
     sequence
   - A loop with no gene drawn may still carry one. HPRC's annotation misses
     extra copies of some genes, such as C4's third
-- **A track of TEs.** Where the chosen track's name contains `TE` or `transpos`,
-  the walk rows' key labels the boxes as TEs
-- **Which track a walk row reads.** The plugin picks each haplotype's track with
-  the rules under [Which track is read](#which-track-is-read), from the tracks
-  on that haplotype's assembly, and reads tracks of the same kind as the
-  reference's: genes beside genes, TEs beside TEs. The Gene track setting names
-  the reference's track, and a haplotype's track is always picked automatically,
-  so give it a name with `gene` or `annotation` in it
+- **Which track a haplotype's genes come from.** The plugin picks each
+  haplotype's track with the rules under
+  [Which track is read](#which-track-is-read), from the tracks on that
+  haplotype's assembly, and reads tracks of the same kind as the reference's:
+  genes beside genes, TEs beside TEs. A track is one of TEs where its name
+  contains `TE` or `transpos`. The Gene track setting names the reference's
+  track, and a haplotype's track is always picked automatically, so give it a
+  name with `gene` or `annotation` in it
 - **Which track a synteny lane reads.** The haplotype lanes of a graph track's
   `MultiWaySyntenyDisplay` are drawn by JBrowse, which picks each lane's gene
   track by other rules. It reads the track named for that assembly in the
@@ -238,12 +234,6 @@ graph has it on the 54 kb loop that 215 haplotypes take:
 
 ![A graph track at GSTT1, a dark loop under the reference with four exons outlined and the label "GSTT1, 215 hap."](../img/genes_gstt1_loop.png)
 
-In the maize example only B73 has a gene track, so B73's row is boxed and the
-key reads "no gene track for 25 rows":
-
-![Walk rows of 26 maize founders, B73's row boxed with its genes and the key reading "no gene track for 25 rows"](maize/walk_rows_variants.png)
-
-[Haplotypes](haplotypes.md#walk-rows) covers walk rows, and
 [Which assembly](layouts.md#which-assembly) covers how a walk is matched to an
 assembly.
 
@@ -276,9 +266,10 @@ tabix -C DL238.liftoff.gff3.gz
 
 ## The repeat track
 
-Walk rows also read a tandem repeat track from the session. With a tandem repeat
-track in the session, the **Repeat** picker lists the arrays in view, measures
-each bar between the array's flanks and tiles the bar by the repeat unit.
+With a tandem repeat track in the session and **Show › Show bubble halos** on, a
+bubble that one of the track's arrays covers is labelled as a repeat array with
+the array's name, such as "3–175 kb repeat array (KIV-2), 129 routes".
+[Bubbles](layouts.md#bubbles) has the labels of every other bubble.
 
 - **Track types.** `BedAdapter`, `BedTabixAdapter`, `BigBedAdapter`,
   `VcfAdapter` and `VcfTabixAdapter` tracks, such as a TRGT or vamos catalogue
@@ -291,16 +282,12 @@ each bar between the array's flanks and tiles the bar by the repeat unit.
   RepeatMasker output, and the plugin uses it to name a collapsed site by its
   repeat family ([config](config.md))
 
-The KIV-2 array tiled by its 5.5 kb unit, from the curated VNTR track:
-
-![Walk rows over KIV-2, each bar tiled by the repeat unit](../img/walk_rows_kiv2.png)
-
 ## Limitations
 
 - **Node colour.** The nodes' colour schemes take a node's position, depth,
   length or walks, and none of them takes a gene. A gene's colour is drawn over
   the stretch of node under its exons ([Gene colours](#gene-colours))
-- **Rows and tube maps.** Walk rows and tube maps draw genes in one colour
+- **Tube maps.** A tube map draws genes in one colour
 - **The reference's genes stay on the reference.** The plugin projects no gene
   from one assembly onto another haplotype's sequence. A haplotype is annotated
   from a gene track on that haplotype's assembly, which

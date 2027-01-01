@@ -14,7 +14,6 @@ function shown(state: Record<string, unknown>) {
   const model = {
     hoveredNode: null,
     hoveredEdge: null,
-    hoveredWalkRowText: undefined,
     hoveredTubeText: undefined,
     tooltipRightPx: 8,
     deletions: [],
@@ -25,22 +24,13 @@ function shown(state: Record<string, unknown>) {
   return screen.queryAllByText(/—/).map(el => el.textContent)
 }
 
-test('a point on both a tube and a walk row reads out one of them', () => {
-  expect(
-    shown({
-      hoveredTubeText: { label: 'HG002#1', readout: 'node 12' },
-      hoveredWalkRowText: { label: 'HG002#2', readout: '3 copies' },
-    }),
-  ).toEqual(['HG002#2 — 3 copies'])
-})
-
-test('a node outranks the walk row under it', () => {
+test('a node outranks the tube under it', () => {
   const node = { id: '7', name: 's7', length: 1200, depth: 2 }
   expect(
     shown({
       hoveredNode: '7',
       hoverNodeById: new Map([['7', node]]),
-      hoveredWalkRowText: { label: 'HG002#2', readout: '3 copies' },
+      hoveredTubeText: { label: 'HG002#1', readout: 'node 12' },
     }),
   ).toEqual(['s7 — 1,200 bp'])
 })
@@ -131,7 +121,6 @@ test('a node and a folded node both list the genes over them, a copy off the ref
       abridged,
       hoveredNode: '7',
       hoveredEdge: null,
-      hoveredWalkRowText: undefined,
       hoveredTubeText: undefined,
       tooltipRightPx: 8,
       deletions: [],
@@ -195,7 +184,6 @@ test.each([
     },
     hoveredNode: '7',
     hoveredEdge: null,
-    hoveredWalkRowText: undefined,
     hoveredTubeText: undefined,
     tooltipRightPx: 8,
     deletions: [],
@@ -241,7 +229,6 @@ test("a link skipping reference sequence says how many bp of the named reference
         {
           hoveredNode: null,
           hoveredEdge,
-          hoveredWalkRowText: undefined,
           hoveredTubeText: undefined,
           tooltipRightPx: 8,
           graph,
@@ -284,7 +271,6 @@ test('a link over a block some haplotypes read in swapped order says so, and not
           {
             hoveredNode: null,
             hoveredEdge: edgeIndex,
-            hoveredWalkRowText: undefined,
             hoveredTubeText: undefined,
             tooltipRightPx: 8,
             graph,
@@ -325,7 +311,6 @@ test("a link a fold drew across a haplotype's own sequence the graph leaves out 
         {
           hoveredNode: null,
           hoveredEdge,
-          hoveredWalkRowText: undefined,
           hoveredTubeText: undefined,
           tooltipRightPx: 8,
           graph,
@@ -369,7 +354,6 @@ test("a padded foot a force layout routed says what its walk's run skips", () =>
         {
           hoveredNode: null,
           hoveredEdge,
-          hoveredWalkRowText: undefined,
           hoveredTubeText: undefined,
           tooltipRightPx: 8,
           graph,
@@ -449,7 +433,6 @@ test('a padded foot whose walks skip different stretches says only that it skips
         {
           hoveredNode: null,
           hoveredEdge,
-          hoveredWalkRowText: undefined,
           hoveredTubeText: undefined,
           tooltipRightPx: 8,
           graph,
@@ -534,7 +517,6 @@ const foldedModel = (
     hoveredNode: node.id,
     hoverNodeById: new Map([[node.id, node]]),
     hoveredEdge: null,
-    hoveredWalkRowText: undefined,
     hoveredTubeText: undefined,
     tooltipRightPx: 8,
     deletions: [],
@@ -868,7 +850,6 @@ test('a folded node and a skip the fold kept are headed by the label of their ev
   const nodeById = new Map(graph.nodes.map(node => [node.id, node]))
   const inserted = graph.nodes.find(node => node.id.startsWith('ins:'))!
   const base = {
-    hoveredWalkRowText: undefined,
     hoveredTubeText: undefined,
     tooltipRightPx: 8,
     genePins: [],

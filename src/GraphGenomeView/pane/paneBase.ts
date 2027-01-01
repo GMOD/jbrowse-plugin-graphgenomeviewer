@@ -13,17 +13,15 @@ import {
 import { EMPTY_LEDGER } from '../../repeatNames/repeatNames'
 
 import type { SubgraphRegion } from '../../GetSubgraph'
-import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
 import type { AbridgedCut } from '../../hollowWalks'
 import type { NamedHaplotype } from '../../repeatNames/sourceNames'
 import type { PinnedLeader } from '../bubbleLeader'
 import type { TrackGene } from '../genes/geneFeatures'
 import type { RepeatArray } from '../repeats/repeatFeatures'
+import type { SampleRow } from '../sampleColumns'
 import type { PaneLayout } from '../tubeMapPanels'
-import type { SampleRow } from '../walkRowGroups'
 import type { MorphEntering } from './morph'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
-import type { GeneModel } from '@jbrowse/bandage-core/genes/genePins'
 import type { SiteGeneRead } from '@jbrowse/bandage-core/genes/siteGenes'
 import type { TransformStep } from '@jbrowse/bandage-core/grammar/spec'
 import type { LayoutModeValue } from '@jbrowse/bandage-core/layoutModes'
@@ -66,9 +64,6 @@ export interface HoveredTube {
   mismatch?: TubeMapMismatch
 }
 
-export const ChooseSamplesDialog = lazy(
-  () => import('../components/ChooseSamplesDialog'),
-)
 export const ChooseWalksDialog = lazy(
   () => import('../components/ChooseWalksDialog'),
 )
@@ -115,8 +110,6 @@ export const HOVER_BRIGHTEN = 1.15
 export const SELECT_BRIGHTEN = 1.6
 export const VIEWPORT_DEBOUNCE_MS = 150
 export const VIEWPORT_PANES_BUILT = 1
-// How many walk rows read their haplotype's genes, the first rows down
-export const WALK_GENE_ROWS = 40
 // How many off-reference contigs read their haplotype's genes
 export const OWN_GENE_CONTIGS = 40
 // How many sites off the reference are named for the genes on them, the most
@@ -357,9 +350,6 @@ export const paneBase = types
   )
   .volatile(() => ({
     graph: undefined as Graph | undefined,
-    // a walk-rows cut's tables and runs, which draw the rows in place of the
-    // graph's walks
-    walkCut: undefined as WalkCut | undefined,
     // what a walk file's cut left hollow, and which of the walks asked for
     // by name it missed
     abridged: undefined as AbridgedCut | undefined,
@@ -451,9 +441,6 @@ export const paneBase = types
     cutsShown: 0,
     // the gene track's features over the cut window, read once per cut
     geneTrackFeatures: undefined as Feature[] | undefined,
-    // each walk row's genes, read from its haplotype's own assembly, by walk
-    // name
-    walkGeneFeatures: undefined as Map<string, GeneModel[]> | undefined,
     // each loaded haplotype's genes on its own nodes off the reference, under
     // those nodes' stable names (ownGeneReads)
     ownGeneFeatures: undefined as TrackGene[] | undefined,
@@ -462,9 +449,11 @@ export const paneBase = types
     siteGeneFeatures: undefined as
       | ReadonlyMap<string, readonly SiteGeneRead<TrackGene>[]>
       | undefined,
-    // the source track's samples TSV, which walk rows group by
-    walkRowSampleTable: undefined as SampleRow[] | undefined,
-    // the tandem repeat arrays over the cut window, from the repeat track
+    // the source track's samples TSV, which a tube map splits and colours by
+    // and lifted walks take their colours from
+    samplesTsvRows: undefined as SampleRow[] | undefined,
+    // the tandem repeat arrays over the cut window, from the repeat track,
+    // which name the bubbles they cover
     repeatArrays: undefined as RepeatArray[] | undefined,
     // the haplotypes the source track's adapter names, for the adapter
     // config they were asked of; undefined where it names none
@@ -504,10 +493,6 @@ export const paneBase = types
     // whether the pointer is over this pane, whose own hit test then says
     // what it is on
     pointerInPane: false,
-    // the strip point the pointer is over, which lights its node above
-    stripHover: null as { row: string; offset: number } | null,
-    // the walk row the pointer is on, by walk name
-    hoveredWalkRow: null as string | null,
     hoveredEdge: null as number | null,
     selectedNode: null as string | null,
     // The build window last settled, and the layout it was settled on (see

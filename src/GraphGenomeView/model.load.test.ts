@@ -1,11 +1,8 @@
 import { departureTable } from '@jbrowse/bandage-core/gfa/departures'
-import { walkRows } from '@jbrowse/bandage-core/layout/walkRows'
-import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { walkHighlight } from '@jbrowse/bandage-core/walkHighlight'
 import { readConfObject } from '@jbrowse/core/configuration'
-import { applySnapshot, getSnapshot, types } from '@jbrowse/mobx-state-tree'
+import { applySnapshot, getSnapshot } from '@jbrowse/mobx-state-tree'
 
-import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
 import { ggvSpec } from '../graphSpec/hostSpec'
 import { MAX_GRAPH_REGION_BP, formatSpanBp } from './model'
 import { mockReadFile, mockRpcCall, mockSession } from './modelTestMocks'
@@ -18,21 +15,12 @@ import {
   attachedModel,
   createModel,
   fakeRenderer,
-  layoutsSettled,
   restoredView,
   rpcRespond,
 } from './modelTestSupport'
 import stateModelFactory from './viewModel'
 
-import type { SubgraphCutOptions } from '../GetSubgraph'
 import type { GraphTables } from '@jbrowse/bandage-core/gfa/graphTables'
-
-function attachedAt(
-  snapshot: Parameters<ReturnType<typeof stateModelFactory>['create']>[0],
-) {
-  return types.model({ view: stateModelFactory() }).create({ view: snapshot })
-    .view
-}
 
 vi.mock('@jbrowse/core/util', async () =>
   (await import('./modelTestMocks')).coreUtilMock(),
@@ -143,31 +131,6 @@ describe('restoring a stated cut', () => {
     expect(model.cutStale).toBe(true)
     await model.load()
     expect(cuts()).toEqual([cutFor('between'), cutFor('walked')])
-  })
-
-  // Only a GBZ cut follows snarls past the window; a walk file cuts the same
-  // graph either way, so the strip's toggle has nothing to fetch.
-  test.each([
-    ['GfaTabixAdapter', 0],
-    ['GbzBaseSyntenyAdapter', 1],
-  ])('the walk strip on a %s track cuts again %i times', async (type, n) => {
-    rpcRespond()
-    mockSession.tracks = [{ trackId: 'rgfa-track', adapter: { type } }]
-    const model = attachedAt({
-      type: 'GraphGenomeView',
-      spec: { layout: { mode: 'force' } },
-      loadedTrackId: 'rgfa-track',
-      loadedRegion: TEST_REGION,
-    })
-    await vi.waitFor(() => {
-      expect(model.graph).toBeDefined()
-    })
-    const cuts = () =>
-      mockRpcCall.mock.calls.filter(c => c[1] === 'GetSubgraph').length
-    const before = cuts()
-    model.setWalkStrip(!model.walkStrip)
-    await layoutsSettled(model)
-    expect(cuts()).toBe(before + n)
   })
 
   test('a stated track the session lacks is reported without a fetch', async () => {
@@ -704,19 +667,6 @@ describe('node budget', () => {
     consoleSpy.mockRestore()
   })
 
-  test('the refusal offers walk rows only to a graph with walks', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    rpcRespond()
-    const bare = withLimit(1)
-    await bare.loadGFA(SIMPLE_GFA, 'two nodes')
-    const walked = withLimit(1)
-    await walked.loadGFA(WALKED_GFA, 'two nodes')
-
-    expect(String(bare.error)).not.toMatch(/walk rows/i)
-    expect(String(walked.error)).toMatch(/walk rows/i)
-    consoleSpy.mockRestore()
-  })
-
   test('a layout that lands clears the error the last one raised', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     rpcRespond()
@@ -724,19 +674,19 @@ describe('node budget', () => {
     await model.loadGFA(WALKED_GFA, 'two nodes')
     expect(String(model.error)).toMatch(/too large to draw/i)
 
-    await model.switchLayout('walkrows')
+    await model.switchLayout('tubemap')
 
     expect(model.error).toBeUndefined()
     consoleSpy.mockRestore()
   })
 
-  // walk rows hand a graph with no walks to the force engine, which draws
+  // a tube map hands a graph with no walks to the force engine, which draws
   // every node
-  test('walk rows of a graph with no walks keep the budget', async () => {
+  test('a tube map of a graph with no walks keeps the budget', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     rpcRespond()
     const model = withLimit(1)
-    model.setLayoutMode('walkrows')
+    model.setLayoutMode('tubemap')
     await model.loadGFA(SIMPLE_GFA, 'two nodes')
     expect(String(model.error)).toMatch(/too large to draw/i)
     expect(
@@ -764,10 +714,10 @@ describe('node budget', () => {
     consoleSpy.mockRestore()
   })
 
-  test('walk rows draw a graph over the budget, since they draw no nodes', async () => {
+  test('a tube map draws a graph over the budget, since it draws no nodes', async () => {
     rpcRespond()
     const model = withLimit(1)
-    model.setLayoutMode('walkrows')
+    model.setLayoutMode('tubemap')
     await model.loadGFA(WALKED_GFA, 'two nodes')
     expect(model.error).toBeUndefined()
     expect(model.layoutResult).toBeDefined()
@@ -1142,17 +1092,14 @@ describe('a walk-file cut', () => {
         },
       },
     ]
-    mockRpcCall.mockImplementation(
-      (_sid: unknown, method: string, args: { opts: SubgraphCutOptions }) =>
-        method === 'GetSubgraph'
-          ? Promise.resolve(
-              walkCutFor(WALK_TABLES, TEST_REGION, args.opts.walkRows),
-            )
-          : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
+    mockRpcCall.mockImplementation((_sid: unknown, method: string) =>
+      method === 'GetSubgraph'
+        ? Promise.resolve(WALK_TABLES)
+        : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
   })
 
-  test.each(['walkrows', 'anchored'])(
+  test.each(['tubemap', 'anchored'])(
     'names its walk on the cut assembly as the reference, under %s',
     async layoutMode => {
       const model = restoredView({ spec: { layout: { mode: layoutMode } } })
@@ -1168,95 +1115,6 @@ describe('a walk-file cut', () => {
     const walk = walkHighlight(model.graph!, 'HG002#1#chr1')
     expect(walk).toMatchObject({ bp: 3400 })
     expect(walk).not.toHaveProperty('referenceBp')
-  })
-
-  test("keeps the lifted walks' rows in walk rows, where no lane is lifted", async () => {
-    const model = restoredView({
-      spec: {
-        layout: { mode: 'walkrows' },
-        walks: [{ name: 'HG002#1#chr1' }],
-        rows: { kept: ['lifted'] },
-      },
-    })
-    await model.load()
-    expect(model.walkCut).toBeDefined()
-    expect(model.walkRowBars!.rows.map(row => row.label)).toEqual(['HG002#1'])
-  })
-
-  test('is asked for in walk rows, and draws the rows walkRows makes', async () => {
-    const model = restoredView({ spec: { layout: { mode: 'walkrows' } } })
-    await model.load()
-    expect(mockRpcCall).toHaveBeenCalledWith(
-      expect.any(String),
-      'GetSubgraph',
-      expect.objectContaining({
-        opts: expect.objectContaining({ walkRows: true }),
-      }),
-    )
-    const whole = loadGraph(WALK_TABLES, 'whole')
-    const bars = walkRows(whole, TEST_REGION)!
-    expect(model.walkRowBars?.reference).toEqual(bars.reference)
-    expect(model.walkRowBars?.rows).toEqual(bars.rows)
-    expect(model.graph!.paths!.slice(1).map(p => p.nodeIds)).toEqual([[], []])
-    expect(model.graph!.nodes.map(n => n.depth)).toEqual(
-      whole.nodes.map(n => n.depth),
-    )
-  })
-
-  // HG004#1 leaves the reference at 1500 and rejoins it at 4500 with no step
-  // between, so its row is a hairline of no bp
-  test("a stepless row's hairline takes the pointer along its length", async () => {
-    mockRpcCall.mockImplementation(
-      (_sid: unknown, method: string, args: { opts: SubgraphCutOptions }) =>
-        method === 'GetSubgraph'
-          ? Promise.resolve(
-              walkCutFor(
-                {
-                  ...WALK_TABLES,
-                  departures: departureTable([
-                    {
-                      name: 'HG004#1#chr1',
-                      hapStart: 500,
-                      ownBp: 0,
-                      missingBp: 0,
-                      leavePos: 1500,
-                      leaveReversed: false,
-                      leavePasses: 1,
-                      rejoinPos: 4500,
-                      rejoinReversed: false,
-                      rejoinPasses: 1,
-                      fromSteps: false,
-                    },
-                  ]),
-                },
-                TEST_REGION,
-                args.opts.walkRows,
-              ),
-            )
-          : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
-    )
-    const model = restoredView({ spec: { layout: { mode: 'walkrows' } } })
-    await model.load()
-    const rows = model.walkRowList
-    const i = rows.findIndex(r => r.stepless)
-    const row = rows[i]!
-    const run = row.runs[0]!
-    expect(row.bp).toBe(0)
-    expect(run).toMatchObject({ start: 500, bp: 3000 })
-    const x =
-      (model.walkRowBars!.origin + run.start + run.bp / 2) * model.scaleX +
-      model.translateX
-    const y = model.walkRowPlacement!.rowY(i) * model.scaleY + model.translateY
-    expect(model.walkRowAt(x, y)).toBe(i)
-  })
-
-  test('parses its walks whole for a layout that draws nodes', async () => {
-    const model = restoredView({ spec: { layout: { mode: 'walkrows' } } })
-    await model.load()
-    model.setLayoutMode('anchored')
-    await model.recomputeLayout()
-    expect(model.walkCut).toBeUndefined()
-    expect(model.graph!.paths).toEqual(loadGraph(WALK_TABLES, 'whole').paths)
   })
 })
 
@@ -1279,7 +1137,7 @@ const PATH_TABLES: GraphTables = {
   },
 }
 
-describe('a path walk cut parsed whole after walk rows', () => {
+describe('a path walk cut', () => {
   const READ = { name: 'r1', path: [{ name: '3', strand: '+' }] }
   const adapter = {
     type: 'GbzBaseSyntenyAdapter',
@@ -1290,43 +1148,33 @@ describe('a path walk cut parsed whole after walk rows', () => {
   beforeEach(() => {
     mockRpcCall.mockReset()
     mockSession.tracks = [{ ...TEST_TRACK, adapter }]
-    mockRpcCall.mockImplementation(
-      (_sid: unknown, method: string, args: { opts: SubgraphCutOptions }) =>
-        method === 'GetSubgraph'
-          ? Promise.resolve(
-              walkCutFor(PATH_TABLES, TEST_REGION, args.opts.walkRows),
-            )
-          : method === 'GetGraphReads'
-            ? Promise.resolve({ records: [READ], total: 1 })
-            : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
+    mockRpcCall.mockImplementation((_sid: unknown, method: string) =>
+      method === 'GetSubgraph'
+        ? Promise.resolve(PATH_TABLES)
+        : method === 'GetGraphReads'
+          ? Promise.resolve({ records: [READ], total: 1 })
+          : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
     )
   })
 
   async function cutIn(layoutMode: string) {
     const model = restoredView({ spec: { layout: { mode: layoutMode } } })
-    await model.cutSubgraph(adapter, TEST_REGION, {
-      walkRows: layoutMode === 'walkrows',
-    })
+    await model.cutSubgraph(adapter, TEST_REGION)
     return model
   }
 
-  test('anchors on the walk the track puts on the assembly, as a cut parsed whole at once does', async () => {
-    const direct = await cutIn('anchored')
-    const model = await cutIn('walkrows')
-    model.setLayoutMode('anchored')
-    await model.recomputeLayout()
-    expect(model.walkCut).toBeUndefined()
-    expect(direct.graph!.referencePath).toBe('GRCh38#0#chr1')
-    expect(model.graph!.referencePath).toBe(direct.graph!.referencePath)
-    expect(model.loadedReferencePath).toBe(direct.loadedReferencePath)
+  test('anchors on the walk the track puts on the assembly', async () => {
+    const model = await cutIn('anchored')
+    expect(model.graph!.referencePath).toBe('GRCh38#0#chr1')
+    expect(model.loadedReferencePath).toBe('GRCh38#0#chr1')
     expect(model.drawsLoadedReference).toBe(true)
   })
 
-  test('reads no reads for walk rows, which draw none, and reads them for a tube map', async () => {
+  test('reads no reads for a layout that draws none, and reads them for a tube map', async () => {
     const asked = () =>
       mockRpcCall.mock.calls.filter(([, m]) => m === 'GetGraphReads').length
-    const rows = await cutIn('walkrows')
-    expect(rows.graph!.reads).toBeUndefined()
+    const nodes = await cutIn('anchored')
+    expect(nodes.graph!.reads).toBeUndefined()
     expect(asked()).toBe(0)
     const tubes = await cutIn('tubemap')
     expect(tubes.graph!.reads).toEqual([READ])

@@ -23,7 +23,6 @@ import { walksForRow } from '../../hoverSync/rowWalks'
 import { liveViewIds } from '../../launchFromGraph/linearViewTarget'
 import { hostWindow } from '../host'
 import { trackedDpr } from '../trackedDpr'
-import { routesToLoad } from '../unloadedWalks'
 import { KEPT_VIEW_SLACK, laidOutFor, withLoadActions } from './loadActions'
 import {
   EMPTY_BATCH,
@@ -196,13 +195,10 @@ export const withRenderingActions = withLoadActions
               },
             ),
           )
-          // The walk rows' genes, which follow the rows, as a repeat pick or
-          // a sample filter changes which haplotypes and spans they read, the
-          // haplotypes' own genes on their nodes off the reference, and some
-          // carriers' genes on each site off it. Every cut shown drops all
-          // three, so each is read again for it
+          // The haplotypes' own genes on their nodes off the reference, and
+          // some carriers' genes on each site off it. Every cut shown drops
+          // both, so each is read again for it
           for (const [readsOf, load] of [
-            [() => self.walkGeneReads?.reads ?? [], self.loadWalkGenes],
             [() => self.ownGeneReads, self.loadOwnGenes],
             [() => self.siteGeneReads, self.loadSiteGenes],
           ] as const) {
@@ -227,8 +223,8 @@ export const withRenderingActions = withLoadActions
               ),
             )
           }
-          // Walk rows and tube map panels read the source track's samples
-          // TSV, to group by its columns, and lifted walks to take its colours,
+          // A tube map reads the source track's samples TSV, to split and
+          // colour by its columns, and lifted walks to take its colours,
           // again for a graph after a dropped one, and each new cut retries a
           // read that failed
           addDisposer(
@@ -236,14 +232,13 @@ export const withRenderingActions = withLoadActions
             reaction(
               () =>
                 self.graph &&
-                (self.chosenLayoutMode === 'walkrows' ||
-                  TUBE_MAP_MODES.has(self.chosenLayoutMode) ||
+                (TUBE_MAP_MODES.has(self.chosenLayoutMode) ||
                   self.walkLayers.length > 0)
-                  ? [self.graph, JSON.stringify(self.walkRowSamplesTsv ?? null)]
+                  ? [self.graph, JSON.stringify(self.samplesTsv ?? null)]
                   : undefined,
               wanted => {
                 if (wanted) {
-                  void self.loadWalkRowSampleTable()
+                  void self.loadSamplesTsv()
                 }
               },
               { fireImmediately: true },
@@ -728,8 +723,8 @@ export const withRenderingActions = withLoadActions
               ? JSON.stringify({
                   fold: self.tubeMapFold,
                   facet: self.facetSetting,
-                  groupBy: self.walkRowGroupBy,
-                  table: self.walkRowGroupBy && self.walkRowSampleTable?.length,
+                  column: self.facetColumn,
+                  table: self.facetColumn && self.samplesTsvRows?.length,
                   tubes: self.tubes,
                   // set once the sample table is read, which may be after
                   // the first layout
@@ -789,21 +784,16 @@ export const withRenderingActions = withLoadActions
     },
   }))
   .actions(self => ({
-    // A lifted walk's key states its length, and ribbons, shared blocks and
-    // the shared order compare nodes, so where a cut left such walks abridged
-    // the next reads them in full, few as they are beside every walk
+    // A lifted walk's key states its length, so where a cut left one abridged
+    // the next reads it in full
     afterAttach() {
       addDisposer(
         self,
         reaction(
-          () => {
-            const lifted = hollowWalkNames(self.abridged).filter(name =>
+          () =>
+            hollowWalkNames(self.abridged).filter(name =>
               self.walkLayers.some(l => l.walk === name),
-            )
-            return Array.from(
-              new Set(lifted.concat(routesToLoad(self.comparedRows))),
-            )
-          },
+            ),
           names => {
             self.wantWalks(names)
           },

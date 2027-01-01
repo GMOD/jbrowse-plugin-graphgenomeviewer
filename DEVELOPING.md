@@ -158,8 +158,6 @@ JBROWSE_TEST_DIR=$PWD/.test-jbrowse-local RUN_E2E=1 pnpm test:e2e
   Check that `index.html` and `static/js` exist in the copy
 - From a git worktree, set `JBROWSE_TEST_DIR` to a copy of the primary
   checkout's `.test-jbrowse-v5.0.0-rc.5`
-- `walkRows` and `walkStrip` skip without a word on a host with no
-  `test_data/graphgenomeview/kiv2_eight.gfa`, as CI's has none
 
 ### Suites
 
@@ -177,9 +175,6 @@ JBROWSE_TEST_DIR=$PWD/.test-jbrowse-local RUN_E2E=1 pnpm test:e2e
 | `frontDoor.test.ts`          | Add → Graph genome view's form shows a session graph track in a linear view that draws it, and the empty view closes             |
 | `launchOut.test.ts`          | the view menu and a node's context menu open the linear view beside the graph, not on top                                        |
 | `pathAnchoredLayout.test.ts` | a graph with no SN/SO/SR tags draws path-anchored, rows by strain, and paints both canvases                                      |
-| `walkRows.test.ts`           | the KIV-2 cut draws a bar per haplotype, tiles by a repeat annotation's unit, and reads `<CNV:TR>`                               |
-| `walkRowsGap.test.ts`        | a haplotype the cut returns in two pieces draws as one row whose readout names the gap                                           |
-| `walkStrip.test.ts`          | walk rows under a force layout, with bars and nodes linked both ways                                                             |
 | `hostedGestures.test.ts`     | a force-layout track's drag and ctrl+wheel drive the linear view and the graph follows; a node drag stays the graph's            |
 | `facetPanels.test.ts`        | a force track split by walk draws its panels, since only a browser sizes the key before the pane is fitted                       |
 | `launchOnScreen.test.ts`     | a graph view launched from a track opens on screen below it and draws                                                            |
@@ -270,7 +265,6 @@ locus and the same walks, so a change in either reads against the other:
 | `syng_c4`            | `syng_overlay`    | C4 copies as a thread per pass round the ring |
 | `force_kiv2_overlay` | `kiv2_overlay`    | KIV-2 expansions as extra loops, 30 kb flanks |
 | `force_kiv2_facet`   | `kiv2_walks`      | KIV-2 a panel per walk                        |
-| `walk_rows_kiv2`     | `kiv2_rows`       | KIV-2 copy number as walk rows                |
 
 When one of them changes, redraw its partner, or note in the commit why they now
 differ. Both read `hprc-v2.1-mc-grch38-f8.GRCh38` from jbrowse.org/demos/hprc.

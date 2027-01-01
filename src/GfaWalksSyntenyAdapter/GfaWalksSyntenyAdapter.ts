@@ -326,8 +326,8 @@ export default class GfaWalksSyntenyAdapter extends ComparativeAdapterBase<GfaWa
       : undefined
   }
 
-  // A lane's contigs are named only in its walk rows, so only the anchor's
-  // are listed
+  // A lane's contigs are named only in the walk file's rows, so only the
+  // anchor's are listed
   async getRefNames(opts: BaseOptions = {}) {
     const { assemblyName } = opts
     return assemblyName === undefined || assemblyName === this.anchor

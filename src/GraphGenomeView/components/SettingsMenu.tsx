@@ -16,7 +16,7 @@ const SettingsMenu = observer(function SettingsMenu({
 }: {
   model: GraphPaneModel
 }) {
-  // the toolbar beside this menu picks the walks and the repeat
+  // the toolbar beside this menu picks the walks
   const haplotypes = model.highlightMenuItems({ picks: false })
 
   return (
@@ -27,25 +27,13 @@ const SettingsMenu = observer(function SettingsMenu({
         ...(haplotypes.length > 0
           ? [{ label: 'Haplotypes', icon: RouteIcon, subMenu: haplotypes }]
           : []),
-        ...model.layoutOptionMenuItems({ repeat: false }),
+        ...model.layoutOptionMenuItems(),
         ...model.linksMenuItems(),
         {
           label: 'Show',
           icon: VisibilityIcon,
           subMenu: [
             ...model.showMenuItems(),
-            ...(model.modeDrawsNodes && model.walkChoices.length > 1
-              ? [
-                  {
-                    type: 'checkbox' as const,
-                    label: 'Show walk rows under the graph',
-                    checked: model.walkStrip,
-                    onClick: () => {
-                      model.setWalkStrip(!model.walkStrip)
-                    },
-                  },
-                ]
-              : []),
             {
               type: 'checkbox' as const,
               label: 'Show timings',

@@ -151,17 +151,7 @@ test('a layout whose x is not reference bp draws its own viewport of the window 
   expect(graphX(pane, 2_030_000)).toBeCloseTo(lgvX(view, 2_030_000), 6)
 })
 
-test('walk rows fit their own bars in the track, since a walk can be longer than the window', async () => {
-  const { pane } = await shownGraph({ paths: true })
-  await pane.switchLayout('walkrows')
-  await wait(SETTLE_MS)
-  expect(pane.layoutResult?.referenceAxis).toBe(true)
-  expect(pane.hostPlacesX).toBe(false)
-  expect(pane.drawsGenomicCoordinates).toBe(false)
-  expect(pane.viewportOwner).toBe('fit')
-})
-
-test('walk rows cut every snarl a GBZ walk takes past the window, so a walk comes whole', async () => {
+test('a tube map cuts a GBZ for its own options, and the force cut it replaces is kept', async () => {
   const { view, cuts } = createEnvironment({ paths: true })
   view.zoomTo(60_000 / WIDTH_PX)
   view.scrollTo(1_000_000 / view.bpPerPx)
@@ -173,29 +163,13 @@ test('walk rows cut every snarl a GBZ walk takes past the window, so a walk come
   await wait(SETTLE_MS)
   const before = cuts.length
   const forced = pane.graph
-  expect(cuts.at(-1)!.snarls).toBeUndefined()
-  await pane.switchLayout('walkrows')
+  await pane.switchLayout('tubemap')
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(before + 1)
-  expect(cuts.at(-1)!.snarls).toBe('overlapping')
-  // the force cut is kept, so coming back fetches nothing
   await pane.switchLayout('force')
   await wait(SETTLE_MS)
   expect(cuts).toHaveLength(before + 1)
   expect(pane.graph).toBe(forced)
-  expect(pane.cutOptions.snarls).toBeUndefined()
-})
-
-// A walk file cuts the same whatever the snarl option says
-test('walk rows on an rGFA track cut for the step budget, not for snarls', async () => {
-  const { pane, cuts } = await shownGraph({ paths: true })
-  await pane.switchLayout('force')
-  await wait(SETTLE_MS)
-  const before = cuts.length
-  await pane.switchLayout('walkrows')
-  await wait(SETTLE_MS)
-  expect(cuts).toHaveLength(before + 1)
-  expect(cuts.at(-1)!.snarls).toBeUndefined()
 })
 
 test('a launch in the force layout cuts the wide snapped window', async () => {

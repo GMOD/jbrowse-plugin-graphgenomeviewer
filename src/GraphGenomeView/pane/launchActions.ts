@@ -40,9 +40,7 @@ import { downloadText } from '../download'
 import { GENE_ADAPTER_TYPES } from '../genes/geneFeatures'
 import { HOVER_HIGHLIGHT_VALUES } from '../hoverHighlight'
 import { TUBE_MAP_PANELS, tubeMapPanelGroups } from '../tubeMapPanels'
-import { routesNote } from '../unloadedWalks'
 import {
-  ChooseSamplesDialog,
   ChooseWalksDialog,
   HighlightColorDialog,
   TUBE_MAP_FOLDS,
@@ -170,79 +168,12 @@ export const withLaunchActions = withRenderingActions
     },
   }))
   .views(self => ({
-    // Which samples' walks walk rows show: every one, those whose walk and
-    // the picked repeat's call disagree, or a set picked by name
-    walkRowSampleMenuItems(): MenuItem[] {
-      const { disagreeing } = self.walkRowSampleChoices
-      const shown = self.walkRowSamples
-      const following = self.walkRowsFollowLift
-      const same = (a: string[]) => a.join('\n') === shown?.join('\n')
-      return [
-        {
-          type: 'radio',
-          label: 'Every sample',
-          checked: shown === undefined && !following,
-          onClick: () => {
-            self.setWalkRowSamples(undefined)
-          },
-        },
-        ...(following || self.drawnWalks.length > 0
-          ? [
-              {
-                type: 'radio' as const,
-                label: 'Haplotypes of the lifted walks',
-                checked: following,
-                onClick: () => {
-                  self.setWalkRowSamples('lifted')
-                },
-              },
-            ]
-          : []),
-        ...(disagreeing.length > 0
-          ? [
-              {
-                type: 'radio' as const,
-                label: 'Where walk and call disagree',
-                checked: same(disagreeing),
-                onClick: () => {
-                  self.setWalkRowSamples(disagreeing)
-                },
-              },
-            ]
-          : []),
-        {
-          type: 'radio',
-          label: 'Choose samples...',
-          checked: shown !== undefined && !same(disagreeing),
-          onClick: () => {
-            getSession(self).queueDialog(onClose => [
-              ChooseSamplesDialog,
-              { model: self, onClose },
-            ])
-          },
-        },
-      ]
-    },
-    // Which sample table column walk rows stack into sections by
-    walkRowGroupMenuItems(): MenuItem[] {
-      const field = self.walkRowGroups ? self.walkRowGroupBy?.field : undefined
-      return radioItems(
-        [
-          { value: undefined, label: 'None' },
-          ...self.walkRowGroupFields.map(c => ({ value: c, label: c })),
-        ],
-        field,
-        c => {
-          self.setWalkRowGroupBy(c === undefined ? undefined : { field: c })
-        },
-      )
-    },
     // A tube map's panels: none, a sample's or a walk's each, or a group of
     // samples' each by a column of the source track's sample table
     tubeMapPanelMenuItems(): MenuItem[] {
-      const { graph, walkRowSampleTable: table } = self
+      const { graph, samplesTsvRows: table } = self
       const { field } = self.facetSetting
-      const column = field === '' ? self.walkRowGroupBy?.field : undefined
+      const column = self.facetColumn?.field
       const splits = (split: TubeMapPanelSplit) =>
         !!graph && tubeMapPanelGroups(graph, split).length > 1
       return [
@@ -256,12 +187,12 @@ export const withLaunchActions = withRenderingActions
           by => {
             self.setFacet(by)
             if (by === '') {
-              self.setWalkRowGroupBy(undefined)
+              self.setFacetColumn(undefined)
             }
           },
         ),
         ...radioItems(
-          self.walkRowGroupFields.map(c => ({
+          self.sampleColumns.map(c => ({
             value: c,
             label: `By ${c}`,
             disabled: !table || !splits({ by: 'column', field: c, table }),
@@ -269,13 +200,12 @@ export const withLaunchActions = withRenderingActions
           column,
           c => {
             self.setFacet('')
-            self.setWalkRowGroupBy({ field: c })
+            self.setFacetColumn({ field: c })
           },
         ),
       ]
     },
-    // `repeat` false where a toolbar already picks the repeat
-    layoutOptionMenuItems({ repeat = true } = {}): MenuItem[] {
+    layoutOptionMenuItems(): MenuItem[] {
       return [
         ...(TUBE_MAP_MODES.has(self.chosenLayoutMode)
           ? [
@@ -317,12 +247,12 @@ export const withLaunchActions = withRenderingActions
                   self.setTubeArrows(!self.tubeArrows)
                 },
               },
-              ...(self.walkRowGroupFields.length > 0
+              ...(self.sampleColumns.length > 0
                 ? [
                     {
                       label: 'Tube color',
                       subMenu: radioItems(
-                        ['', ...self.walkRowGroupFields].map(field => ({
+                        ['', ...self.sampleColumns].map(field => ({
                           value: field,
                           label: field ? `By ${field}` : 'By role',
                         })),
@@ -333,62 +263,6 @@ export const withLaunchActions = withRenderingActions
                   ]
                 : []),
             ]
-          : []),
-        ...(repeat &&
-        self.chosenLayoutMode === 'walkrows' &&
-        self.repeatChoices.length > 0
-          ? [
-              {
-                label: 'Repeat',
-                subMenu: radioItems(
-                  self.repeatOptions,
-                  self.selectedRepeat?.key ?? '',
-                  self.setRepeatKey,
-                ),
-              },
-            ]
-          : []),
-        ...((self.chosenLayoutMode === 'walkrows' && self.walkRowBars) ||
-        self.walkStripShown
-          ? [{ label: 'Samples', subMenu: this.walkRowSampleMenuItems() }]
-          : []),
-        ...(self.chosenLayoutMode === 'walkrows' && self.walkRowBars
-          ? [
-              {
-                type: 'checkbox' as const,
-                label: 'Ribbons between rows',
-                checked: self.walkRibbons,
-                helpText: routesNote(self.comparedRows),
-                onClick: () => {
-                  self.setShown(['rows', 'ribbons'], !self.walkRibbons)
-                },
-              },
-              {
-                type: 'checkbox' as const,
-                label: 'Letter shared blocks',
-                checked: self.walkBlocks,
-                helpText: routesNote(self.comparedRows),
-                onClick: () => {
-                  self.setShown(['rows', 'blocks'], !self.walkBlocks)
-                },
-              },
-              {
-                type: 'checkbox' as const,
-                label: 'Order rows by shared sequence',
-                checked: self.walkRowOrder === 'shared',
-                helpText: routesNote(self.comparedRows),
-                onClick: () => {
-                  self.setWalkRowOrder(
-                    self.walkRowOrder === 'shared' ? undefined : 'shared',
-                  )
-                },
-              },
-            ]
-          : []),
-        ...(self.chosenLayoutMode === 'walkrows' &&
-        self.walkRowBars &&
-        self.walkRowGroupFields.length > 0
-          ? [{ label: 'Group by...', subMenu: this.walkRowGroupMenuItems() }]
           : []),
       ]
     },

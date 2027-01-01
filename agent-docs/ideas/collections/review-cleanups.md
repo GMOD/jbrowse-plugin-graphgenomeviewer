@@ -12,10 +12,9 @@ reason `src/synteny/ComparativeAdapterBase.ts` gives.
 
 ## Views and actions
 
-- `pane/fitViews.ts` (1506 lines) still holds the figure export (`figure` and
-  what it reads, at its end), which could move to a mixin above it. Its walk-row
-  sizing stays: `layoutBounds` and `canvasHeight` read the row pitch, and the
-  pitch reads this file's pads. `pane/graphViews.ts` is 2516 lines
+- `pane/fitViews.ts` (about 1,350 lines) has the figure export (`figure` and
+  what it reads, at its end), which could move to a mixin above it.
+  `pane/graphViews.ts` is about 2,250 lines
 - Viewport placement (`keepDrawingInView`, `setTransform` to `zoomToFit` in
   `pane/settingActions.ts`) could become `viewportActions.ts`, below
   `settingActions` and `loadActions`, which call into it

@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded by ADR-050
 summary:
   'Walk rows take their runs from the worker and paint them through render-core
   spanMark; the step budget no longer bounds them'
@@ -9,7 +9,8 @@ summary:
 
 ## Status
 
-Accepted (2026-10-09).
+Superseded by [ADR-050](adr-050-no-walk-rows.md), which removed walk rows on
+2027-01-01. Accepted 2026-10-09.
 
 ## Context
 
@@ -36,8 +37,7 @@ chr22:20.0-20.1 Mb's 84k. The gbz-base route, which caps nodes, drew KIV-2.
 ## Consequences
 
 KIV-2 every haplotype draws in 2.2-2.8 s; chr22:20.0-20.1 Mb every haplotype
-draws in 2.1 s where SVG bars took 4.8 s. GRAPH_TRACK.md and
-GRAPH_SCALE_AND_LOD.md hold the measurements.
+draws in 2.1 s where SVG bars took 4.8 s.
 
 The tables still cross to the main thread, since a repeat pick re-slices the
 walks by the repeat's own array (`walkRowRuns` on the main thread, about 80 ms

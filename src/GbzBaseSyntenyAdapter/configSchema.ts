@@ -86,12 +86,13 @@ const GbzBaseSyntenyAdapter = ConfigurationSchema(
     readsIndex: tabixIndexSchema('GbzBaseReadsIndex'),
     /**
      * #slot
-     * A tab-separated table of per-sample metadata, which the graph view's
-     * walk rows group by ("Group by..."). Its header row names the columns
+     * A tab-separated table of per-sample metadata, by whose columns a tube
+     * map splits into panels (`facet.field`) and colours its tubes
+     * (`tubes.encoding.color`). Its header row names the columns
      * (`population`, `superpopulation`, ...), and its first column is the
-     * walk's sample (`HG00097`) or haplotype (`HG00097#1`). Empty means no
-     * grouping. A `color` column (`#rgb` or `#rrggbb`) colours that
-     * haplotype's lifted walk in the graph display.
+     * walk's sample (`HG00097`) or haplotype (`HG00097#1`). Empty is no
+     * table. A `color` column (`#rgb` or `#rrggbb`) colours that haplotype's
+     * lifted walk in the graph display.
      */
     samplesTsvLocation: fileLocationSlot(''),
     /**

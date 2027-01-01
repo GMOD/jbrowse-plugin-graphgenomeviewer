@@ -32,10 +32,9 @@ a drag or a wheel on the canvas is the host's, as on any track.
 A cut cannot be extrapolated past its edge, so the display's settle clock, woken
 by the host's debounced `coarseDynamicBlocks`, re-cuts once the window leaves
 `cutRegion`: the window plus a window-width each side on a layout the host
-places (`hostCut`), narrowed to fit under `data.limits.bp`. Force, ordered and
-walk rows are cut to the window alone (`cutMargins`): the first two draw a
-picture of it, and walk rows' bars are lengths through it. Switching between the
-two kinds re-cuts at once.
+places (`hostCut`), narrowed to fit under `data.limits.bp`. Force and ordered
+draw a picture of the window and are cut to it alone (`cutMargins`). Switching
+between the two kinds re-cuts at once.
 
 Past the cap the display's phase is `tooLarge`, and core's banner offers Force
 load, which raises `data.limits.bp` to the window and cuts it. A canceled cut is
@@ -60,8 +59,7 @@ node, so the strip and the graph cannot disagree about a hue. `fitPadTop` leaves
 the strip's zone clear, the label layout reserves it, and the legends start
 under it. The lit node's `nodeReferenceSpan` is boxed on the strip with a leader
 to its node, and a hovered bubble name lights the bubble's span the same way
-(`hoveredSpan`). A tube map has its own bands and walk rows' bars are lengths,
-so neither gets a strip.
+(`hoveredSpan`). A tube map has its own bands, so it gets no strip.
 
 A force drawing that follows the window (`followsWindow`) is cut from a snapped
 region wider than the view (`snappedCut`, 786 kb for a 400 kb view), since the
@@ -331,9 +329,8 @@ haplotype's path without its changes under 1 kb, one request a chromosome.
   is held by the track's files (`linesSource`, `linesKnown`)
 - The lines draw a window only where the walks' runs are folded in the worker
   (`foldsRuns`), at their floor or more, and where they part changes by
-  graph-fold's `APART_BP` (`WalkIndex.linesHeader`). In a tube map, walk rows or
-  Bandage's drawing the cap holds, and `heldOverCap` gives up a cut held from
-  lines
+  graph-fold's `APART_BP` (`WalkIndex.linesHeader`). In a tube map or Bandage's
+  drawing the cap holds, and `heldOverCap` gives up a cut held from lines
 - Every cut reads anew at its own fold (`threshold`), from the lines and the
   walk file both. Lines read for one fold can't be folded at a larger one where
   pieces of a contig would be joined
@@ -414,11 +411,11 @@ rebuild with, and the track shows that error.
   `auto` reads as many walks in full as fit, a list reads those for certain and
   then as many others as fit, `true` every one. A read of runs for a fold to
   threads takes the same value, so a Load keeps a view on the read it had
-- **Load** (the right-click item on a hollow node or its strip row, and the
-  button in its details, `loadInFull`) appends the haplotype, `sample#hap`, to
-  the list in the spec, in the order asked. The key lists them under "Always
-  read in full:", each with a × (`showLengthOnly`); **Load all N in full**
-  states `true`, listed as "every haplotype". `clearGraph` unsets a list
+- **Load** (the right-click item on a hollow node, and the button in its
+  details, `loadInFull`) appends the haplotype, `sample#hap`, to the list in the
+  spec, in the order asked. The key lists them under "Always read in full:",
+  each with a × (`showLengthOnly`); **Load all N in full** states `true`, listed
+  as "every haplotype". `clearGraph` unsets a list
 - A walk asked for that does not fit is in the cut's `abridged.missed`. The
   drawing is that cut's, the key's `missedNote` says so with the reader's
   advice, and a Load that just missed says it once as a session notice. No cut
@@ -498,16 +495,16 @@ so an excursion leaving inside the window is in the read; its rejoin is too
 unless it lies in a chunk past the read. A walk that never rejoins keeps the
 steps off the reference the read holds.
 
-From gfa-to-tabix 0.6.0 each walk row ends with `pv:i:`/`nx:i:`, the chunk its
-path's previous and next piece is filed under. A walk the read cuts off with no
-reference step to rejoin at reads on to that chunk, the reference between
-included, up to four chunks out, three rounds and the byte budget
+From gfa-to-tabix 0.6.0 each row of the walk file ends with `pv:i:`/`nx:i:`, the
+chunk its path's previous and next piece is filed under. A walk the read cuts
+off with no reference step to rejoin at reads on to that chunk, the reference
+between included, up to four chunks out, three rounds and the byte budget
 (`WalkReader.cut`). A contig that ends has no tag and is not followed; 0.5.0
 files have no tags and are not followed either. The tags add 0.8% to the chr22
 walk file, and the node and link files are byte-identical.
 
-Measured 2026-10-09, every haplotype, rows over the window against gbz-base's
-`walkRows` (bp and complete), both on bandage-core 8.2.0:
+Measured 2026-10-09, every haplotype, each walk's bp over the window and whether
+it spans it against gbz-base's, both on bandage-core 8.2.0:
 
 | where                                    | before    | rejoin in the read | and follow (0.6.0 files) |
 | ---------------------------------------- | --------- | ------------------ | ------------------------ |
@@ -571,26 +568,18 @@ The budget counts only the haplotypes asked for, so the notice asks for fewer
 haplotypes where no zoom fits, and a cut for every haplotype is offered fewer
 beside the zoom.
 
-Walk rows skip the step budget. Their cut (`walkRows` in the cut options)
-computes each row's on- and off-reference runs from the tables in the worker
-(bandage-core's `walkRowRuns`) and ships them beside the tables. The pane parses
-only the reference walk into its Graph, with every other walk named and
-stepless, takes the rows from the runs, and paints the bars through
-render-core's `spanMark` (`walkRowSpans.ts`). A layout that draws nodes parses
-the cut whole (`wholeGraph`). ADR-043 records the decision.
-
-A graph folded to threads skips it too. Where the track's zoom folds walks to
-threads (`foldsThreads`), the pane asks for the fold (`foldBelowBp` in the cut
-options), and the worker reads the window's walks as runs, which graph-walks
-takes from the tiles' rows and blocks units without decoding a step:
+A graph folded to threads skips the step budget. Where the track's zoom folds
+walks to threads (`foldsThreads`), the pane asks for the fold (`foldBelowBp` in
+the cut options), and the worker reads the window's walks as runs, which
+graph-walks takes from the tiles' rows and blocks units without decoding a step:
 `walkByteBudget` bounds the read and the node limit bounds the fold. The runs
 are read contained, and bandage-core's `foldThreadRuns` folds them to the graph
 `foldThreads` draws of the window's contained cut. A file whose header does not
 state `revisited:i:0`, runs graph-fold refuses, a reference path the user
-picked, walk rows, tube maps and reads keep the cut. A runs fold has no unfolded
-graph: the pickers, the path count and a row's hover list the cut's walks from
-the runs (`cutWalks`), and a folded node's hover counts only the reference nodes
-it holds, since sequence off the reference has no node names in runs.
+picked, tube maps and reads keep the cut. A runs fold has no unfolded graph: the
+pickers, the path count and a row's hover list the cut's walks from the runs
+(`cutWalks`), and a folded node's hover counts only the reference nodes it
+holds, since sequence off the reference has no node names in runs.
 
 The fold is made in the worker (`foldedRuns`, called by `GetSubgraph`) because
 it takes seconds over the cut a wide view holds. At chr12:65.6-66.4 Mb, every
@@ -625,30 +614,14 @@ haplotypes load in 5 ms and 20 ms where the text took 30 ms and 90 ms.
 
 In the browser at chr22:20.0–20.1 Mb, from showing the track to the graph drawn,
 every haplotype takes 3.3 s force-directed where GFA text took 3.7 s, and 12 s
-as a tube map and 18–19 s as walk rows through either handoff. Eight haplotypes
-take 1.5 s force-directed through either.
+as a tube map through either handoff. Eight haplotypes take 1.5 s force-directed
+through either.
 
 Drawing is what bounds every-haplotype views, measured 2026-10-08 on the beta.13
 host from the hosted files. FMMM takes 10–12 s in the worker at chr22:20.0–20.26
 Mb. The tube map's layout takes about 9 s on the main thread at 20.0–20.1 Mb. So
 the step budget stays at 4 M for both: a cut at 20.0–20.26 Mb reaches the view
 in 2–3 s, but draws in 13–23 s force-directed and in 47 s or more as a tube map.
-
-Walk rows, measured 2026-10-09 on the beta.11 host in headless Chrome from the
-hosted GRCh38 walk files, every haplotype, from navigation to drawn:
-
-| window             | steps  | runs → spans     | SVG bars                                     | spans                                     |
-| ------------------ | ------ | ---------------- | -------------------------------------------- | ----------------------------------------- |
-| KIV-2, 30.7 kb     | 4.41 M | 122,871 → 26,863 | refused by the step budget                   | 2.8 s cold, 2.2 s warm                    |
-| chr22:20.0–20.1 Mb | 1.37 M | 98,857 → 84,016  | 4.8 s view, 3.6 s track; 84,481 SVG elements | 2.1 s view, 2.2 s track; 465 SVG elements |
-
-The spans paint in 18–21 ms at KIV-2 and 58 ms at chr22, where the runs barely
-coalesce. The SVG bars and the spans give pixel-identical screenshots at KIV-2
-with 8 haplotypes and at chr22 with every haplotype; under the reference ramp
-they differ at 3.6% of pixels, by at most 55 of 255 in a channel, where a
-gradient's interpolation rounds differently. An earlier CPU profile put 27 s of
-React SVG work behind walk rows at chr22:20.0–20.1 Mb; the first draw there
-takes the 4.8 s above, and the SVG count is 84,481 at a 1,388 px pane, not 78k.
 
 The Rust builder's files (rows under their chunk's first base, a `chunk:i:`
 header, an `LN:i:` column after each node row) cut the same walks: 0.28 s for 8
@@ -764,10 +737,10 @@ from `haplotypeLanes`, under which `auto` gives every piece a row and holds each
 gutter against the reference, whatever `laneRibbons` says.
 
 The header's `#haplotype` lines are the lanes `getHeader` declares. A lane's
-contigs are named only in its walk rows, so `getRefNames` lists the anchor's
-contigs alone, and a window on a lane answers nothing: lane pairs are read
-inside the anchor's window (`lanePairsOnAnchor`, `lanePairBatches`). Records
-come back in the order the fetch names its lanes.
+contigs are named only in the walk file's rows, so `getRefNames` lists the
+anchor's contigs alone, and a window on a lane answers nothing: lane pairs are
+read inside the anchor's window (`lanePairsOnAnchor`, `lanePairBatches`).
+Records come back in the order the fetch names its lanes.
 
 `pairCoverage.test.ts` checks the aligner on a cut of AMY1
 (`test_data/amy1-cut.json.gz`): every adjacent pair's ribbons cover each node
@@ -839,28 +812,25 @@ Compared 2026-10-08 in Chrome against the gbz-base track on the genomes portal's
 config, at the loci the tutorial figures draw, one cold run each, time from
 navigation to drawn:
 
-| locus                                 | display      | walks        | gbz-base       |
-| ------------------------------------- | ------------ | ------------ | -------------- |
-| CFH, 4 lanes, 110 kb                  | lanes        | 2.8 s, 5 req | 7.5 s, 25 req  |
-| amylase, 5 lanes, 150 kb              | lanes        | 2.7 s, 5 req | 11.1 s, 43 req |
-| GSTT1, 10 lanes, 110 kb               | lanes        | 3.2 s, 5 req | 9.1 s, 23 req  |
-| FLNA / EMD inversion, 4 lanes, 90 kb  | lanes        | 2.7 s, 5 req | 11.8 s, 57 req |
-| KIV-2, 8 haplotypes, 31 kb            | force layout | 7.9 s, 7 req | 10.0 s, 25 req |
-| KIV-2, 8 haplotypes                   | walk rows    | 2.6 s, 7 req | 6.4 s, 17 req  |
-| amylase, 5 haplotypes                 | walk rows    | 2.4 s, 7 req | 8.0 s, 34 req  |
-| ABCA7 repeat, every haplotype, 1.5 kb | walk rows    | 3.8 s, 7 req | 13.3 s, 18 req |
+| locus                                | display      | walks        | gbz-base       |
+| ------------------------------------ | ------------ | ------------ | -------------- |
+| CFH, 4 lanes, 110 kb                 | lanes        | 2.8 s, 5 req | 7.5 s, 25 req  |
+| amylase, 5 lanes, 150 kb             | lanes        | 2.7 s, 5 req | 11.1 s, 43 req |
+| GSTT1, 10 lanes, 110 kb              | lanes        | 3.2 s, 5 req | 9.1 s, 23 req  |
+| FLNA / EMD inversion, 4 lanes, 90 kb | lanes        | 2.7 s, 5 req | 11.8 s, 57 req |
+| KIV-2, 8 haplotypes, 31 kb           | force layout | 7.9 s, 7 req | 10.0 s, 25 req |
 
 The lanes draw the same pictures: the same contigs and frames (amylase's 1.5×
 and 3×), offset by a few bp to 1 kb. The KIV-2 cuts hold the same 15,808 nodes
-and the same row lengths. The amylase and ABCA7 cuts hold fewer nodes (9,658
+and the same walk lengths. The amylase and ABCA7 cuts hold fewer nodes (9,658
 against 11,122, and 11,566 against 14,454) because gbz-base's cut runs on to the
 end of each snarl. Cut in Node over the window and a window each side, 452 ABCA7
 haplotypes hold one walk in both, each shorter from the walk files by a flank of
-1.9 kb or more, 2.6 kb in most, so the rows differ from each other as they did.
+1.9 kb or more, 2.6 kb in most, so the walks differ from each other as they did.
 
 At the ABCA7 VNTR's TRGT record (chr19:1,049,406-1,050,096), measured 2026-10-09
-with every haplotype, all 462 walk rows match gbz-base's to the bp since walks
-are followed to where they rejoin (above). gbz-base's cut at its default context
-and snarls there breaks GRCh38's path at 1,051,927-1,051,934 and reads those
-four walks as partial; the comparison used the cut that holds the whole
-reference path.
+with every haplotype, all 462 walks match gbz-base's to the bp since walks are
+followed to where they rejoin (above). gbz-base's cut at its default context and
+snarls there breaks GRCh38's path at 1,051,927-1,051,934 and reads those four
+walks as partial; the comparison used the cut that holds the whole reference
+path.

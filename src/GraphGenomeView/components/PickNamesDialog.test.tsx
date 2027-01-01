@@ -1,30 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
-import ChooseSamplesDialog from './ChooseSamplesDialog'
 import ChooseWalksDialog from './ChooseWalksDialog'
-
-test('samples picked that this cut holds no walk of are listed, and kept on confirm', () => {
-  const setWalkRowSamples = vi.fn()
-  render(
-    <ChooseSamplesDialog
-      model={{
-        walkRowSampleChoices: { samples: ['HG002', 'HG005'], disagreeing: [] },
-        walkRowSamples: ['HG005', 'HG002#1', 'NA19240'],
-        setWalkRowSamples,
-      }}
-      onClose={() => {}}
-    />,
-  )
-  for (const name of ['HG005', 'HG002#1', 'NA19240']) {
-    expect(screen.getByRole('button', { name })).toBeTruthy()
-  }
-  fireEvent.click(screen.getByText('Show these samples'))
-  expect(setWalkRowSamples).toHaveBeenCalledWith([
-    'HG005',
-    'HG002#1',
-    'NA19240',
-  ])
-})
 
 test('the walks dialog lists only the walks of this cut, the others lifted being kept without it', () => {
   const liftAmongChoices = vi.fn()
@@ -46,23 +22,27 @@ test('the walks dialog lists only the walks of this cut, the others lifted being
   expect(liftAmongChoices).toHaveBeenCalledWith(['HG002#1#chr6'])
 })
 
-test('a cut that lands while the dialog is open changes the samples it offers', () => {
-  const dialog = (samples: string[]) => (
-    <ChooseSamplesDialog
+test('a cut that lands while the dialog is open changes the haplotypes it offers, and keeps those picked', () => {
+  const liftAmongChoices = vi.fn()
+  const dialog = (walks: string[]) => (
+    <ChooseWalksDialog
       model={{
-        walkRowSampleChoices: { samples, disagreeing: [] },
-        walkRowSamples: ['NA19240'],
-        setWalkRowSamples: () => {},
+        walkChoices: walks.map(name => ({ name })) as never,
+        walkLayers: [{ walk: 'NA19240#1#chr6' }] as never,
+        walkLabel: (name: string) => name,
+        liftAmongChoices,
       }}
       onClose={() => {}}
     />
   )
-  const { rerender } = render(dialog(['HG002']))
-  rerender(dialog(['HG002', 'HG005']))
+  const { rerender } = render(dialog(['HG002#1#chr6', 'NA19240#1#chr6']))
+  rerender(dialog(['HG002#1#chr6', 'HG005#1#chr6']))
   fireEvent.mouseDown(screen.getByRole('combobox'))
   expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual([
-    'HG002',
-    'HG005',
-    'NA19240',
+    'HG002#1#chr6',
+    'HG005#1#chr6',
+    'NA19240#1#chr6',
   ])
+  fireEvent.click(screen.getByText('Highlight these'))
+  expect(liftAmongChoices).toHaveBeenCalledWith(['NA19240#1#chr6'])
 })

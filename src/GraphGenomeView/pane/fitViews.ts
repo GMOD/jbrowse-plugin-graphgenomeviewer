@@ -10,16 +10,6 @@ import { rowLabelBox } from '@jbrowse/bandage-core/graphLabels'
 import { keyColumnPx, keyHeightPx } from '@jbrowse/bandage-core/keyColumn'
 import { LEGEND_INSET_PX } from '@jbrowse/bandage-core/labelLayout'
 import { FIT_PADDING } from '@jbrowse/bandage-core/layout/fitAssumptions'
-import {
-  barEnd,
-  boxesGenes,
-  rowPitch,
-  walkRowReadoutAt,
-} from '@jbrowse/bandage-core/layout/walkRowDraw'
-import {
-  walkRowLabels,
-  walkRowsExtent,
-} from '@jbrowse/bandage-core/layout/walkRowLayout'
 import { layoutModeByValue } from '@jbrowse/bandage-core/layoutModes'
 import {
   countedNodes,
@@ -59,11 +49,9 @@ import { walkPosition } from '@jbrowse/bandage-core/walkKey'
 import { KEY_MIN_WIDTH_PX } from '../components/legendStyles'
 import { DEFAULT_FRAME } from '../frame'
 import { cutRuleOf, hostWindow, paneWindow } from '../host'
-import { measureReadout } from '../readoutMeasure'
 import { trackedDpr } from '../trackedDpr'
 import { referenceTubePx } from '../tubeMapPanels'
 import { positionsWithout } from '../viewWindow'
-import { sectionHeadersPx, sectionPlacement } from '../walkRowGroups'
 import { withHostViews } from './hostViews'
 import { countedDown } from './mirrored'
 import { fadeEntering } from './morph'
@@ -86,10 +74,6 @@ import type { BuildView } from './paneBase'
 import type { FrameParts } from './viewFrame'
 import type { FacetGrid, FacetSetting } from '@jbrowse/bandage-core/facetGrid'
 import type { Ruler } from '@jbrowse/bandage-core/layout/fitAssumptions'
-import type {
-  GeneGaps,
-  RowPitch,
-} from '@jbrowse/bandage-core/layout/walkRowDraw'
 import type { Renderer } from '@jbrowse/bandage-core/renderer/types'
 import type { TrackFit } from '@jbrowse/bandage-core/trackFit'
 import type { Graph, LayoutResult } from '@jbrowse/bandage-core/types'
@@ -265,19 +249,6 @@ const PAST_VIEW_KEY_PX = 34
 // the key mounts after the cut can land, and nothing lays the cut out again
 export const KEY_LAYOUT_BAND_PX = 115
 
-export function walkRowGeneKey(
-  pitch: RowPitch | undefined,
-  hasGenes: boolean,
-  gaps: GeneGaps | undefined,
-): GeneGaps | undefined {
-  if (!pitch || !hasGenes) {
-    return undefined
-  }
-  return boxesGenes(pitch.rowPx, pitch.barPx)
-    ? gaps
-    : { untracked: 0, unread: 0, ...gaps, crowded: true }
-}
-
 export const withFitViews = withHostViews
   .views(self => ({
     // `paneHeight` replaces the built-in ceiling rather than adding a second
@@ -307,50 +278,8 @@ export const withFitViews = withHostViews
     get fitRoom(): number {
       return self.host ? this.canvasHeight : this.paneCeiling
     },
-    // Walk rows pack to fill the pane, as the strip does, so every walk of a
-    // cohort is on screen; rows too thin to letter put their names and
-    // readouts on hover
-    get walkRowPitch(): RowPitch | undefined {
-      const bars = self.walkRowBars
-      if (!bars) {
-        return undefined
-      }
-      return rowPitch(
-        bars.rows.length + 1,
-        this.fitRoom -
-          this.fitPadTop -
-          this.fitPadBottom -
-          sectionHeadersPx(self.walkRowGroups?.sections ?? []),
-      )
-    },
-    // Where each walk row and section header sits at the rows' pitch
-    get walkRowPlacement() {
-      const pitch = this.walkRowPitch
-      return pitch
-        ? sectionPlacement(self.walkRowGroups?.sections ?? [], pitch.rowPx)
-        : undefined
-    },
-    // What the walk-rows key says of genes: where they went unread, or one
-    // note that rows this thin box none, as the walk strip's key says
-    get walkRowGeneKey() {
-      return walkRowGeneKey(
-        this.walkRowPitch,
-        !!self.walkRowGenes?.size,
-        self.walkRowGeneGaps,
-      )
-    },
-    // Walk rows label from the bars themselves, which follow the selected
-    // repeat and sample filter that the layout, run once per cut, cannot
     get drawnRowLabels() {
-      const place = this.walkRowPlacement
-      const labels = walkRowLabels(
-        self.walkRowBars,
-        self.layoutResult,
-        this.walkRowPitch,
-      )
-      return self.walkRowBars && place
-        ? labels.map((l, i) => ({ ...l, y: place.rowY(i) }))
-        : labels
+      return self.layoutResult?.rowLabels ?? []
     },
     // The row labels on the canvas, each at its pane px `top`. A row scrolled
     // out is dropped rather than clamped to the edge, so a label never points
@@ -373,28 +302,11 @@ export const withFitViews = withHostViews
     // zoomToFit. On a reference-bp layout x is the cut window rather than
     // how far the drawing reaches: an allele anchored far outside it is a
     // fact about the graph, not a reason to draw the window at 6% of the
-    // frame. Walk rows reach as far as the bars on screen, which a repeat
-    // pick or a sample filter narrows after the layout ran, and far enough
-    // that each readout is drawn whole beside its bar.
+    // frame.
     get layoutBounds() {
       const layout = self.layoutResult
-      const bars = self.walkRowBars
-      const rowsExtent =
-        bars && layout?.extent
-          ? walkRowsExtent(bars, this.walkRowPitch, {
-              widthPx: this.drawingWidth - this.fitPadLeft - FIT_PADDING,
-              measure: measureReadout,
-              comparing: self.rowVisitsNeeded,
-            })
-          : undefined
       return layout
-        ? drawingBounds(layout, {
-            region: self.axisRegion,
-            extent: rowsExtent && {
-              ...rowsExtent,
-              maxY: rowsExtent.maxY + (this.walkRowPlacement?.headersPx ?? 0),
-            },
-          })
+        ? drawingBounds(layout, { region: self.axisRegion })
         : undefined
     },
     // The key's column down the pane's right edge. A faceted pane mounts no
@@ -422,8 +334,7 @@ export const withFitViews = withHostViews
     get framedLegendSize() {
       return self.keyFrame ?? self.legendSize
     },
-    // How far the drawing, walk rows and their readouts reach: to the key's
-    // column
+    // how far the drawing reaches: to the key's column
     get drawingWidth() {
       return self.paneWidth - this.keyColumnPx
     },
@@ -444,68 +355,6 @@ export const withFitViews = withHostViews
               referenceStripZonePx: self.referenceStripZonePx,
             }),
       )
-    },
-    // Row i's readout as the pane places it, measured as it is drawn
-    walkRowReadoutOf(i: number) {
-      const bars = self.walkRowBars
-      return bars
-        ? walkRowReadoutAt(
-            bars,
-            i,
-            {
-              scaleX: self.scaleX,
-              translateX: self.translateX,
-              width: this.drawingWidth,
-              measure: measureReadout,
-            },
-            { comparing: self.rowVisitsNeeded },
-          )
-        : undefined
-    },
-    // A hovered row's label and its readout in full, while its rows are too
-    // thin to draw readouts or where the line drawn leaves some of it out
-    get hoveredWalkRowText() {
-      const i = self.walkRowList.findIndex(r => r.name === self.hoveredWalkRow)
-      const row = self.walkRowList[i]
-      const at = row ? this.walkRowReadoutOf(i) : undefined
-      return row &&
-        at &&
-        (this.walkRowPitch?.readouts === false || at.full !== at.shown)
-        ? { label: row.label, readout: at.full }
-        : undefined
-    },
-    // The walk row under a pane point, as its index among the reference row
-    // and the rows below it, where the point is on its bar or, for a line
-    // that leaves some of its readout out, between the bar's end and the
-    // line's
-    walkRowAt(screenX: number, screenY: number) {
-      const bars = self.walkRowBars
-      const pitch = this.walkRowPitch
-      const place = this.walkRowPlacement
-      if (!bars || !pitch || !place) {
-        return undefined
-      }
-      const i = place.rowAt(
-        (screenY - self.translateY) / self.scaleY,
-        bars.rows.length + 1,
-      )
-      const row = self.walkRowList[i]
-      const y = place.rowY(i) * self.scaleY + self.translateY
-      const bp = (screenX - self.translateX) / self.scaleX - bars.origin
-      const at = row && pitch.readouts ? this.walkRowReadoutOf(i) : undefined
-      const endX = row
-        ? (bars.origin + barEnd(row)) * self.scaleX + self.translateX
-        : 0
-      const overCut =
-        !!at &&
-        at.full !== at.shown &&
-        screenX >= endX &&
-        screenX <= at.x + measureReadout(at.shown)
-      return row &&
-        Math.abs(screenY - y) <= pitch.barPx / 2 + 2 &&
-        ((bp >= 0 && bp <= barEnd(row)) || overCut)
-        ? i
-        : undefined
     },
     // Room over a tube map for the rows its genes need, one inside the
     // padding and one more for each further gene that overlaps it, and
@@ -853,8 +702,7 @@ export const withFitViews = withHostViews
     },
     // The height of the whole drawing's key, in view or not, so a row that
     // comes and goes with a pan leaves the drawing where it is. Within one
-    // layout it only grows (fullKeyFrame): walk rows box their genes or not by the height
-    // this leaves them, and the key says which
+    // layout it only grows (fullKeyFrame)
     get keyBandWanted() {
       const measured = self.fullKeyFrame || this.framedLegendSize.height
       const height =
@@ -1345,14 +1193,10 @@ export const withFitViews = withHostViews
     ) {
       const { graph, nodeById, layoutResult, deletionDrawing } = self
       const spec = self.resolvedSpec
-      // walk rows' overlay draws every bar, the reference's among them;
-      // its nodes stay in the hit index, so hovering the bar finds them
       const inputs =
         layoutResult &&
         deletionDrawing &&
-        layoutGeometryInputs(layoutResult, deletionDrawing, {
-          drawsRows: !!self.walkRowBars,
-        })
+        layoutGeometryInputs(layoutResult, deletionDrawing)
       return graph && nodeById && inputs && spec
         ? {
             ...inputs,
@@ -1376,8 +1220,7 @@ export const withFitViews = withHostViews
   .views(self => ({
     // What a hit test reads of the drawing on the canvas, off the options it
     // was built from and the batch it gave. The layout's own positions and
-    // the live scale are tested: walk rows' overlay draws the bars of nodes
-    // the batch holds none of, and a point is in the scale on screen, which
+    // the live scale are tested: a point is in the scale on screen, which
     // the batch's own may trail. Facet panels draw no path's colours
     get drawn() {
       const { nodePositions } = self
@@ -1437,21 +1280,18 @@ export const withFitViews = withHostViews
       const on = positions.find(position => position.onWalk)
       return node && (on ? on.at : 'not on this walk')
     },
-    // Why the drawing cannot be written as SVG, which draws the canvas's
-    // nodes, or walk rows' bars
+    // why the drawing cannot be written as SVG, which draws the canvas's nodes
     get figureUnavailable() {
       return !self.layoutResult
         ? 'Nothing is drawn yet'
-        : self.walkRowGroups
-          ? 'The SVG export cannot group walk rows yet: set Group by... to None first'
-          : self.drawsNodes || self.walkRowBars
-            ? undefined
-            : `${layoutModeByValue(self.chosenLayoutMode).label} draws a picture of its own, which the SVG export does not`
+        : self.drawsNodes
+          ? undefined
+          : `${layoutModeByValue(self.chosenLayoutMode).label} draws a picture of its own, which the SVG export does not`
     },
-    // The drawing as a standalone SVG with its genes, its lifted walks' keys,
-    // facet panels and the strip of walk rows; see figureSvg. A track's is
-    // the scene its pane shows, framed as the screen frames it and cut where
-    // the screen cuts it, its key above. A view's own pane fits it.
+    // The drawing as a standalone SVG with its genes, its lifted walks' keys
+    // and its facet panels; see figureSvg. A track's is the scene its pane
+    // shows, framed as the screen frames it and cut where the screen cuts it,
+    // its key above. A view's own pane fits it.
     figure() {
       const { graph, layoutResult } = self
       const framed = !!self.host && !self.facetGrid
@@ -1467,7 +1307,6 @@ export const withFitViews = withHostViews
               growMaxHeight: undefined,
               frame: framed ? 'view' : 'cut',
               walks: self.pickedWalkLayers.map(walkSpecOf),
-              rows: { ...self.drawnSpec.rows, show: !!self.walkStripRows },
               genes: self.genesSpec,
             },
             view: framed
@@ -1477,16 +1316,6 @@ export const withFitViews = withHostViews
               ? [...(self.backboneGenes ?? []), ...self.ownGenes]
               : undefined,
             siteGenes: self.showGenes ? self.siteGenes : undefined,
-            walkRows: self.walkRowBars,
-            walkRowPitch: self.walkRowPitch,
-            rowGenes: self.walkRowGenes,
-            rowGeneGaps: self.walkRowGeneGaps,
-            rowAnnotation: self.walkRowAnnotation,
-            walkStrip: self.walkStripRows && {
-              rows: self.walkStripRows,
-              rowGenes: self.walkRowGenes,
-              rowGeneGaps: self.walkRowGeneGaps,
-            },
           })
         : undefined
     },

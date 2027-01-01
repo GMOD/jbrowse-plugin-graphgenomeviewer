@@ -2,8 +2,8 @@ import { gfaTables } from '@jbrowse/bandage-core/gfa/gfaTables'
 import { layoutEngine } from '@jbrowse/bandage-core/layoutEngines'
 import { types } from '@jbrowse/mobx-state-tree'
 
-import { walkCutFor } from '../GfaTabixAdapter/walkCut.ts'
 import { ggvSpec } from '../graphSpec/hostSpec'
+import { sentAbridged } from '../hollowWalks'
 import { hoverInRegion } from '../hoverSync/lgvHover'
 import { legendSections } from './legendSections'
 import { fakeRenderer } from './modelTestSupport'
@@ -149,7 +149,7 @@ const keysOff = (model: ReturnType<typeof createView>) =>
 
 // the cut as the adapter hands it over, with what it left hollow
 const cutOf = (tables: GraphTables, abridged?: AbridgedCut) =>
-  walkCutFor(tables, { start: 32000000, end: 32001900 }, false, abridged)
+  abridged ? { ...tables, abridged: sentAbridged(abridged) } : tables
 
 const hollowWalk = (name: string, loadable = true): AbridgedWalk => ({
   name,
@@ -1126,30 +1126,6 @@ describe('canceling and retrying', () => {
     expect(mockRpcCall).not.toHaveBeenCalled()
   })
 
-  test('picking a sample in walk rows fetches nothing, since its bar is drawn the same', async () => {
-    const tables = gfaTables(
-      [
-        GFA,
-        'W\tGRCh38\t0\tchr6\t32000000\t32001900\t>s1>s3',
-        'W\tNA20809\t2\tCM094351.1\t31900800\t31903000\t>s1>h1>s3',
-      ].join('\n'),
-    )
-    tables.walks.abridgedSteps = Float64Array.from([Number.NaN, 40])
-    mockRpcCall.mockImplementation((_sid: unknown, method: string) =>
-      method === 'GetSubgraph'
-        ? Promise.resolve(tables)
-        : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
-    )
-    const model = attachedView({ spec: { layout: { mode: 'walkrows' } } })
-    await vi.waitFor(() => {
-      expect(model.hasGraph).toBe(true)
-    })
-    mockRpcCall.mockClear()
-    model.setWalkRowSamples(['NA20809'])
-    expect(model.walksWanted).toEqual([])
-    expect(mockRpcCall).not.toHaveBeenCalled()
-  })
-
   test('a tube map over walks a cut left hollow draws that cut: the cut already read as many walks in full as fit, and the spec is left as it was', async () => {
     const tables = gfaTables(
       [
@@ -1181,36 +1157,6 @@ describe('canceling and retrying', () => {
     expect(model.statedSpec.data?.unabridged).toBeUndefined()
   })
 
-  test('turning on ribbons in walk rows reads the routes of the rows they would leave out', async () => {
-    const tables = gfaTables(
-      [
-        GFA,
-        'W\tGRCh38\t0\tchr6\t32000000\t32001900\t>s1>s3',
-        'W\tNA20809\t2\tCM094351.1\t31900800\t31903000\t>s1>h1>s3',
-      ].join('\n'),
-    )
-    tables.nodes.placeholders = Uint8Array.from(tables.nodes.names, name =>
-      name === 'h1' ? 1 : 0,
-    )
-    tables.walks.abridgedSteps = Float64Array.from([Number.NaN, 40])
-    mockRpcCall.mockImplementation((_sid: unknown, method: string) =>
-      method === 'GetSubgraph'
-        ? Promise.resolve({
-            ...tables,
-            abridged: abridgedOf([hollowWalk(NA20809)]),
-          })
-        : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
-    )
-    const model = attachedView({ spec: { layout: { mode: 'walkrows' } } })
-    await vi.waitFor(() => {
-      expect(model.hasGraph).toBe(true)
-    })
-    expect(model.walksWanted).toEqual([])
-    model.setShown(['rows', 'ribbons'], true)
-    expect(model.walksWanted).toEqual(['NA20809#2#CM094351.1'])
-    expect(model.statedSpec.data?.unabridged).toBeUndefined()
-  })
-
   test('a cut option changed on a drawn view cuts again with it', async () => {
     answerCutsWith(GFA)
     const model = attachedView()
@@ -1226,25 +1172,6 @@ describe('canceling and retrying', () => {
     })
   })
 
-  test('a sample filter over whole walks fetches nothing', async () => {
-    answerCutsWith(
-      gfaTables(
-        [
-          GFA,
-          'W\tGRCh38\t0\tchr6\t32000000\t32001900\t>s1>s3',
-          'W\tNA20809\t2\tCM094351.1\t31900800\t31903000\t>s1>h1>s3',
-        ].join('\n'),
-      ),
-    )
-    const model = attachedView({ spec: { layout: { mode: 'walkrows' } } })
-    await vi.waitFor(() => {
-      expect(model.hasGraph).toBe(true)
-    })
-    mockRpcCall.mockClear()
-    model.setWalkRowSamples(['NA20809'])
-    expect(mockRpcCall).not.toHaveBeenCalled()
-  })
-
   test('a layout change that changes the cut cuts once', async () => {
     answerCutsWith(GFA)
     const model = attachedView()
@@ -1252,11 +1179,9 @@ describe('canceling and retrying', () => {
       expect(model.hasGraph).toBe(true)
     })
     mockRpcCall.mockClear()
-    void model.switchLayout('walkrows')
+    void model.switchLayout('tubemap')
     expect(mockRpcCall).toHaveBeenCalledTimes(1)
-    expect(mockRpcCall.mock.calls[0]?.[2]).toMatchObject({
-      opts: { walkRows: true },
-    })
+    expect(mockRpcCall.mock.calls[0]?.[2]?.opts).not.toHaveProperty('links')
   })
 
   test('closing the graph forgets the walks it read in full by name', async () => {
@@ -1499,7 +1424,7 @@ describe('reads', () => {
       },
     ]
     mockReadFile.mockResolvedValue('name\tpopulation\nalt\tYRI\n')
-    await model.loadWalkRowSampleTable()
+    await model.loadSamplesTsv()
     model.setTubeMapColorBy('population')
     expect(model.tubeMapColoring?.field).toBe('population')
     expect(model.tubeMapKeys.values).toBeUndefined()
@@ -1565,8 +1490,8 @@ describe('reads', () => {
 
   test.each([
     ['force', true],
-    // a cut with no walks draws no rows, and walk rows fall back to force
-    ['walkrows', true],
+    // a cut with no walks draws no tubes, and a tube map falls back to force
+    ['tubemap', true],
   ])(
     'a %s layout keys deep alleles as off the reference: %s',
     async (layoutMode, keyed) => {
@@ -1832,7 +1757,7 @@ describe("a lifted walk's samples sheet colour", () => {
       loadedRegion: ON_HG38,
     })
     await model.load()
-    await model.loadWalkRowSampleTable()
+    await model.loadSamplesTsv()
     model.setWalkLayers(layers)
     return new Map(
       model.walkLift?.walks.map(w => [w.name, w.encoding.value]) ?? [],

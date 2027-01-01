@@ -252,12 +252,10 @@ describe('performance instrumentation', () => {
     model.setHoveredNode('1+', { x: 5, y: 5 })
     model.setHoveredTube({ track: 1 })
     model.setHoveredRowWalks(['A#1#ctg'])
-    model.setStripHover({ row: 'A#1#ctg', offset: 3 })
     model.clearGraph()
     expect(model.hoveredAt).toBeNull()
     expect(model.hoveredTube).toBeNull()
     expect(model.hoveredRowWalks).toEqual([])
-    expect(model.stripHover).toBeNull()
   })
 
   test('clearGraph drops the source with the graph, so the import form is not a view still loading', async () => {
@@ -644,6 +642,30 @@ describe('layoutMode', () => {
     expect(model.layoutResult).toBe(fmmm)
   })
 
+  test('the Layout menu lists force-directed once per engine', async () => {
+    rpcRespond()
+    const model = stateModelFactory().create({
+      type: 'GraphGenomeView',
+      spec: { layout: { mode: 'force' } },
+    })
+    await model.loadGFA(WALKED_GFA, 'walks')
+    const layoutItems = () =>
+      (
+        model.graphMenuItems()[0] as {
+          subMenu: (MenuItem & { onClick: () => void })[]
+        }
+      ).subMenu.filter(item => /FMMM|Stress/.test(item.label ?? ''))
+    expect(layoutItems().map(item => item.label)).toEqual([
+      'FMMM (Bandage-style)',
+      'Stress layout',
+    ])
+    // the graph has a reference, so it opens level
+    expect(layoutItems().map(item => item.checked)).toEqual([false, true])
+    layoutItems()[0]!.onClick()
+    expect(model.chosenLayoutEngine).toBe('fmmm')
+    expect(layoutItems().map(item => item.checked)).toEqual([true, false])
+  })
+
   test('the node cap lays out again only a layout that draws nodes', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     rpcRespond()
@@ -654,7 +676,7 @@ describe('layoutMode', () => {
     await layoutsSettled(model)
     expect(String(model.error)).toMatch(/too large to draw/i)
 
-    await model.switchLayout('walkrows')
+    await model.switchLayout('tubemap')
     expect(model.error).toBeUndefined()
     const drawn = model.layoutResult
     model.setMaxGraphNodes(5000)

@@ -1,16 +1,16 @@
 import { parsePanSN } from '@jbrowse/bandage-core/alleleProjection/projectAlleles'
 import { formatBp } from '@jbrowse/bandage-core/graphLabels'
-import { referenceWalkName } from '@jbrowse/bandage-core/layout/walkRows'
 import { panSNHaplotype, panSNSample } from '@jbrowse/bandage-core/pansn'
 import { pathOrigin } from '@jbrowse/bandage-core/pathAnchoring'
+import { referenceWalkName } from '@jbrowse/bandage-core/referenceWalk'
 import { referenceBoxes } from '@jbrowse/bandage-core/tubeMap/axis'
 import { drawTubeMapHighlight } from '@jbrowse/bandage-core/tubeMap/draw'
 import { walksThrough } from '@jbrowse/bandage-core/walksThrough'
 import { groupKeyComparator } from '@jbrowse/core/util/groupKeys'
 
-import { columnValueOf, groupsByColumn, plural } from './walkRowGroups'
+import { columnValueOf, groupsByColumn, plural } from './sampleColumns'
 
-import type { SampleRow } from './walkRowGroups'
+import type { FacetColumn, SampleRow } from './sampleColumns'
 import type { FacetBy } from '@jbrowse/bandage-core/facetGrid'
 import type { TubeMapDrawing } from '@jbrowse/bandage-core/layout/tubeMapLayout'
 import type { TubeMapPicture } from '@jbrowse/bandage-core/tubeMap/draw'
@@ -46,7 +46,7 @@ export const TUBE_MAP_PANELS: { field: '' | FacetBy; label: string }[] = [
 // in the order a JBrowse Group by sorts them
 export type TubeMapPanelSplit =
   | { by: FacetBy; sort?: readonly string[] }
-  | { by: 'column'; field: string; table: SampleRow[]; sort?: string[] }
+  | ({ by: 'column'; table: SampleRow[] } & FacetColumn)
 
 export interface TubeMapPanelGroup {
   key: string
@@ -198,7 +198,6 @@ export function tubeMapPanelGroups(
       names,
       name => keyOf(walkOf(name)),
       split,
-      'sample',
       name => parsePanSN(walkOf(name)).sample,
     ).map(({ key, members, title }) => ({ key, paths: members, label: title }))
   }

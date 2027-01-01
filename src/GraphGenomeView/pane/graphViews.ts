@@ -35,23 +35,9 @@ import {
   walkLayerOf,
   walkSpecOf,
 } from '@jbrowse/bandage-core/grammar/resolve'
+import { FACET_BY } from '@jbrowse/bandage-core/grammar/spec'
 import { labelledNodeLengths } from '@jbrowse/bandage-core/graphLabels'
 import { transformedGraph } from '@jbrowse/bandage-core/graphTransform'
-import { walkNamesRow } from '@jbrowse/bandage-core/layout/rowInks'
-import {
-  sharedRowOrder,
-  walkRowBlocks,
-  walkRowLinks,
-} from '@jbrowse/bandage-core/layout/walkRowLinks'
-import {
-  walkRowRuns,
-  walkRowsOf,
-} from '@jbrowse/bandage-core/layout/walkRowRuns'
-import {
-  filterSamples,
-  rowHaplotype,
-  walkRows,
-} from '@jbrowse/bandage-core/layout/walkRows'
 import {
   layoutModeByValue,
   modeUsesLayoutEngine,
@@ -76,7 +62,6 @@ import {
   backboneAssembly,
   featuresOnBackbone,
   graphBackbone,
-  keyReferenceName,
   referenceLabel,
 } from '@jbrowse/bandage-core/reference'
 import {
@@ -146,7 +131,7 @@ import {
   REPEAT_ADAPTER_TYPES,
   pickRepeatTrack,
 } from '../repeats/repeatFeatures'
-import { withCalls } from '../repeats/walkCalls'
+import { metadataColumns } from '../sampleColumns'
 import {
   TINTED_TUBES,
   boxOf,
@@ -163,12 +148,6 @@ import {
   ownPinsInWindow,
 } from '../viewWindow'
 import {
-  groupByOf,
-  groupWalkRows,
-  metadataColumns,
-  sectionIndexOf,
-} from '../walkRowGroups'
-import {
   DEFAULT_MAX_GRAPH_NODES,
   MAX_GRAPH_REGION_BP,
   TUBE_MAP_MODES,
@@ -178,15 +157,14 @@ import {
 } from './paneBase'
 
 import type { SubgraphRegion } from '../../GetSubgraph'
-import type { WalkCut } from '../../GfaTabixAdapter/walkCut.ts'
 import type { GraphDrawing } from '../../graphDrawing'
 import type { LinksDrawn } from '../../linksDrawn'
 import type { SiteWidthField } from '../../sitesDrawn'
 import type { TrackGene } from '../genes/geneFeatures'
 import type { HoverHighlight } from '../hoverHighlight'
+import type { FacetColumn } from '../sampleColumns'
 import type { TubeMapPanelSplit } from '../tubeMapPanels'
 import type { ViewWindow } from '../viewWindow'
-import type { WalkRowGroupBy } from '../walkRowGroups'
 import type { ScreenTransform } from './keepInView'
 import type { MinigraphBubble } from '@jbrowse/bandage-core/bubbles/bubbleLine'
 import type { FacetSetting } from '@jbrowse/bandage-core/facetGrid'
@@ -208,19 +186,6 @@ import type { FileLocation } from '@jbrowse/core/util/types'
 
 const NO_GRAPH: Graph = { name: '', nodes: [], edges: [] }
 
-// The rows again from the cut's tables: for a repeat pick, by the repeat's
-// own array, or with each row's visits, which ribbons need and the worker's
-// runs leave out
-function walkRowsFromCut(
-  cut: WalkCut,
-  region: { start: number; end: number },
-  unit?: number,
-  visits?: boolean,
-) {
-  const runs = walkRowRuns(cut, region, { visits })
-  return runs ? walkRowsOf(runs, unit) : undefined
-}
-
 // Each cut's graph through the last steps run on it: a cut shown again is the
 // same object, which the force layouts are cached by
 const steppedGraphs = new WeakMap<Graph, { key: string; graph: Graph }>()
@@ -228,9 +193,6 @@ const steppedGraphs = new WeakMap<Graph, { key: string; graph: Graph }>()
 const NO_SITE_READS: ReadonlyMap<string, readonly SiteGeneRead<TrackGene>[]> =
   new Map()
 const NO_PINS: GenePin[] = []
-
-// the rows' `kept` entry that follows the lifted walks
-export const LIFTED = 'lifted'
 
 function samePin(a: GenePin, b: GenePin) {
   return (
@@ -355,7 +317,7 @@ export const withGraphViews = paneBase
   .views(self => {
     // `spec` is a new object whenever any setting changes, so what is
     // derived as an object compares by value, or a hover toggle would
-    // recompute the reference ramp and regroup the walk rows
+    // recompute the reference ramp and lay a tube map's panels out again
     const byValue = <T>(derive: () => T) =>
       computed(derive, {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
@@ -363,9 +325,11 @@ export const withGraphViews = paneBase
     const stated = byValue(() => withGeneColor(self.hostSpec, undefined))
     const full = byValue(() => withDefaults(stated.get()))
     const facet = byValue(() => facetSettingOf(stated.get().facet))
-    const groupBy = byValue(() => {
-      const g = groupByOf(stated.get().facet)
-      return g && g.field !== 'walk' && g.field !== 'sample' ? g : undefined
+    const facetColumn = byValue(() => {
+      const { field, sort } = stated.get().facet ?? {}
+      return field && !FACET_BY.some(by => by === field)
+        ? { field, sort }
+        : undefined
     })
     const walkLayers = byValue(() =>
       (stated.get().walks ?? []).map(walkLayerOf),
@@ -512,15 +476,10 @@ export const withGraphViews = paneBase
       get geneTrackId() {
         return this.statedSpec.genes?.data?.track ?? ''
       },
-      // Which track the walk rows read tandem repeat arrays from; empty
-      // picks a track whose name says repeats (pickRepeatTrack).
+      // Which track names a bubble by the tandem repeat array it lies in;
+      // empty picks a track whose name says repeats (pickRepeatTrack).
       get repeatTrackId() {
         return this.statedSpec.repeats?.data?.track ?? ''
-      },
-      // The array the walk rows measure between and tile by, as
-      // RepeatArray.key; empty measures the whole window untiled.
-      get repeatKey() {
-        return this.statedSpec.repeats?.key ?? ''
       },
       // Which of a general GFA's paths the anchored layouts put on x; empty
       // infers it, the assembly a subgraph was cut against, or the first
@@ -630,18 +589,9 @@ export const withGraphViews = paneBase
       get showLengths() {
         return !!this.fullSpec.labels?.lengths?.show
       },
-      get walkStrip() {
-        return !!this.fullSpec.rows?.show
-      },
-      get walkRibbons() {
-        return !!this.fullSpec.rows?.ribbons?.show
-      },
       // heads along a stretch a walk runs backwards through a tube map's box
       get tubeArrows() {
         return this.fullSpec.tubes?.arrows?.show !== false
-      },
-      get walkBlocks() {
-        return !!this.fullSpec.rows?.blocks?.show
       },
       // One section per value of a field, as a grammar of graphics splits a
       // plot. A node layout draws a panel per `walk` (each lifted walk alone,
@@ -651,28 +601,10 @@ export const withGraphViews = paneBase
       get facetSetting(): FacetSetting {
         return facet.get()
       },
-      // Walk rows stack into a section per value of a sample table column,
+      // The sample table column a tube map splits into a panel per value of,
       // read from the source track's samplesTsvLocation
-      get walkRowGroupBy(): WalkRowGroupBy | undefined {
-        return groupBy.get()
-      },
-      // The rows walk rows draw: `kept` names the samples whose walks show,
-      // by the name before the haplotype number, or one haplotype as
-      // `sample#haplotype`; `lifted` keeps the haplotypes of the lifted
-      // walks, as they change; unset shows every walk the cut holds.
-      get walkRowSamples() {
-        const kept = this.statedSpec.rows?.kept
-        return kept && kept.length > 0 && !kept.includes(LIFTED)
-          ? kept
-          : undefined
-      },
-      get walkRowsFollowLift() {
-        return !!this.statedSpec.rows?.kept?.includes(LIFTED)
-      },
-      // `sort: 'shared'` stacks each row under the one it shares the most
-      // sequence with, so ribbons stay short and shared blocks line up
-      get walkRowOrder() {
-        return this.statedSpec.rows?.sort
+      get facetColumn(): FacetColumn | undefined {
+        return facetColumn.get()
       },
       get hoverLightsEverything() {
         return this.chosenHover === 'everything'
@@ -929,7 +861,7 @@ export const withGraphViews = paneBase
     // A walk's colour in the source track's samples sheet, as its lane
     // takes it
     get sheetColorOf() {
-      const table = self.walkRowSampleTable
+      const table = self.samplesTsvRows
       const adapter = self.sourceAdapter
       return table && adapter
         ? sheetColorOf(
@@ -1097,7 +1029,7 @@ export const withGraphViews = paneBase
     // is named or it carries none of those that were
     get walkLift() {
       const layers = this.coloredWalkLayers
-      return !self.walkCut && layers.length > 0 && !self.layoutResult?.tubeMap
+      return layers.length > 0 && !self.layoutResult?.tubeMap
         ? this.liftOf(layers, true)
         : undefined
     },
@@ -1110,7 +1042,6 @@ export const withGraphViews = paneBase
         self.facetSetting.field !== '' &&
         this.modeDrawsNodes &&
         self.walkLayers.length > 1 &&
-        !self.walkCut &&
         !self.layoutResult?.tubeMap
           ? (this.liftOf(self.walkLayers, false)?.walks.length ?? 0)
           : 0
@@ -1154,18 +1085,6 @@ export const withGraphViews = paneBase
     // A tube map draws every walk as a tube of its own
     get liftsWalks() {
       return !TUBE_MAP_MODES.has(self.chosenLayoutMode)
-    },
-    // What the keys call the reference, the graph's key and the walk rows' alike
-    get keyReference() {
-      const graph = self.drawnGraph
-      return graph
-        ? keyReferenceName(
-            graph,
-            self.graphRegion,
-            undefined,
-            self.fullSpec.labels?.reference,
-          )
-        : 'the reference'
     },
     // The window a lane coloured by reference position spans, by name
     get walkReference() {
@@ -1457,10 +1376,6 @@ export const withGraphViews = paneBase
         REPEAT_ADAPTER_TYPES.has(t.adapterType),
       )
     },
-    // The arrays over the window that state a unit, for the Repeat picker.
-    get repeatChoices() {
-      return self.repeatArrays ?? []
-    },
   }))
   .views(self => ({
     get repeatTrack() {
@@ -1469,48 +1384,11 @@ export const withGraphViews = paneBase
     get geneTrack() {
       return pickGeneTrack(self.geneTrackChoices, self.geneTrackId)
     },
-    get walkRowAnnotation() {
+    get geneAnnotation() {
       return annotationNoun(this.geneTrack)
-    },
-    // the Repeat picker's entries, in the toolbar and the menu alike
-    get repeatOptions() {
-      return [
-        { value: '', label: 'Whole window' },
-        ...self.repeatChoices.map(({ key, name, unit }) => ({
-          value: key,
-          label: `${name} · ${unit.toLocaleString()} bp unit`,
-        })),
-      ]
-    },
-    get selectedRepeat() {
-      return self.repeatChoices.find(r => r.key === self.repeatKey)
     },
     get backbone() {
       return self.graph ? graphBackbone(self.graph) : undefined
-    },
-    // Each walk sliced to the window, for walk rows and the strip; a repeat
-    // pick slices again by its own array. A graph folded to threads holds a
-    // path per thread, so its rows are those of the cut it was folded from
-    get cutWalkRows() {
-      const whole = self.unfoldedGraph ?? self.graph
-      const cut = self.walkCut
-      const runs = cut?.walkRowRuns
-      const visits = this.rowVisitsNeeded
-      return cut && runs && visits && self.graphRegion
-        ? walkRowsFromCut(cut, self.graphRegion, undefined, true)
-        : runs
-          ? walkRowsOf(runs)
-          : whole
-            ? walkRows(whole, self.axisRegionOf(whole), undefined, { visits })
-            : undefined
-    },
-    // Ribbons, shared blocks and the shared order compare the rows node by
-    // node, so the rows carry their visits
-    get rowVisitsNeeded() {
-      return (
-        self.chosenLayoutMode === 'walkrows' &&
-        (self.walkRibbons || self.walkBlocks || self.walkRowOrder === 'shared')
-      )
     },
     // An assembly by each name a backbone may spell it with: the session's
     // name and aliases, and the PanSN prefix the source track maps each of
@@ -1803,51 +1681,11 @@ export const withGraphViews = paneBase
     // Links that skip reference sequence, i.e. the deletions this graph
     // holds. Computed once per graph rather than per geometry rebuild: it is
     // a pass over the edges and the drawing rebuilds on every pan.
-    // Walk rows state what each walk skips as its own bar length, so the arcs
-    // over the backbone would only say it again, across the bars.
     get allDeletions() {
       return self.graph && this.drawsNodes ? deletionEdges(self.graph) : []
     },
-    // One bar per haplotype walk on its own bp axis, each with the allele
-    // the picked repeat called for it, before the sample filter. Empty under
-    // every other layout.
-    get cohortWalkRows() {
-      if (self.chosenLayoutMode !== 'walkrows' || !self.graph) {
-        return undefined
-      }
-      const repeat = self.selectedRepeat
-      const cut = self.walkCut
-      const visits = self.rowVisitsNeeded
-      const bars = repeat
-        ? cut
-          ? walkRowsFromCut(cut, repeat, repeat.unit, visits)
-          : walkRows(self.graph, repeat, repeat.unit, { visits })
-        : self.cutWalkRows
-      if (!bars) {
-        return undefined
-      }
-      const [reference, ...rows] = withCalls(
-        [bars.reference, ...bars.rows],
-        repeat?.calls,
-      )
-      return { ...bars, reference: reference!, rows }
-    },
-    // The samples walk rows or the strip can show, by name, and those with a walk its
-    // call disagrees with, longest walk first
-    get walkRowSampleChoices() {
-      const rows = this.cohortWalkRows?.rows ?? []
-      const shown = this.cohortWalkRows ?? self.cutWalkRows
-      return {
-        samples: [...new Set(shown?.rows.map(r => r.sample))].sort(),
-        disagreeing: [
-          ...new Set(
-            rows.filter(r => r.call?.agrees === false).map(r => r.sample),
-          ),
-        ],
-      }
-    },
     // The source track's samples TSV, where its adapter names one
-    get walkRowSamplesTsv(): FileLocation | undefined {
+    get samplesTsv(): FileLocation | undefined {
       const location = self.sourceAdapter?.samplesTsvLocation as
         | FileLocation
         | undefined
@@ -1855,17 +1693,17 @@ export const withGraphViews = paneBase
     },
     // the source track's samples TSV as a spec names its sample table
     get samplesUrl() {
-      const location = this.walkRowSamplesTsv
+      const location = this.samplesTsv
       return location && locationName(location)
     },
     // the source track's samples TSV as core reads a sample table, by name
     get sampleTable() {
-      const table = self.walkRowSampleTable
+      const table = self.samplesTsvRows
       return table && new Map(table.map(row => [row.name, row]))
     },
-    // The sample table's columns walk rows can group by
-    get walkRowGroupFields() {
-      return metadataColumns(self.walkRowSampleTable)
+    // The sample table's columns, which a tube map splits or colours by
+    get sampleColumns() {
+      return metadataColumns(self.samplesTsvRows)
     },
     // The column colouring a tube map's tubes, once the table is read: each
     // walk's value, and a hue per value across every walk of the cut, so
@@ -1873,8 +1711,8 @@ export const withGraphViews = paneBase
     get tubeMapColoring() {
       const field = self.tubeMapColorBy
       const scale = self.tubeMapColorScale
-      const table = self.walkRowSampleTable
-      if (!field || !table || !this.walkRowGroupFields.includes(field)) {
+      const table = self.samplesTsvRows
+      if (!field || !table || !this.sampleColumns.includes(field)) {
         return undefined
       }
       const valueOf = columnKeyOf(field, table)
@@ -1888,113 +1726,21 @@ export const withGraphViews = paneBase
         unvalued: walks.some(w => valueOf(w) === ''),
       }
     },
-    // The grouping by a sample table column, once the table is read and
-    // has that column
-    get tableGroupBy() {
-      const groupBy = self.walkRowGroupBy
-      const table = self.walkRowSampleTable
-      return groupBy && table && this.walkRowGroupFields.includes(groupBy.field)
-        ? { groupBy, table }
-        : undefined
-    },
     // How a tube map splits into panels: by sample or walk, or by a sample
-    // table column
+    // table column once the table is read and has it
     get tubeMapPanelSplit(): TubeMapPanelSplit | undefined {
       const { field, sort } = self.facetSetting
-      const grouped = this.tableGroupBy
+      const column = self.facetColumn
+      const table = self.samplesTsvRows
       return field !== ''
         ? { by: field, sort }
-        : grouped
-          ? { by: 'column', ...grouped.groupBy, table: grouped.table }
+        : column && table && this.sampleColumns.includes(column.field)
+          ? { by: 'column', ...column, table }
           : undefined
     },
-    // The haplotypes of the cut's rows the lifted walks are, as the sample
-    // filter names them. Read off the walks picked, since walk rows lift no
-    // lane and a lane on a thread is named for the thread's first haplotype
-    get liftedRowHaplotypes() {
-      const layers = self.liftedWalkLayers
-      return [
-        ...new Set(
-          (self.cutWalkRows?.rows ?? [])
-            .filter(row => layers.some(({ walk }) => walkNamesRow(walk, row)))
-            .map(rowHaplotype),
-        ),
-      ]
-    },
-    // The samples or haplotypes the rows keep, in the order `kept` lists
-    // them, `lifted` standing for the lifted walks' haplotypes
-    get keptRowSamples() {
-      const kept = self.statedSpec.rows?.kept
-      return kept && kept.length > 0
-        ? [
-            ...new Set(
-              kept.flatMap(name =>
-                name === LIFTED ? this.liftedRowHaplotypes : [name],
-              ),
-            ),
-          ]
-        : undefined
-    },
-    // The cohort's rows the sample filter keeps, in the shared order where
-    // asked; a grouping then keeps that order within each section
-    get keptCohortRows() {
-      const bars = this.cohortWalkRows
-      const rows = bars && filterSamples(bars.rows, this.keptRowSamples)
-      if (!bars || !rows || self.walkRowOrder !== 'shared') {
-        return rows
-      }
-      const all = [bars.reference, ...rows]
-      return sharedRowOrder(all)
-        .filter(i => i > 0)
-        .map(i => all[i]!)
-    },
-    // The kept rows in a section per value of the grouped column, or
-    // undefined while ungrouped or the table lacks that column
-    get walkRowGroups() {
-      const rows = this.keptCohortRows
-      const grouped = this.tableGroupBy
-      return rows && grouped
-        ? groupWalkRows(rows, grouped.table, grouped.groupBy)
-        : undefined
-    },
-    // The bars the overlay draws: the cohort's, narrowed by the sample
-    // filter, and stacked section by section while grouped
-    get walkRowBars() {
-      const bars = this.cohortWalkRows
-      const rows = this.keptCohortRows
-      return bars && rows
-        ? { ...bars, rows: this.walkRowGroups?.rows ?? rows }
-        : undefined
-    },
-    // The reference row and the rows under it, as walk rows index them
-    get walkRowList() {
-      const bars = this.walkRowBars
-      return bars ? [bars.reference, ...bars.rows] : []
-    },
-    // Where each row walks the same nodes as the row below it, as bar
-    // offsets on both, the reference row first. While grouped, a ribbon
-    // stays inside its section rather than crossing a header.
-    get walkRowRibbons() {
-      const sections = this.walkRowGroups?.sections ?? []
-      return self.walkRibbons && self.rowVisitsNeeded && this.walkRowBars
-        ? walkRowLinks(this.walkRowList).filter(
-            ({ row }) =>
-              sectionIndexOf(sections, row) ===
-              sectionIndexOf(sections, row + 1),
-          )
-        : undefined
-    },
-    // The stretches of each row through a block of nodes off the
-    // reference's path that two or more rows walk, block 0 the one with the
-    // most bp, which the bars letter A, B, C...
-    get sharedBlocks() {
-      return self.walkBlocks && self.rowVisitsNeeded && this.walkRowBars
-        ? walkRowBlocks(this.walkRowList)
-        : undefined
-    },
-    // Whether the canvas draws the graph's nodes. A tube map and walk rows
-    // draw a picture of their own over it, so what sits on nodes (genes,
-    // bubble halos, deletion arcs, the reference strip) has nowhere to go.
+    // Whether the canvas draws the graph's nodes. A tube map draws a picture
+    // of its own over it, so what sits on nodes (genes, bubble halos,
+    // deletion arcs, the reference strip) has nowhere to go.
     // Read off the mode that drew the layout on screen, not the one asked
     // for: that one falls back to force on a graph it cannot draw, and its
     // layout may still be on its way.
@@ -2002,8 +1748,7 @@ export const withGraphViews = paneBase
       return layoutModeByValue(self.drawnLayoutMode ?? self.chosenLayoutMode)
         .drawsNodes
     },
-    // a length label would sit on the lanes of lifted walks, and walk rows
-    // draw no node for it to name
+    // a length label would sit on the lanes of lifted walks
     get labelsNodeSizes() {
       return this.drawsNodes && !self.layoutResult?.tubeMap && !self.walkLift
     },

@@ -273,13 +273,11 @@ test('names that are all digits stay names, and a width range is px numbers', ()
     type: 'LinearGraphDisplay',
     displayId: 'd',
     data: { haplotypes: ['6909', '9533'] },
-    rows: { kept: ['6909'] },
     nodes: { encoding: { strokeWidth: { scale: { range: [2, 9] } } } },
   })
   const { spec, problems } = configSpec(conf)
   expect(problems).toEqual([])
   expect(spec.data?.haplotypes).toEqual(['6909', '9533'])
-  expect(spec.rows?.kept).toEqual(['6909'])
   expect(spec.nodes?.encoding?.strokeWidth).toMatchObject({
     scale: { range: [2, 9] },
   })
@@ -486,15 +484,6 @@ test('a view switched to a tube map and back keeps the transform its node layout
   expect(view.spec.transform).toEqual([{ type: 'merge' }])
   view.setLayoutMode('force')
   expect(view.spec.transform).toEqual([])
-})
-
-test('rows keep the names listed beside lifted, in order, and the lifted walks where it stands', () => {
-  const view = stateModelFactory().create({
-    type: 'GraphGenomeView',
-    spec: { rows: { kept: ['HG2', 'lifted', 'HG1#1'] } },
-  })
-  expect(view.keptRowSamples).toEqual(['HG2', 'HG1#1'])
-  expect(view.walkRowsFollowLift).toBe(true)
 })
 
 test('a display config holding a value core refuses still draws, the value unset and named once', async () => {

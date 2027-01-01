@@ -36,12 +36,6 @@ export interface SubgraphCutOptions {
   context?: number
   haplotypes?: readonly string[]
   tier?: SubgraphTier
-  // which snarls a GBZ cut follows past the window, over the track's
-  // `subgraphSnarls`; 'overlapping' when the layout measures whole walks
-  snarls?: 'none' | 'contained' | 'overlapping'
-  // a cut for walk rows: its runs come with the tables, and the
-  // step budget, which guards a Graph of every step, does not apply
-  walkRows?: boolean
   links?: LinksDrawn
   // how a fold to threads draws the alleles of one site; the cut is the
   // same for each, and the fold of it differs
@@ -67,10 +61,6 @@ export interface SubgraphCutOptions {
   // to read or cut from the walk file and the view has no narrower cut to try
   lines?: 'only' | 'instead'
 }
-
-// The most walks a view fetches every node of on its own: the rows a
-// comparison of walk rows would leave out
-export const WALKS_WANTED_MAX = 64
 
 // What an adapter's cut is handed: the payload, plus the call's own signal so
 // a cut the view has moved on from stops reading.

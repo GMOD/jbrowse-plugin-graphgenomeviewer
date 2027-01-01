@@ -27,7 +27,6 @@ import { keyRuns } from './Legend'
 import { SvgSwatch } from './LegendSwatch'
 import { paintReferenceStrip } from './ReferenceStripOverlay'
 import { paintTubeMap } from './TubeMapOverlay'
-import WalkRowsOverlay from './WalkRowsOverlay'
 import { canvasCtx } from './alphaCtx'
 import { HEADING_GAP_PX, HEADING_INK, KEY_MIN_WIDTH_PX } from './legendStyles'
 
@@ -555,7 +554,6 @@ export default function PaneSvg({
             <GenePins model={model} lit={false} />
             <SizeLabels model={model} />
             <LabelLayer model={model} />
-            <WalkRowsOverlay model={model} vector />
             <RowLabels model={model} />
           </>
         )}

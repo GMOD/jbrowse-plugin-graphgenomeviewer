@@ -319,8 +319,8 @@ function easeInOut(t: number) {
 }
 
 // A layout change slides only between two free-placed drawings that share a
-// node: a reference axis, walk rows, a tube map or a facet grid places nodes
-// by rule, past MORPH_MAX_NODES a frame's geometry rebuild no longer fits in
+// node: a reference axis, rows, a tube map or a facet grid places nodes by
+// rule, past MORPH_MAX_NODES a frame's geometry rebuild no longer fits in
 // a frame, and with no node in common, as across a cut's fine and coarse
 // tiers, every node would fade in from nothing over a blank track
 export function canMorph(

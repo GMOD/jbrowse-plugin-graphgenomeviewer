@@ -468,8 +468,8 @@ test("a pan or zoom never moves the pane's height, which follows the key a setti
 })
 
 // HG00097's contig here shares GRCh38's coordinates, as a T2T assembly's
-// chr1 does, so hg38's genes would land on its bar by offset alone
-test("the reference walk row takes the gene track's genes only while x lies along that track's assembly", async () => {
+// chr1 does, so hg38's genes would land on its nodes by offset alone
+test("the backbone takes the gene track's genes only while x lies along that track's assembly", async () => {
   mockRpcCall.mockImplementation((_sid: unknown, method: string) =>
     method === 'GetSubgraph'
       ? Promise.resolve(GFA.replaceAll('CM1\t5000\t5030', 'CM1\t1000\t1030'))
@@ -479,7 +479,7 @@ test("the reference walk row takes the gene track's genes only while x lies alon
   )
   const model = stateModelFactory().create({
     type: 'GraphGenomeView',
-    spec: { layout: { mode: 'walkrows' }, genes: { show: true } },
+    spec: { layout: { mode: 'anchored' }, genes: { show: true } },
     loadedTrackId: 'graph',
   })
   model.setWidth(1600)
@@ -487,13 +487,11 @@ test("the reference walk row takes the gene track's genes only while x lies alon
     {},
     { refName: 'chr1', assemblyName: 'hg38', start: 1000, end: 1030 },
   )
-  const referenceGenes = () =>
-    model.walkRowGenes?.get(model.walkRowBars!.reference.name)
-  expect(referenceGenes()?.length).toBeGreaterThan(0)
+  expect(model.backboneGenes?.length).toBeGreaterThan(0)
   model.setReferencePath('HG00097#1#CM1')
   await model.recomputeLayout()
-  expect(model.walkRowBars!.reference.name).toContain('HG00097')
-  expect(referenceGenes()).toBeUndefined()
+  expect(model.activeReferencePath).toBe('HG00097#1#CM1')
+  expect(model.backboneGenes).toBeUndefined()
 })
 
 // A highlight's name is placed around the gene chips over its mark, not

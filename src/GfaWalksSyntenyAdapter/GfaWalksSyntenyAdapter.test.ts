@@ -1,8 +1,5 @@
 import { WalkFile } from '@gmod/gfa-tabix'
 import { graphTablesGFA } from '@jbrowse/bandage-core/gfa/graphTables'
-import { walkRowsOf } from '@jbrowse/bandage-core/layout/walkRowRuns'
-import { walkRows } from '@jbrowse/bandage-core/layout/walkRows'
-import { loadGraph } from '@jbrowse/bandage-core/pipeline'
 import { numericCigarToString } from '@jbrowse/cigar-utils'
 import PluginManager from '@jbrowse/core/PluginManager'
 import { readConfObject } from '@jbrowse/core/configuration'
@@ -1058,17 +1055,22 @@ test.each([
   ['the whole reference', window],
   ['a window inside it', { ...window, start: 1300, end: 2300 }],
 ])(
-  "a walk-rows cut's whole walks are walkRows over the parsed cut, over %s",
+  "a cut's walks are each as long as their haplotype, over %s",
   async (_, region) => {
-    const cut = await makeAdapter({ walkStepBudget: 1 }).getSubgraph(region, {
-      walkRows: true,
-    })
-    const runs = walkRowsOf(cut.walkRowRuns!)
-    const bars = walkRows(loadGraph(cut, 'cut'), region)!
-    expect(runs.reference).toEqual(bars.reference)
-    expect(runs.rows.filter(r => r.complete)).toEqual(
-      bars.rows.filter(r => r.complete),
-    )
+    const { walks, nodes } = await makeAdapter().getSubgraph(region)
+    expect(
+      walks.names.map((name, i) => [
+        name,
+        walks.steps
+          .subarray(walks.offsets[i], walks.offsets[i + 1])
+          .reduce((bp, node) => bp + (nodes.lengths[node] ?? 0), 0),
+      ]),
+    ).toEqual([
+      ['GRCh38#0#chr1', 3600],
+      ['HG00097#1#chr1', 3600],
+      ['HG002#1#chr1', 3550],
+      ['HG002#2#chr1', 3020],
+    ])
   },
 )
 
