@@ -96,7 +96,7 @@ const WalkRowSpansCanvas = observer(function WalkRowSpansCanvas({
 
 // The ribbons between walk rows and the lettered blocks over their bars, as
 // core shapes them at the pane's transform: ribbons from each stretch of a
-// row to where the row below walks the same nodes, lavender where it walks
+// row to where the row below walks the same nodes, salmon, and blue where it walks
 // them backwards, and blocks lettering copy A on two rows, and C where
 // another row has A
 function walkRowShapesOnPane(

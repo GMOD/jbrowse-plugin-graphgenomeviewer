@@ -256,8 +256,9 @@ Walk rows draw one bar per haplotype. Under the reference-position ramp:
   assembly
 - Node lengths are not labelled while walks are lifted
 - **Ribbons between rows** joins each stretch of a bar to where the bar below
-  walks the same nodes, lavender where it walks them backwards. A duplicated
-  copy fans out to both copies below it, and an inversion crosses over
+  walks the same nodes, in salmon, and in blue where it walks them backwards. A
+  duplicated copy fans out to both copies below it, and an inversion crosses
+  over
 - **Letter shared blocks** boxes each stretch of nodes off the reference's path
   that two or more rows walk: A for the block with the most bp, then B and C in
   colour and the rest in grey. A row with A twice carries that copy twice
