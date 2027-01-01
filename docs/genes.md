@@ -293,7 +293,7 @@ the array's name, such as "3–175 kb repeat array (KIV-2), 129 routes".
   from a gene track on that haplotype's assembly, which
   [Liftoff can make](#making-a-gene-track-for-a-haplotype) from the reference's
   genes
-- **Gene files by URL.** The graph grammar the plugin shares with panbandage and
+- **Gene files by URL.** The graph grammar the plugin shares with BandageJS and
   bandage-figure has `genes.data.url`, `index`, `format.type`, `hubs`,
   `assembly` and `contigs`, which load a gene file directly. Those tools have no
   session to read a track from. The plugin reads `genes.show`,

@@ -339,7 +339,7 @@ test('legend.counts: false leaves the thickness entry and the count of folded si
   expect(keyed()).toBe(counted)
 })
 
-// panbandage's chrM:8,000-8,300: a skip drawn at one fit was too short to
+// BandageJS's chrM:8,000-8,300: a skip drawn at one fit was too short to
 // draw at the next, and a key column that followed the key back and forth
 // re-fitted the drawing without end
 test('while fitted, a key that shrinks keeps the column and the floor its fit was made beside; once the user moves the view, they follow it', async () => {

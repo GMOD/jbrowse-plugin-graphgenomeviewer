@@ -86,7 +86,7 @@ genome view are as they were.
   off its bp on the median with the window's scale matched.
 - **The engine told to place the reference at its bp.** It would take the
   clearances, arches and capsules bandage-core sizes after it at another fit,
-  and change what ggbandage and panbandage draw.
+  and change what ggbandage and BandageJS draw.
 - **A drawing of `referenceAxis`.** The host would place it with no more code,
   and it would lose the frame, the morph and the snapped cut, which are keyed on
   a layout having no reference axis.

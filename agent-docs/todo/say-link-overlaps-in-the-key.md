@@ -17,7 +17,7 @@ metadata:
 Where an `L` line states an overlap, such as `500M`, and a walk crosses it, the
 lengths and positions along that walk are too long. bandage-core sets
 `Graph.walkOverlaps` (`{ walks, largestBp }`) on such a graph and leaves it out
-otherwise. panbandage prints the sentence as a note in its key, at most 240 px
+otherwise. BandageJS prints the sentence as a note in its key, at most 240 px
 wide so that it doesn't squeeze the drawing.
 
 A graph read from an indexed walk file can't have this, since gfa-to-tabix

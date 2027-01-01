@@ -168,7 +168,7 @@ The display has no slot for these keys of the spec, which a view's `spec` takes:
 <!-- prettier-ignore-end -->
 <!-- end generated: unslotted -->
 
-The `genes.data` keys in that list load a gene file by URL in panbandage and
+The `genes.data` keys in that list load a gene file by URL in BandageJS and
 bandage-figure. The plugin reads genes from a track in the session, named by
 `genes.data.track`, and the other `genes.data` keys have no effect in it
 ([Genes on the graph](genes.md#limitations)).
@@ -176,7 +176,7 @@ bandage-figure. The plugin reads genes from a track in the session, named by
 ## GGV's defaults
 
 A track or view writes GGV's defaults into the spec it keeps and shares, where
-the spec leaves them unset, so the spec draws the same in panbandage or
+the spec leaves them unset, so the spec draws the same in BandageJS or
 `bandage-figure`. A spec that states a `transform` with no fold step draws as
 Bandage does, with thick nodes and thin links. Everything else unset takes the
 grammar's defaults.

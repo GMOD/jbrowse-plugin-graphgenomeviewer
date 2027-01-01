@@ -108,8 +108,8 @@ In reading order:
 
 ## See also
 
-- [panbandage](https://github.com/GMOD/panbandage): the same layouts on a page
-  of their own
+- [BandageJS](https://github.com/GMOD/BandageJS): the same layouts on a page of
+  their own
 - [ggbandage](https://github.com/GMOD/ggbandage) (R): Bandage layout in ggplot2
 - [ggtubemap](https://github.com/GMOD/ggtubemap) (R): tube maps in ggplot2
 - [pantubemap](https://github.com/cmdcolin/pantubemap): our fork of the tube map
