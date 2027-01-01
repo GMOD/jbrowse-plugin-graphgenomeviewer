@@ -240,15 +240,14 @@ const KEY_SQUEEZE_GAP_PX = 8
 const MIN_DRAWING_PX = 140
 // What the ruler under a tube map on its own axis takes, labels and all
 const TUBE_RULER_PX = 26
-// The least key a force drawing's band is sized for. Most are two lines of 47
-// px, so one that gains a line or two with a pan moves nothing
-const FLAT_KEY_PX = 83
-// What a taller key may lose of its band: lines for marks past the view, which
-// the band's gap holds most of when a pan brings them in
-const PAST_VIEW_KEY_PX = 34
+// A key of two lines, which most force drawings' are: their band is no less
+const FLAT_KEY_PX = 49
+// A line that key takes only for marks past the view, which the band's gap
+// holds when a pan brings them in
+const PAST_VIEW_KEY_PX = 15
 // The key's band a force layout is laid out over, whatever the key measures:
 // the key mounts after the cut can land, and nothing lays the cut out again
-export const KEY_LAYOUT_BAND_PX = 115
+export const KEY_LAYOUT_BAND_PX = 81
 
 export const withFitViews = withHostViews
   .views(self => ({

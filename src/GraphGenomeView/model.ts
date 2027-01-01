@@ -147,7 +147,8 @@ export const GraphPane = withLaunchActions
   // is.
   .volatile(() => ({
     settledKeyView: undefined as
-      { view: Bounds; layout: PaneLayout | undefined } | undefined,
+      | { view: Bounds; layout: PaneLayout | undefined }
+      | undefined,
   }))
   .actions(self => ({
     setSettledKeyView(view: Bounds) {

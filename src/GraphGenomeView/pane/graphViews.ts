@@ -1687,7 +1687,8 @@ export const withGraphViews = paneBase
     // The source track's samples TSV, where its adapter names one
     get samplesTsv(): FileLocation | undefined {
       const location = self.sourceAdapter?.samplesTsvLocation as
-        FileLocation | undefined
+        | FileLocation
+        | undefined
       return location && locationIsSet(location) ? location : undefined
     },
     // the source track's samples TSV as a spec names its sample table
