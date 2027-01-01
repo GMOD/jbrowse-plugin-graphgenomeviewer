@@ -45,19 +45,11 @@ test("the track's layout switch names its buttons as the menu names the force en
   const { pane } = await forceGraph()
   const menu = menuLayout(pane)
   render(createElement(LayoutSwitch, { model: pane }))
-  expect(menu.label).toBe('Layout: Force-directed (Reference straight)')
-  expect(
-    switchEngines().map(({ name }) =>
-      name === 'Tube map' ? name : `Force-directed (${name})`,
-    ),
-  ).toEqual([
-    ...menu.rows
-      .map(row => row.label)
-      .filter(label => label.startsWith('Force-directed')),
-    'Tube map',
-  ])
-  expect(menu.rows.map(row => row.label)).toContain('Tube map')
-  expect(drawnEngines()).toEqual(['Reference straight'])
+  expect(menu.label).toBe('Layout: Stress layout')
+  const names = ['FMMM (Bandage-style)', 'Stress layout', 'Tube map']
+  expect(switchEngines().map(({ name }) => name)).toEqual(names)
+  expect(menu.rows.map(row => row.label)).toEqual(expect.arrayContaining(names))
+  expect(drawnEngines()).toEqual(['Stress layout'])
   const tubeMapButton = screen.getByRole('button', { name: 'Tube map' })
   expect(tubeMapButton).toHaveProperty('disabled', true)
   expect(tubeMapButton.title).toContain('Needs P or W lines')
@@ -65,7 +57,7 @@ test("the track's layout switch names its buttons as the menu names the force en
   const listed = switchLayout().map(told)
   expect(listed).toEqual(menu.rows.map(told))
   expect(listed.filter(row => row.checked).map(row => row.label)).toEqual([
-    'Force-directed (Reference straight)',
+    'Stress layout',
   ])
   expect(listed.find(row => row.label === 'Tube map')).toMatchObject({
     disabled: true,
@@ -104,20 +96,18 @@ test("a button or a row of the track's layout switch runs the action the menu's 
     return ran.splice(0)[0]
   }
 
-  const stressByMenu = pickInMenu('Force-directed (Reference straight)')
-  const fmmmByMenu = pickInMenu('Force-directed (Settled freely)')
-  expect(pickEngine('Reference straight')).toEqual(stressByMenu)
+  const stressByMenu = pickInMenu('Stress layout')
+  const fmmmByMenu = pickInMenu('FMMM (Bandage-style)')
+  expect(pickEngine('Stress layout')).toEqual(stressByMenu)
   expect(stressByMenu).toEqual({ name: 'switchForceEngine', args: ['stress'] })
   expect(pane.chosenLayoutEngine).toBe('stress')
-  expect(menuLayout(pane).label).toBe(
-    'Layout: Force-directed (Reference straight)',
-  )
+  expect(menuLayout(pane).label).toBe('Layout: Stress layout')
   await waitFor(() => {
-    expect(drawnEngines()).toEqual(['Reference straight'])
+    expect(drawnEngines()).toEqual(['Stress layout'])
   })
-  expect(pickInList('Force-directed (Settled freely)')).toEqual(fmmmByMenu)
+  expect(pickInList('FMMM (Bandage-style)')).toEqual(fmmmByMenu)
   await waitFor(() => {
-    expect(drawnEngines()).toEqual(['Settled freely'])
+    expect(drawnEngines()).toEqual(['FMMM (Bandage-style)'])
   })
 
   expect(pickInList('Anchored')).toEqual({

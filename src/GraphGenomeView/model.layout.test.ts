@@ -632,13 +632,13 @@ describe('layoutMode', () => {
 
     const fmmm = model.layoutResult
 
-    pick('Force-directed (Reference straight)')
+    pick('Stress layout')
     await layoutsSettled(model)
     expect(model.chosenLayoutMode).toBe('force')
     expect(layoutArgs(1).options.engine).toBe('stress')
     expect(layoutCalls()).toHaveLength(2)
 
-    pick('Force-directed (Settled freely)')
+    pick('FMMM (Bandage-style)')
     await layoutsSettled(model)
     expect(layoutCalls()).toHaveLength(2)
     expect(model.layoutResult).toBe(fmmm)

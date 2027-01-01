@@ -55,16 +55,8 @@ import { withRenderingActions } from './renderingActions'
 import type { SpecPath } from '../../graphSpec/specPath'
 import type { GraphLocation } from '../../launchFromGraph/contributors'
 import type { TubeMapPanelSplit } from '../tubeMapPanels'
-import type { LayoutEngineKind } from '@jbrowse/bandage-core/layoutEngines'
 import type { Graph } from '@jbrowse/bandage-core/types'
 import type { MenuItem } from '@jbrowse/core/ui'
-
-// Named for what the picture does, as jb2hubs' pangenome pages name the same
-// two: "FMMM" and "stress" said nothing to a reader
-const ENGINE_NAMES: Record<LayoutEngineKind, string> = {
-  fmmm: 'Settled freely',
-  stress: 'Reference straight',
-}
 
 const layoutMenuLabel = (mode: { label: string }) =>
   mode.label.replace(/ layout$/, '')
@@ -570,17 +562,18 @@ export const withLaunchActions = withRenderingActions
     },
     layoutLabel() {
       const mode = layoutModeByValue(self.chosenLayoutMode)
-      const engine = ENGINE_NAMES[self.chosenLayoutEngine]
-      return `${layoutMenuLabel(mode)}${mode.value === 'force' ? ` (${engine})` : ''}`
+      return mode.value === 'force'
+        ? LAYOUT_ENGINES.find(e => e.value === self.chosenLayoutEngine)!.label
+        : layoutMenuLabel(mode)
     },
     forceEngineRows() {
       const mode = layoutModeByValue('force')
-      return LAYOUT_ENGINES.map(({ value: engine, description }) => ({
-        name: ENGINE_NAMES[engine],
+      return LAYOUT_ENGINES.map(({ value: engine, label, description }) => ({
+        name: label,
         about: description,
         row: {
           ...layoutRow(mode, self.graph),
-          label: `${layoutMenuLabel(mode)} (${ENGINE_NAMES[engine]})`,
+          label,
           checked:
             self.chosenLayoutMode === mode.value &&
             self.chosenLayoutEngine === engine,
