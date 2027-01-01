@@ -1,7 +1,7 @@
 import { syncCanvasSize } from '@jbrowse/bandage-core/renderer/canvas'
 import { autorun } from 'mobx'
 import { observer } from 'mobx-react'
-import { useEffect, useRef } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
 
 import { dependOn } from '../pane/paneBase'
 import { trackedDpr } from '../trackedDpr'
@@ -27,6 +27,11 @@ export function paneLayerStyle(
   }
 }
 
+// Whether the layers stand in PaneSvg's figure, which clips them itself: inside
+// an SVG a CSS inset or mask is measured from what the layer draws, not from
+// the pane, and would cut the topmost label
+export const InFigure = createContext(false)
+
 // An SVG the pane's size, over the canvas or inside PaneSvg's export
 export const PaneSvgLayer = observer(function PaneSvgLayer({
   model,
@@ -45,13 +50,14 @@ export const PaneSvgLayer = observer(function PaneSvgLayer({
   blend?: 'multiply'
   children?: ReactNode
 }) {
+  const inFigure = useContext(InFigure)
   return (
     <svg
       style={{
         ...paneLayerStyle(zIndex, overflow),
         userSelect: pansWithDrawing ? 'none' : undefined,
-        clipPath: model.drawingClip,
-        maskImage: model.drawingMask,
+        clipPath: inFigure ? undefined : model.drawingClip,
+        maskImage: inFigure ? undefined : model.drawingMask,
         mixBlendMode: blend,
       }}
       width={model.paneWidth}

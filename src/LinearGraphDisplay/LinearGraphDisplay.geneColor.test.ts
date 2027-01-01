@@ -183,6 +183,20 @@ test('a filled gene lights with its node, hovered or selected, and an outlined o
   expect(outlined.pane.litGenes).toEqual([])
 })
 
+// inside an SVG, CSS measures a mask from what the layer draws, so the band
+// kept for the strip took the top off the highest gene's name
+test('a figure cuts its layers under the strip once, by its own clip path', async () => {
+  const { pane, markup } = await colored({})
+  expect(pane.drawingMask).toBeDefined()
+  expect(markup()).toContain('mask-image')
+  const svg = renderToStaticMarkup(
+    createElement(PaneSvg, { model: pane, idPrefix: 'export' }),
+  )
+  expect(svg).toContain('data-testid="graph-gene-pins"')
+  expect(svg).toContain(`y="${pane.drawingCut!.top}"`)
+  expect(svg).not.toMatch(/mask-image|clip-path:/)
+})
+
 test('an expression that does not compile is said in the corner and draws gold', async () => {
   const { pane, markup } = await colored({
     genes: stating({ ...BY_PREFIX, field: 'jexl:feature.(' }),
