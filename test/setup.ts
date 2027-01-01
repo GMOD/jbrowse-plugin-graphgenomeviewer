@@ -10,7 +10,9 @@ import type { Browser, Page } from 'puppeteer'
 
 export { launchBrowser } from '../scripts/hostedBrowser.mjs'
 
-// JBROWSE_PORT lets two sessions run the suites at once
+// Two runs at once each need a JBROWSE_PORT and a JBROWSE_TEST_DIR of their
+// own, since a suite writes its config there, and SKIP_BUILD=1 after one build,
+// since a run builds over the dist the other serves
 const JBROWSE_PORT = Number(process.env.JBROWSE_PORT ?? 9876)
 
 // The suites run on the newest JBrowse release the plugin is checked on.
