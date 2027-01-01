@@ -1,3 +1,21 @@
+## [18.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v17.1.1...v18.0.0) (2027-01-01)
+
+### Bug Fixes
+
+- The walk rows' key names the ribbons, salmon for the same stretch and blue for one turned round ([9d5dd21](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/9d5dd211657721aa8885eae267673c36f1c55b6a))
+
+### Chores
+
+- Take @jbrowse/bandage-core 45.0.0 ([ed20f8d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ed20f8dd5dec1d8d605f0640266ae6ae45c5ac57))
+
+### Features
+
+- **BREAKING** A length on a graph folded to threads says how many haplotypes have what it is on, as "skips 94.2 kb, 373 hap.", and the key what that counts ([d56ada8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d56ada8a25e1ffa61b66422ade5278565ff46a5d))
+
+### Other Changes
+
+- The @jbrowse packages at 5.0.0-rc.5 ([2c7798d](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2c7798da63692f92a6ab167a32c47c91d7f62a14))
+
 ## [17.1.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v17.1.0...v17.1.1) (2027-01-01)
 
 ### Bug Fixes
