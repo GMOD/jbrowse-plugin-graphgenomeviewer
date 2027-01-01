@@ -19,6 +19,7 @@ import {
   COLORED_BLOCKS,
   blockFill,
   blockLetter,
+  ribbonsKeyed,
 } from '@jbrowse/bandage-core/layout/walkRowPaint'
 import { RAMP_GRADIENT_STOPS } from '@jbrowse/bandage-core/referenceRampCss'
 import { arrowheadOutline } from '@jbrowse/bandage-core/renderer/Canvas2DRenderer'
@@ -759,6 +760,7 @@ function walkRowsRows(model: GraphPaneModel): LegendRow[] {
       genes: model.walkRowGeneKey,
       annotation: model.walkRowAnnotation,
       abridged: model.drawnAbridged,
+      ribbons: ribbonsKeyed(model.walkRowRibbons),
       ...(model.rowVisitsNeeded
         ? { comparing: { fetchLimit: WALKS_WANTED_MAX } }
         : {}),

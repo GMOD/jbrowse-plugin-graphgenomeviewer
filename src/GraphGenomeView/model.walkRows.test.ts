@@ -150,8 +150,14 @@ describe('walk rows', () => {
       spec: { layout: { mode: 'walkrows' } },
     })
     await model.loadGFA(WALKS_GFA, 'walks')
+    const keyed = () =>
+      legendSections(model)
+        .flatMap(section => section.rows)
+        .map(row => row.label)
     expect(model.walkRowRibbons).toBeUndefined()
+    expect(keyed()).not.toContain('same stretch as the row above')
     model.setShown(['rows', 'ribbons'], true)
+    expect(keyed()).toContain('same stretch as the row above')
     const ribbons = model.walkRowRibbons!
     expect(ribbons.length).toBeGreaterThan(0)
     // every row passes nodes 1 and 3, so each pair of neighbours shares a
