@@ -118,10 +118,10 @@ export interface LegendRow {
   swatch?: LegendSwatch
   strong?: string
   under?: string
-  // after the words, how many placeholders the labels left unlabelled, ''
-  // until they are placed or where none is, their lengths in the row's
-  // title; `sizer`, the widest it can come to, reserves its room unseen, so
-  // the key's size waits on no label
+  // after the words, what only the placed labels tell: how many genes are
+  // named or nodes unlabelled, '' until then or where there is nothing to
+  // say; `sizer`, the widest it can come to, reserves its room unseen, so the
+  // key's size waits on no label
   count?: string
   sizer?: string
   title?: string
@@ -341,6 +341,11 @@ function keyRow(entry: GraphKeyEntry): LegendRow {
 export const countWords = (count: string | undefined) =>
   count ? `· ${count}` : ''
 
+// The count with every gene the drawing pins named
+function widestGenesNamed({ genePins: { length } }: GraphPaneModel) {
+  return genesNamedText({ named: length, of: length, deeper: 1 })
+}
+
 const unlabelledCount = (count: number) =>
   count > 0 ? `${count.toLocaleString('en-US')} unlabelled` : ''
 
@@ -354,9 +359,9 @@ function widestUnlabelledCount(model: GraphPaneModel) {
 // The rows of one section of bandage-core's key. The unlabelled count core
 // reserves a line for under its length-only row rides that row instead, blank
 // and sized by the widest it can come to, so the line under is the count of
-// haplotypes alone. The line under the gene outline is kept, blank until the
-// labels fill it, only where a deeper zoom names genes the pane leaves
-// unnamed. Over the genes' colours that row is their heading, with no swatch
+// haplotypes alone. The count of genes named rides the gene outline's row the
+// same way, only where a deeper zoom names genes the pane leaves unnamed. Over
+// the genes' colours that row is their heading, with no swatch
 function keyRowsOf(
   model: GraphPaneModel,
   id: GraphKeySectionId,
@@ -372,7 +377,9 @@ function keyRowsOf(
             ? {
                 ...keyRow({ ...entry, text: entry.strong ?? entry.text }),
                 strong: undefined,
-                ...(model.genesForDeeperZoom > 0 ? { under: '' } : {}),
+                ...(model.genesForDeeperZoom > 0
+                  ? { count: '', sizer: widestGenesNamed(model) }
+                  : {}),
               }
             : {
                 ...keyRow(entry),
@@ -448,7 +455,7 @@ function stripRows(model: GraphPaneModel): LegendRow[] {
       : [
           {
             key: 'strip',
-            label: 'reference',
+            label: 'reference strip',
             swatch: { kind: 'bands', bands: stripBands(model) },
           },
         ]
@@ -459,7 +466,7 @@ function stripRows(model: GraphPaneModel): LegendRow[] {
           walks.length > 0
             ? {
                 key: 'strip-faded',
-                label: `not on ${rowPerWalk ? 'a' : 'the'} walk`,
+                label: `reference strip: not on ${rowPerWalk ? 'a' : 'the'} walk`,
                 swatch: {
                   kind: 'bands' as const,
                   bands: [broken || flat(LIFT_BACKDROP_CSS)],
@@ -468,7 +475,7 @@ function stripRows(model: GraphPaneModel): LegendRow[] {
             : fillRow(
                 'strip-faded',
                 LIFT_BACKDROP_CSS,
-                'reference outside the open bubble',
+                'reference strip: outside the open bubble',
               ),
         ]
       : []),
@@ -753,7 +760,7 @@ export function legendSections(
       bothWidths ? 'node thickness' : 'thickness',
     ),
     channel('graph-link-width-legend', 'link-width', 'link thickness'),
-    channel('graph-opacity-legend', 'opacity', 'opacity'),
+    core('graph-opacity-legend', 'opacity'),
     core('graph-halo-legend', 'halo'),
     core('graph-deletion-legend', 'skips'),
     core('graph-turn-legend', 'turns'),
@@ -779,9 +786,9 @@ export function legendSections(
   ].filter(section => section.rows.length > 0)
 }
 
-// The key as drawn: the unlabelled count filled in once the labels are
-// placed, and bandage-core's words for them, with their lengths, as its title;
-// the line core keeps under the gene outline, how many genes are named
+// The key as drawn: its counts filled in once the labels are placed, how many
+// genes are named and how many nodes are unlabelled, with bandage-core's words
+// for those, their lengths too, as its row's title
 export function drawnLegendSections(model: GraphPaneModel) {
   const { unlabelled, genesNamed } = model.overlayLabels
   const count = unlabelledCount(unlabelled?.count ?? 0)
@@ -790,10 +797,10 @@ export function drawnLegendSections(model: GraphPaneModel) {
   return legendSections(model).map(section => ({
     ...section,
     rows: section.rows.map(row =>
-      row.key === 'exon' && row.under !== undefined
-        ? { ...row, under: named }
-        : row.count === undefined
-          ? row
+      row.count === undefined
+        ? row
+        : row.key === 'exon'
+          ? { ...row, count: named }
           : {
               ...row,
               count,

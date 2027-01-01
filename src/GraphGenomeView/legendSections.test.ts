@@ -331,7 +331,7 @@ test('a strip of several walks keys its grey in the colour of a row that breaks'
       { colors: ['red', LIFT_BACKDROP_CSS] },
     ],
   })
-  expect(rows?.map(r => r.label)).toEqual(['not on a walk'])
+  expect(rows?.map(r => r.label)).toEqual(['reference strip: not on a walk'])
   const swatch = rows?.[0]?.swatch
   expect(
     swatch?.kind === 'bands' ? swatch.bands[0]?.map(s => s.color) : undefined,
@@ -362,7 +362,7 @@ test('a strip of one lifted walk names no haplotype, which a thread of several s
     graph: undefined,
     referenceStripBlocks: [{ colors: ['red', LIFT_BACKDROP_CSS] }],
   })
-  expect(rows?.map(r => r.label)).toEqual(['not on the walk'])
+  expect(rows?.map(r => r.label)).toEqual(['reference strip: not on the walk'])
 })
 
 // the strip in the ramp's colours repeated the Color group's "position on"
@@ -372,7 +372,9 @@ test('a strip in the reference ramp keys no row of its own, its grey still keyed
     referenceRampDomain: { start: 0, end: 100 },
     referenceStripBlocks: [{ colors: ['red'] }],
   })
-  expect(rows?.map(r => r.label)).toEqual(['reference outside the open bubble'])
+  expect(rows?.map(r => r.label)).toEqual([
+    'reference strip: outside the open bubble',
+  ])
   expect(
     stripLegend({
       referenceRampDomain: { start: 0, end: 100 },
@@ -387,8 +389,8 @@ test('a strip with no walk lifted keys its grey as outside the open bubble', () 
     referenceStripBlocks: [{ colors: ['red'] }],
   })
   expect(rows?.map(r => r.label)).toEqual([
-    'reference',
-    'reference outside the open bubble',
+    'reference strip',
+    'reference strip: outside the open bubble',
   ])
 })
 

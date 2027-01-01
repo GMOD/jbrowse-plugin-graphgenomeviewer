@@ -54,7 +54,7 @@ const LayoutSwitch = observer(function LayoutSwitch({
     <div
       className={cx(
         classes.row,
-        (inline || named) && classes.inline,
+        inline && classes.inline,
         named && classes.joined,
       )}
       role="group"

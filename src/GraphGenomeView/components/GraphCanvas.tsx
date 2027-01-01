@@ -7,6 +7,7 @@ import { useRenderingBackend } from '@jbrowse/render-core/useRenderingBackend'
 import { observer } from 'mobx-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { NAMED_SWITCH_PX, SHORT_SWITCH_PX } from '../keyLayout'
 import { drawnLegendSections, legendSections } from '../legendSections'
 import { PANE_RULE_CSS, PAPER_CSS } from '../pane/paneBase'
 import { createGraphRenderer } from '../renderer/GraphRenderer'
@@ -178,8 +179,8 @@ const bandSizerStyle = {
   visibility: 'hidden' as const,
   pointerEvents: 'none' as const,
 }
-// the layout switch's room in it
-const bandSwitchStyle = { width: 392, height: 17 }
+// the layout switch's in it
+const SWITCH_HEIGHT_PX = 17
 
 const nodeLabelStyle = {
   position: 'absolute' as const,
@@ -380,7 +381,18 @@ export const Legends = observer(function Legends({
             model={model}
             sections={legendSections(model, model.wholeGraphKey)}
             strip
-            controls={heading ? <div style={bandSwitchStyle} /> : undefined}
+            controls={
+              heading ? (
+                <div
+                  style={{
+                    width: model.switchNamed
+                      ? NAMED_SWITCH_PX
+                      : SHORT_SWITCH_PX,
+                    height: SWITCH_HEIGHT_PX,
+                  }}
+                />
+              ) : undefined
+            }
             bare
           />
         </div>
@@ -541,7 +553,8 @@ const GraphCanvasBody = observer(function GraphCanvasBody({
                 ownChrome ? null : (
                   <LayoutSwitch
                     model={model}
-                    named={model.keyInCorner && model.keyHoldsFoot}
+                    inline={model.keyInCorner && model.keyHoldsFoot}
+                    named={model.switchNamed}
                   />
                 )
               }

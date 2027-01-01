@@ -220,3 +220,44 @@ test("a skip's row is drawn as dots, as the graph draws a skip, and a highlighte
     unmount()
   }
 })
+
+// Highlighting two haplotypes and hovering a variant said nothing of either
+test('a strip says where the hovered node sits on a walk after its name, in place of what follows it', () => {
+  const row = {
+    key: 'walk',
+    label: '',
+    strong: 'HG00133#1',
+    swatch: { kind: 'blank' as const },
+  }
+  const { container, rerender } = render(
+    <LegendRowView row={row} flat at="not on this walk" />,
+  )
+  expect(container.textContent).toBe('HG00133#1 · not on this walk')
+  rerender(
+    <LegendRowView
+      row={{ ...row, under: '1 of 2 haplotypes' }}
+      flat
+      at="not on this walk"
+    />,
+  )
+  expect(container.textContent).toBe('HG00133#1 · not on this walk')
+})
+
+// it took a second line, over the first of the classes
+test("the genes named are counted after their colours' title, on its line", () => {
+  render(
+    <LegendRowView
+      row={{
+        key: 'exon',
+        label: 'Strand',
+        count: '9 of 11 genes named',
+        sizer: '11 of 11 genes named',
+      }}
+      flat
+    />,
+  )
+  const shown = screen.getByTestId('graph-key-count')
+  expect(shown.textContent).toBe('· 9 of 11 genes named')
+  expect(shown.parentElement!.parentElement!.textContent).toContain('Strand')
+  expect(shown.parentElement!.style.display).toBe('inline-grid')
+})

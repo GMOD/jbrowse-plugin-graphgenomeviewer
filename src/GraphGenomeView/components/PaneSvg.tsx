@@ -8,11 +8,11 @@ import { svgCanvas } from '@jbrowse/bandage-core/renderer/svgCanvas'
 import { PaintLayer } from '@jbrowse/core/util/paintLayer'
 
 import {
+  CLASS_GAP_PX,
   COLUMN_GAP_PX,
   NOTE_GAP_PX,
   keyParts,
-  symbolLines,
-  unitColumns,
+  stripColumns,
 } from '../keyLayout'
 import {
   countWords,
@@ -36,7 +36,6 @@ import { paintReferenceStrip } from './ReferenceStripOverlay'
 import { paintTubeMap } from './TubeMapOverlay'
 import { canvasCtx } from './alphaCtx'
 
-import type { KeyUnit } from '../keyLayout'
 import type { LegendRow } from '../legendSections'
 import type { GraphPaneModel } from '../model'
 import type { WalkLift } from '@jbrowse/bandage-core/walkHighlight'
@@ -103,8 +102,9 @@ interface KeyRow {
 }
 
 // A legend row as the screen lays it out: its swatch, then its words, the
-// line under it if any, which a `flat` row has after its words; a note is grey
-// words alone. A `column` is the slot every swatch of the key is centred in.
+// line under it if any, which a `flat` row has after its words; a note, or a
+// title over classes, is grey words alone. A `column` is the slot every swatch
+// of the key is centred in.
 function svgRow(
   row: LegendRow,
   id: string,
@@ -112,22 +112,10 @@ function svgRow(
   column?: number,
   flat = false,
 ): KeyRow {
-  if (!row.swatch) {
-    return {
-      key: row.key,
-      width: ((row.strong ?? '') + row.label).length * LABEL_CHAR_PX,
-      height: pitch,
-      draw: left => (
-        <text key={row.key} {...FONT} x={left} y={0} fill="#666">
-          {row.strong ? <tspan fontWeight="bold">{row.strong}</tspan> : null}
-          {row.label}
-        </text>
-      ),
-    }
-  }
-  const swatch = row.swatch
-  const sw = column ?? swatchWidth(swatch)
-  const indent = column === undefined ? 0 : column + 5
+  const { swatch } = row
+  const slot = swatch ? (column ?? swatchWidth(swatch)) : 0
+  const indent = swatch ? slot + 5 : 0
+  const under = column === undefined ? 0 : indent
   const words = (row.strong ?? '') + row.label
   const reserved = row.sizer === undefined ? '' : ` ${countWords(row.sizer)}`
   const after = flat && row.under ? ` ${row.under}` : ''
@@ -135,26 +123,28 @@ function svgRow(
   return {
     key: row.key,
     width: Math.max(
-      sw + 5 + (words + after + reserved).length * LABEL_CHAR_PX,
-      indent + (below?.length ?? 0) * LABEL_CHAR_PX,
+      indent + (words + after + reserved).length * LABEL_CHAR_PX,
+      under + (below?.length ?? 0) * LABEL_CHAR_PX,
     ),
     height: below === undefined ? pitch : pitch * 2,
     draw: left => (
-      <g key={row.key} {...FONT}>
+      <g key={row.key} {...FONT} fill={swatch ? undefined : '#666'}>
         {row.count && row.title ? <title>{row.title}</title> : null}
-        <SvgSwatch
-          swatch={swatch}
-          x={left + (sw - swatchWidth(swatch)) / 2}
-          id={id}
-        />
-        <text x={left + sw + 5} y={0}>
+        {swatch ? (
+          <SvgSwatch
+            swatch={swatch}
+            x={left + (slot - swatchWidth(swatch)) / 2}
+            id={id}
+          />
+        ) : null}
+        <text x={left + indent} y={0}>
           {row.strong ? <tspan fontWeight="bold">{row.strong}</tspan> : null}
           {row.label}
           {after ? <tspan fill="#666">{after}</tspan> : null}
           {row.count ? <tspan>{` ${countWords(row.count)}`}</tspan> : null}
         </text>
         {below ? (
-          <text x={left + indent} y={pitch}>
+          <text x={left + under} y={pitch}>
             {below}
           </text>
         ) : null}
@@ -181,51 +171,56 @@ function Keys({
   const pitch = rowPitch(all)
   const column = swatchColumn(all)
   const strip = model.keyInCorner
-  const drawn = ({ testid, rows }: KeyUnit) =>
-    rows.map(row =>
-      svgRow(row, `${idPrefix}-${testid}-${row.key}`, pitch, column, strip),
-    )
-  const widest = (rows: readonly KeyRow[]) =>
-    rows.reduce((w, row) => Math.max(w, row.width), 0)
+  const drawn = (testid: string, row: LegendRow, slot?: number) =>
+    svgRow(row, `${idPrefix}-${testid}-${row.key}`, pitch, slot, strip)
   const { symbols, notes } = keyParts(sections)
   const placed: { row: KeyRow; x: number; y: number }[] = []
   let width = 0
   let height = 0
-  const stack = (rows: readonly KeyRow[], x: number, y: number) => {
-    let at = y
-    for (const row of rows) {
-      placed.push({ row, x, y: at })
-      at += row.height
-    }
-    width = Math.max(width, x + widest(rows))
-    height = Math.max(height, at)
+  const place = (row: KeyRow, x: number, y: number) => {
+    placed.push({ row, x, y })
+    width = Math.max(width, x + row.width)
+    height = Math.max(height, y + row.height)
   }
   const pad = 6
   if (strip) {
-    const { lines, room } = symbolLines(symbols, unit => widest(drawn(unit)), {
-      ...model.keySpace,
-      px: Math.min(
-        model.keySpace.px,
-        model.paneWidth - 2 * LEGEND_INSET_PX - 2 * pad,
-      ),
-    })
-    let x = 0
-    for (const units of unitColumns(symbols, lines)) {
-      stack(units.flatMap(drawn), x, 0)
-      x = width + COLUMN_GAP_PX
+    const columns = stripColumns(
+      symbols,
+      (row, titled) => drawn('', row, titled ? undefined : column).width,
+      model.keyPx,
+    )
+    for (const units of columns) {
+      const left = width > 0 ? width + COLUMN_GAP_PX : 0
+      units
+        .flatMap(({ lines, ...unit }) => lines.map(line => ({ ...unit, line })))
+        .forEach(({ testid, titled, line }, i) => {
+          let x = left
+          for (const row of line) {
+            const laid = drawn(testid, row, titled ? undefined : column)
+            place(laid, x, i * pitch)
+            x += laid.width + CLASS_GAP_PX
+          }
+        })
     }
-    x = 0
+    let x = 0
     let y = height
-    for (const note of notes.flatMap(drawn)) {
-      if (x > 0 && x + note.width > room) {
-        x = 0
-        y += pitch
+    for (const { testid, rows } of notes) {
+      for (const row of rows) {
+        const laid = drawn(testid, row)
+        if (x > 0 && x + laid.width > model.keyPx) {
+          x = 0
+          y += pitch
+        }
+        place(laid, x, y)
+        x += laid.width + NOTE_GAP_PX
       }
-      stack([note], x, y)
-      x += note.width + NOTE_GAP_PX
     }
   } else {
-    stack([...symbols, ...notes].flatMap(drawn), 0, 0)
+    for (const { testid, rows } of [...symbols, ...notes]) {
+      for (const row of rows) {
+        place(drawn(testid, row, column), 0, height)
+      }
+    }
   }
   const boxWidth = width + pad * 2
   const boxHeight = height + pad

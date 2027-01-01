@@ -206,7 +206,7 @@ test("lifting one walk names that walk's own copies, with its haplotype, and no 
 })
 
 // worm's glc-1 key kept a blank line under "exon" with every gene named
-test('the key counts a gene a deeper zoom names, and keeps no line under the gene outline once none is left', async () => {
+test('the key counts a gene a deeper zoom names, and keeps no room for it after the gene outline once none is left', async () => {
   const model = await drawn()
   const exonRow = () =>
     legendSections(model)
@@ -218,13 +218,13 @@ test('the key counts a gene a deeper zoom names, and keeps no line under the gen
     deeper: 1,
   })
   expect(model.genesForDeeperZoom).toBe(1)
-  expect(exonRow()).toHaveProperty('under')
+  expect(exonRow()).toHaveProperty('count')
   model.zoom(3, 800, 300)
   expect(model.overlayLabels.genes.map(chip => chip.text)).toContain('NBPF26')
   expect(model.overlayLabels.genesNamed?.deeper).toBe(0)
   expect(model.genesForDeeperZoom).toBe(0)
   expect(exonRow()).toBeDefined()
-  expect(exonRow()).not.toHaveProperty('under')
+  expect(exonRow()).not.toHaveProperty('count')
 })
 
 // Genes on one point are named in one chip, so a gene the reader picks in a

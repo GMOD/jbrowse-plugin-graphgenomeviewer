@@ -3,13 +3,20 @@ import { Tooltip } from '@mui/material'
 import { observer } from 'mobx-react'
 import { Fragment } from 'react'
 
-import { COLUMN_GAP_PX, NOTE_GAP_PX, keyParts, symbolLines } from '../keyLayout'
+import {
+  CLASS_GAP_PX,
+  COLUMN_GAP_PX,
+  NOTE_GAP_PX,
+  keyParts,
+  stripColumns,
+} from '../keyLayout'
 import {
   countWords,
   rowPitch,
   screenAt,
   screenRow,
   swatchColumn,
+  swatchWidth,
 } from '../legendSections'
 import { measureText } from '../textMeasure'
 import { LegendSwatchView } from './LegendSwatch'
@@ -24,14 +31,13 @@ import {
   legendUnderStyle,
 } from './legendStyles'
 
-import type { KeyUnit } from '../keyLayout'
 import type { LegendRow, drawnLegendSections } from '../legendSections'
 import type { GraphPaneModel } from '../model'
 import type { ReactNode } from 'react'
 
 // One row: its swatch then its words, or a note with neither.
 // `at`, where the hovered node sits on a walk, stands in for the line under
-// it. A `column` centres the swatch in a slot that wide and indents the line
+// it or what follows its name. A `column` centres the swatch in a slot that wide and indents the line
 // under to the words. A `oneLine` row, a panel's title, runs as wide as its
 // box instead of wrapping to the key column's width. A `flat` row, in a strip,
 // keeps to one line, what stands under it elsewhere after its words. A `bare`
@@ -90,33 +96,17 @@ export const LegendRowView = observer(function LegendRowView({
         </span>
         <span style={labelStyle}>
           {row.strong ? <strong>{row.strong}</strong> : null}
-          {row.aside === undefined ? null : at ? (
+          {at && (flat || row.aside !== undefined) ? (
             <span data-testid="graph-walk-at"> · {at}</span>
-          ) : (
+          ) : row.aside === undefined ? null : (
             <span style={legendAsideStyle}> · {row.aside}</span>
           )}
           {row.label}
-          {flat && row.under ? (
+          {flat && row.under && !at ? (
             <span style={flatUnderStyle}>{row.under}</span>
           ) : null}
         </span>
-        {row.sizer === undefined ? null : (
-          <span style={countCellStyle}>
-            <span
-              style={sizerStyle}
-              aria-hidden
-              data-testid={bare ? undefined : 'graph-key-sizer'}
-            >
-              {countWords(row.sizer)}
-            </span>
-            <span
-              style={countStyle}
-              data-testid={bare ? undefined : 'graph-key-count'}
-            >
-              {countWords(row.count)}
-            </span>
-          </span>
-        )}
+        <Count row={row} bare={bare} />
         {after}
       </div>
       {row.aside !== undefined || flat ? null : at ? (
@@ -127,7 +117,7 @@ export const LegendRowView = observer(function LegendRowView({
           {words(at)}
         </div>
       ) : row.under === undefined ? null : (
-        <div style={indent}>{row.under ? words(row.under) : '\u00a0'}</div>
+        <div style={indent}>{words(row.under)}</div>
       )}
     </div>
   ) : row.asked && !bare ? (
@@ -158,8 +148,40 @@ export const LegendRowView = observer(function LegendRowView({
     <div style={noteStyle} title={row.title}>
       {row.strong ? <strong>{row.strong}</strong> : null}
       {row.label}
-      {row.under === undefined ? null : <div>{row.under || '\u00a0'}</div>}
+      {row.sizer === undefined ? null : (
+        <>
+          {' '}
+          <Count row={row} bare={bare} />
+        </>
+      )}
     </div>
+  )
+})
+
+// A row's count, in room for the most it can come to
+const Count = observer(function Count({
+  row,
+  bare,
+}: {
+  row: LegendRow
+  bare: boolean
+}) {
+  return row.sizer === undefined ? null : (
+    <span style={countCellStyle}>
+      <span
+        style={sizerStyle}
+        aria-hidden
+        data-testid={bare ? undefined : 'graph-key-sizer'}
+      >
+        {countWords(row.sizer)}
+      </span>
+      <span
+        style={countStyle}
+        data-testid={bare ? undefined : 'graph-key-count'}
+      >
+        {countWords(row.count)}
+      </span>
+    </span>
   )
 })
 
@@ -179,7 +201,7 @@ const removeStyle = {
 // The count and its sizer share one cell, which the sizer's words make as
 // wide as the count can come to, so the count widens the key as much with
 // no label placed as with every one; it clips past that, and no wider
-const countCellStyle = { display: 'grid' }
+const countCellStyle = { display: 'inline-grid' }
 const sizerStyle = { gridArea: '1 / 1', visibility: 'hidden' as const }
 const countStyle = {
   gridArea: '1 / 1',
@@ -213,44 +235,42 @@ const CHAR_PX = 5.3
 const textPx = (text: string, font: string) =>
   measureText(text, `${font} ${KEY_FONT_FAMILY}`) ?? text.length * CHAR_PX
 
-// How wide a unit's widest row is drawn in a strip
-const unitWidth = (slot: number) => (unit: KeyUnit) =>
-  unit.rows.reduce(
-    (width, { swatch, strong = '', label, aside, under, sizer }) =>
-      Math.max(
-        width,
-        (swatch ? slot + SWATCH_GAP_PX : 0) +
-          textPx(strong, 'bold 11px') +
-          textPx(label, '11px') +
-          (aside === undefined ? 0 : textPx(` · ${aside}`, '11px')) +
-          (under ? SWATCH_GAP_PX + textPx(under, '10px') : 0) +
-          (sizer === undefined
-            ? 0
-            : SWATCH_GAP_PX + textPx(countWords(sizer), '11px')),
-      ),
-    0,
-  )
+// How wide a row is drawn in a strip, its swatch in a slot or its own width
+const rowWidth = (
+  { swatch, strong = '', label, aside, under, sizer }: LegendRow,
+  slot: number | undefined,
+) =>
+  (swatch ? (slot ?? swatchWidth(swatch)) + SWATCH_GAP_PX : 0) +
+  textPx(strong, 'bold 11px') +
+  textPx(label, '11px') +
+  (aside === undefined ? 0 : textPx(` · ${aside}`, '11px')) +
+  (under ? SWATCH_GAP_PX + textPx(under, '10px') : 0) +
+  (sizer === undefined ? 0 : SWATCH_GAP_PX + textPx(countWords(sizer), '11px'))
 
 const SWATCH_GAP_PX = 5
 const stripBoxStyle = { padding: '4px 8px 5px' }
+const columnsStyle = { display: 'flex', columnGap: COLUMN_GAP_PX }
+const lineStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  columnGap: CLASS_GAP_PX,
+}
+// the controls take a line of their own where the notes leave them no room
 const footStyle = {
   display: 'flex',
+  flexWrap: 'wrap' as const,
   alignItems: 'flex-end',
   columnGap: NOTE_GAP_PX,
 }
-const notesStyle = {
-  display: 'flex',
-  flexWrap: 'wrap' as const,
-  columnGap: NOTE_GAP_PX,
-}
+const notesStyle = { ...footStyle, alignItems: undefined }
 const controlsStyle = { flex: 'none', marginLeft: 'auto' }
 
 // Every key the drawing needs in one box: what explains a symbol, then what is
 // said of the drawing in grey. A `bare` panel only takes room: no test ids, no
 // hover readouts, nothing to click. `strip` lays the symbols in as few lines
-// as the width holds, and the notes on a line under them with `controls`, the
-// layout switch, which stand in the bottom right corner whatever layout they
-// pick
+// as the width holds, a title's classes along its line, and the notes on a line
+// under them with `controls`, the layout switch, which stand in the bottom
+// right corner whatever layout they pick
 export const LegendPanel = observer(function LegendPanel({
   model,
   sections,
@@ -271,90 +291,104 @@ export const LegendPanel = observer(function LegendPanel({
     ...section,
     rows: section.rows.map(row => screenRow(row, model.foldFollowsZoom)),
   }))
-  const rows = drawn.flatMap(section => section.rows)
-  const pitch = rowPitch(rows)
-  const column = swatchColumn(rows)
+  const all = drawn.flatMap(section => section.rows)
+  const pitch = rowPitch(all)
+  const slot = swatchColumn(all)
   const { symbols, notes } = keyParts(drawn)
-  const unitsOf = (units: readonly KeyUnit[]) =>
-    units.map(({ testid, rows }) => (
-      <div
-        key={`${testid}-${rows[0]!.key}`}
-        data-testid={bare ? undefined : testid}
-        style={strip ? { gridRow: `span ${rows.length}` } : undefined}
-      >
-        {rows.map(row => (
-          <LegendRowView
-            key={row.key}
-            row={row}
-            column={column}
-            bare={bare}
-            flat={strip}
-            onRemoveAsked={model.showLengthOnly}
-            at={
-              row.walk && !bare
-                ? screenAt(row.walk, model.hoveredOn(row.walk))
-                : undefined
-            }
-            after={
-              row.closesBubble && bare ? (
-                <span style={closeStyle}>close</span>
-              ) : row.closesBubble ? (
-                <button
-                  type="button"
-                  style={closeStyle}
-                  data-testid="graph-close-bubble"
-                  onClick={() => {
-                    model.closeBubbles()
-                  }}
-                >
-                  close
-                </button>
-              ) : null
-            }
-          />
-        ))}
-      </div>
-    ))
+  const view = (row: LegendRow, column: number | undefined) => (
+    <LegendRowView
+      key={row.key}
+      row={row}
+      column={column}
+      bare={bare}
+      flat={strip}
+      onRemoveAsked={model.showLengthOnly}
+      at={
+        row.walk && !bare
+          ? screenAt(row.walk, model.hoveredOn(row.walk))
+          : undefined
+      }
+      after={
+        row.closesBubble && bare ? (
+          <span style={closeStyle}>close</span>
+        ) : row.closesBubble ? (
+          <button
+            type="button"
+            style={closeStyle}
+            data-testid="graph-close-bubble"
+            onClick={() => {
+              model.closeBubbles()
+            }}
+          >
+            close
+          </button>
+        ) : null
+      }
+    />
+  )
+  const unit = (testid: string, rows: readonly LegendRow[], of: ReactNode) => (
+    <div
+      key={`${testid}-${rows[0]!.key}`}
+      data-testid={bare ? undefined : testid}
+    >
+      {of}
+    </div>
+  )
+  const stacked = (units: typeof symbols) =>
+    units.map(({ testid, rows }) =>
+      unit(
+        testid,
+        rows,
+        rows.map(row => view(row, slot)),
+      ),
+    )
   const box = { ...legendBoxStyle, lineHeight: `${pitch}px` }
   if (!strip) {
     return (
       <div style={box} data-testid={bare ? undefined : 'graph-key'}>
-        {unitsOf(symbols)}
-        {unitsOf(notes)}
+        {stacked([...symbols, ...notes])}
       </div>
     )
   }
-  const { lines, room } = symbolLines(
+  const columns = stripColumns(
     symbols,
-    unitWidth(column),
-    model.keySpace,
+    (row, titled) => rowWidth(row, titled ? undefined : slot),
+    model.keyPx,
   )
   return (
     <div
       style={{ ...box, ...stripBoxStyle }}
       data-testid={bare ? undefined : 'graph-key'}
     >
-      <div
-        style={{
-          display: 'grid',
-          gridAutoFlow: 'column',
-          gridTemplateRows: `repeat(${lines}, ${pitch}px)`,
-          justifyContent: 'start',
-          columnGap: COLUMN_GAP_PX,
-        }}
-      >
-        {unitsOf(symbols)}
+      <div style={columnsStyle}>
+        {columns.map(units => (
+          <div key={units[0]!.lines[0]![0]!.key}>
+            {units.map(({ testid, lines, titled }) =>
+              unit(
+                testid,
+                lines[0]!,
+                lines.map(line => (
+                  <div
+                    key={line[0]!.key}
+                    style={{ ...lineStyle, height: pitch }}
+                  >
+                    {line.map(row => view(row, titled ? undefined : slot))}
+                  </div>
+                )),
+              ),
+            )}
+          </div>
+        ))}
       </div>
       {notes.length > 0 || controls ? (
         <div
           style={{
             ...footStyle,
-            minWidth: '100%',
-            maxWidth: room,
+            maxWidth: model.keyPx,
             marginTop: symbols.length > 0 ? 4 : 0,
           }}
         >
-          <div style={notesStyle}>{unitsOf(notes)}</div>
+          <div style={notesStyle}>{stacked(notes)}</div>
           {controls ? <div style={controlsStyle}>{controls}</div> : null}
         </div>
       ) : null}

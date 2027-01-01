@@ -45,6 +45,7 @@ import {
   unnamedPinnedCount,
 } from './genes/geneNameThinning'
 import { placeHighlightLabels } from './highlightLabels'
+import { NAMED_SWITCH_PX } from './keyLayout'
 import { withLaunchActions } from './pane/launchActions'
 import { VIEWPORT_DEBOUNCE_MS, sameBounds } from './pane/paneBase'
 
@@ -54,7 +55,6 @@ import type {
   CarrierStretch,
   RepeatNameResult,
 } from '../repeatNames/sourceNames'
-import type { KeySpace } from './keyLayout'
 import type { WalkLines } from './pane/paneBase'
 import type { PaneLayout } from './tubeMapPanels'
 import type {
@@ -116,7 +116,6 @@ const sameKey = (a: GraphKey, b: GraphKey) =>
     return (
       !!other &&
       section.id === other.id &&
-      section.group === other.group &&
       section.entries.length === other.entries.length &&
       section.entries.every((entry, j) => sameEntry(entry, other.entries[j]))
     )
@@ -133,8 +132,10 @@ const everyHiddenSite = (
     ? new Map(graph.hiddenSites.map((site, i) => [i, !!site.common]))
     : inView
 
-// what a track's key takes across besides its groups: its border and padding
+// what a track's key takes across besides its rows: its border and padding
 const KEY_FRAME_PX = 18
+// how wide the key of a view of its own runs, in the corner its ink leaves
+const OWN_KEY_PX = 480
 
 // The pane every graph drawing is: a view of its own, or a display inside a
 // linear view. Built in stages under pane/, each extending the one before,
@@ -146,8 +147,7 @@ export const GraphPane = withLaunchActions
   // is.
   .volatile(() => ({
     settledKeyView: undefined as
-      | { view: Bounds; layout: PaneLayout | undefined }
-      | undefined,
+      { view: Bounds; layout: PaneLayout | undefined } | undefined,
   }))
   .actions(self => ({
     setSettledKeyView(view: Bounds) {
@@ -360,15 +360,16 @@ export const GraphPane = withLaunchActions
         !self.facetPanels
       )
     },
-    // The room a key in a corner lies in: a track's the pane's width, a view's
-    // own two columns
-    get keySpace(): KeySpace {
-      return self.keyHoldsFoot
-        ? {
-            px: self.paneWidth - 2 * LEGEND_INSET_PX - KEY_FRAME_PX,
-            most: Infinity,
-          }
-        : { px: Infinity, most: 2 }
+    // How wide a key in a corner may run: as a track's pane does
+    get keyPx() {
+      const px = self.paneWidth - 2 * LEGEND_INSET_PX - KEY_FRAME_PX
+      return self.keyHoldsFoot ? px : Math.min(px, OWN_KEY_PX)
+    },
+    // Whether the layout switch at a track's key's foot has room for its names
+    get switchNamed() {
+      return (
+        this.keyInCorner && self.keyHoldsFoot && this.keyPx >= NAMED_SWITCH_PX
+      )
     },
     get keyControlsBox(): Box | undefined {
       const { width, height } = self.keyControlsSize

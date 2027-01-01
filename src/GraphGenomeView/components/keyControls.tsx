@@ -31,7 +31,7 @@ export const useKeyControlStyles = makeStyles()({
   },
   // or in full, as wide as the widest of the names it can hold
   named: { display: 'grid', textAlign: 'left', whiteSpace: 'nowrap' },
-  sizer: { height: 0, visibility: 'hidden' },
+  sizer: { height: 0, overflow: 'hidden', visibility: 'hidden' },
   joined: {
     display: 'flex',
     gap: 0,
