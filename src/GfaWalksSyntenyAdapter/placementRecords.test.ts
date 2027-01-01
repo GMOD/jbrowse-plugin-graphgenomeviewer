@@ -502,7 +502,7 @@ describe("a skip across the window's edge", () => {
     const length = steps.length * 100
     const departure = {
       name: read.name,
-      hapStart: before ? 1000 - 40 : 1000 + length,
+      hapStart: before ? 1000 - (more.ownBp ?? 40) : 1000 + length,
       ownBp: 40,
       leavePos: reversed ? 300 : 200,
       leaveReversed: reversed,
@@ -523,12 +523,13 @@ describe("a skip across the window's edge", () => {
   const right = { start: 0, end: 260 }
   const left = { start: 240, end: 400 }
 
-  test('is a deletion up to the edge at the end of the record beside it, after the bases the haplotype has in its place', () => {
+  // the 60 of 100 bp that are sure to be skipped are the low ones on the haplotype
+  test('is a deletion up to the edge at the end of the record beside it', () => {
     expect(drawnOver(right, leaves('+', 'right'))).toEqual({
-      query: '0-240',
+      query: '0-200',
       target: '0-260',
       strand: '+',
-      cigar: '200=40I60D',
+      cigar: '200=60D',
     })
     expect(drawnOver(right, leaves('-', 'right'))).toEqual({
       query: '-40-200',
@@ -538,18 +539,77 @@ describe("a skip across the window's edge", () => {
     })
   })
 
-  test('is one from the edge at the start of the record past it, without those bases, whose place is off the window', () => {
+  test('is one from the edge at the start of the record past it', () => {
+    expect(drawnOver(left, leaves('+', 'left'))).toEqual({
+      query: '-40-100',
+      target: '240-400',
+      strand: '+',
+      cigar: '40I60D100=',
+    })
+    expect(drawnOver(left, leaves('-', 'left'))).toEqual({
+      query: '0-100',
+      target: '240-400',
+      strand: '-',
+      cigar: '60D100=',
+    })
+  })
+
+  // What JBrowse colors of a change at 200-300: as many bases as it skips or adds
+  // more than it has of the other, a skip from the low end of the haplotype's bases
+  // and an addition after as many as it skips
+  const colored = (
+    [from, to]: [number, number],
+    own: number,
+    strand: '+' | '-',
+  ) => {
+    const skipped = to - from
+    const less = Math.max(0, skipped - own)
+    return {
+      skips: strand === '+' ? [from, from + less] : [to - less, to],
+      adds: Math.max(0, own - skipped),
+    }
+  }
+  const clip = ([a, b]: number[], lo: number, hi: number) => {
+    const at = [Math.max(a!, lo), Math.min(b!, hi)]
+    return at[1]! > at[0]! ? at : []
+  }
+
+  test('has the same colored in any window that cuts it as where it is whole', () => {
     for (const strand of ['+', '-'] as const) {
-      expect(drawnOver(left, leaves(strand, 'left'))).toEqual({
-        query: '0-100',
-        target: '240-400',
-        strand,
-        cigar: '60D100=',
-      })
+      for (const ownBp of [0, 1, 15, 40, 70, 99, 100, 101, 130, 400]) {
+        const whole = colored([200, 300], ownBp, strand)
+        for (let edge = 201; edge < 300; edge += 7) {
+          const views = [
+            { side: 'right', window: { start: 0, end: edge } },
+            { side: 'left', window: { start: edge, end: 400 } },
+          ] as const
+          const seen = views.map(({ side, window }) => {
+            const { cigar, target } = drawnOver(
+              window,
+              leaves(strand, side, { ownBp }),
+            )
+            const bp = (op: string) =>
+              [...cigar.matchAll(/(\d+)([=ID])/g)]
+                .filter(m => m[2] === op)
+                .reduce((sum, m) => sum + Number(m[1]), 0)
+            const [start, end] = target.split('-').map(Number)
+            const change: [number, number] =
+              side === 'right' ? [200, end!] : [start!, 300]
+            expect(change[1] - change[0]).toBe(bp('D'))
+            const { skips, adds } = colored(change, bp('I'), strand)
+            expect(clip(skips, 0, 400)).toEqual(
+              clip(whole.skips, window.start, window.end),
+            )
+            return adds
+          })
+          // and the addition in one of the two windows
+          expect(seen.toSorted((a, b) => a - b)).toEqual([0, whole.adds])
+        }
+      }
     }
   })
 
-  test('that ends on the edge is whole, with those bases', () => {
+  test('that ends on the edge is whole, with the bases the haplotype has in its place', () => {
     const start = { start: 200, end: 400 }
     expect(drawnOver(start, leaves('+', 'left'))).toEqual({
       query: '-40-100',
@@ -571,7 +631,7 @@ describe("a skip across the window's edge", () => {
     const over = (window: { start: number; end: number }) =>
       drawn(laneRecords(nodes, { window })([fragment(steps)])[0]!.chains)
     expect(over({ start: 0, end: 150 })).toEqual([
-      { query: '0-140', target: '0-150', strand: '+', cigar: '100=40I50D' },
+      { query: '0-100', target: '0-150', strand: '+', cigar: '100=50D' },
       { query: '140-240', target: '300-400', strand: '+', cigar: '100=' },
     ])
     expect(over({ start: 0, end: 300 })).toEqual([
@@ -611,7 +671,7 @@ describe("a skip across the window's edge", () => {
       ),
     ).toEqual([
       { query: '0-200', target: '0-200', strand: '+', cigar: '200=' },
-      { query: '240-480', target: '0-260', strand: '+', cigar: '200=40I60D' },
+      { query: '240-440', target: '0-260', strand: '+', cigar: '200=60D' },
     ])
   })
 
@@ -652,7 +712,7 @@ describe("a skip across the window's edge", () => {
       cigar: '200=',
     }
     expect(drawnOver(right, skip, listed('HG002#1'))).toEqual(without)
-    expect(drawnOver(right, skip, listed('HG003#1')).cigar).toBe('200=40I60D')
+    expect(drawnOver(right, skip, listed('HG003#1')).cigar).toBe('200=60D')
     const steps: [number, number, number?][] = [
       [1, 0, 0],
       [2, 0, 100],
@@ -800,13 +860,13 @@ describe('a departure that skips a run of N of the reference', () => {
     test('is judged by all it skips, past the window too', () => {
       expect(ends(everywhere([200, 250]))).toEqual(['100=', '100='])
       expect(ends(everywhere([120, 140]))).toEqual(['100=', '100='])
-      expect(ends(everywhere([310, 350]))).toEqual(['100=40I60D', '100=40I60D'])
+      expect(ends(everywhere([310, 350]))).toEqual(['100=60D', '100=60D'])
     })
 
     test('is not stated where part of what it skips was not looked for N', () => {
       const looked = (end: number) => ({ gaps: [], start: 0, end })
       expect(ends(looked(160))).toEqual(['100=', '100='])
-      expect(ends(looked(300))).toEqual(['100=40I60D', '100=40I60D'])
+      expect(ends(looked(300))).toEqual(['100=60D', '100=60D'])
     })
 
     test('is not stated over a gap in the assembly, with or without N there', () => {

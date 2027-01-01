@@ -227,9 +227,14 @@ function skipOf({
 
 /**
  * A record with the part in the window of a skip at one end of it, where it is
- * the record beside the skip: a deletion up to the edge, and before it, where the
- * skip starts in the window, the haplotype's own bases in its place as an
- * insertion, as between two steps
+ * the record beside the skip: the haplotype's own bases in its place as an
+ * insertion, then a deletion, as between two steps.
+ *
+ * The graph does not say whether the haplotype's own bases are other sequence, so
+ * JBrowse colors a change by the difference of the two alone, from the low end of
+ * the haplotype's bases there. Of a skip that goes on past the window it cannot
+ * know how many bases are in its place. So the record has as many as leave, of
+ * the part in the window, what the whole skip has colored there
  */
 function withEdgeSkip(
   chain: LaneChain,
@@ -250,7 +255,14 @@ function withEdgeSkip(
   }
   const from = Math.max(refStart, window.start)
   const to = Math.min(refEnd, window.end)
-  const own = from === refStart ? altLength : 0
+  const more = altLength - (refEnd - refStart)
+  const [low, high] = reversed
+    ? [refEnd - Math.max(0, -more), refEnd]
+    : [refStart, refStart + Math.max(0, -more)]
+  const colored = Math.max(0, Math.min(high, to) - Math.max(low, from))
+  // an addition is at the other end of the skip, and in the window that holds it
+  const adds = reversed ? from === refStart : to === refEnd
+  const own = to - from - colored + (adds ? Math.max(0, more) : 0)
   const edits: PairEdit[] = startsRecord ? [] : chain.edits.slice()
   appendEdit(edits, 'I', own)
   appendEdit(edits, 'D', to - from)

@@ -27,9 +27,10 @@ export function bubblesAsMismatches(edits: PairEdit[]) {
   for (let i = 0; i < edits.length; i++) {
     const [op, len] = edits[i]!
     const [nextOp, nextLen] = edits[i + 1] ?? []
-    // edits end in a gap only where the window's edge cuts it, and its length there
-    // is the window's
+    // edits begin or end in a gap only where the window's edge cuts it, and its
+    // length there is the window's
     if (
+      i > 0 &&
       i + 2 < edits.length &&
       len === nextLen &&
       len <= BALANCED_BUBBLE_MAX_BP &&

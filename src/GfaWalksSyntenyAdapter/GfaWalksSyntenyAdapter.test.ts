@@ -1348,7 +1348,7 @@ describe("a skip across the window's edge, in lanes read against the reference",
       'HG002#1 1200-3600 1200-2000 + 800=1600D',
       'HG003#1 1200-3600 1200-3600 + 2400=',
       'HG004#1 1200-3600 15000-15800 - 800=1600D',
-      'HG005#1 1200-3600 1200-2500 + 800=500I1600D',
+      'HG005#1 1200-3600 1200-2000 + 800=1600D',
       'HG007#1 1200-3600 101200-102000 + 800=1600D',
     ])
   })
@@ -1358,7 +1358,7 @@ describe("a skip across the window's edge, in lanes read against the reference",
       'HG003#1 3500-5500 3500-5500 + 2000=',
       'HG002#1 3500-5500 2000-2500 + 1500D500=',
       'HG004#1 3500-5500 14500-15000 - 1500D500=',
-      'HG005#1 3500-5500 2500-3000 + 1500D500=',
+      'HG005#1 3500-5500 2000-3000 + 500I1500D500=',
       'HG007#1 3500-5500 102000-102500 + 1500D500=',
     ])
   })
@@ -1421,7 +1421,7 @@ describe("a skip across the window's edge, in lanes read against the reference",
       expect(none).toEqual([])
       const { CIGAR, end: to, ...same } = record!.toJSON()
       expect(to).toBe(end)
-      return { same, skipped: /204I(\d+)D$/.exec(String(CIGAR))?.[1] }
+      return { same, skipped: /=(\d+)D$/.exec(String(CIGAR))?.[1] }
     }
     const [near, far] = [await cutAt(1_233_000), await cutAt(1_246_000)]
     expect([near.skipped, far.skipped]).toEqual(['659', '13659'])
@@ -1475,7 +1475,7 @@ describe("a skip across the window's edge, in lanes read against the reference",
       { ...clipped, ...lost },
     )
     expect(rest).toEqual([])
-    expect(left).toMatch(/^HG00133#1 1232000-1247000 .*=204I14659D$/)
+    expect(left).toMatch(/^HG00133#1 1232000-1247000 .*=14659D$/)
     const [right, ...none] = await read(
       'tpsab1',
       tpsab1(1_233_000, 1_248_000),
@@ -1483,7 +1483,7 @@ describe("a skip across the window's edge, in lanes read against the reference",
       { ...clipped, ...lost },
     )
     expect(none).toEqual([])
-    expect(right).toMatch(/^HG00133#1 1233000-1248000 \S+ \+ 14503D11=/)
+    expect(right).toMatch(/^HG00133#1 1233000-1248000 \S+ \+ 204I14503D11=/)
   })
 
   test('a lane on the list of moved copies has none, where its neighbour not on it has', async () => {
@@ -1506,7 +1506,7 @@ describe("a skip across the window's edge, in lanes read against the reference",
         locationType: 'LocalPathLocation',
       },
     }
-    const stated = [['1231600-1240000', '204I7659D']]
+    const stated = [['1231600-1240000', '7659D']]
     expect(await ends('HG00621#1', listed)).toEqual([
       ['1231600-1232341', undefined],
     ])
@@ -1664,12 +1664,12 @@ describe('a run of N of the reference', () => {
     // hg38.2bit lists its runs; of a FASTA the window's bases are read
     const past = { start: 13_004_500, end: 13_006_384 }
     const ofTheRest = (found: Read) =>
-      found.map(({ start, ops }) => [start, ops[0]!.op])
+      found.map(({ start, ops }) => [start, ops[0]!.op !== '='])
     const stated = await read(lanes(undefined), {}, past)
-    expect(ofTheRest(stated)).toEqual(stated.map(() => [past.start, 'D']))
+    expect(ofTheRest(stated)).toEqual(stated.map(() => [past.start, true]))
     for (const type of [FASTA, TWO_BIT]) {
       const found = await read(lanes(type), {}, past)
-      expect(ofTheRest(found)).toEqual(stated.map(() => [REJOINS, '=']))
+      expect(ofTheRest(found)).toEqual(stated.map(() => [REJOINS, false]))
     }
     // the chromosome has no N there
     vi.mocked(twoBitRunsOfN).mockResolvedValue([])
