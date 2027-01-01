@@ -233,7 +233,7 @@ export const GraphPane = withLaunchActions
             unlabelled: self.labelsNodeSizes ? 'reserved' : undefined,
             // wherever a label may count them, since the key is measured
             // before the labels are placed
-            haplotypesDrawn: self.labelsNodeSizes ? self.haplotypesCounted : 0,
+            haplotypesDrawn: self.labelsSkips ? self.haplotypesCounted : 0,
             genesNamed: 'reserved',
             abridged: self.drawnAbridged,
             counts: spec.legend?.counts !== false,
@@ -271,7 +271,7 @@ export const GraphPane = withLaunchActions
           headsAlong: true,
           headsHaloed: true,
           ends: true,
-          paleBand: marks.paleBand ?? { ink: 0, px: 2 },
+          paleBand: marks.paleBand ?? { ink: 0, px: 2, solid: 0 },
           lengthTicks: true,
           groupTicks: true,
           // every site a fold hid, wherever it lies, so the line saying what

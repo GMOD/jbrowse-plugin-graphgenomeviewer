@@ -50,7 +50,7 @@ const KIV2_FACET_KEY = [
   ['lift-faded', 'other haplotypes'],
   ['lift-off', "off GRCh38 chr6's path"],
   ['deletion', 'skips part of GRCh38 chr6'],
-  ['site-pale', 'not every haplotype this long'],
+  ['site-pale', 'pale: fewer haplotypes this long'],
   ['site-tick', 'tick: a length, within 334 bp'],
   ['exon', 'exon, from NCBI RefSeq genes (hg38)'],
   [

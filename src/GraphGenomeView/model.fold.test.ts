@@ -6,6 +6,7 @@ import { foldedUnderBp } from '@jbrowse/bandage-core/levelOfDetail'
 import { nodeInk } from '@jbrowse/bandage-core/renderer/graphPaint'
 import { getSnapshot } from '@jbrowse/mobx-state-tree'
 
+import { legendSections } from './legendSections'
 import { mockRpcCall } from './modelTestMocks'
 import {
   createAnchoredModel,
@@ -141,11 +142,15 @@ test('on a graph folded to threads a skip says how many haplotypes take it and t
   const sizes = () =>
     model.overlayLabels.sizes.map(({ text, haplotypes }) => [text, haplotypes])
   const keyed = () =>
-    model.graphKey.some(
-      ({ id, entries }) => id === 'haplotypes' && entries.length > 0,
+    legendSections(model).some(
+      ({ testid }) => testid === 'graph-haplotypes-legend',
     )
   expect(sizes()).toContainEqual(['skips 4 kb, 2 hap.', 2])
   expect(keyed()).toBe(true)
+  model.liftWalks(['A#1#ctg'])
+  expect(sizes()).toContainEqual(['skips 4 kb, 2 hap.', 2])
+  expect(keyed()).toBe(true)
+  model.liftWalks([])
   model.setShown(['labels', 'haplotypes'], false)
   expect(sizes()).toContainEqual(['skips 4 kb', undefined])
   expect(keyed()).toBe(false)

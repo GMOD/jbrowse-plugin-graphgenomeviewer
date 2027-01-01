@@ -299,7 +299,10 @@ function legendSwatch(swatch: GraphKeySwatch): LegendSwatch {
     case 'width':
       return {
         kind: 'fill',
-        stops: flat(css(swatch.ink)),
+        stops:
+          swatch.solid === undefined
+            ? flat(css(swatch.ink))
+            : bandStops([css(swatch.solid), css(swatch.ink)]),
         width: BAR_PX,
         height: swatch.px,
       }
@@ -839,6 +842,7 @@ export function legendSections(
     core('graph-not-shown-legend', 'not-shown', 'Marks'),
     core('graph-gene-legend', 'exon', 'Marks'),
     core('graph-too-small-legend', 'too-small', 'Marks'),
+    core('graph-haplotypes-legend', 'haplotypes', 'Marks'),
     { testid: 'graph-path-legend', rows: pathRows(model), group: 'Paths' },
     {
       testid: 'graph-tube-map-legend',
