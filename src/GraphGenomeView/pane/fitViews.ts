@@ -265,6 +265,11 @@ export const withFitViews = withHostViews
     get keyHoldsFoot() {
       return !!self.host
     },
+    // Whether the position colours run over all a track loaded, past both ends
+    // of its view
+    get rampsOverLoaded() {
+      return !!self.host && self.rampDomain === self.axisRegion
+    },
     // The fit's margin at the pane's foot, with a track's key in it. A tube
     // map squeezes clear of its key instead (keySqueezePx), and a drawing whose
     // x the host places stands at the top

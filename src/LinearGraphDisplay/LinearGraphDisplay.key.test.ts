@@ -437,17 +437,23 @@ test('a key over the drawing names the range its colours ramp over: the cut by d
     const entry = pane.graphKey
       .flatMap(section => section.entries)
       .find(e => e.key === 'ramp')
-    return { pane, under: entry?.under }
+    const row = legendSections(pane)
+      .flatMap(section => section.rows)
+      .find(r => r.key === 'ramp')
+    return { pane, under: entry?.under, label: row?.label }
   }
   const fetched = await rampRange({})
   const cut = fetched.pane.graphRegion!
   expect(fetched.under).toBe(rangeText(undefined, cut.start, cut.end))
   const shown = hostWindow(fetched.pane.host!)!
   expect(cut.end - cut.start).toBeGreaterThan(shown.end - shown.start)
+  // which the key says, its range being wider than the ruler's over it
+  expect(fetched.label).toMatch(/ on .+ \(.+ loaded\)$/)
 
   const view = await rampRange({ extent: 'view' })
   const seen = hostWindow(view.pane.host!)!
   expect(view.under).toBe(rangeText(undefined, seen.start, seen.end))
+  expect(view.label).not.toContain('loaded')
 })
 
 test('a drawing that follows the window draws and labels only what the view shows, though its cut runs wider, under extent view', async () => {
