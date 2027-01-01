@@ -55,8 +55,8 @@ importers:
         specifier: ^2.0.3
         version: 2.0.3
       '@jbrowse/bandage-core':
-        specifier: ^44.0.0
-        version: 44.0.0
+        specifier: ^45.0.0
+        version: 45.0.0
       '@jbrowse/cli':
         specifier: 5.0.0-rc.4
         version: 5.0.0-rc.4
@@ -508,8 +508,8 @@ packages:
     resolution: {integrity: sha512-ln9zU866/ZaOGQx1y8+HW+4IIqi8zM65QFduGiEvn/OikcS1ABSNyMKIIVGNpczpRC42I+D++jGY3S3CCv3yPg==}
     engines: {node: '>=22.15.0'}
 
-  '@jbrowse/bandage-core@44.0.0':
-    resolution: {integrity: sha512-ZE/+UpLOUkWJEdYPX3JHWP9hQGWe/IC0b46zyX03mt7YUNxJR38A6cHDjsOOLArfiLaEHMqjOsfQ8EAH5nfHBQ==}
+  '@jbrowse/bandage-core@45.0.0':
+    resolution: {integrity: sha512-Dv+MgtvCn27L/yYiJQPSYcyUYsxDnI0Ql3dnJXeYsBdPihe2y/LY9oSN2SZfFglANI5+/Q7iFiCPC2XT+VZTEw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -613,8 +613,8 @@ packages:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@jbrowse/tubemap-core@10.0.0':
-    resolution: {integrity: sha512-Ggo6hYPv86ilPXT8qtFYDdhEalE3MdOm8pcYE46hMwxpbzXb2P5bZ52bc9usTm57P2SgYdk8fXLfSwp3mdAkJw==}
+  '@jbrowse/tubemap-core@10.1.0':
+    resolution: {integrity: sha512-H2QnrQbAdGvN65nT2SPKiOfm+hEk9yyZ8WvLMfFGClyPJV/gehJhitw1YARf5mq0FCMwzxeI48MUGhXZ14fS6g==}
 
   '@jbrowse/wiggle-core@5.0.0-rc.4':
     resolution: {integrity: sha512-Grt53vwZzYHbeU78goB3reirI+h3Ez3ZD14C99kMc0nwZTz3Le1CZCC3yK1OUD4HXtWfdHghnzVGfevaHtcBUg==}
@@ -2907,7 +2907,7 @@ snapshots:
     dependencies:
       typescript: 7.1.2
 
-  '@jbrowse/bandage-core@44.0.0':
+  '@jbrowse/bandage-core@45.0.0':
     dependencies:
       '@gmod/gbz-base': 7.4.1
       '@gmod/gfa': 1.2.1
@@ -2916,7 +2916,7 @@ snapshots:
       '@jbrowse/graph-fmmm-layout': 1.3.0
       '@jbrowse/graph-fold': 6.3.2
       '@jbrowse/graph-stress-layout': 2.0.2
-      '@jbrowse/tubemap-core': 10.0.0
+      '@jbrowse/tubemap-core': 10.1.0
 
   '@jbrowse/cigar-utils@5.0.0-rc.4': {}
 
@@ -3166,7 +3166,7 @@ snapshots:
       - '@types/react'
       - supports-color
 
-  '@jbrowse/tubemap-core@10.0.0': {}
+  '@jbrowse/tubemap-core@10.1.0': {}
 
   '@jbrowse/wiggle-core@5.0.0-rc.4(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)':
     dependencies:
