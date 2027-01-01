@@ -1,5 +1,6 @@
 import { inkUnderBox, sameInkOnPane } from '@jbrowse/bandage-core/drawnInk'
 import { drawnMarks, graphKey } from '@jbrowse/bandage-core/graphKey'
+import { labelledHaplotypes } from '@jbrowse/bandage-core/graphLabels'
 import { LEGEND_INSET_PX, keyCornerBox } from '@jbrowse/bandage-core/keyColumn'
 import {
   genesForDeeperZoom,
@@ -185,6 +186,24 @@ export const GraphPane = withLaunchActions
       return options ? { edgeCurves: [], nodeStrokes: [] } : self.settledBatch
     },
   }))
+  // Who walks each node and takes each link that some haplotypes do not, which
+  // the size labels count
+  .views(self => {
+    const counted = computed(() =>
+      labelledHaplotypes(self.drawnGraph, self.resolvedSpec?.labels),
+    )
+    return {
+      get nodeHaplotypes() {
+        return counted.get().nodes
+      },
+      get linkHaplotypes() {
+        return counted.get().links
+      },
+      get haplotypesCounted() {
+        return counted.get().of
+      },
+    }
+  })
   // bandage-core's key for the graph on screen, which the legend and the
   // facet key draw: of the drawing the pane shows beside the key, or of
   // every facet panel's whole. A view that brings no mark in or out leaves it
@@ -212,6 +231,9 @@ export const GraphPane = withLaunchActions
             geneColors: self.geneColors,
             halos: self.bubbleHalos,
             unlabelled: self.labelsNodeSizes ? 'reserved' : undefined,
+            // wherever a label may count them, since the key is measured
+            // before the labels are placed
+            haplotypesDrawn: self.labelsNodeSizes ? self.haplotypesCounted : 0,
             genesNamed: 'reserved',
             abridged: self.drawnAbridged,
             counts: spec.legend?.counts !== false,

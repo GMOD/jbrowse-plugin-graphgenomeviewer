@@ -30,6 +30,15 @@ export function shownSchema(name: string, description: string, show: boolean) {
   )
 }
 
+/** shownSchema where unset is neither on nor off, and bandage-core decides */
+export function maybeShownSchema(name: string, description: string) {
+  return ConfigurationSchema(
+    name,
+    { show: { type: 'maybeBoolean', description, plot: true } },
+    partOptions,
+  )
+}
+
 export function enumSlot<const T extends string>(
   name: string,
   values: readonly T[],
@@ -421,7 +430,6 @@ export const SHOWN = {
   small: GRAPH_DEFAULTS.sites.small.show,
   ticks: GRAPH_DEFAULTS.sites.ticks.show,
   lengths: GRAPH_DEFAULTS.labels.lengths.show,
-  shares: GRAPH_DEFAULTS.labels.shares.show,
   loops: GRAPH_DEFAULTS.labels.loops.show,
   legend: GRAPH_DEFAULTS.legend.show,
 }

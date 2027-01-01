@@ -821,7 +821,7 @@ test("runs of a window take the browser preset's context and budgets, read conta
 // The hosted HPRC v2.1 walk file for GRCh38, a copy on ada of the bytes
 // jbrowse.org serves. Skipped where it is absent.
 const hosted =
-  '/home/cdiesh/work/blocks/genome-5.0.0-hdr/hprc-v2.1-mc-grch38.GRCh38'
+  '/home/cdiesh/work/walks8-gates/src/walks8-evidence/gate-inputs/hprc-v2.1-mc-grch38.GRCh38'
 const hostedPresent = existsSync(`${hosted}.walks.gz`)
 
 test.skipIf(!hostedPresent)(
@@ -850,15 +850,16 @@ test.skipIf(!hostedPresent)(
 )
 
 test.skipIf(!hostedPresent)(
-  'a pericentromeric tile, its haplotypes in pieces, is not folded from runs, so the view cuts it and the cut is refused as before',
+  'a pericentromeric tile, its haplotypes in pieces, folds from runs to a graph the track draws, where its cut is refused',
   async () => {
     const adapter = makeAdapter(hosted)
     const tile = { ...chr1(38_993_920, 39_059_456), refName: 'chr9' }
     const read = await adapter.getSubgraphRuns(tile)
     const fold = runsFold(read!, 668, 'chr9:38,993,921-39,059,456')
-    expect('refusal' in fold ? fold.refusal : undefined).toMatch(
-      /^the 464 haplotypes here are in [\d,]+ pieces, more than 1.5 a haplotype/,
-    )
+    expect('refusal' in fold ? fold.refusal : undefined).toBeUndefined()
+    const graph = 'graph' in fold ? fold.graph : undefined
+    expect(graph?.threadFold?.haplotypes).toBeGreaterThan(400)
+    expect(graph?.nodes.length).toBeLessThan(20_000)
     await expect(adapter.getSubgraph(tile)).rejects.toMatchObject({
       name: 'NodeLimitError',
       regionTooLarge: true,

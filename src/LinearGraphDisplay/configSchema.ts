@@ -53,6 +53,7 @@ import {
   numberChannelSchema,
   tubeMapWidthSchema,
   partOptions,
+  maybeShownSchema,
   shownSchema,
   withoutRefused,
 } from '../graphSpec/partSchemas'
@@ -900,8 +901,7 @@ export function configSchemaFactory() {
        * #slot
        * the labels: `lengths.show` writes each node's length on it, and
        * `repeats.show` names a collapsed site by its repeat family;
-       * `shares.show` writes the share of haplotypes that walk what some
-       * leave out; `loops` writes each loop's length (`show`), the names of
+       * `haplotypes.show` writes how many haplotypes have what some lack; `loops` writes each loop's length (`show`), the names of
        * the walks on it (`field`, at most `max`, in `encoding.color`); and
        * `reference` names the reference in the key by `field` or `value`,
        * and under threads.mark line its band on the reference strip
@@ -919,10 +919,9 @@ export function configSchemaFactory() {
             "names a collapsed site by the RepeatMasker family covering most of one haplotype's own sequence there",
             false,
           ),
-          shares: shownSchema(
-            'GraphShareLabels',
-            'writes the share of the drawn haplotypes that walk a node or loop some of them leave out, after its length',
-            SHOWN.shares,
+          haplotypes: maybeShownSchema(
+            'GraphHaplotypeLabels',
+            'writes how many of the drawn haplotypes have what a length is on, where some do not, after the length; unset, on a graph folded to threads',
           ),
           loops: ConfigurationSchema(
             'GraphLoopLabels',
@@ -931,7 +930,7 @@ export function configSchemaFactory() {
                 type: 'boolean',
                 defaultValue: SHOWN.loops,
                 description:
-                  'writes each loop off the reference its length, or its share alone where lengths are off',
+                  'writes each loop off the reference its length, or its haplotypes alone where lengths are off',
                 plot: true,
               },
               field: enumSlot(

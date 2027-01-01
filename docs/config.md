@@ -124,11 +124,11 @@ draw in their own coordinates, fitted to the track.
 | `rows.sort` | `shared` |  | shared |
 | `rows.ribbons.show` | `boolean` | `false` | draws a ribbon between neighbouring rows where they walk the same nodes |
 | `rows.blocks.show` | `boolean` | `false` | letters each stretch off the reference two or more rows walk |
-| `labels` | an object |  | the labels: `lengths.show` writes each node's length on it, and `repeats.show` names a collapsed site by its repeat family; `shares.show` writes the share of haplotypes that walk what some leave out; `loops` writes each loop's length (`show`), the names of the walks on it (`field`, at most `max`, in `encoding.color`); and `reference` names the reference in the key by `field` or `value`, and under threads.mark line its band on the reference strip |
+| `labels` | an object |  | the labels: `lengths.show` writes each node's length on it, and `repeats.show` names a collapsed site by its repeat family; `haplotypes.show` writes how many haplotypes have what some lack; `loops` writes each loop's length (`show`), the names of the walks on it (`field`, at most `max`, in `encoding.color`); and `reference` names the reference in the key by `field` or `value`, and under threads.mark line its band on the reference strip |
 | `labels.lengths.show` | `boolean` | `true` | writes each node's length on it |
 | `labels.repeats.show` | `boolean` | `false` | names a collapsed site by the RepeatMasker family covering most of one haplotype's own sequence there |
-| `labels.shares.show` | `boolean` | `false` | writes the share of the drawn haplotypes that walk a node or loop some of them leave out, after its length |
-| `labels.loops.show` | `boolean` | `true` | writes each loop off the reference its length, or its share alone where lengths are off |
+| `labels.haplotypes.show` | `maybeBoolean` |  | writes how many of the drawn haplotypes have what a length is on, where some do not, after the length; unset, on a graph folded to threads |
+| `labels.loops.show` | `boolean` | `true` | writes each loop off the reference its length, or its haplotypes alone where lengths are off |
 | `labels.loops.field` | `walk`, `sample`, `haplotype` |  | writes before each loop’s length the names of the walks stepping on exactly its nodes, by walk, sample or haplotype |
 | `labels.loops.max` | `maybeNumber` |  | the most names a loop writes before counting the rest as +N, a whole number of 1 or more; unset is 3 |
 | `labels.loops.encoding.color.value` | `maybeColor` |  | a CSS colour the loops’ names are written in |

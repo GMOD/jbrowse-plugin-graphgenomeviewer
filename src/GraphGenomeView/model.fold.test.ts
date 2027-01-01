@@ -80,16 +80,16 @@ const PLACEHOLDERS = [
   '',
 ].join('\n')
 
-async function drawnPlaceholders() {
+async function drawnPlaceholders(text = PLACEHOLDERS, spec?: GraphSpec) {
   mockRpcCall.mockImplementation(
     (_session: unknown, method: string, request: EngineRequest) =>
       method === 'GraphComputeLayout'
         ? layoutEngine(request)
         : Promise.reject(new Error(`Unexpected RPC: ${method}`)),
   )
-  const model = createModel()
+  const model = spec ? createAnchoredModel(spec) : createModel()
   model.setWidth(1200)
-  await model.loadGFA(PLACEHOLDERS, 'placeholders')
+  await model.loadGFA(text, 'placeholders')
   model.setLegendSize({ width: 150, height: 60 })
   model.zoomToFit()
   draw(model)
@@ -114,6 +114,41 @@ test('labels count hidden variants under the size the key prints', async () => {
   expect(collapsed!.sites.length).toBeGreaterThan(0)
   expect(model.labelSource.foldedUnderBp).toBe(foldedUnderBp(collapsed!))
   expect(model.labelSource.foldedUnderBp).toBeGreaterThan(0)
+})
+
+// A reference of three nodes, the middle one of 4 kb skipped by two of four haplotypes
+const SKIPPED = [
+  'S\ta\t*\tLN:i:5000',
+  'S\tb\t*\tLN:i:4000',
+  'S\tc\t*\tLN:i:5000',
+  'L\ta\t+\tb\t+\t0M',
+  'L\tb\t+\tc\t+\t0M',
+  'L\ta\t+\tc\t+\t0M',
+  'W\tGRCh38\t0\tchr1\t0\t14000\t>a>b>c',
+  'W\tA\t1\tctg\t0\t10000\t>a>c',
+  'W\tB\t1\tctg\t0\t10000\t>a>c',
+  'W\tC\t1\tctg\t0\t14000\t>a>b>c',
+  '',
+].join('\n')
+
+test('on a graph folded to threads a skip says how many haplotypes take it and the key what that counts, unless the spec turns it off', async () => {
+  const model = await drawnPlaceholders(SKIPPED, {
+    data: { reference: 'GRCh38' },
+    transform: [{ type: 'fold', threshold: 1000 }],
+    labels: { lengths: { show: true } },
+  })
+  expect(model.graph!.threadFold).toBeDefined()
+  const sizes = () =>
+    model.overlayLabels.sizes.map(({ text, haplotypes }) => [text, haplotypes])
+  const keyed = () =>
+    model.graphKey.some(
+      ({ id, entries }) => id === 'haplotypes' && entries.length > 0,
+    )
+  expect(sizes()).toContainEqual(['skips 4 kb, 2 hap.', 2])
+  expect(keyed()).toBe(true)
+  model.setShown(['labels', 'haplotypes'], false)
+  expect(sizes()).toContainEqual(['skips 4 kb', undefined])
+  expect(keyed()).toBe(false)
 })
 
 // A lifted strand runs along a deletion as wide as along sequence, and level over

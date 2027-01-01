@@ -558,7 +558,7 @@ test('a display config passes the slots that state core spec keys into the spec 
       encoding: { strokeWidth: { field: 'count', scale: { type: 'log' } } },
     },
     labels: {
-      shares: { show: true },
+      haplotypes: { show: false },
       loops: {
         show: false,
         field: 'sample',
