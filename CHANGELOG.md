@@ -1,3 +1,13 @@
+## [17.1.1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v17.1.0...v17.1.1) (2027-01-01)
+
+### Bug Fixes
+
+- A skip that the window's edge cuts has as many of the haplotype's own bases as leave what the whole skip shows there ([17f1b3f](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/17f1b3f8d72e5c76024e23f2bab4fc49201fda29))
+
+### Chores
+
+- Take @jbrowse/bandage-core 44.0.0, whose walk row ribbons are salmon, and blue where a row walks the stretch backwards ([d2b08ae](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/d2b08aeddc47b7489d681b210f1cc61d40d75658))
+
 ## [17.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v17.0.1...v17.1.0) (2027-01-01)
 
 ### Bug Fixes
