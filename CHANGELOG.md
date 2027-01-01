@@ -1,3 +1,22 @@
+## [19.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v18.0.0...v19.0.0) (2027-01-01)
+
+### Bug Fixes
+
+- The key says what the "hap." in a size label counts, with a haplotype highlighted too, and draws a band's pale stretch dark to pale ([97b6c23](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/97b6c23ddb9b8d4a64d3983560cc065c248bca8e))
+
+### Chores
+
+- Take @jbrowse/bandage-core 46.0.0 ([89189a7](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/89189a7d0556a603de97d31dbbc737faef80efc3))
+
+### Documentation
+
+- Nineteen figures drawn again, with the layouts named FMMM and Stress, the haplotypes a skip stands for and tubes that turn less ([fe8f990](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/fe8f990eda0fc8c77506207da0c3b41687fbe927))
+
+### Features
+
+- The layouts are FMMM (Bandage-style) and Stress layout in the key's switch, the Layout menu and the settings alike ([1d42670](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/1d42670af8c186eef3ef00e3d78dc141c7c98a3d))
+- **BREAKING** Walk rows are removed: a row per haplotype is a haplotype lane, or an alignment in a MultiWaySyntenyDisplay ([f698142](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/f698142ef3f939c4c866a2104c801fd432f16de0))
+
 ## [18.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v17.1.1...v18.0.0) (2027-01-01)
 
 ### Bug Fixes
