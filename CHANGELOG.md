@@ -1,3 +1,31 @@
+## [19.1.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v19.0.0...v19.1.0) (2027-01-02)
+
+### Bug Fixes
+
+- An exported figure keeps the whole of its highest gene's name, which lost its top 12 px to the band kept for the reference strip ([aed8444](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/aed84446b567a677adf91a4e74eda064074bb08e))
+- A track's key runs its titles and classes along one line and takes the track's width, so it no longer scrolls, overprints a gene count or changes height as the view pans ([41f805b](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/41f805bf6b3a1729742b1890e8d189c79abdba04))
+- A track's key keeps its size under the pointer, fading a haplotype the hovered node is not on, and its rows fit at every width ([33462e5](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/33462e5079b56b86eff3738a07caea72c3fc1a36))
+
+### Chores
+
+- Take @jbrowse/bandage-core 46.1.0 ([eae7e36](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/eae7e364b6a72675f8d1552d1dd2002f3290785e))
+
+### Documentation
+
+- What two runs of the browser suites at once need ([3edf209](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/3edf2092bc3a4bcbdc2ed4b4253629a7519e99d0))
+- The figures drawn again with the two-line key, whose tube maps and short tracks gain the height it gave up ([17529aa](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/17529aad754eb072f42be688f7bb673ec9756859))
+- BandageJS is named by its own name ([6e0d7b1](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/6e0d7b1b9f33c7f5e3a9881710d3d9764575808f))
+
+### Features
+
+- A track's key is two lines: what each symbol means, and under it in grey what is said of the drawing beside the layout switch ([a1902b2](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/a1902b2859a9bf66bcf73ea252449d1554fe6a47))
+- A track's key says its position colours run over what is loaded, "160.37-160.76 Mb on GRCh38 chr6 (393 kb loaded)", where the ruler over it shows less ([afe0817](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/afe08172752ff8762172f9f06843f59f26794692))
+- The band a track leaves its key is two lines tall, as the key now is, so a short track takes 34 px less and FMMM draws up to 12% larger ([2c8f3e8](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/2c8f3e864785aa21f703f1171e0fb0fd3d5b866e))
+
+### Tests
+
+- The key's height where its headings took three lines ([ba4a9b4](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/commit/ba4a9b476a33d364bad275e1e2baabb214f0802a))
+
 ## [19.0.0](https://github.com/GMOD/jbrowse-plugin-graphgenomeviewer/compare/v18.0.0...v19.0.0) (2027-01-01)
 
 ### Bug Fixes
